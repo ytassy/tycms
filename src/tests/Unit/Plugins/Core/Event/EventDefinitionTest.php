@@ -7,7 +7,6 @@ namespace YTassy\Tycms\Tests\Unit\Plugins\Core\Event;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use YTassy\Tycms\CoreExts\Core\Event\Event;
 use YTassy\Tycms\CoreExts\Core\Event\EventDefinition;
 
 final class EventDefinitionTest extends TestCase
@@ -39,7 +38,7 @@ final class EventDefinitionTest extends TestCase
     }
 
     #[Test]
-    public function notifiableDefinitionRequiresLogTextsAndLink(): void
+    public function notifiableDefinitionRequiresLogAndTexts(): void
     {
         $this->expectException(InvalidArgumentException::class);
 
@@ -52,7 +51,6 @@ final class EventDefinitionTest extends TestCase
             title: 'Compte créé',
             bodySelf: 'Votre compte a été créé.',
             bodyOthers: 'Le compte {user.name} a été créé.',
-            link: static fn (Event $event): string => '/administrator/users',
         );
     }
 
@@ -68,16 +66,13 @@ final class EventDefinitionTest extends TestCase
             notifiable: true,
             title: 'Compte créé',
             bodySelf: 'Votre compte a été créé.',
-            link: static fn (Event $event): string => '/administrator/users',
         );
     }
 
     #[Test]
-    public function notifiableDefinitionWithoutLinkIsRefused(): void
+    public function notifiableDefinitionWithoutLinkIsAccepted(): void
     {
-        $this->expectException(InvalidArgumentException::class);
-
-        new EventDefinition(
+        $definition = new EventDefinition(
             id: 'core.user.created',
             label: 'Compte créé',
             description: 'Un compte vient d’être créé.',
@@ -86,6 +81,9 @@ final class EventDefinitionTest extends TestCase
             bodySelf: 'Votre compte a été créé.',
             bodyOthers: 'Le compte {user.name} a été créé.',
         );
+
+        self::assertTrue($definition->notifiable);
+        self::assertNull($definition->link);
     }
 
     #[Test]

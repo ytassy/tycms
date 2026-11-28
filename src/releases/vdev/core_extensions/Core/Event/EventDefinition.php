@@ -118,6 +118,8 @@ final class EventDefinition
         $this->bodyOthers = self::assertOptionalText($bodyOthers, 'corps others', self::BODY_MAX_LENGTH);
 
         // Une définition notifiable doit porter tout ce qui produit la notification.
+        // Le lien reste facultatif : une notification sans destination utile
+        // (action personnelle, information interne) doit pouvoir exister.
         if ($notifiable) {
             foreach ([
                 'title' => $this->title,
@@ -131,13 +133,6 @@ final class EventDefinition
                         $field,
                     ));
                 }
-            }
-
-            if ($link === null) {
-                throw new InvalidArgumentException(sprintf(
-                    'L’événement "%s" est notifiable mais ne déclare aucun lien.',
-                    $id,
-                ));
             }
         }
 

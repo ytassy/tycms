@@ -147,8 +147,8 @@ Règles de validation, appliquées à la construction :
 - `category` : `user` ou `technical` ; `severity` : `info`, `warning` ou `error` ;
 - `log` vaut `true` par défaut, `notifiable` vaut `false`, `notifyActor` vaut
   `true` ;
-- une définition `notifiable` exige `log = true`, `title`, `bodySelf`,
-  `bodyOthers` et un `link` ;
+- une définition `notifiable` exige `log = true`, `title`, `bodySelf` et
+  `bodyOthers` ; le `link` reste facultatif ;
 - `defaultChannels` est une liste de canaux proposés par défaut, sans doublon et
   sans validation contre le registre des canaux.
 
@@ -197,6 +197,14 @@ Le chemin interne est calculé par le `link` au moment de l’émission, quand l
 routeur est disponible : c’est le seul moment où il peut l’être, car
 l’`Application` d’un job n’a pas de routes. Il est validé : pas de schéma, pas
 d’hôte, pas de `//`, pas d’antislash, pas de caractère de contrôle, pas de `..`.
+
+Le lien est **facultatif**, y compris pour un événement `notifiable` : une
+notification sans destination stable, par exemple une action personnelle ou une
+information qui n’a pas d’écran dédié, reste valide. Le callable peut donc
+retourner `null` ; `notifications.url_path` reste vide et la cloche n’ouvre
+aucune page au clic. La définition n’est jamais refusée à cause de l’absence de
+lien. Pour le canal e-mail, un lien absent retombe sur l’URL du site, comme tout
+chemin absent ou invalide.
 
 Si un écouteur émet un nouvel événement, la chaîne est bornée à 8 niveaux. Au-delà,
 l’émission enfant est refusée et `EVENT_DEPTH_EXCEEDED` est journalisé.

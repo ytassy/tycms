@@ -81,6 +81,31 @@ final class EventEmitterTest extends FrameworkTestCase
     }
 
     #[Test]
+    public function notifiableEventWithoutLinkLeavesUrlPathNull(): void
+    {
+        $app = $this->createApplication();
+        $app->getOrAddSharedExtensionsClass(EventDefinitionRegistry::class)->register(
+            new EventDefinition(
+                id: 'core.user.created',
+                label: 'Compte créé',
+                description: 'Un compte vient d’être créé.',
+                notifiable: true,
+                title: 'Compte créé',
+                bodySelf: 'Votre compte a été créé.',
+                bodyOthers: 'Le compte {user.name} a été créé.',
+            ),
+        );
+
+        $event = (new EventEmitter($app))->emit(
+            type: 'core.user.created',
+            spaceId: 4,
+            audience: EventAudience::users([5]),
+        );
+
+        self::assertNull($event->urlPath);
+    }
+
+    #[Test]
     public function undefinedTypeIsRefused(): void
     {
         $this->expectException(TechException::class);

@@ -44,6 +44,17 @@ final class NotificationFanoutJobHandlerTest extends TestCase
     }
 
     #[Test]
+    public function payloadCarriesNullUrlPathWhenEventHasNoLink(): void
+    {
+        $event = $this->event();
+        $event->logId = 123;
+
+        $request = NotificationFanoutJobHandler::create($event);
+
+        self::assertNull($request->payload['url_path']);
+    }
+
+    #[Test]
     public function eventMustBeJournalisedBeforeFanout(): void
     {
         $this->expectException(TechException::class);

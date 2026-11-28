@@ -262,14 +262,16 @@ les préférences et l’historique.
 | `title` | Titre commun |
 | `bodySelf` | Corps pour l’utilisateur qui a fait l’action |
 | `bodyOthers` | Corps pour les autres destinataires |
-| `link` | Callable qui retourne un chemin interne, ou `null` |
+| `link` | Callable facultatif qui retourne un chemin interne, ou `null` |
 
 Pas de `payloadFields`. Les données sont un tableau PHP écrit en dur dans le
 workflow. L’émetteur vérifie seulement que les données forment une map bornée
 et ne contiennent pas de clé manifestement sensible.
 
-`notifiable = true` exige `log = true`, `title`, `bodySelf`, `bodyOthers` et
-`link`. Une définition incomplète échoue au démarrage.
+`notifiable = true` exige `log = true`, `title`, `bodySelf` et `bodyOthers`.
+Le `link` reste facultatif : une notification sans destination stable est
+valide. Une définition incomplète pour les textes ou le journal échoue au
+démarrage.
 
 `log` vaut `true` par défaut. `notifiable` vaut `false` par défaut.
 `notifyActor` vaut `true` par défaut : l’utilisateur doit retrouver la trace de
