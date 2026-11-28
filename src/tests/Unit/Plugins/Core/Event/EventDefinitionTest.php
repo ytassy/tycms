@@ -22,6 +22,7 @@ final class EventDefinitionTest extends TestCase
         self::assertTrue($definition->notifyActor);
         self::assertSame([], $definition->defaultChannels);
         self::assertNull($definition->link);
+        self::assertNull($definition->uiPreferencesGroup);
     }
 
     #[Test]
@@ -84,6 +85,37 @@ final class EventDefinitionTest extends TestCase
 
         self::assertTrue($definition->notifiable);
         self::assertNull($definition->link);
+    }
+
+    #[Test]
+    public function preferencesGroupIsOptionalAndTrimmed(): void
+    {
+        $definition = new EventDefinition(
+            id: 'core.user.created',
+            label: 'Compte créé',
+            description: 'Un compte vient d’être créé.',
+            uiPreferencesGroup: '  Comptes utilisateurs  ',
+        );
+
+        self::assertSame('Comptes utilisateurs', $definition->uiPreferencesGroup);
+    }
+
+    #[Test]
+    public function invalidPreferencesGroupIsRefused(): void
+    {
+        foreach (['', '   ', str_repeat('a', 101), "Comptes\nSécurité"] as $group) {
+            try {
+                new EventDefinition(
+                    id: 'core.user.created',
+                    label: 'Compte créé',
+                    description: 'Un compte vient d’être créé.',
+                    uiPreferencesGroup: $group,
+                );
+                self::fail('Le groupe aurait dû être refusé : ' . $group);
+            } catch (InvalidArgumentException) {
+                self::assertTrue(true);
+            }
+        }
     }
 
     #[Test]

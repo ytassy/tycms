@@ -87,6 +87,10 @@ final class NotificationPreferencesIntegrationTest extends TestCase
 
         self::assertNotEmpty($matrix['events']);
 
+        $events = array_column($matrix['events'], null, 'id');
+        self::assertSame('Comptes utilisateurs', $events['core.user.created']['ui_group']);
+        self::assertSame('Sécurité', $events['core.sso.provider.created']['ui_group']);
+
         $preferences = [];
         foreach ($matrix['preferences'] as $preference) {
             $preferences[$preference['channel']] = $preference;

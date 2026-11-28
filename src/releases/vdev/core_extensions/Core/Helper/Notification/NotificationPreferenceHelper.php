@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace YTassy\Tycms\CoreExts\Core\Helper\Notification;
 
 use Throwable;
+use YTassy\Tycms\CoreExts\Core\Event\EventDefinition;
 use YTassy\Tycms\CoreExts\Core\Event\EventDefinitionRegistry;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
 use YTassy\Tycms\CoreExts\Core\Notification\CoreNotificationChannels;
@@ -86,6 +87,8 @@ final class NotificationPreferenceHelper extends BaseHelper
                 'id' => $definition->id,
                 'label' => $definition->label,
                 'description' => $definition->description,
+                'ui_group' => $definition->uiPreferencesGroup
+                    ?? ($definition->category === EventDefinition::CATEGORY_TECHNICAL ? 'Technique' : 'Autres'),
                 'category' => $definition->category,
                 'severity' => $definition->severity,
             ];

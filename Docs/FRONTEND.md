@@ -323,7 +323,9 @@ ajouté par le client commun. La matrice est renvoyée complète par le serveur
 modifie les valeurs puis envoie toutes les lignes `rows` ; le serveur supprime
 les lignes égales aux défauts. Une case activée propose « Mes actions » et
 « Actions des autres ». La colonne `ui` est active par défaut et se règle comme
-les autres ; les canaux externes sont désactivés par défaut.
+les autres ; les canaux externes sont désactivés par défaut. Les événements
+sont regroupés dans la matrice par le libellé `ui_group` renvoyé par le
+serveur ; l’ordre des thèmes suit leur première apparition dans le registre.
 
 La section **Connexions** est placée avant la matrice des préférences, qui peut
 devenir longue avec le temps. Elle liste le canal email global (test uniquement,

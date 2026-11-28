@@ -37,6 +37,7 @@ final class EventDefinition
     public const DESCRIPTION_MAX_LENGTH = 1000;
     public const TITLE_MAX_LENGTH = 255;
     public const BODY_MAX_LENGTH = 65535;
+    public const UI_PREFERENCES_GROUP_MAX_LENGTH = 100;
 
     /** Un canal par défaut reprend l'identifiant court d'un canal. */
     public const DEFAULT_CHANNEL_PATTERN = '/\A[a-z][a-z0-9_]{0,31}\z/';
@@ -52,6 +53,9 @@ final class EventDefinition
     public readonly ?string $title;
     public readonly ?string $bodySelf;
     public readonly ?string $bodyOthers;
+
+    /** Thème d'affichage dans l'écran des préférences, ou null. */
+    public readonly ?string $uiPreferencesGroup;
 
     /** @var list<string> */
     public readonly array $defaultChannels;
@@ -77,6 +81,7 @@ final class EventDefinition
         ?string $bodySelf = null,
         ?string $bodyOthers = null,
         ?callable $link = null,
+        ?string $uiPreferencesGroup = null,
     ) {
         $this->assertIdentifier($id);
 
@@ -137,6 +142,7 @@ final class EventDefinition
         }
 
         $this->link = $link === null ? null : \Closure::fromCallable($link);
+        $this->uiPreferencesGroup = self::normalisePreferencesGroup($uiPreferencesGroup);
         $this->defaultChannels = self::normaliseChannels($id, $defaultChannels);
     }
 
@@ -148,6 +154,22 @@ final class EventDefinition
                 $id,
             ));
         }
+    }
+
+    private static function normalisePreferencesGroup(?string $group): ?string
+    {
+        if ($group === null) {
+            return null;
+        }
+
+        $group = trim($group);
+
+        if ($group === '' || mb_strlen($group) > self::UI_PREFERENCES_GROUP_MAX_LENGTH
+            || preg_match('/[\x00-\x1F\x7F]/', $group) === 1) {
+            throw new InvalidArgumentException('Groupe de préférences invalide.');
+        }
+
+        return $group;
     }
 
     private static function assertText(string $value, string $field, int $maxLength): string

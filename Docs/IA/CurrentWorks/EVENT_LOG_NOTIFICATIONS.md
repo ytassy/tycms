@@ -253,6 +253,7 @@ les préférences et l’historique.
 | `id` | Identifiant stable |
 | `label` | Libellé lisible |
 | `description` | Explication du déclenchement |
+| `uiPreferencesGroup` | Thème d’affichage facultatif dans les préférences ; repli « Autres » ou « Technique » |
 | `category` | `user` ou `technical` |
 | `severity` | `info`, `warning`, `error` |
 | `log` | Écriture dans `event_log` |
@@ -1449,7 +1450,11 @@ est le plus visible : les notifications sont créées après commit. Le lot 3 es
 le plus risqué côté exploitation (débit, secrets, SSRF) : il ajoute les
 préférences par connexion, les livraisons et les envois externes.
 
-### Premier événement à instrumenter
+Le catalogue a depuis été étendu aux comptes, attributions, groupes et rôles,
+espaces, pages, menus, e-mails et sécurité ; voir la section « État du
+chantier ». Le lot 1 reste l’historique du premier événement instrumenté.
+
+### Premier événement instrumenté (lot 1)
 
 `core.user.role.assigned` et, si le changement est dans le même workflow,
 `core.user.role.removed`. L’assignation de rôle est facile à tester avec le

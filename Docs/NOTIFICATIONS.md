@@ -7,9 +7,11 @@ dans le [chantier Journal et notifications](IA/CurrentWorks/EVENT_LOG_NOTIFICATI
 **État : lots 0 à 4 livrés.** Les registres sont branchés dans `Core\Plugin`,
 les tables `event_log`, `notifications`, `user_notification_channels`,
 `notification_preferences` et `notification_deliveries` existent. Le journal,
-le resolver d’audience, la purge, les événements d’attribution de rôle, le
-fan-out, la boîte de réception, la cloche, les préférences par connexion, les
-envois email/Telegram/Slack/Discord, le composant d’éditeur de page, la page
+le resolver d’audience, la purge, le catalogue d’événements métier du Core
+(comptes, attributions, groupes et rôles, espaces, pages, menus, e-mails,
+sécurité, journal technique), le fan-out, la boîte de réception, la cloche,
+les préférences par connexion, les envois
+email/Telegram/Slack/Discord, le composant d’éditeur de page, la page
 d’administration « Journal » et la rétention des notifications et livraisons
 sont opérationnels.
 
@@ -127,6 +129,7 @@ final class Plugin extends BasePlugin implements IEventProvider
             id: 'core.user.role.assigned',
             label: 'Rôle attribué',
             description: 'Un rôle est attribué à un compte.',
+            uiPreferencesGroup: 'Attributions et adhésions',
             category: EventDefinition::CATEGORY_USER,
             severity: EventDefinition::SEVERITY_INFO,
             notifiable: true,
@@ -149,6 +152,11 @@ Règles de validation, appliquées à la construction :
   `true` ;
 - une définition `notifiable` exige `log = true`, `title`, `bodySelf` et
   `bodyOthers` ; le `link` reste facultatif ;
+- `uiPreferencesGroup` est facultatif ; il donne le thème d’affichage dans
+  l’écran des préférences. La valeur est trimée, puis refusée si elle est vide,
+  dépasse 100 caractères ou contient un caractère de contrôle. Sans groupe,
+  l’événement est rangé dans « Autres », ou « Technique » pour la catégorie
+  `technical` ;
 - `defaultChannels` est une liste de canaux proposés par défaut, sans doublon et
   sans validation contre le registre des canaux.
 
@@ -652,6 +660,13 @@ connexion et les préférences : il sert à valider une adresse avant activation
 
 ## Préférences par événement et par canal
 
+La matrice renvoie `ui_group` pour chaque événement notifiable. L’écran de
+préférences regroupe les lignes par ce libellé, dans l’ordre de première
+apparition du groupe dans le registre : les thèmes du Core gardent ainsi leur
+ordre de domaine. Un événement qui ne déclare pas de groupe est affiché dans
+« Autres », ou dans « Technique » pour la catégorie `technical`.
+
+
 `notification_preferences` porte une ligne par `(user_id, event_type, channel,
 channel_id)`. `channel_id` référence une ligne de `user_notification_channels` :
 `1` pour l’interface, `2` pour l’email global, une connexion personnelle sinon. Une préférence vise
@@ -851,8 +866,9 @@ jobs, réservée à ROOT.
   tests/Integration/NotificationRetentionIntegrationTest.php
 ```
 
-Les tests unitaires couvrent les validations de définitions, la charge utile,
-les chemins internes, les registres, l’ordre et la criticité des écouteurs, la
+Les tests unitaires couvrent les validations de définitions (dont le thème
+`uiPreferencesGroup`), la charge utile, les chemins internes, les registres,
+l’ordre et la criticité des écouteurs, la
 profondeur, le calcul du lien, les canaux intégrés et leurs longueurs, la
 classe d’envoi d’un canal d’extension, le contrôle de permission au Space
 principal, la spécification d’audience (liste directe sans SQL, délégation avec
@@ -870,8 +886,9 @@ création par destinataire, textes self/others, rejeu idempotent, comptes
 bloqués et de service, acteur exclu, événement purgé ou définition non
 notifiable. La boîte couvre la pagination par keyset, les compteurs, le
 marquage vu/traité et le refus des notifications d’un autre compte. Les
-préférences couvrent les défauts, les connexions, le masquage UI et le refus
-d’une connexion d’un autre compte ; les canaux d’extension couvrent le
+préférences couvrent les défauts, les connexions, le masquage UI, le champ
+`ui_group` et le refus d’une connexion d’un autre compte ; les canaux
+d’extension couvrent le
 formulaire déclaratif, le secret chiffré et le test d’envoi. La page Journal
 couvre le contexte, les filtres, le détail et le refus d’un Space non autorisé ;
 la rétention couvre `0`, les notifications et les livraisons par date. Les tests

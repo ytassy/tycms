@@ -99,8 +99,13 @@
                                 </th>
                             </tr>
                         </thead>
-                        <tbody>
-                            <tr v-for="event in events" :key="event.id">
+                        <tbody v-for="group in eventGroups" :key="group.label">
+                            <tr class="notification-preferences__group">
+                                <th :colspan="1 + adjustableChannels.length" scope="colgroup">
+                                    {{ group.label }}
+                                </th>
+                            </tr>
+                            <tr v-for="event in group.events" :key="event.id">
                                 <th scope="row" class="notification-preferences__event">
                                     <span class="d-block">{{ event.label }}</span>
                                     <span class="d-block small fw-normal text-body-secondary">
@@ -307,6 +312,21 @@ export default {
     computed: {
         store() { return this.stores.useNotificationPreferencesStore() },
         events() { return this.store.events },
+        eventGroups() {
+            const groups = []
+            const byLabel = new Map()
+            for (const event of this.events) {
+                const label = (event.ui_group || 'Autres').trim() || 'Autres'
+                let group = byLabel.get(label)
+                if (!group) {
+                    group = { label, events: [] }
+                    byLabel.set(label, group)
+                    groups.push(group)
+                }
+                group.events.push(event)
+            }
+            return groups
+        },
         adjustableChannels() { return this.store.adjustableChannels },
         connections() { return this.store.connections },
         emailChannel() { return this.store.emailChannel },
@@ -449,6 +469,16 @@ export default {
 .notification-preferences__matrix th:first-child,
 .notification-preferences__matrix td:first-child {
     min-width: 14rem;
+}
+
+.notification-preferences__group th {
+    padding: 1.25rem 0.75rem 0.6rem;
+    background-color: var(--bs-tertiary-bg, #f8f9fa);
+    box-shadow: none;
+    border-top: 1px solid var(--bs-border-color-translucent, #dee2e6);
+    border-bottom: 1px solid var(--bs-border-color-translucent, #dee2e6);
+    font-weight: 600;
+    letter-spacing: 0.01em;
 }
 
 .notification-preferences__event {

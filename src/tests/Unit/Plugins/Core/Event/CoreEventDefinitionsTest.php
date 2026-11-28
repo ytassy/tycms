@@ -36,6 +36,42 @@ final class CoreEventDefinitionsTest extends TestCase
     }
 
     #[Test]
+    public function everyEventHasAPreferencesGroup(): void
+    {
+        $definitions = $this->definitions();
+
+        foreach ($definitions as $id => $definition) {
+            self::assertNotNull($definition->uiPreferencesGroup, $id);
+            self::assertNotSame('', $definition->uiPreferencesGroup, $id);
+        }
+    }
+
+    #[Test]
+    public function notifiableEventsUseKnownPreferenceGroups(): void
+    {
+        $definitions = $this->definitions();
+        $known = [
+            'Comptes utilisateurs',
+            'Attributions et adhésions',
+            'Groupes et rôles',
+            'Espaces',
+            'Pages',
+            'Menus et navigation',
+            'E-mails',
+            'Sécurité',
+            'Journal technique',
+        ];
+
+        foreach ($definitions as $id => $definition) {
+            if (!$definition->notifiable) {
+                continue;
+            }
+
+            self::assertContains($definition->uiPreferencesGroup, $known, $id);
+        }
+    }
+
+    #[Test]
     public function personalEventsAreNotifiableWithoutLink(): void
     {
         $definitions = $this->definitions();
