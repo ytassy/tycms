@@ -17,6 +17,10 @@ trait TraitWF
         get { return $this->getSharedExtensionsClass(WFMyAccount::class); }
     }
 
+    protected WFNotification $wfNotification {
+        get { return $this->getSharedExtensionsClass(WFNotification::class); }
+    }
+
     protected WFAuthentication $wfAuthentication {
         get { return $this->getSharedExtensionsClass(WFAuthentication::class); }
     }

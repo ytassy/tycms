@@ -80,9 +80,15 @@ Un identifiant dupliqué est refusé au démarrage. Une constante facultative
 | `core.mail_welcome` | Bienvenue après inscription locale ou SSO, sans secret dans le payload | haute (80) |
 | `core.mail_template` | Envoi d'un modèle, utilisé par l'action `core::sendMailTemplate` | basse (20) |
 | `core.mail_html` | Envoi d'un corps HTML libre, utilisé par l'action `core::sendMail` | basse (20) |
+| `core.notification_fanout` | Crée les notifications d'un événement après le commit du métier | normale (50) |
 
 Les deux actions d'e-mail de l'automatisation passent donc par la file : le
 scénario n'attend plus le SMTP, il rend vrai dès que le job est enfilé.
+
+Le fan-out de notifications a deux tentatives techniques et reste idempotent :
+l'unique `(event_id, user_id)` absorbe un rejeu de la file. Sa clé de
+déduplication est `notification_fanout:<event_id>`. Les livraisons externes
+ajouteront `core.notification_delivery` en priorité basse, avec un seul essai.
 
 La bienvenue est en priorité haute : ce message est attendu par le nouvel
 inscrit, il passe donc avant les envois de scénario. La priorité est portée par

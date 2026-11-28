@@ -40,7 +40,8 @@ c’est accepté : la lisibilité et la simplicité priment sur la factorisation
 | Boîte de réception | Toutes les notifications de l’utilisateur, tous Spaces confondus, avec badge du Space |
 | Email | Aucun email par défaut ; opt-in au cas par cas dans la définition |
 | Menu | Aucun type de menu « notifications » ; la cloche est un composant global |
-| Préférences | Nouveau composant de l’éditeur de page, distinct de « Mon compte » |
+| Préférences | Nouveau composant de l’éditeur de page, distinct de « Mon compte ». Livré au lot 3, avec les canaux externes : le lot 2 ne livre que les notifications UI |
+| Préférence par connexion | Une préférence vise une **connexion** : `channel_id` référence `user_notification_channels` et fait partie de la clé unique. Deux webhooks Discord d’un même compte peuvent avoir des réglages différents |
 | Validation des payloads | Pas de système `payloadFields` : tout est en code dur |
 | Textes | Deux corps distincts : action de l’utilisateur lui-même, action des autres |
 | Dispatcher | Oui, minimal : le journal et le fan-out sont des écouteurs ; les extensions peuvent aussi s’y brancher |
@@ -461,7 +462,7 @@ CREATE TABLE `notification_deliveries` (
   `notification_id` bigint unsigned NOT NULL,
   `space_id` bigint unsigned NOT NULL,
   `channel` varchar(32) NOT NULL,
-  `channel_id` bigint unsigned NOT NULL DEFAULT 0,
+  `channel_id` bigint unsigned NOT NULL,
   `status` varchar(16) NOT NULL DEFAULT 'pending',
   `attempts` smallint unsigned NOT NULL DEFAULT 0,
   `job_id` bigint unsigned NULL DEFAULT NULL,
@@ -597,7 +598,7 @@ CREATE TABLE `notification_preferences` (
   `user_id` bigint unsigned NOT NULL,
   `event_type` varchar(100) NOT NULL,
   `channel` varchar(32) NOT NULL,
-  `channel_id` bigint unsigned NOT NULL DEFAULT 0,
+  `channel_id` bigint unsigned NOT NULL,
   `enabled` tinyint(1) NOT NULL DEFAULT 1,
   `include_self` tinyint(1) NOT NULL DEFAULT 0,
   `include_others` tinyint(1) NOT NULL DEFAULT 1,
@@ -605,12 +606,15 @@ CREATE TABLE `notification_preferences` (
   `updated_at` datetime NULL DEFAULT NULL,
 
   PRIMARY KEY (`id`),
-  UNIQUE KEY `idx_notification_preferences` (`user_id`, `event_type`, `channel`),
+  UNIQUE KEY `idx_notification_preferences`
+    (`user_id`, `event_type`, `channel`, `channel_id`),
   KEY `idx_notification_preferences_event` (`event_type`, `channel`),
   KEY `idx_notification_preferences_channel` (`channel_id`),
 
   CONSTRAINT `fk_notification_preferences_user` FOREIGN KEY (`user_id`)
-    REFERENCES `users` (`id`) ON UPDATE CASCADE ON DELETE CASCADE
+    REFERENCES `users` (`id`) ON UPDATE CASCADE ON DELETE CASCADE,
+  CONSTRAINT `fk_notification_preferences_channel` FOREIGN KEY (`channel_id`)
+    REFERENCES `user_notification_channels` (`id`) ON UPDATE CASCADE ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 ```
 
@@ -622,10 +626,16 @@ Sémantique :
 - `include_others` : recevoir les notifications des actions des autres ;
 - UI : pas de préférence, l’utilisateur doit garder la trace de ses actions si
   la définition autorise l’acteur ;
-- email et canaux externes : `include_self = 0` et `include_others = 1` par
-  défaut ;
+- canaux externes : `include_self = 0` et `include_others = 1` par défaut ;
+  l’email n’est pas réglable, il dépend de la définition de l’événement ;
 - `notifyActor = false` dans la définition retire l’acteur de l’audience avant
-  même d’appliquer les préférences.
+  même d’appliquer les préférences ;
+- `channel_id` désigne la connexion concernée. `ui` et `email` ne sont pas
+  réglables : aucune préférence n’est enregistrée avec un identifiant nul, ce
+  qui permet la clé étrangère et la clé unique ;
+- deux connexions du même fournisseur, par exemple deux webhooks Discord,
+  portent deux lignes distinctes et peuvent être réglées différemment ;
+- la suppression d’une connexion supprime ses préférences par cascade.
 
 ### Permission du canal et purge à l’ouverture
 
@@ -1366,14 +1376,15 @@ Le transport est dans Core, comme expliqué plus haut.
 | --- | --- | --- |
 | 0 | Contrats PHP (événements, écouteurs, canaux avec permission), noms des états, emplacements des classes, guide `Docs/NOTIFICATIONS.md` | Aucune |
 | 1 | Registre, dispatcher, `event_log`, `EventJournalListener`, ACL inverses bornées par `limit`, purge, événement `core.user.role.assigned` | Lot 0 |
-| 2 | `notifications`, `NotificationFanoutListener`, job `core.notification_fanout`, préférences, cloche, panneau, composant d’éditeur de page | Lot 1 |
-| 3 | `user_notification_channels`, `notification_deliveries`, job de livraison, email, Telegram/Slack/Discord ; le job de fan-out crée désormais aussi les livraisons | Lot 2 |
+| 2 | Livré : `notifications`, `NotificationFanoutListener`, job `core.notification_fanout`, cloche, panneau, API personnelle (`notifications/api`) | Lot 1 |
+| 3 | `notification_preferences` (par connexion), `user_notification_channels`, `notification_deliveries`, job de livraison, email, Telegram/Slack/Discord, composant d’éditeur de page et purge des canaux interdits ; le job de fan-out crée désormais aussi les livraisons | Lot 2 |
 | 4 | Page admin « Journal », migration `SYS_EVENT_READ` sur le rôle Root, rétention, monitoring, documentation, tests de sécurité | Lot 3 |
 
 Le lot 1 est le socle : journal fiable et résolution d’audience bornée. Le lot 2
 est le plus visible : les notifications sont créées après commit. Le lot 3 est
 le plus risqué côté exploitation (débit, secrets, SSRF). Le job de fan-out du
-lot 2 ne crée que les notifications UI ; le lot 3 lui ajoute les livraisons.
+lot 2 ne crée que les notifications UI ; le lot 3 lui ajoute les préférences par
+connexion et les livraisons.
 
 ### Premier événement à instrumenter
 
@@ -1526,8 +1537,18 @@ requête récursive, purge horaire par Space déléguée à
 liste directe reste possible mais marginale. La rétention du journal est dans
 la section `notifications` du formulaire `plugin.core.config` (version 2) ; les
 deux champs de rétention des notifications sont déjà exposés mais ne
-s’appliqueront qu’avec leurs tables. Aucune notification n’est encore créée ni
-livrée.
+s’appliqueront qu’avec leurs tables.
+
+Le lot 2 est livré : table `notifications` (`Mig_1_1_16`), écouteur
+`NotificationFanoutListener` critique (priorité 20, tous les types déclarés),
+job `core.notification_fanout` (priorité normale, deux tentatives, transaction
+propre et insertion idempotente), rendu `NotificationTextRenderer`,
+`NotificationHelper`, API personnelle `/notifications/api`, cloche et panneau
+montés par le registre public `data-page-vue`, deux options de template
+(`notification_bell_enabled`, `notification_bell_icon`, formulaire version 14).
+Le job crée une notification par destinataire, applique `notifyActor` et écarte
+les comptes bloqués, de service ou supprimés. Aucune préférence, connexion,
+livraison ni page d’administration n’est créée par ce lot.
 
 Les décisions structurantes sont prises :
 
@@ -1545,10 +1566,13 @@ Les décisions structurantes sont prises :
   plus et relançable depuis Jobs ;
 - permission facultative par type de canal, vérifiée à la configuration des
   préférences sur le Space principal, sans contrôle à la livraison, avec purge
-  des canaux interdits à l’ouverture des préférences.
+  des canaux interdits à l’ouverture des préférences ;
+- une préférence vise une connexion, pas seulement un type de canal :
+  `channel_id` référence `user_notification_channels` et fait partie de la clé
+  unique, pour régler séparément deux webhooks du même fournisseur.
 
-Le prochain travail est le lot 2 : table `notifications`,
-`NotificationFanoutListener`, job `core.notification_fanout`, préférences,
-cloche et panneau. Le lot 3 ajoutera les connexions, les livraisons et les
-transports externes ; le lot 4 la page d’administration, `SYS_EVENT_READ` et la
-rétention des notifications.
+Le prochain travail est le lot 3 : `notification_preferences` par connexion,
+`user_notification_channels`, `notification_deliveries`, job de livraison,
+email, Telegram/Slack/Discord, composant d’éditeur de page et purge des canaux
+interdits. Le lot 4 ajoutera la page d’administration, `SYS_EVENT_READ` et la
+rétention des notifications et livraisons.

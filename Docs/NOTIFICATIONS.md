@@ -38,8 +38,14 @@ Les chemins sont relatifs à
 | `IEventProvider` | `ExtensionApi/Event/IEventProvider.php` | Déclaration des types par une extension |
 | `IEventListenerProvider` | `ExtensionApi/Event/IEventListenerProvider.php` | Déclaration des écouteurs par une extension |
 | `IEventListener` | `ExtensionApi/Event/IEventListener.php` | Contrat d’un écouteur |
-| `EventLogHelper` | `Helper/Event/EventLogHelper.php` | Écriture du journal et purge de la rétention par Space |
+| `EventLogHelper` | `Helper/Event/EventLogHelper.php` | Écriture, relecture et purge du journal par Space |
 | `AclUserResolver` | `Helper/Acl/AclUserResolver.php` | Résolution inverse d’audience, bornée par `limit` |
+| `NotificationFanoutListener` | `Notification/NotificationFanoutListener.php` | Enfile le fan-out dans la transaction métier |
+| `NotificationFanoutJobHandler` | `Notification/NotificationFanoutJobHandler.php` | Crée les notifications après le commit, par lots |
+| `NotificationTextRenderer` | `Notification/NotificationTextRenderer.php` | Rend le titre commun et le corps self/others |
+| `NotificationHelper` | `Helper/Notification/NotificationHelper.php` | Boîte de réception : écriture, liste, compteurs, marquage |
+| `WFNotification` | `WF/WFNotification.php` | Opérations personnelles de la boîte de réception |
+| `NotificationController` | `Controllers/NotificationController.php` | API `notifications/api` |
 | `NotificationChannelDefinition` | `Notification/NotificationChannelDefinition.php` | Type de canal, longueur de message, permission |
 | `NotificationChannelRegistry` | `Notification/NotificationChannelRegistry.php` | Catalogue des canaux |
 | `INotificationChannelProvider` | `ExtensionApi/Notification/INotificationChannelProvider.php` | Déclaration des canaux par une extension |
@@ -47,14 +53,18 @@ Les chemins sont relatifs à
 
 Accès typés disponibles pour les workflows et écouteurs :
 `$this->coreEventEmitter`, `$this->coreEventLogHelper`,
-`$this->coreAclUserResolver`, dans `TraitCoreSharedHelpers`.
+`$this->coreAclUserResolver`, `$this->coreNotificationHelper`, dans
+`TraitCoreSharedHelpers`.
 
-Tables créées par `Mig_1_1_15` : `event_log`. Les tables `notifications`,
-`notification_deliveries`, `user_notification_channels` et
-`notification_preferences` arrivent avec les lots 2 à 4.
+Tables créées : `event_log` par `Mig_1_1_15`, `notifications` par
+`Mig_1_1_16`. Les tables `user_notification_channels`,
+`notification_deliveries` et `notification_preferences` arrivent avec les lots
+3 et 4.
 
-Le lot 2 ajoutera `Notification/NotificationFanoutListener.php` et le job
-`core.notification_fanout`.
+Côté interface, la cloche est un composant public monté hors de la racine Vue
+de la page, sous `src/ria/src` : `stores/notifications.js`,
+`components/page/NotificationBell.vue` et
+`components/features/notifications/NotificationBell.vue`.
 
 ## Branchement dans Core
 
@@ -66,8 +76,9 @@ type inconnu. L’ordre est explicite : un écouteur ne peut pas être branché 
 un type déclaré plus tard.
 
 `Core\Plugin` enregistre l’écouteur `plg_core.event_journal` (priorité 10,
-critique) sur **tous les types déclarés**. Le registre n’accepte pas de joker :
-la liste est construite à partir du catalogue complet, une fois les définitions
+critique) et l’écouteur `plg_core.notification_fanout` (priorité 20, critique)
+sur **tous les types déclarés**. Le registre n’accepte pas de joker : la liste
+est construite à partir du catalogue complet, une fois les définitions
 connues. Les types du Core sont dans `CoreEventDefinitions`, pour que les
 prochains événements n’alourdissent pas le plugin.
 
@@ -352,18 +363,23 @@ routes, obtient un chemin nul et l’émission continue. Un appel sans compte
 
 ## Génération asynchrone des notifications
 
-Le lot 2 livrera `NotificationFanoutListener` et le job
-`core.notification_fanout`. Le contrat visé :
+`NotificationFanoutListener` et le job `core.notification_fanout` sont livrés :
 
 - le listener vérifie `Event::$logId`, `notifiable = true`, une audience non
   vide et inférieure ou égale à `notification_max_recipients` ;
 - il enfile un `JobRequest` de type `core.notification_fanout`, avec une clé de
   déduplication `notification_fanout:<event_id>` ; un échec d’enfilement est
-  critique ;
+  critique et annule le métier, comme une écriture de journal manquée ;
 - le handler relit `event_log` et la définition, retire l’acteur si
   `notifyActor = false`, écarte les comptes bloqués, de service et supprimés,
-  applique les préférences, rend les textes avec `event_log.data`, crée les
-  notifications par lots de 500 dans sa propre transaction et reste idempotent.
+  rend les textes avec `event_log.data`, crée les notifications par lots de 500
+  dans sa propre transaction et reste idempotent. Les préférences et les
+  livraisons arrivent avec le lot 3.
+
+Le job a deux tentatives techniques et une priorité normale. Le compteur des
+lignes créées et celui des destinataires écartés figurent dans le message du
+`JobResult` et dans le log `NOTIFICATION_FANOUT_DONE`. Un payload qui dépasse
+le plafond est refusé avant toute écriture.
 
 Payload, références seulement :
 
@@ -377,12 +393,36 @@ Payload, références seulement :
 }
 ```
 
+## Boîte de réception et cloche
+
+L’API personnelle est servie sous `/notifications/api` :
+
+| Route | Méthode | Rôle |
+| --- | --- | --- |
+| `/notifications/api` | GET | Liste paginée par keyset (`before`, `beforeId`, `limit`) et compteurs |
+| `/notifications/api/count` | GET | Compteurs seuls, relus par le badge |
+| `/notifications/api/seen` | POST | Marque comme vues les notifications affichées (`ids`) |
+| `/notifications/api/handled` | POST | Marque une notification comme traitée (`id`) |
+| `/notifications/api/handled-all` | POST | Marque toutes les notifications du compte comme traitées |
+
+Le compte vient de la session, jamais d’un paramètre. Les lectures ne portent
+pas de transaction ; les mutations en gardent une. Une notification d’un autre
+compte ne se lit ni ne se modifie.
+
+La template principale porte deux options : `notification_bell_enabled`
+(défaut vrai) et `notification_bell_icon`. La cloche n’est montée que pour un
+visiteur connecté. Une valeur absente vaut `true`, pour que les Spaces
+existants la reçoivent sans migration de leur configuration. Le panneau
+affiche tous les Spaces, avec le titre du Space de chaque ligne ; il marque
+comme vues les notifications affichées et propose « Tout marquer comme
+traité ».
+
 ## Ce qui reste à livrer
 
 | Lot | Contenu |
 | --- | --- |
-| 2 | `notifications`, `NotificationFanoutListener`, job `core.notification_fanout`, préférences, purge des canaux interdits, cloche, panneau, composant d’éditeur de page |
-| 3 | `user_notification_channels`, `notification_deliveries`, job de livraison, email, Telegram, Slack, Discord ; champs complémentaires des canaux |
+| 2 | Livré : `notifications`, `NotificationFanoutListener`, job `core.notification_fanout`, cloche, panneau |
+| 3 | `notification_preferences`, `user_notification_channels`, `notification_deliveries`, job de livraison, email, Telegram, Slack, Discord ; composant d’éditeur de page et purge des canaux interdits |
 | 4 | Page d’administration « Journal », `SYS_EVENT_READ`, rétention des notifications et livraisons, monitoring, tests de sécurité |
 
 ## Vérifications
@@ -397,7 +437,9 @@ Payload, références seulement :
   --configuration releases/vdev/phpunit.xml \
   tests/Integration/AclUserResolverIntegrationTest.php \
   tests/Integration/EventEmissionIntegrationTest.php \
-  tests/Integration/EventLogIntegrationTest.php
+  tests/Integration/EventLogIntegrationTest.php \
+  tests/Integration/NotificationFanoutIntegrationTest.php \
+  tests/Integration/NotificationInboxIntegrationTest.php
 ```
 
 Les tests unitaires couvrent les validations de définitions, la charge utile,
@@ -413,5 +455,10 @@ résolution d’audience (héritage Space, héritage groupe, comptes bloqués et
 service, borne finale, droit global/type/instance) et l’émission des
 événements de rôle à travers l’API d’administration, l’émission sans routes
 d’un run d’automatisation et les attributions précises sur les groupes
-personnels. Ils nécessitent une base de test préparée avec
+personnels. Le fan-out est couvert de bout en bout : journal, job enfilé,
+création par destinataire, textes self/others, rejeu idempotent, comptes
+bloqués et de service, acteur exclu, événement purgé ou définition non
+notifiable. La boîte couvre la pagination par keyset, les compteurs, le
+marquage vu/traité et le refus des notifications d’un autre compte. Les tests
+d’intégration nécessitent une base préparée avec
 `tools/test_db_prepare.php --reset` après une migration.

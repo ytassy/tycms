@@ -36,6 +36,20 @@ $footerPage = ($params->footer_page_id ?? null) === null
 
 $spaceParams = $space->params;
 
+// Cloche de notifications : montée seulement pour un visiteur connecté.
+// La valeur absente vaut `true`, pour que les Spaces existants la reçoivent
+// après la mise à jour sans migration de leur configuration enregistrée.
+$notificationBellEnabled = (bool) ($params->notification_bell_enabled ?? true);
+$notificationBellIcon = is_string($params->notification_bell_icon ?? null)
+    && trim($params->notification_bell_icon) !== ''
+    ? $params->notification_bell_icon
+    : 'fa-solid fa-bell';
+$notificationBellUser = $vueGlobalConf['user'] ?? null;
+$notificationBellProps = json_encode(
+    ['icon' => $notificationBellIcon],
+    JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE,
+);
+
 $browserTitle = $currentMenuItem?->browser_title ?: ($spaceParams->page_browser_title ?? $global_conf->site_name);
 $metaDescription = $currentMenuItem?->meta_description ?: ($spaceParams->page_browser_description ?? '');
 $metaRobots = $currentMenuItem?->meta_robots ?: ($spaceParams->page_meta_robots ?? '');
@@ -129,6 +143,14 @@ if ($vueMode == VueMode::HEADER_ONLY) {
                     </button>
                     <div class="collapse navbar-collapse" id="navbarContent">
                         <?php echo $mainMenuHtml; ?>
+                    </div>
+                <?php } ?>
+
+                <?php if ($notificationBellEnabled && $notificationBellUser !== null) { ?>
+                    <!-- Montage autonome, indépendant de la racine Vue de la page. -->
+                    <div class="main-template-bell ms-2 ms-lg-3">
+                        <div data-page-vue="core/notification-bell"
+                             data-page-props="<?= HtmlTools::escape((string) $notificationBellProps) ?>"></div>
                     </div>
                 <?php } ?>
 

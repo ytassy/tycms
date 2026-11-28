@@ -19,6 +19,7 @@ use YTassy\Tycms\CoreExts\Core\Helper\Mail\MailHelper;
 use YTassy\Tycms\CoreExts\Core\Helper\Mail\EmailTemplateRegistry;
 use YTassy\Tycms\CoreExts\Core\Helper\Mail\EmailTemplateHelper;
 use YTassy\Tycms\CoreExts\Core\Helper\Notification\NotificationChannelAccessHelper;
+use YTassy\Tycms\CoreExts\Core\Helper\Notification\NotificationHelper;
 use YTassy\Tycms\CoreExts\Core\Helper\Language\LanguageCatalogRegistry;
 use YTassy\Tycms\CoreExts\Core\Helper\Language\LanguageTranslator;
 use YTassy\Tycms\CoreExts\Core\Helper\Language\LanguageProjectionHelper;
@@ -132,6 +133,11 @@ trait TraitCoreSharedHelpers
     /** Point d’émission des événements métier. */
     protected EventEmitter $coreEventEmitter {
         get { return $this->getSharedExtensionsClass(EventEmitter::class); }
+    }
+
+    /** Boîte de réception des notifications. */
+    protected NotificationHelper $coreNotificationHelper {
+        get { return $this->getSharedExtensionsClass(NotificationHelper::class); }
     }
 
     protected UserHelper $coreUserHelper {

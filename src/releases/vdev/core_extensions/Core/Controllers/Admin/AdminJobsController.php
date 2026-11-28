@@ -12,6 +12,7 @@ use YTassy\Tycms\Request\RequestMethod;
 use YTassy\Tycms\Response\ApiResponse;
 use YTassy\Tycms\Routing\Annotation\Doc\Controller;
 use YTassy\Tycms\Routing\Annotation\Doc\ControllerMethod;
+use YTassy\Tycms\Routing\Annotation\NoTransaction;
 
 /**
  * Interface d'administration de la file de jobs, réservée à ROOT.
@@ -74,7 +75,10 @@ final class AdminJobsController extends BaseController
         return new ApiResponse(['cancelled' => $this->wfJobs()->cancel($id)]);
     }
 
+    // Le worker gère sa propre transaction par job : une transaction de route
+    // serait validée implicitement par le premier handler qui en ouvre une.
     #[ControllerMethod(name: 'run', path: 'run', methods: [RequestMethod::POST])]
+    #[NoTransaction]
     public function run(): ApiResponse
     {
         return new ApiResponse($this->wfJobs()->run());

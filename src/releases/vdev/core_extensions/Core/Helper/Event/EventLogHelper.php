@@ -73,6 +73,32 @@ class EventLogHelper extends BaseHelper
     }
 
     /**
+     * Relit une occurrence pour le job de fan-out.
+     *
+     * Le job ne reçoit que des références : il reconstruit l’événement à partir
+     * de cette ligne, jamais à partir de données métier transportées dans le
+     * payload. Une ligne absente signifie que le journal a été purgé entre
+     * l’émission et l’exécution.
+     */
+    public function find(int $eventId): ?object
+    {
+        if ($eventId <= 0) {
+            return null;
+        }
+
+        return $this->db->selectOneOrNull(
+            <<<'SQL'
+                SELECT id, space_id, event_type, category, severity, actor_id, actor_type,
+                       subject_type, subject_id, data, created_at
+                FROM event_log
+                WHERE id = %
+                LIMIT 1
+                SQL,
+            [$eventId],
+        );
+    }
+
+    /**
      * Supprime par lots les événements plus anciens que la rétention du Space.
      *
      * `0` ou une valeur négative signifie « aucune limite » : rien n’est

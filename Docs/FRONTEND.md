@@ -266,6 +266,27 @@ même origine via `X-CSRF-Token` ; ne pas recréer un client axios métier qui
 perdrait ce mécanisme et les messages communs. Les formats attendus par PHP
 restent ceux déclarés dans les paramètres de la route.
 
+## Cloche de notifications
+
+La boîte de réception n'a ni page ni type de menu : la template principale
+écrit un emplacement `data-page-vue="core/notification-bell"` dans son en-tête,
+uniquement pour un visiteur connecté et si l'option `notification_bell_enabled`
+est active. Le composant est enregistré par `main.js` dans le registre public, donc
+monté hors de toute racine applicative Vue, y compris sur les pages RIA de
+l'administration qui n'utilisent que le header de la template.
+
+Le store `notifications` appelle `/notifications/api` : liste paginée par
+keyset, compteurs, marquage vu/traité. Le badge compte les `seen_date IS NULL`.
+À l'ouverture du panneau, les lignes affichées passent à `seen_date` ; un clic
+sur une ligne ou « Tout marquer comme traité » renseigne `handled_date`. Le
+badge est relu au chargement, au focus, au retour sur l'onglet et toutes les
+soixante secondes lorsque la page est visible.
+
+Le panneau affiche tous les Spaces de l'utilisateur, avec le titre du Space de
+chaque ligne. Le corps est du texte brut : l'afficher par interpolation Vue,
+jamais avec `v-html`. Le chemin interne `url_path` est déjà validé à l'émission
+et sert de `href` à la ligne.
+
 ## Composants globaux à réutiliser
 
 Les noms ci-dessous viennent de `registerGlobalComponents()`. Les utiliser

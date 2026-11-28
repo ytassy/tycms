@@ -38,7 +38,7 @@ class Config extends BaseApplicationItem
     */
         return new Form($this, [
             'id' => 'template.main.config',
-            'version' => 13,
+            'version' => 14,
             'sections' => [
                 [
                     'id' => 'general',
@@ -91,6 +91,26 @@ class Config extends BaseApplicationItem
                         'label' => 'Attention',
                         'description' => 'Une donnée de contexte.',
                     ],*/
+                ],
+                [
+                    'id' => 'notifications',
+                    'label' => 'Notifications',
+                    'fields' => [
+                        [
+                            'name' => 'notification_bell_enabled',
+                            'type' => 'core.switch',
+                            'default' => true,
+                            'label' => 'Afficher la cloche de notifications',
+                            'description' => 'La cloche n’apparaît que pour les visiteurs connectés.',
+                        ],
+                        [
+                            'name' => 'notification_bell_icon',
+                            'type' => 'core.icon-picker',
+                            'default' => 'fa-solid fa-bell',
+                            'label' => 'Icône de la cloche',
+                            'validation' => ['maxLength' => 100],
+                        ],
+                    ],
                 ],
                 [
                     'id' => 'email_default',

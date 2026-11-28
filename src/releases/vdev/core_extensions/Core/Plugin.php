@@ -79,6 +79,9 @@ use YTassy\Tycms\CoreExts\Core\Migration\Mig_1_1_12;
 use YTassy\Tycms\CoreExts\Core\Migration\Mig_1_1_13;
 use YTassy\Tycms\CoreExts\Core\Migration\Mig_1_1_14;
 use YTassy\Tycms\CoreExts\Core\Migration\Mig_1_1_15;
+use YTassy\Tycms\CoreExts\Core\Migration\Mig_1_1_16;
+use YTassy\Tycms\CoreExts\Core\Notification\NotificationFanoutJobHandler;
+use YTassy\Tycms\CoreExts\Core\Notification\NotificationFanoutListener;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Job\IJobProvider;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Job\JobType;
 use YTassy\Tycms\CoreExts\Core\JobQueue\JobQueue;
@@ -192,6 +195,16 @@ class Plugin extends BasePlugin implements IExtensionEvents, IEmailTemplateProvi
             listenerClass: EventJournalListener::class,
             priority: 10,
         ));
+
+        // Le fan-out s’exécute après le journal : il a besoin de `logId`. Il ne
+        // fait rien pour un type non notifiable, mais reste déclaré sur tous les
+        // types pour que la chaîne d’écouteurs soit explicite.
+        $registry->register(new EventListenerDefinition(
+            id: 'plg_core.notification_fanout',
+            eventTypes: $types,
+            listenerClass: NotificationFanoutListener::class,
+            priority: 20,
+        ));
     }
 
     public function coreOnRegisterJobTypes(JobTypeRegistry $registry): void
@@ -205,6 +218,9 @@ class Plugin extends BasePlugin implements IExtensionEvents, IEmailTemplateProvi
         // file, ce qui retire l'envoi SMTP du déroulé du scénario.
         $registry->register(JobType::for(SendMailTemplateJobHandler::class));
         $registry->register(JobType::for(SendMailHtmlJobHandler::class));
+
+        // Notifications : le fan-out crée les lignes après le commit du métier.
+        $registry->register(JobType::for(NotificationFanoutJobHandler::class));
     }
 
     #[Override]
@@ -228,6 +244,7 @@ class Plugin extends BasePlugin implements IExtensionEvents, IEmailTemplateProvi
             '1.1.13' => [Mig_1_1_13::class],
             '1.1.14' => [Mig_1_1_14::class],
             '1.1.15' => [Mig_1_1_15::class],
+            '1.1.16' => [Mig_1_1_16::class],
         ];
 	}
 
@@ -270,6 +287,7 @@ class Plugin extends BasePlugin implements IExtensionEvents, IEmailTemplateProvi
             new PasswordResetController($this),
             new IntegrationController($this),
             new \YTassy\Tycms\CoreExts\Core\Controllers\MyAccountController($this),
+            new \YTassy\Tycms\CoreExts\Core\Controllers\NotificationController($this),
             new AiController($this),
             new SpaceController($this),
             new \YTassy\Tycms\CoreExts\Core\Controllers\SpaceSwitchController($this),

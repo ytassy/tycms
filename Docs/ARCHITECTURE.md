@@ -189,15 +189,23 @@ utilisables par les extensions.
 
 `Core/Event` porte l'émetteur, le dispatcher et ses registres, la
 spécification d'audience `EventAudience`, le catalogue `CoreEventDefinitions`
-et l'écouteur qui écrit `event_log` dans la transaction métier. L'émetteur
+et les écouteurs du Core : le journal écrit `event_log` dans la transaction
+métier, puis le fan-out y enfile la génération des notifications. L'émetteur
 résout lui-même l'audience décrite par le workflow, avec le plafond de
 destinataires : un workflow ne calcule ni liste de comptes ni limite. Le
 stockage du journal et la purge de sa rétention sont dans
 `Core/Helper/Event/EventLogHelper` ; la résolution inverse d'audience est dans
 `Core/Helper/Acl/AclUserResolver`, en une seule requête récursive quel que soit
-le nombre de groupes. Les définitions et écouteurs des extensions sont
-collectés à `onPrepareExtensions`, avant les routes, et l'écouteur de journal
-du Core couvre tous les types déclarés. Voir
+le nombre de groupes.
+
+`Core/Notification` porte le rendu des textes, le listener de fan-out, le job
+`core.notification_fanout` et les contrats de canaux. La boîte de réception
+est servie par `Core/Helper/Notification/NotificationHelper`, `WFNotification`
+et l'API personnelle `/notifications/api` ; la cloche est un composant public
+monté par le registre `data-page-vue`, indépendant de la racine Vue de la page.
+Les définitions et écouteurs des extensions sont collectés à
+`onPrepareExtensions`, avant les routes, et les deux écouteurs du Core couvrent
+tous les types déclarés. Voir
 [Journal d'événements et notifications](NOTIFICATIONS.md).
 
 L'API exposée est organisée ainsi (namespaces relatifs à
