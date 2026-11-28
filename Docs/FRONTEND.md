@@ -302,6 +302,12 @@ chaque ligne. Le corps est du texte brut : l'afficher par interpolation Vue,
 jamais avec `v-html`. Le chemin interne `url_path` est déjà validé à l'émission
 et sert de `href` à la ligne.
 
+La cloche accepte aussi la prop `preferencesUrl` (chaîne vide par défaut). La
+template y passe l'URL publique de l'élément de menu choisi pour la page des
+préférences ; le panneau affiche alors en pied le lien « Gérer mes préférences
+de notification ». La publication, la langue et l'ACL sont contrôlées côté PHP
+lors du calcul de cette URL : Vue ne fait qu'afficher le `href` reçu.
+
 ## Préférences de notifications
 
 Le composant d'éditeur de page `core.notification-preferences` monte le

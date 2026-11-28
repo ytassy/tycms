@@ -83,6 +83,15 @@ class MenuHelper extends BaseHelper
         return $this->coreMenuRouteHelper->getUrlFromMenuItem($menuItemId, $method);
     }
 
+    /**
+     * URL publique d’un élément de menu pour un Space et une langue donnés.
+     * Le statut, la visibilité par langue et l’ACL restent contrôlés par MenuRouteHelper.
+     */
+    public function getPublicUrlFromMenuItem(int $menuItemId, int $spaceId, string $locale): ?string
+    {
+        return $this->coreMenuRouteHelper->getUrlForContext($menuItemId, $spaceId, $locale);
+    }
+
 
     public function getHtml(int $menuId, string $displayType, bool $applyAcl = true){
 

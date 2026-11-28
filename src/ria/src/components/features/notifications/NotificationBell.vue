@@ -36,51 +36,59 @@
                 </button>
             </header>
 
-            <p v-if="loading" class="notification-bell__status" role="status">Chargement…</p>
-            <p v-else-if="error" class="notification-bell__status text-danger" role="alert">{{ error }}</p>
-            <p v-else-if="!items.length" class="notification-bell__status text-body-secondary">
-                Aucune notification.
-            </p>
+            <div class="notification-bell__body">
+                <p v-if="loading" class="notification-bell__status" role="status">Chargement…</p>
+                <p v-else-if="error" class="notification-bell__status text-danger" role="alert">{{ error }}</p>
+                <p v-else-if="!items.length" class="notification-bell__status text-body-secondary">
+                    Aucune notification.
+                </p>
 
-            <ul v-else class="notification-bell__list">
-                <li v-for="item in items" :key="item.id">
-                    <a
-                        class="notification-bell__item"
-                        :class="itemClass(item)"
-                        :href="item.url_path || '#'"
-                        @click="openItem($event, item)"
-                    >
-                        <span class="notification-bell__item-head">
-                            <span class="notification-bell__item-title">
-                                <span v-if="!item.handled" class="visually-hidden">Non lue : </span>{{ item.title }}
+                <ul v-else class="notification-bell__list">
+                    <li v-for="item in items" :key="item.id">
+                        <a
+                            class="notification-bell__item"
+                            :class="itemClass(item)"
+                            :href="item.url_path || '#'"
+                            @click="openItem($event, item)"
+                        >
+                            <span class="notification-bell__item-head">
+                                <span class="notification-bell__item-title">
+                                    <span v-if="!item.handled" class="visually-hidden">Non lue : </span>{{ item.title }}
+                                </span>
+                                <span class="notification-bell__item-side">
+                                    <span class="badge text-bg-light notification-bell__space">{{ item.space_title }}</span>
+                                    <span
+                                        class="notification-bell__state"
+                                        :class="{ 'is-visible': !item.handled }"
+                                        title="Non lue"
+                                        aria-hidden="true"
+                                    ></span>
+                                </span>
                             </span>
-                            <span class="notification-bell__item-side">
-                                <span class="badge text-bg-light notification-bell__space">{{ item.space_title }}</span>
-                                <span
-                                    class="notification-bell__state"
-                                    :class="{ 'is-visible': !item.handled }"
-                                    title="Non lue"
-                                    aria-hidden="true"
-                                ></span>
-                            </span>
-                        </span>
-                        <span class="notification-bell__item-body">{{ item.body }}</span>
-                        <time class="notification-bell__time" :datetime="item.created_at">
-                            {{ formatDate(item.created_at) }}
-                        </time>
-                    </a>
-                </li>
-            </ul>
+                            <span class="notification-bell__item-body">{{ item.body }}</span>
+                            <time class="notification-bell__time" :datetime="item.created_at">
+                                {{ formatDate(item.created_at) }}
+                            </time>
+                        </a>
+                    </li>
+                </ul>
 
-            <button
-                v-if="next"
-                type="button"
-                class="btn btn-sm btn-outline-secondary notification-bell__more"
-                :disabled="loadingMore"
-                @click="loadMore"
-            >
-                {{ loadingMore ? 'Chargement…' : 'Charger plus' }}
-            </button>
+                <button
+                    v-if="next"
+                    type="button"
+                    class="btn btn-sm btn-outline-secondary notification-bell__more"
+                    :disabled="loadingMore"
+                    @click="loadMore"
+                >
+                    {{ loadingMore ? 'Chargement…' : 'Charger plus' }}
+                </button>
+            </div>
+
+            <footer v-if="preferencesUrl" class="notification-bell__footer">
+                <a class="notification-bell__preferences" :href="preferencesUrl">
+                    Gérer mes préférences de notification
+                </a>
+            </footer>
         </section>
     </div>
 </template>
@@ -91,6 +99,7 @@ const POLL_INTERVAL_MS = 60000
 export default {
     props: {
         icon: { type: String, default: 'fa-solid fa-bell' },
+        preferencesUrl: { type: String, default: '' },
     },
     data: () => ({
         open: false,
@@ -291,9 +300,11 @@ export default {
     top: 100%;
     right: 0;
     z-index: 1050;
+    display: flex;
+    flex-direction: column;
     width: min(380px, calc(100vw - 2rem));
     max-height: min(70vh, 520px);
-    overflow: auto;
+    overflow: hidden;
     padding: 0.75rem;
     border: 1px solid var(--bs-border-color, #dee2e6);
     border-radius: 0.5rem;
@@ -319,11 +330,19 @@ export default {
 
 .notification-bell__header {
     display: flex;
+    flex: 0 0 auto;
     align-items: center;
     justify-content: space-between;
     gap: 0.5rem;
     padding-bottom: 0.5rem;
     border-bottom: 1px solid var(--bs-border-color, #dee2e6);
+}
+
+/* Seule la liste défile : l’en-tête et le lien de pied restent visibles. */
+.notification-bell__body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
 }
 
 .notification-bell__status {
@@ -426,5 +445,17 @@ export default {
 .notification-bell__more {
     width: 100%;
     margin-top: 0.5rem;
+}
+
+/* Le lien reste fixe sous la zone défilante, sans recouvrir la dernière ligne. */
+.notification-bell__footer {
+    flex: 0 0 auto;
+    margin-top: 0.75rem;
+    padding-top: 0.5rem;
+    border-top: 1px solid var(--bs-border-color, #dee2e6);
+}
+
+.notification-bell__preferences {
+    font-size: 0.875rem;
 }
 </style>

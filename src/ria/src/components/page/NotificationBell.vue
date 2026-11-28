@@ -1,5 +1,5 @@
 <template>
-    <notification-bell :icon="icon" />
+    <notification-bell :icon="icon" :preferences-url="preferencesUrl" />
 </template>
 
 <script>
@@ -15,6 +15,7 @@ export default {
     components: { NotificationBell },
     props: {
         icon: { type: String, default: 'fa-solid fa-bell' },
+        preferencesUrl: { type: String, default: '' },
     },
 }
 </script>

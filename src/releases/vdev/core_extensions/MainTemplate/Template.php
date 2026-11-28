@@ -159,6 +159,26 @@ class Template extends BaseTemplate implements IExtensionEvents
                 ExceptionResponse::throwWarning('La page de pied de page doit être publiée dans cet espace ou un parent.');
             }
         }
+
+        // Le lien des préférences reste dans le Space configuré : le catalogue
+        // ne propose que ses éléments de menu et l’URL publique est résolue
+        // dans ce même contexte.
+        $preferencesItemId = $params->notification_preferences_menu_item_id ?? null;
+        if ($preferencesItemId !== null) {
+            $preferencesItemFound = false;
+            foreach ($this->coreMenuHelper->getMenusAnItemsOfSpace($spaceId) as $menu) {
+                foreach ($menu->items as $item) {
+                    if ($item->id === (int) $preferencesItemId) {
+                        $preferencesItemFound = true;
+                        break 2;
+                    }
+                }
+            }
+
+            if (!$preferencesItemFound) {
+                ExceptionResponse::throwWarning('L’élément de menu des préférences de notification doit appartenir à cet espace.');
+            }
+        }
     }
 
 

@@ -38,7 +38,7 @@ class Config extends BaseApplicationItem
     */
         return new Form($this, [
             'id' => 'template.main.config',
-            'version' => 14,
+            'version' => 15,
             'sections' => [
                 [
                     'id' => 'general',
@@ -102,6 +102,14 @@ class Config extends BaseApplicationItem
                             'default' => true,
                             'label' => 'Afficher la cloche de notifications',
                             'description' => 'La cloche n’apparaît que pour les visiteurs connectés.',
+                        ],
+                        [
+                            'name' => 'notification_preferences_menu_item_id',
+                            'type' => 'catalog.core_menu_item',
+                            'default' => null,
+                            'placeholder' => 'Aucun lien',
+                            'label' => 'Lien vers les préférences de notification',
+                            'description' => 'Élément de menu de la page qui contient le composant « Préférences de notifications ». Sélectionnez-le pour afficher le lien « Gérer mes préférences de notification » dans le panneau de la cloche.',
                         ],
                         [
                             'name' => 'notification_bell_icon',

@@ -72,6 +72,35 @@ final class MainTemplateConfigTargetTest extends FrameworkTestCase
         yield 'page non publiée' => [0, 2];
         yield 'page d’un autre Space' => [1, 3];
     }
+
+    public function testPreferencesMenuItemMustBelongToTheConfiguredSpace(): void
+    {
+        $app = $this->createApplication();
+        $menu = (object) ['id' => 10, 'items' => [(object) ['id' => 20]]];
+        $menus = $this->createStub(MenuHelper::class);
+        $menus->method('getMenusAnItemsOfSpace')->willReturnCallback(
+            static fn (int $spaceId): array => $spaceId === 2 ? [$menu] : []
+        );
+        $spaces = $this->createStub(SpaceHelper::class);
+        $spaces->method('getSpaceIdsWithParents')->willReturnCallback(
+            static fn (int $spaceId): array => $spaceId === 2 ? [2] : [3]
+        );
+        $workflow = new MainTemplateConfigTargetStub($app);
+        $workflow->services = [MenuHelper::class => $menus, SpaceHelper::class => $spaces];
+
+        // L’élément du Space configuré est accepté.
+        $workflow->assertConfigSubmissionAllowed(
+            2,
+            (object) ['notification_preferences_menu_item_id' => 20],
+        );
+
+        // Un élément appartenant à un autre Space est refusé.
+        $this->expectException(ExceptionResponse::class);
+        $workflow->assertConfigSubmissionAllowed(
+            3,
+            (object) ['notification_preferences_menu_item_id' => 20],
+        );
+    }
 }
 
 class MainTemplateConfigTargetStub extends Template

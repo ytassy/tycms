@@ -45,8 +45,21 @@ $notificationBellIcon = is_string($params->notification_bell_icon ?? null)
     ? $params->notification_bell_icon
     : 'fa-solid fa-bell';
 $notificationBellUser = $vueGlobalConf['user'] ?? null;
+
+// Lien facultatif vers la page de préférences choisie dans la configuration.
+// Le helper vérifie la publication, la langue et l’ACL de l’élément de menu.
+$notificationPreferencesMenuItemId = (int) ($params->notification_preferences_menu_item_id ?? 0);
+$notificationPreferencesUrl = $notificationPreferencesMenuItemId > 0
+    ? $this->coreMenuHelper->getPublicUrlFromMenuItem(
+        $notificationPreferencesMenuItemId, (int) $space->id, $publicLocale,
+    )
+    : null;
+
 $notificationBellProps = json_encode(
-    ['icon' => $notificationBellIcon],
+    [
+        'icon' => $notificationBellIcon,
+        'preferencesUrl' => $notificationPreferencesUrl ?? '',
+    ],
     JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE,
 );
 

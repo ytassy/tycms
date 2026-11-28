@@ -1150,9 +1150,10 @@ Options livrées dans la configuration de MainTemplate :
 | Champ | Type | Défaut | Rôle |
 | --- | --- | --- | --- |
 | `notification_bell_enabled` | `core.switch` | `true` | Afficher la cloche |
+| `notification_preferences_menu_item_id` | `catalog.core_menu_item` | `null` | Élément de menu de la page des préférences ; affiche le lien dans le panneau |
 | `notification_bell_icon` | `core.icon-picker` | `fa-solid fa-bell` | Icône de la cloche |
 
-La version du formulaire de configuration de la template est passée à 14. Les
+La version du formulaire de configuration de la template est passée à 15. Les
 Spaces existants reçoivent la cloche activée par défaut après la mise à jour ;
 l’administrateur peut la masquer dans la configuration de la template.
 

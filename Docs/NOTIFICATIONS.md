@@ -717,16 +717,27 @@ puis `ui` : `(user_id, ui, created_at, id)` pour la liste et le keyset,
 `(user_id, ui, handled_date, id)` pour les non-traitées et « Tout marquer
 comme traité ».
 
-La template principale porte deux options : `notification_bell_enabled`
-(défaut vrai) et `notification_bell_icon`. La cloche n’est montée que pour un
-visiteur connecté. Une valeur absente vaut `true`, pour que les Spaces
-existants la reçoivent sans migration de leur configuration. Le panneau
-affiche tous les Spaces, avec le titre du Space de chaque ligne ; il marque
-comme vues les notifications affichées et propose « Tout marquer comme
-traité ». Les lignes non lues (dont `handled_date` est vide) portent une puce
-pleine, retirée au clic ou après cette action. Le bouton occupe la hauteur du
-header et reprend les couleurs de survol du menu ; sur mobile, le panneau se
-rattache au header pour ne pas déborder.
+La template principale porte trois options : `notification_bell_enabled`
+(défaut vrai), `notification_preferences_menu_item_id` et
+`notification_bell_icon`. La cloche n’est montée que pour un visiteur
+connecté. Une valeur absente vaut `true`, pour que les Spaces existants la
+reçoivent sans migration de leur configuration. Le panneau affiche tous les
+Spaces, avec le titre du Space de chaque ligne ; il marque comme vues les
+notifications affichées et propose « Tout marquer comme traité ». Les lignes
+non lues (dont `handled_date` est vide) portent une puce pleine, retirée au
+clic ou après cette action. Le bouton occupe la hauteur du header et reprend
+les couleurs de survol du menu ; sur mobile, le panneau se rattache au header
+pour ne pas déborder.
+
+`notification_preferences_menu_item_id` désigne l’élément de menu de la page
+qui contient le composant **Préférences de notifications**. Quand il est
+défini, le panneau affiche en pied le lien « Gérer mes préférences de
+notification ». L’URL est résolue dans le contexte du Space et de la langue
+courants par `MenuRouteHelper::getUrlForContext()`, via
+`MenuHelper::getPublicUrlFromMenuItem()` : un élément non publié, masqué dans
+cette langue ou protégé par un rôle que le visiteur n’a pas ne produit aucun
+lien. Le catalogue ne propose que les éléments du Space configuré, et
+`assertConfigSubmissionAllowed()` refuse un identifiant d’un autre Space.
 
 ## Administration du journal
 
