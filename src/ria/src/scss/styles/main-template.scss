@@ -59,6 +59,41 @@
 
 
 .main-template-header{
+    // Mobile : cloche puis hamburger groupés à droite, menu replié dessous.
+    // L'ordre visuel place le hamburger au bord droit du header.
+    .main-template-bell {
+        order: 1;
+        display: flex;
+        align-self: stretch;
+        margin-left: auto;
+        margin-right: 0.5rem;
+    }
+
+    .main-template-bell__mount {
+        display: flex;
+    }
+
+    .navbar-toggler {
+        order: 2;
+    }
+
+    .navbar-collapse {
+        order: 3;
+    }
+
+    // Desktop : le menu reprend sa place entre la marque et la cloche.
+    @media (min-width: 992px) {
+        .main-template-bell {
+            order: 3;
+            margin-left: 0.75rem;
+            margin-right: 0;
+        }
+
+        .navbar-collapse {
+            order: 2;
+        }
+    }
+
     --header-height: 80px;
     --header-height-default-a: 2.5em;
     --header-height-a: var(--header-height);

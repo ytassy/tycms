@@ -148,7 +148,7 @@ if ($vueMode == VueMode::HEADER_ONLY) {
 
                 <?php if ($notificationBellEnabled && $notificationBellUser !== null) { ?>
                     <!-- Montage autonome, indépendant de la racine Vue de la page. -->
-                    <div class="main-template-bell ms-2 ms-lg-3">
+                    <div class="main-template-bell">
                         <div data-page-vue="core/notification-bell"
                              data-page-props="<?= HtmlTools::escape((string) $notificationBellProps) ?>"></div>
                     </div>

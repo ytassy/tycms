@@ -10,8 +10,10 @@
             :title="bellLabel"
             @click="toggle"
         >
-            <i :class="icon" aria-hidden="true"></i>
-            <span v-if="counts.unseen > 0" class="notification-bell__badge">{{ badge }}</span>
+            <span class="notification-bell__icon">
+                <i :class="icon" aria-hidden="true"></i>
+                <span v-if="counts.unseen > 0" class="notification-bell__badge">{{ badge }}</span>
+            </span>
         </button>
 
         <section
@@ -235,13 +237,19 @@ export default {
 <style scoped>
 .notification-bell {
     position: relative;
-    display: inline-flex;
-    align-items: center;
+    display: flex;
+    align-items: stretch;
+    height: 100%;
 }
 
 .notification-bell__button {
     position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
     border: 0;
+    border-radius: 0;
     background: transparent;
     color: inherit;
     line-height: 1;
@@ -249,10 +257,25 @@ export default {
     font-size: 1.15rem;
 }
 
+.notification-bell__button:hover,
+.notification-bell__button:focus-visible {
+    background-color: var(--theme-menu-hover-bg, #fff);
+    color: var(--theme-menu-hover-color, inherit);
+    text-decoration: none;
+}
+
+.notification-bell__icon {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+}
+
 .notification-bell__badge {
     position: absolute;
-    top: 0.1rem;
-    right: 0;
+    top: -0.45rem;
+    right: -0.65rem;
     min-width: 1.1rem;
     padding: 0 0.3rem;
     border-radius: 999px;
@@ -265,7 +288,7 @@ export default {
 
 .notification-bell__panel {
     position: absolute;
-    top: calc(100% + 0.5rem);
+    top: 100%;
     right: 0;
     z-index: 1050;
     width: min(380px, calc(100vw - 2rem));
@@ -277,6 +300,21 @@ export default {
     background: var(--bs-body-bg, #fff);
     box-shadow: 0 0.5rem 1.5rem rgba(0, 0, 0, 0.15);
     text-align: left;
+}
+
+/* Sur mobile, le panneau se rattache au header au lieu de la cloche : la
+   cloche n'est plus au bord droit, un panneau aligné sur elle déborderait. */
+@media (max-width: 991.98px) {
+    .notification-bell {
+        position: static;
+    }
+
+    .notification-bell__panel {
+        top: 100%;
+        left: 0.75rem;
+        right: 0.75rem;
+        width: auto;
+    }
 }
 
 .notification-bell__header {
