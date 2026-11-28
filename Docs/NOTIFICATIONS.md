@@ -4,18 +4,18 @@ Ce guide décrit le journal d’événements métier et les contrats PHP des
 notifications utilisateur. La conception, les lots et les schémas de tables sont
 dans le [chantier Journal et notifications](IA/CurrentWorks/EVENT_LOG_NOTIFICATIONS.md).
 
-**État : lot 1 livré.** Les registres sont branchés dans `Core\Plugin`, la table
-`event_log` existe, l’écouteur de journal et le resolver d’audience sont
-opérationnels, la purge horaire applique la rétention et les workflows
-d’attribution de rôle émettent `core.user.role.assigned` et
-`core.user.role.removed`. En revanche, **aucune notification n’est encore
-créée ni livrée** : le listener et le job de fan-out sont le lot 2, les
-livraisons le lot 3 et la page d’administration le lot 4.
+**État : lots 0 à 2 livrés.** Les registres sont branchés dans `Core\Plugin`,
+les tables `event_log` et `notifications` existent, l’écouteur de journal, le
+resolver d’audience, la purge du journal et les événements d’attribution de
+rôle sont opérationnels. Le listener et le job de fan-out créent les
+notifications d’interface après le commit, l’API personnelle et la cloche sont
+livrées. Les préférences, les connexions et les livraisons sont le lot 3 ; la
+page d’administration et la rétention des notifications le lot 4.
 
-La cible est un pipeline en deux temps : le journal et l’enfilement du fan-out
-sont **synchrones** dans la transaction métier ; les notifications et les
-livraisons sont créées **après le commit**, par le job
-`core.notification_fanout`.
+Le pipeline est en deux temps : le journal et l’enfilement du fan-out sont
+**synchrones** dans la transaction métier ; les notifications sont créées
+**après le commit** par le job `core.notification_fanout`. Les livraisons
+externes suivront le même principe au lot 3.
 
 ## Où se trouve quoi
 
@@ -58,8 +58,7 @@ Accès typés disponibles pour les workflows et écouteurs :
 
 Tables créées : `event_log` par `Mig_1_1_15`, `notifications` par
 `Mig_1_1_16`. Les tables `user_notification_channels`,
-`notification_deliveries` et `notification_preferences` arrivent avec les lots
-3 et 4.
+`notification_deliveries` et `notification_preferences` arrivent avec le lot 3.
 
 Côté interface, la cloche est un composant public monté hors de la racine Vue
 de la page, sous `src/ria/src` : `stores/notifications.js`,
@@ -69,7 +68,7 @@ de la page, sous `src/ria/src` : `stores/notifications.js`,
 ## Branchement dans Core
 
 `Core\Plugin` implémente `IEventProvider` et `IEventListenerProvider`. À
-`onPrepareExtensions`, seront d’abord collectées toutes les définitions de
+`onPrepareExtensions`, sont d’abord collectées toutes les définitions de
 toutes les extensions, puis tous les écouteurs, et enfin
 `EventListenerRegistry::assertEventTypesKnown()` refuse un écouteur qui vise un
 type inconnu. L’ordre est explicite : un écouteur ne peut pas être branché sur
@@ -415,7 +414,10 @@ visiteur connecté. Une valeur absente vaut `true`, pour que les Spaces
 existants la reçoivent sans migration de leur configuration. Le panneau
 affiche tous les Spaces, avec le titre du Space de chaque ligne ; il marque
 comme vues les notifications affichées et propose « Tout marquer comme
-traité ».
+traité ». Les lignes non lues (dont `handled_date` est vide) portent une puce
+pleine, retirée au clic ou après cette action. Le bouton occupe la hauteur du
+header et reprend les couleurs de survol du menu ; sur mobile, le panneau se
+rattache au header pour ne pas déborder.
 
 ## Ce qui reste à livrer
 

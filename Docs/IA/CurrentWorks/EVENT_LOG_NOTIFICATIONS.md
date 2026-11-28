@@ -28,7 +28,7 @@ c’est accepté : la lisibilité et la simplicité priment sur la factorisation
 | --- | --- |
 | Nom du service | Pas de « Domain ». `Core\Event\EventEmitter`, `EventDispatcher`, `Event` |
 | Journal | L’écriture du journal fait partie de la transaction métier. Le système doit fonctionner, pas seulement « best effort » |
-| Génération des notifications | Asynchrone : un listener enfile un job de fan-out dans la transaction métier ; les lignes `notifications` et `notification_deliveries` sont créées après le commit. Un échec du job ne remonte pas au métier |
+| Génération des notifications | Asynchrone : un listener enfile un job de fan-out dans la transaction métier ; les lignes `notifications` (lot 2) et `notification_deliveries` (lot 3) sont créées après le commit. Un échec du job ne remonte pas au métier |
 | Automatisation | Aucun pont dédié. Les workflows appelés par l’automatisation émettent normalement |
 | Rejeu | Aucun rejeu métier ni de livraison. Le job de fan-out est rejoué automatiquement par la file (2 tentatives) sur erreur technique et relançable depuis Jobs ; la livraison reste à un seul essai |
 | `dedup_key` | Supprimé : pas de rejeu métier et émetteurs de confiance. La file garde sa propre clé de déduplication pour le job de fan-out |
@@ -443,7 +443,9 @@ Notes :
 - Un clic sur une notification, ou le bouton « Tout marquer comme traité »,
   renseigne `handled_date`. `seen_date` est renseigné aussi si nécessaire.
 - Le badge de la cloche compte les `seen_date IS NULL`.
-- Un second indicateur peut compter les `handled_date IS NULL` ; il ne doit pas
+- Chaque ligne non lue (`handled_date IS NULL`) porte une puce pleine, un fond
+  neutre très léger et un titre gras ; le clic ou le bouton retire la puce.
+- Un compteur séparé des `handled_date IS NULL` reste possible ; il ne doit pas
   être confondu avec le badge.
 - Les boutons sont nommés « Tout marquer comme traité », pas « Tout marquer
   comme lu », puisque l’action renseigne `handled_date`.
@@ -1059,41 +1061,45 @@ Conséquences :
 
 ### Cloche et panneau
 
-Pas de page dédiée, pas de type de menu. La cloche est un composant global
-monté dans la page, comme `mountSecureVideos` monte `<sec_video>`.
+Pas de page dédiée, pas de type de menu. La cloche est un composant public du
+registre `data-page-vue`, monté hors de toute racine Vue de page.
 
-Fonctionnement :
+Fonctionnement livré :
 
-- la template affiche un emplacement de cloche si l’option est active et si
-  l’utilisateur est connecté ;
-- un module JS `mountNotificationBell()` monte un petit composant Vue dans cet
-  emplacement, avec le contexte applicatif, le CSRF et le store de
-  notifications ;
-- la cloche affiche un badge de non-vues ;
+- la template affiche un emplacement `core/notification-bell` si l’option est
+  active et si l’utilisateur est connecté ;
+- `main.js` enregistre le composant dans le registre public, avec le contexte
+  applicatif, le CSRF et le store de notifications ;
+- la cloche affiche un badge de non-vues (`seen_date IS NULL`) ;
 - le panneau affiche toutes les notifications de l’utilisateur, tous Spaces
   confondus, avec un badge indiquant le Space de chaque ligne ;
-- un clic ouvre une modale/panneau avec la liste ;
+- chaque ligne non lue (`handled_date IS NULL`) porte une puce pleine, un fond
+  neutre très léger et un titre gras ; le clic ou « Tout marquer comme traité »
+  retire la puce ;
 - à l’ouverture, les notifications affichées passent à `seen_date` ;
-- un clic sur une notification, ou « Tout marquer comme traité », renseigne
-  `handled_date`.
+- le bouton occupe la hauteur du header et reprend `--theme-menu-hover-bg` et
+  `--theme-menu-hover-color` au survol ;
+- sur mobile, la cloche précède le hamburger, groupés à droite, et le panneau
+  se rattache au header pour prendre la largeur disponible ; sur desktop, il
+  reste aligné sous la cloche et collé au header.
 
 Les notifications sont créées par le job de fan-out : la cloche et son badge
 peuvent apparaître avec le délai du worker (CRON ou déclencheur trafic). Le
 journal, lui, est disponible immédiatement.
 
-Le composant doit fonctionner sur les pages sans racine Vue applicative : c’est
-un montage autonome, pas un composant du page component principal.
+Le composant fonctionne sur les pages sans racine Vue applicative : c’est un
+montage autonome, pas un composant du page component principal.
 
 ### Options de template
 
-Ajouter dans la configuration de MainTemplate :
+Options livrées dans la configuration de MainTemplate :
 
 | Champ | Type | Défaut | Rôle |
 | --- | --- | --- | --- |
 | `notification_bell_enabled` | `core.switch` | `true` | Afficher la cloche |
 | `notification_bell_icon` | `core.icon-picker` | `fa-solid fa-bell` | Icône de la cloche |
 
-La version du formulaire de configuration de la template est incrémentée. Les
+La version du formulaire de configuration de la template est passée à 14. Les
 Spaces existants reçoivent la cloche activée par défaut après la mise à jour ;
 l’administrateur peut la masquer dans la configuration de la template.
 
@@ -1478,22 +1484,26 @@ tableau des attributions et permet de valider :
 
 ## Documentation à mettre à jour
 
-- Nouveau guide `Docs/NOTIFICATIONS.md`, avec le pipeline asynchrone.
-- [`Docs/JOBS.md`](../../JOBS.md) : type `core.notification_fanout` (priorité
-  normale, deux essais) et type `core.notification_delivery` (priorité basse,
-  un seul essai).
-- [`Docs/ARCHITECTURE.md`](../../ARCHITECTURE.md) : modules `Core/Event` et
-  `Core/Notification`, registres et dispatcher.
-- [`Docs/LOGGING.md`](../../LOGGING.md) : codes du chantier.
-- [`Docs/FRONTEND.md`](../../FRONTEND.md) : cloche, montage global, composant
-  d’éditeur de page.
-- [`Docs/ROLES.md`](../../ROLES.md) : `SYS_EVENT_READ`.
-- [`version.md`](../../../version.md) : changements utiles aux utilisateurs,
-  après livraison.
-- [`Docs/IA/ETAT_DU_PROJET.md`](../ETAT_DU_PROJET.md) et
-  [`Docs/IA/TRAVAUX_RESTANTS.md`](../TRAVAUX_RESTANTS.md) : état réel après
-  livraison. Le second indique aujourd’hui que les notifications restent
-  synchrones ; ce chantier déplacera les envois externes vers la file.
+Les lots 0 à 2 ont mis à jour
+[`NOTIFICATIONS.md`](../../NOTIFICATIONS.md), [`JOBS.md`](../../JOBS.md),
+[`ARCHITECTURE.md`](../../ARCHITECTURE.md), [`LOGGING.md`](../../LOGGING.md),
+[`FRONTEND.md`](../../FRONTEND.md), [`version.md`](../../../version.md) et
+l’état du projet.
+
+Restent à documenter avec les prochains lots :
+
+- [`Docs/NOTIFICATIONS.md`](../../NOTIFICATIONS.md) : préférences par
+  connexion, connexions et livraisons (lot 3), page « Journal » et rétention
+  des notifications (lot 4) ;
+- [`Docs/MAIL.md`](../../MAIL.md) : modèle d’e-mail de notification (lot 3) ;
+- [`Docs/JOBS.md`](../../JOBS.md) : type `core.notification_delivery`
+  (priorité basse, un seul essai, lot 3) ;
+- [`Docs/FRONTEND.md`](../../FRONTEND.md) : composant d’éditeur de page des
+  préférences (lot 3) ;
+- [`Docs/ROLES.md`](../../ROLES.md) : `SYS_EVENT_READ` (lot 4) ;
+- [`version.md`](../../../version.md) et
+  [`ETAT_DU_PROJET.md`](../ETAT_DU_PROJET.md) /
+  [`TRAVAUX_RESTANTS.md`](../TRAVAUX_RESTANTS.md) après chaque lot.
 
 ## Écarts et points de vigilance
 
@@ -1507,13 +1517,11 @@ tableau des attributions et permet de valider :
   fan-out est le seul rejoué : deux tentatives techniques avec backoff, et une
   relance manuelle possible depuis Jobs, car il est idempotent.
 - La spec prévoyait `payloadFields` ; il n’y en a pas.
-- La génération des notifications est asynchrone ; l’audience reste résolue en
-  synchrone, avec un `limit` obligatoire.
+- La génération des notifications d’interface est asynchrone ; l’audience
+  reste résolue en synchrone, avec un `limit` obligatoire. Les livraisons
+  externes passeront par la file au lot 3.
 - Les textes sont rendus par le job de fan-out ; le lien est figé à l’émission
   et transporté dans le payload, car un job n’a pas de routes.
-- La documentation actuelle dit que les notifications restent synchrones ;
-  ce chantier déplace la génération des notifications et les livraisons
-  externes vers la file.
 - Les notifications d’automatisation par Space restent distinctes des
   notifications utilisateur. Aucun pont n’est prévu.
 
@@ -1536,8 +1544,8 @@ requête récursive, purge horaire par Space déléguée à
 (permission/rôle/objet) avec le plafond `notification_max_recipients` ; une
 liste directe reste possible mais marginale. La rétention du journal est dans
 la section `notifications` du formulaire `plugin.core.config` (version 2) ; les
-deux champs de rétention des notifications sont déjà exposés mais ne
-s’appliqueront qu’avec leurs tables.
+deux champs de rétention des notifications sont exposés dans cette
+configuration, mais leur purge n’est pas encore branchée (lot 4).
 
 Le lot 2 est livré : table `notifications` (`Mig_1_1_16`), écouteur
 `NotificationFanoutListener` critique (priorité 20, tous les types déclarés),

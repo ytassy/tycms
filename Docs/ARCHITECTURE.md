@@ -831,7 +831,7 @@ peut constater l'état réel du site et le corriger.
 
 Le contrôle lit toujours la configuration effective, jamais une valeur supposée,
 ne persiste rien, et propose une correction concrète quand il en existe une.
-Voir [Sécurité de l'extension](../PLUGIN_SECURITE.md#bilan-danalyse-de-sécurité).
+Voir [Sécurité de l'extension](PLUGIN_SECURITE.md#bilan-danalyse-de-sécurité).
 
 ## Politique de sécurité HTTP
 

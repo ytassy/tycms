@@ -99,7 +99,8 @@ Le message public reste générique.
 
 Le journal métier `event_log` n’est pas un journal applicatif : il est décrit
 dans [Journal d’événements et notifications](NOTIFICATIONS.md). Ses pannes et
-décisions techniques s’écrivent ici, dans le canal `event` :
+décisions techniques s’écrivent ici, dans le canal `event` pour le journal et
+`notification` pour le fan-out, les canaux et les livraisons :
 
 - `EVENT_LOG_WRITE_FAILED` : écriture du journal impossible ; l’écouteur est
   critique et fait échouer le métier ;
@@ -107,15 +108,15 @@ décisions techniques s’écrivent ici, dans le canal `event` :
 - `EVENT_DEPTH_EXCEEDED` : chaîne d’événements au-delà de huit niveaux ;
 - `EVENT_LOG_PURGE` : purge horaire du journal, avec le Space dans le contexte
   et le nombre de lignes dans le message ;
-- codes du fan-out et des livraisons, à livrer avec les lots 2 à 4 :
-  `NOTIFICATION_AUDIENCE_TOO_LARGE`, `NOTIFICATION_FANOUT_ENQUEUE_FAILED`,
-  `NOTIFICATION_FANOUT_SKIPPED`, `NOTIFICATION_FANOUT_DONE`,
-  `NOTIFICATION_FANOUT_FAILED`, `NOTIFICATION_EVENT_UNAVAILABLE`,
-  `NOTIFICATION_DEFINITION_UNAVAILABLE`, `NOTIFICATION_CHANNEL_UNAVAILABLE`,
+- fan-out livré : `NOTIFICATION_AUDIENCE_TOO_LARGE`,
+  `NOTIFICATION_FANOUT_ENQUEUE_FAILED`, `NOTIFICATION_FANOUT_SKIPPED`,
+  `NOTIFICATION_FANOUT_DONE`, `NOTIFICATION_FANOUT_FAILED`,
+  `NOTIFICATION_EVENT_UNAVAILABLE`, `NOTIFICATION_DEFINITION_UNAVAILABLE` ;
+- canaux et livraisons, avec le lot 3 : `NOTIFICATION_CHANNEL_UNAVAILABLE`,
   `NOTIFICATION_CHANNEL_SECRET_INVALID`, `NOTIFICATION_CHANNEL_FORBIDDEN`,
   `NOTIFICATION_CHANNEL_PURGED`, `NOTIFICATION_CHANNEL_PURGE_FAILED`,
-  `NOTIFICATION_DELIVERY_ENQUEUE_FAILED`, `NOTIFICATION_DELIVERY_FAILED`,
-  `NOTIFICATION_PURGE`.
+  `NOTIFICATION_DELIVERY_ENQUEUE_FAILED`, `NOTIFICATION_DELIVERY_FAILED` ;
+- purge des notifications, avec le lot 4 : `NOTIFICATION_PURGE`.
 
 Le contexte porte le Space, le type d’événement, le canal ou l’écouteur selon
 le cas ; jamais la charge utile, un texte rendu ou un secret.

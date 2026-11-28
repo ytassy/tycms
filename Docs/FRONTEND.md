@@ -289,6 +289,12 @@ la puce. Le badge, lui, compte les `seen_date IS NULL` ; il ne faut pas le
 confondre avec le repère de non-lu, qui persiste après l'ouverture et jusqu'au
 clic. La bordure gauche reste la sévérité (`warning`/`error`).
 
+Le bouton occupe la hauteur du header et reprend `--theme-menu-hover-bg` et
+`--theme-menu-hover-color` au survol. Sur mobile (moins de 992 px), la cloche
+précède le hamburger et le panneau se rattache au header au lieu de la cloche,
+pour occuper la largeur disponible sans déborder ; sur desktop, il reste
+aligné sous la cloche et collé au header.
+
 Le panneau affiche tous les Spaces de l'utilisateur, avec le titre du Space de
 chaque ligne. Le corps est du texte brut : l'afficher par interpolation Vue,
 jamais avec `v-html`. Le chemin interne `url_path` est déjà validé à l'émission
