@@ -225,6 +225,7 @@ L'API exposée est organisée ainsi (namespaces relatifs à
 | Fournisseurs et classes de composants de page | `Page\IPageComponentProvider`, `Page\PageComponent` |
 | Fournisseurs de types d’événements et d’écouteurs | `Event\IEventProvider`, `Event\IEventListenerProvider`, `Event\IEventListener` |
 | Fournisseur de canaux de notification | `Notification\INotificationChannelProvider` |
+| Classe d’envoi et champ déclaratif d’un canal | `Notification\INotificationSender`, `Notification\NotificationChannelField` |
 | Réponse HTML avec template et contenu à rendre | `Template\TemplateResponse`, `Template\ContentTemplate` |
 | Définition d'un type d'entrée de menu | `Menu\MenuItemDef` |
 | Accès aux langues et aux helpers partagés | `Traits\TraitCoreLang`, `Traits\TraitCoreSharedHelpers` |

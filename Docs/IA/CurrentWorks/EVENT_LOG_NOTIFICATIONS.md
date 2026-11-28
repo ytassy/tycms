@@ -38,7 +38,7 @@ c’est accepté : la lisibilité et la simplicité priment sur la factorisation
 | ACL inverses | Helper dédié, une requête SQL récursive (groupes puis comptes) avec `limit` obligatoire sur l’énumération finale |
 | Interface | Cloche montée en composant global, sans page dédiée ni type de menu ; activée par défaut |
 | Boîte de réception | Toutes les notifications de l’utilisateur, tous Spaces confondus, avec badge du Space |
-| Email | Canal global réglable comme les autres ; adresse du compte destinataire, non modifiable au lot 3 ; désactivé par défaut tant que l'utilisateur ne l'active pas |
+| Email | Canal global réglable comme les autres ; adresse du compte destinataire, non modifiable depuis l'écran ; désactivé par défaut tant que l'utilisateur ne l'active pas |
 | Menu | Aucun type de menu « notifications » ; la cloche est un composant global |
 | Préférences | Nouveau composant de l’éditeur de page, distinct de « Mon compte ». Livré au lot 3. `ui`, `email`, Telegram, Slack et Discord sont réglables ; l’interface est active par défaut, les canaux externes désactivés |
 | Préférence par canal | Une préférence vise une **ligne de canal** : `channel_id` référence `user_notification_channels` et fait partie de la clé unique. Deux webhooks Discord d’un même compte peuvent avoir des réglages différents |
@@ -856,9 +856,12 @@ Points d’optimisation restants :
 | Descente des groupes | `user_groups.idx_user_groups_parent1 (parent_id, type, name)` |
 | Appartenance | `user_groups_map` unique `(group_id, user_id)` |
 
-La requête récursive est en place ; son `EXPLAIN` reste à faire avant d’ajouter
-un index. Candidats à tester, uniquement si `EXPLAIN` montre un scan ou un tri
-coûteux :
+La requête récursive est en place et son `EXPLAIN` a été vérifié : la graine
+part de `acl_map` par un index de rôle, la descente force
+`idx_user_groups_parent1`, la jointure finale utilise l’index du groupe puis la
+clé primaire de `users`. Aucun index supplémentaire n’a été ajouté. Les
+candidats ci-dessous restent des pistes à mesurer sur une base volumineuse,
+uniquement si un scan ou un tri coûteux apparaît :
 
 - `acl_map (role_id, space_id, acl_object_id, object_id, group_id)` pour le
   chemin inverse permission → rôle → affectation ;

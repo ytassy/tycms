@@ -116,7 +116,7 @@ décisions techniques s’écrivent ici, dans le canal `event` pour le journal e
   `NOTIFICATION_CHANNEL_SECRET_INVALID`, `NOTIFICATION_CHANNEL_FORBIDDEN`,
   `NOTIFICATION_CHANNEL_PURGED`, `NOTIFICATION_CHANNEL_PURGE_FAILED`,
   `NOTIFICATION_DELIVERY_ENQUEUE_FAILED`, `NOTIFICATION_DELIVERY_FAILED` ;
-- purge des notifications, avec le lot 4 : `NOTIFICATION_PURGE`.
+- purge des notifications et des livraisons : `NOTIFICATION_PURGE`.
 
 Le contexte porte le Space, le type d’événement, le canal ou l’écouteur selon
 le cas ; jamais la charge utile, un texte rendu ou un secret.

@@ -521,7 +521,7 @@ connexion et les préférences : il sert à valider une adresse avant activation
 
 `notification_preferences` porte une ligne par `(user_id, event_type, channel,
 channel_id)`. `channel_id` référence une ligne de `user_notification_channels` :
-`2` pour l’email global, une connexion personnelle sinon. Une préférence vise
+`1` pour l’interface, `2` pour l’email global, une connexion personnelle sinon. Une préférence vise
 donc une connexion précise, pas seulement un type.
 
 Sémantique :
@@ -677,7 +677,7 @@ ligne d'un Space non autorisé est refusée, comme un filtre sur ce Space. Le
 payload du job de fan-out reste visible uniquement dans l'administration des
 jobs, réservée à ROOT.
 
-## Ce qui reste à livrer
+## Lots du chantier
 
 | Lot | Contenu |
 | --- | --- |
