@@ -4,14 +4,14 @@ Ce guide décrit le journal d’événements métier et les contrats PHP des
 notifications utilisateur. La conception, les lots et les schémas de tables sont
 dans le [chantier Journal et notifications](IA/CurrentWorks/EVENT_LOG_NOTIFICATIONS.md).
 
-**État : lots 0 à 3 livrés.** Les registres sont branchés dans `Core\Plugin`,
+**État : lots 0 à 4 livrés.** Les registres sont branchés dans `Core\Plugin`,
 les tables `event_log`, `notifications`, `user_notification_channels`,
 `notification_preferences` et `notification_deliveries` existent. Le journal,
-le resolver d’audience, la purge du journal, les événements d’attribution de
-rôle, le fan-out, la boîte de réception, la cloche, les préférences par
-connexion, les envois email/Telegram/Slack/Discord et le composant d’éditeur de
-page sont opérationnels. La page d’administration et la rétention des
-notifications et livraisons restent le lot 4.
+le resolver d’audience, la purge, les événements d’attribution de rôle, le
+fan-out, la boîte de réception, la cloche, les préférences par connexion, les
+envois email/Telegram/Slack/Discord, le composant d’éditeur de page, la page
+d’administration « Journal » et la rétention des notifications et livraisons
+sont opérationnels.
 
 Le pipeline est en deux temps : le journal et l’enfilement du fan-out sont
 **synchrones** dans la transaction métier ; les notifications, les livraisons
@@ -49,16 +49,20 @@ Les chemins sont relatifs à
 | `CurlNotificationTransport` | `Notification/Transport/CurlNotificationTransport.php` | Transport HTTP borné, sans redirection |
 | `TelegramChannel`, `SlackChannel`, `DiscordChannel` | `Notification/Transport/` | Envois externes, hôtes officiels |
 | `INotificationSender` | `ExtensionApi/Notification/INotificationSender.php` | Classe d’envoi d’un canal d’extension |
+| `NotificationChannelField` | `ExtensionApi/Notification/NotificationChannelField.php` | Champ déclaratif d’une connexion d’extension |
 | `NotificationTextRenderer` | `Notification/NotificationTextRenderer.php` | Rend le titre commun et le corps self/others |
 | `NotificationHelper` | `Helper/Notification/NotificationHelper.php` | Boîte de réception : écriture, liste, compteurs, marquage |
 | `NotificationConnectionHelper` | `Helper/Notification/NotificationConnectionHelper.php` | Connexions personnelles, secrets chiffrés, diagnostic |
 | `NotificationPreferenceHelper` | `Helper/Notification/NotificationPreferenceHelper.php` | Matrice, enregistrement, défauts et purge des canaux interdits |
 | `NotificationDeliverySender` | `Helper/Notification/NotificationDeliverySender.php` | Calcul de l’envoi d’un canal, partagé par le job et le test |
+| `NotificationDeliveryHelper` | `Helper/Notification/NotificationDeliveryHelper.php` | Lecture d’administration et purge des livraisons |
 | `NotificationSiteSettingsHelper` | `Helper/Notification/NotificationSiteSettingsHelper.php` | Jeton du bot Telegram d’installation |
 | `NotificationRateLimitHelper` | `Helper/Notification/NotificationRateLimitHelper.php` | Débit des écritures personnelles et des tests |
 | `WFNotification` | `WF/WFNotification.php` | Opérations personnelles de la boîte de réception |
 | `NotificationController` | `Controllers/NotificationController.php` | API `notifications/api` et préférences |
 | `WFNotificationPreferences` | `WF/WFNotificationPreferences.php` | Opérations personnelles des préférences et connexions |
+| `WFAdminJournal` | `WF/WFAdminJournal.php` | Contexte, listes et détail du journal par Space |
+| `AdminJournalController` | `Controllers/Admin/AdminJournalController.php` | API d’administration `administrator/api/journal` |
 | `NotificationPreferences` | `PageComponents/NotificationPreferences.php` | Composant d’éditeur de page |
 | `NotificationChannelDefinition` | `Notification/NotificationChannelDefinition.php` | Type de canal, longueur de message, permission |
 | `NotificationChannelRegistry` | `Notification/NotificationChannelRegistry.php` | Catalogue des canaux |
@@ -70,8 +74,9 @@ Accès typés disponibles pour les workflows et écouteurs :
 `$this->coreAclUserResolver`, `$this->coreNotificationHelper`,
 `$this->coreNotificationConnectionHelper`, `$this->coreNotificationPreferenceHelper`,
 `$this->coreNotificationDeliverySender`, `$this->coreNotificationRateLimitHelper`,
-`$this->coreNotificationSiteSettingsHelper`, `$this->coreNotificationChannelRegistry`
-et `$this->coreEventDefinitionRegistry`, dans `TraitCoreSharedHelpers`.
+`$this->coreNotificationSiteSettingsHelper`, `$this->coreNotificationDeliveryHelper`,
+`$this->coreNotificationChannelRegistry` et `$this->coreEventDefinitionRegistry`,
+dans `TraitCoreSharedHelpers`.
 
 Tables créées : `event_log` par `Mig_1_1_15`, `notifications` par
 `Mig_1_1_16`, puis `user_notification_channels`, `notification_preferences` et
@@ -83,7 +88,9 @@ hors de la racine Vue de la page, sous `src/ria/src` :
 `stores/notifications.js`, `components/page/NotificationBell.vue`,
 `components/features/notifications/NotificationBell.vue`,
 `stores/notification_preferences.js` et
-`components/page/NotificationPreferences.vue`.
+`components/page/NotificationPreferences.vue`. Côté administration,
+`stores/admin_journal.js` et
+`components/administrator/journal/index.vue` portent la page « Journal ».
 
 ## Branchement dans Core
 
@@ -280,9 +287,19 @@ et notifications » du formulaire `plugin.core.config` (version 3). La valeur
 - supprime par lots de 500, avec au plus 20 lots par Space et par passage ;
 - journalise `EVENT_LOG_PURGE` avec le Space et le nombre de lignes.
 
+Le même hook applique `notification_retention_days` et
+`notification_delivery_retention_days` par Space :
+
+- `0` conserve tout ; la purge ne s'exécute que sur une valeur positive ;
+- les notifications sont supprimées par `space_id` et `created_at`, par lots de
+  500 et au plus 20 lots par Space ; leurs livraisons suivent par cascade ;
+- les livraisons restantes sont purgées séparément avec leur propre rétention,
+  sans toucher aux notifications ;
+- chaque purge journalise `NOTIFICATION_PURGE` avec le Space et
+  `kind = notification` ou `kind = delivery`.
+
 `notification_retention_days` et `notification_delivery_retention_days` sont
-déjà exposés dans le formulaire ; ils s’appliqueront avec les tables des
-lots 2 et 3.
+appliqués par cette purge horaire.
 
 ## Résoudre une audience
 
@@ -433,10 +450,9 @@ canaux intégrés de `CoreNotificationChannels` à `onPrepareExtensions` :
 | `discord` | 2000 | Webhook `discord.com` ou `discordapp.com` |
 
 Aucun canal intégré ne porte de permission. Une extension peut déclarer un
-canal et sa classe d’envoi (`INotificationSender`, instanciée sans argument) ;
-son identifiant ne peut pas être l’un des cinq identifiants réservés. Le
-formulaire de configuration d’une connexion d’extension n’est pas encore
-livré : seules les connexions intégrées ont un écran.
+canal, sa classe d’envoi (`INotificationSender`, instanciée sans argument) et
+son formulaire de connexion ; son identifiant ne peut pas être l’un des cinq
+identifiants réservés.
 
 `user_notification_channels` porte deux natures de lignes :
 
@@ -452,6 +468,36 @@ porte `auth_mode` et `chat_id`, Slack et Discord un objet vide `{}`. Le secret e
 `notification:channel:v1`, et n’est jamais renvoyé par les lectures publiques.
 La permission du canal est vérifiée à la création et à la modification, avec le
 Space principal du compte ; jamais à la livraison.
+
+### Canal d'extension
+
+Une extension déclare ses champs avec `NotificationChannelField` :
+
+```php
+new NotificationChannelDefinition(
+    id: 'sms',
+    label: 'SMS',
+    maxMessageLength: 480,
+    senderClass: SmsSender::class,
+    configFields: [
+        new NotificationChannelField('endpoint', 'URL du service', 'url', required: true, maxLength: 300),
+        new NotificationChannelField('api_key', 'Clé API', 'secret', required: true, maxLength: 200),
+        new NotificationChannelField('format', 'Format', 'select', false, 20, ['text' => 'Texte', 'json' => 'JSON']),
+    ],
+    validator: function (array $config, array $secrets): void {
+        // Exception si la combinaison n'est pas utilisable.
+    },
+);
+```
+
+Types de champ : `text`, `url` (HTTPS uniquement), `number`, `select` et
+`secret`. La longueur, le caractère obligatoire, les options et une expression
+de contrôle facultative sont validés côté serveur. Les champs non secrets vont
+dans `config` ; les champs secrets forment un objet JSON chiffré dans `secret`
+et sont transmis déchiffrés à `INotificationSender::send()` sous forme de map.
+Le formulaire commun les rend automatiquement pour les canaux ajoutables ; les
+canaux intégrés gardent leurs formulaires spécialisés. Un champ secret vide
+conserve la valeur enregistrée lors d'une modification.
 
 Telegram accepte deux modes dans `config.auth_mode` :
 
@@ -594,13 +640,50 @@ pleine, retirée au clic ou après cette action. Le bouton occupe la hauteur du
 header et reprend les couleurs de survol du menu ; sur mobile, le panneau se
 rattache au header pour ne pas déborder.
 
+## Administration du journal
+
+La permission `SYS_EVENT_READ` est vérifiée **par Space**. Elle est ajoutée au
+seul rôle Root par `Mig_1_1_18`, n'est pas `RoleCrudManageable` et hérite comme
+les autres permissions : un droit accordé sur un Space parent vaut pour ses
+descendants. La page n'est pas un onglet du shell Système ; c'est une page
+d'administration dédiée, accessible depuis le menu si la session possède le
+droit sur au moins un Space.
+
+La page `/administrator#/journal` anime deux onglets :
+
+- **Événements** : filtres Space, type, catégorie, acteur et date ; liste
+  paginée avec le texte d'une notification, détail en lecture seule avec la
+  charge utile JSON et catalogue des définitions ;
+- **Livraisons** : filtres Space, canal, statut et date ; liste paginée avec le
+  texte envoyé affiché brut (le HTML reste du texte, jamais rendu), le code
+  stable et le statut HTTP, sans aucune relance.
+
+API, réservée à la session administrative et contrôlée dans `WFAdminJournal` :
+
+| Route | Méthode | Rôle |
+| --- | --- | --- |
+| `/administrator/api/journal` | GET | Spaces autorisés et catalogue des définitions |
+| `/administrator/api/journal/events` | GET | Liste filtrée et paginée |
+| `/administrator/api/journal/events/{id}` | GET | Détail d'un événement |
+| `/administrator/api/journal/deliveries` | GET | Liste filtrée et paginée |
+
+Le texte de la liste est celui d'une notification de l'événement, choisi de
+préférence chez un destinataire autre que l'acteur (`bodyOthers`), avec repli
+sur le corps de l'acteur s'il est le seul destinataire. Il est affiché brut,
+comme celui des livraisons : un corps HTML reste du texte et n'est jamais rendu.
+Les listes ne renvoient pas la charge utile complète ; le détail d'un événement
+est une lecture ciblée qui recharge son Space avant de vérifier le droit. Une
+ligne d'un Space non autorisé est refusée, comme un filtre sur ce Space. Le
+payload du job de fan-out reste visible uniquement dans l'administration des
+jobs, réservée à ROOT.
+
 ## Ce qui reste à livrer
 
 | Lot | Contenu |
 | --- | --- |
 | 2 | Livré : `notifications`, `NotificationFanoutListener`, job `core.notification_fanout`, cloche, panneau |
 | 3 | Livré : connexions, préférences, livraisons, job `core.notification_delivery`, email, Telegram, Slack, Discord, composant d’éditeur de page et purge des canaux interdits |
-| 4 | Page d’administration « Journal », `SYS_EVENT_READ`, rétention des notifications et livraisons, monitoring, tests de sécurité |
+| 4 | Livré : page d’administration « Journal », `SYS_EVENT_READ`, rétention des notifications et livraisons, monitoring et tests de sécurité |
 
 ## Vérifications
 
@@ -617,7 +700,11 @@ rattache au header pour ne pas déborder.
   tests/Integration/EventLogIntegrationTest.php \
   tests/Integration/NotificationFanoutIntegrationTest.php \
   tests/Integration/NotificationInboxIntegrationTest.php \
-  tests/Integration/NotificationDeliveryIntegrationTest.php
+  tests/Integration/NotificationDeliveryIntegrationTest.php \
+  tests/Integration/NotificationPreferencesIntegrationTest.php \
+  tests/Integration/NotificationExtensionChannelIntegrationTest.php \
+  tests/Integration/JournalAdminIntegrationTest.php \
+  tests/Integration/NotificationRetentionIntegrationTest.php
 ```
 
 Les tests unitaires couvrent les validations de définitions, la charge utile,
@@ -638,6 +725,11 @@ personnels. Le fan-out est couvert de bout en bout : journal, job enfilé,
 création par destinataire, textes self/others, rejeu idempotent, comptes
 bloqués et de service, acteur exclu, événement purgé ou définition non
 notifiable. La boîte couvre la pagination par keyset, les compteurs, le
-marquage vu/traité et le refus des notifications d’un autre compte. Les tests
+marquage vu/traité et le refus des notifications d’un autre compte. Les
+préférences couvrent les défauts, les connexions, le masquage UI et le refus
+d’une connexion d’un autre compte ; les canaux d’extension couvrent le
+formulaire déclaratif, le secret chiffré et le test d’envoi. La page Journal
+couvre le contexte, les filtres, le détail et le refus d’un Space non autorisé ;
+la rétention couvre `0`, les notifications et les livraisons par date. Les tests
 d’intégration nécessitent une base préparée avec
 `tools/test_db_prepare.php --reset` après une migration.

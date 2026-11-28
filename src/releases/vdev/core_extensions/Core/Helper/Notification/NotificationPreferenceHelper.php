@@ -8,6 +8,7 @@ use Throwable;
 use YTassy\Tycms\CoreExts\Core\Event\EventDefinitionRegistry;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
 use YTassy\Tycms\CoreExts\Core\Notification\CoreNotificationChannels;
+use YTassy\Tycms\CoreExts\Core\Notification\NotificationChannelDefinition;
 use YTassy\Tycms\DB\FormatIn;
 use YTassy\Tycms\Response\ExceptionResponse;
 
@@ -97,6 +98,7 @@ final class NotificationPreferenceHelper extends BaseHelper
             'events' => $events,
             'channels' => $channels,
             'preferences' => $preferences,
+            'extension_providers' => $this->extensionProviders($userId),
         ];
     }
 
@@ -476,6 +478,39 @@ final class NotificationPreferenceHelper extends BaseHelper
         }
 
         return $removed;
+    }
+
+    /**
+     * Canaux d'extension qu'un compte peut ajouter comme connexion.
+     *
+     * Core garde ses trois formulaires spécialisés ; ce catalogue ne contient
+     * donc que les canaux hors canaux intégrés. Les champs secrets n'exposent
+     * jamais de valeur, seulement leur description.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function extensionProviders(int $userId): array
+    {
+        $providers = [];
+
+        foreach ($this->coreNotificationChannelRegistry->all() as $definition) {
+            if (in_array($definition->id, NotificationChannelDefinition::BUILT_IN_IDS, true)
+                || $definition->senderClass === null
+                || !$this->coreNotificationChannelAccessHelper->isAllowedForUser($userId, $definition)) {
+                continue;
+            }
+
+            $providers[] = [
+                'id' => $definition->id,
+                'label' => $definition->label,
+                'fields' => array_map(
+                    static fn ($field): array => $field->toArray(),
+                    $definition->configFields,
+                ),
+            ];
+        }
+
+        return $providers;
     }
 
     /**

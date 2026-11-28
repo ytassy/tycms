@@ -15,6 +15,7 @@
         <div class="administrator-content flex-grow-1" :class="{ 'administrator-content--editor': editorOpen && page === 'pages' }">
             
 			<dashboard v-if="page == 'dashboard'" :groups="dashboardGroups" :can-check-updates="availablePages.includes('info_system')" />
+			<journal v-if="page == 'journal'"></journal>
 			<info_system v-if="page == 'info_system'"></info_system>
 			<extensions v-if="page == 'extensions'"></extensions>
 			<ty_catalog v-if="page == 'ty_catalog'"></ty_catalog>
@@ -58,10 +59,11 @@ import extensions from '../../components/administrator/extensions/index.vue'
 import ty_catalog from '../../components/administrator/ty_catalog/index.vue'
 import automation from '../../components/administrator/automation/index.vue'
 import service_accounts from '../../components/administrator/service_accounts/index.vue'
+import journal from '../../components/administrator/journal/index.vue'
 
 export default {
 
-	components: { dashboard, fonts, info_system, users, user_assignments, user_groups, roles, spaces, languages, email_templates, sso_providers, admin_ai, pages, menus, medias, extensions, ty_catalog, automation, service_accounts },
+	components: { dashboard, journal, fonts, info_system, users, user_assignments, user_groups, roles, spaces, languages, email_templates, sso_providers, admin_ai, pages, menus, medias, extensions, ty_catalog, automation, service_accounts },
 
 	props: {
 		id: { type: [String, Number], default: null },
@@ -87,6 +89,7 @@ export default {
 					items: [
 						{ page: 'dashboard', label: 'Tableau de bord', icon: 'fa-solid fa-table-cells-large' },
 						{ page: 'info_system', label: 'Système', icon: 'fa-solid fa-gears', permission: 'ROOT' },
+						{ page: 'journal', label: 'Journal', icon: 'fa-solid fa-clipboard-list', permission: 'SYS_EVENT_READ' },
 						{ page: 'extensions', label: 'Extensions', icon: 'fa-solid fa-plug', permission: 'EXTENSION_EDIT' },
 						{ page: 'ty_catalog', label: 'Catalogues TyCMS', icon: 'fa-solid fa-book-open', permission: 'plg_ty_catalog__VIEW' },
 						{ page: 'automation', label: 'Automatisations', icon: 'fa-solid fa-diagram-project', permission: 'plg_automation__VIEW' },
@@ -111,7 +114,8 @@ export default {
 						|| (item.page === 'email_templates' && this.hasEmailTemplatePermission)
 						|| (item.page === 'medias' && this.acl.hasGlobalPermission('MEDIA_CRUD'))
 						|| (item.page === 'sso_providers' && this.hasSsoPermission)
-						|| (item.page === 'ai' && this.hasAiAdminPermission)),
+						|| (item.page === 'ai' && this.hasAiAdminPermission)
+						|| (item.page === 'journal' && this.hasJournalPermission)),
 				},
 				{
 					title: 'Utilisateurs et ACLs',
@@ -177,6 +181,10 @@ export default {
 		hasAiAdminPermission() {
 			const parentIds = this.conf.getAcl()?.space_parent_ids ?? {}
 			return Object.keys(parentIds).some(id => this.acl.hasGlobalPermission('SPACE_ADMIN', Number(id)))
+		},
+		hasJournalPermission() {
+			const parentIds = this.conf.getAcl()?.space_parent_ids ?? {}
+			return Object.keys(parentIds).some(id => this.acl.hasGlobalPermission('SYS_EVENT_READ', Number(id)))
 		},
 		hasAutomationPermission() {
 			// Une extension désactivée ne reçoit ni contrôleur ni route.

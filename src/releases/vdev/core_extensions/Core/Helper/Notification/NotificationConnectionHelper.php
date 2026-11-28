@@ -6,6 +6,7 @@ namespace YTassy\Tycms\CoreExts\Core\Helper\Notification;
 
 use Throwable;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\Notification\NotificationChannelField;
 use YTassy\Tycms\CoreExts\Core\Notification\CoreNotificationChannels;
 use YTassy\Tycms\CoreExts\Core\Notification\NotificationChannelDefinition;
 use YTassy\Tycms\CoreExts\Core\Notification\Transport\DiscordChannel;
@@ -21,8 +22,9 @@ use YTassy\Tycms\Response\ExceptionResponse;
  *
  * Les canaux globaux fournis par Core (`ui`, `email`) ne passent pas par ce
  * helper : ils sont créés par la migration et ne se modifient ni ne se
- * suppriment depuis l'interface. Seuls Telegram, Slack et Discord sont des
- * connexions personnelles.
+ * suppriment depuis l'interface. Telegram, Slack et Discord ont un formulaire
+ * Core spécialisé ; un canal d'extension décrit ses champs dans sa définition
+ * et utilise le formulaire déclaratif.
  *
  * Le secret n'est jamais renvoyé par les lectures publiques. Il est chiffré
  * avec `CryptHelper` et un usage stable : changer `Configuration.secret` le
@@ -233,14 +235,23 @@ final class NotificationConnectionHelper extends BaseHelper
      */
     private function usableDefinition(int $userId, string $provider): NotificationChannelDefinition
     {
-        if (!in_array($provider, CoreNotificationChannels::USER_PROVIDERS, true)) {
-            ExceptionResponse::throwWarning('Ce type de connexion de notification n’est pas disponible.');
-        }
-
         $definition = $this->coreNotificationChannelRegistry->get($provider);
 
         if ($definition === null) {
             ExceptionResponse::throwWarning('Ce canal de notification n’est pas disponible.');
+        }
+
+        // `ui` et `email` sont des canaux globaux : ils ne se créent pas comme
+        // une connexion personnelle.
+        if (in_array($provider, NotificationChannelDefinition::BUILT_IN_IDS, true)
+            && !in_array($provider, CoreNotificationChannels::USER_PROVIDERS, true)) {
+            ExceptionResponse::throwWarning('Ce type de connexion de notification n’est pas disponible.');
+        }
+
+        // Un canal d'extension sans classe d'envoi ne pourrait rien livrer.
+        if (!in_array($provider, NotificationChannelDefinition::BUILT_IN_IDS, true)
+            && $definition->senderClass === null) {
+            ExceptionResponse::throwWarning('Ce canal de notification ne peut pas être configuré.');
         }
 
         if (!$this->coreNotificationChannelAccessHelper->isAllowedForUser($userId, $definition)) {
@@ -292,11 +303,16 @@ final class NotificationConnectionHelper extends BaseHelper
         if ($provider === CoreNotificationChannels::TELEGRAM) {
             $config = $this->normaliseTelegram($data, $existingConfig);
             $secret = $this->telegramSecret($data, $existing, (string) $config['auth_mode']);
-        } else {
+        } elseif (in_array($provider, [
+            CoreNotificationChannels::SLACK,
+            CoreNotificationChannels::DISCORD,
+        ], true)) {
             // Une configuration vide reste un objet JSON (`{}`) et non un
             // tableau (`[]`) : la colonne décrit une map, comme pour Telegram.
             $config = new \stdClass();
             $secret = $this->webhookSecret($provider, $data, $existing);
+        } else {
+            [$config, $secret] = $this->extensionConfig($definition, $data, $existing);
         }
 
         $enabled = $existing === null
@@ -304,6 +320,145 @@ final class NotificationConnectionHelper extends BaseHelper
             : (bool) ($data->enabled ?? $existing->enabled);
 
         return [$label, $config, $secret, $enabled];
+    }
+
+    /**
+     * Prépare une connexion d'extension à partir de ses champs déclarés.
+     *
+     * Les valeurs non secrètes vont dans `config`, les autres dans un objet
+     * JSON chiffré dans `secret`. Un champ secret vide conserve la valeur
+     * existante ; les autres champs vides sont validés comme tels.
+     *
+     * @return array{0:array<string, string>|object, 1:string}
+     *
+     * @throws \YTassy\Tycms\Response\ExceptionResponse
+     */
+    private function extensionConfig(
+        NotificationChannelDefinition $definition,
+        object $data,
+        ?object $existing,
+    ): array {
+        $existingConfig = $existing === null ? [] : $this->config($existing);
+        $existingSecrets = $this->existingSecrets($existing);
+        $config = [];
+        $secrets = [];
+        $secretChanged = false;
+
+        foreach ($definition->configFields as $field) {
+            $hasSubmitted = property_exists($data, $field->name);
+            $submitted = $hasSubmitted ? $data->{$field->name} : null;
+
+            if ($field->isSecret()) {
+                if ($hasSubmitted && !$this->isEmptyValue($submitted)) {
+                    $secrets[$field->name] = $this->fieldValue($field, $submitted);
+                    $secretChanged = true;
+                } elseif (array_key_exists($field->name, $existingSecrets)) {
+                    $secrets[$field->name] = (string) $existingSecrets[$field->name];
+                } elseif ($field->required) {
+                    ExceptionResponse::throwWarning(sprintf(
+                        'Le champ « %s » est requis.',
+                        $field->label,
+                    ));
+                }
+
+                continue;
+            }
+
+            if ($hasSubmitted && $submitted !== null) {
+                $config[$field->name] = $this->fieldValue($field, $submitted);
+            } elseif (array_key_exists($field->name, $existingConfig)) {
+                $config[$field->name] = (string) $existingConfig[$field->name];
+            } elseif ($field->required) {
+                ExceptionResponse::throwWarning(sprintf(
+                    'Le champ « %s » est requis.',
+                    $field->label,
+                ));
+            } else {
+                $config[$field->name] = '';
+            }
+        }
+
+        if ($secretChanged) {
+            $secret = $secrets === []
+                ? ''
+                : $this->coreCryptHelper->encrypt(
+                    json_encode($secrets, JSON_THROW_ON_ERROR),
+                    self::SECRET_PURPOSE,
+                );
+        } elseif ($existing !== null && (string) $existing->secret !== '') {
+            // Aucun secret nouveau : conserver le chiffré existant, sans
+            // exposer ni réécrire la valeur.
+            $secret = (string) $existing->secret;
+        } else {
+            $secret = '';
+        }
+
+        $validator = $definition->validator;
+        if ($validator !== null) {
+            try {
+                $validator($config, $secrets);
+            } catch (\InvalidArgumentException $exception) {
+                ExceptionResponse::throwWarning($exception->getMessage());
+            } catch (Throwable $exception) {
+                $this->logException($exception);
+
+                ExceptionResponse::throwWarning('La configuration de cette connexion est invalide.');
+            }
+        }
+
+        return [$config === [] ? new \stdClass() : $config, $secret];
+    }
+
+    /**
+     * Valeur existante d'une connexion d'extension.
+     *
+     * Le secret est un objet JSON chiffré. Une valeur illisible est traitée
+     * comme vide : l'utilisateur devra ressaisir les champs secrets requis.
+     *
+     * @return array<string, string>
+     */
+    private function existingSecrets(?object $existing): array
+    {
+        if ($existing === null || (string) $existing->secret === '') {
+            return [];
+        }
+
+        try {
+            $decoded = json_decode(
+                $this->coreCryptHelper->decrypt((string) $existing->secret, self::SECRET_PURPOSE),
+                true,
+            );
+        } catch (Throwable) {
+            return [];
+        }
+
+        if (!is_array($decoded)) {
+            return [];
+        }
+
+        $secrets = [];
+        foreach ($decoded as $name => $value) {
+            if (is_string($name) && is_string($value)) {
+                $secrets[$name] = $value;
+            }
+        }
+
+        return $secrets;
+    }
+
+    private function isEmptyValue(mixed $value): bool
+    {
+        return $value === null || (is_string($value) && trim($value) === '');
+    }
+
+    /** @throws \YTassy\Tycms\Response\ExceptionResponse */
+    private function fieldValue(NotificationChannelField $field, mixed $value): string
+    {
+        try {
+            return $field->normalise($value);
+        } catch (\InvalidArgumentException $exception) {
+            ExceptionResponse::throwWarning($exception->getMessage());
+        }
     }
 
     /**

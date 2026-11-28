@@ -1365,10 +1365,11 @@ Registre proposé : `NotificationChannelRegistry` et
 `INotificationChannelProvider::coreOnRegisterNotificationChannels()`.
 
 Le lot 0 fige l’identifiant, le libellé, la longueur maximale et la permission.
-Le lot 3 ajoute la classe d’envoi (`senderClass`, obligatoire hors canaux
-intégrés). Le formulaire de configuration et la gestion des connexions d’un
-canal d’extension restent à préciser : le lot 3 ne livre que les connexions
-intégrées (`ui`, `email`, Telegram, Slack, Discord).
+La classe d’envoi (`senderClass`) est obligatoire hors canaux intégrés. Un
+canal d’extension déclare aussi ses `configFields` (`text`, `url`, `number`,
+`select`, `secret`) et un `validator` facultatif. Les champs non secrets vont
+dans `config`, les secrets dans un objet JSON chiffré dans `secret` ; le
+formulaire commun les rend et `INotificationSender` reçoit la map déchiffrée.
 
 ### Permission d’un type de canal
 
@@ -1435,7 +1436,7 @@ Le transport est dans Core, comme expliqué plus haut.
 | 1 | Registre, dispatcher, `event_log`, `EventJournalListener`, ACL inverses bornées par `limit`, purge, événement `core.user.role.assigned` | Lot 0 |
 | 2 | Livré : `notifications`, `NotificationFanoutListener`, job `core.notification_fanout`, cloche, panneau, API personnelle (`notifications/api`) | Lot 1 |
 | 3 | Livré : `user_notification_channels` (canaux globaux `ui`/`email`, connexions personnelles), `notification_preferences`, `notification_deliveries`, job de livraison, transport Core, email, Telegram/Slack/Discord, API personnelle, composant d’éditeur de page et purge des canaux interdits ; le job de fan-out crée aussi les livraisons | Lot 2 |
-| 4 | Page admin « Journal », migration `SYS_EVENT_READ` sur le rôle Root, rétention, monitoring, documentation, tests de sécurité | Lot 3 |
+| 4 | Livré : page admin « Journal », migration `SYS_EVENT_READ` sur le rôle Root, purge et rétention des notifications et livraisons, monitoring, documentation et tests de sécurité | Lot 3 |
 
 Le lot 1 est le socle : journal fiable et résolution d’audience bornée. Le lot 2
 est le plus visible : les notifications sont créées après commit. Le lot 3 est
@@ -1564,14 +1565,10 @@ Les lots 0 à 3 ont mis à jour
 [`LOGGING.md`](../../LOGGING.md), [`FRONTEND.md`](../../FRONTEND.md),
 [`version.md`](../../../version.md) et l’état du projet.
 
-Restent à documenter avec le lot 4 :
-
-- [`Docs/NOTIFICATIONS.md`](../../NOTIFICATIONS.md) : page « Journal » et
-  rétention des notifications et livraisons ;
-- [`Docs/ROLES.md`](../../ROLES.md) : `SYS_EVENT_READ` ;
-- [`version.md`](../../../version.md) et
-  [`ETAT_DU_PROJET.md`](../ETAT_DU_PROJET.md) /
-  [`TRAVAUX_RESTANTS.md`](../TRAVAUX_RESTANTS.md) après le lot.
+Le lot 4 a complété [`NOTIFICATIONS.md`](../../NOTIFICATIONS.md),
+[`ROLES.md`](../../ROLES.md), [`CRON.md`](../../CRON.md),
+[`FRONTEND.md`](../../FRONTEND.md), [`version.md`](../../../version.md) et
+l’état du projet.
 
 ## Écarts et points de vigilance
 
@@ -1602,9 +1599,9 @@ Restent à documenter avec le lot 4 :
 - Il n’y a plus de `channel_id = 0` : l’email est une ligne globale
   `user_notification_channels` (id 2), les connexions personnelles commencent à
   1000. Les livraisons ne portent pas de clé étrangère vers les connexions.
-- La classe d’envoi d’un canal d’extension est livrée, mais le formulaire de
-  configuration et la gestion des connexions d’un canal d’extension restent à
-  préciser ; seules les connexions intégrées ont un écran.
+- Le formulaire déclaratif des canaux d’extension est livré : champs typés,
+  validation serveur, secret chiffré et rendu automatique dans l’écran des
+  préférences.
 
 ## État du chantier
 
@@ -1624,9 +1621,9 @@ requête récursive, purge horaire par Space déléguée à
 `EventEmitter` résout l’audience décrite par `EventAudience`
 (permission/rôle/objet) avec le plafond `notification_max_recipients` ; une
 liste directe reste possible mais marginale. La rétention du journal est dans
-la section `notifications` du formulaire `plugin.core.config` (version 3) ; les
-deux champs de rétention des notifications sont exposés dans cette
-configuration, mais leur purge n’est pas encore branchée (lot 4).
+la section `notifications` du formulaire `plugin.core.config` (version 3). La
+purge horaire applique aussi les rétentions des notifications et des
+livraisons.
 
 Le lot 2 est livré : table `notifications` (`Mig_1_1_16`), écouteur
 `NotificationFanoutListener` critique (priorité 20, tous les types déclarés),
@@ -1655,6 +1652,15 @@ test d'envoi et la purge des canaux interdits. L'email est un canal global
 réglable, sans modification d'adresse ; aucun canal externe n'est actif par
 défaut.
 
+Le lot 4 est livré : page d'administration dédiée « Journal » (onglets
+Événements et Livraisons, filtres par Space, détail en lecture seule,
+catalogue des définitions, aucune relance), permission `SYS_EVENT_READ` par
+Space ajoutée au seul rôle Root par `Mig_1_1_18` et non délégable, purge
+horaire de `notification_retention_days` et
+`notification_delivery_retention_days` par Space, et API d'administration
+contrôlée dans `WFAdminJournal`. Le formulaire déclaratif des connexions de
+canaux d'extension complète le lot 3.
+
 Les décisions structurantes sont prises :
 
 - page d’administration dédiée « Journal », sans modification du shell
@@ -1679,6 +1685,7 @@ Les décisions structurantes sont prises :
   `notifications.ui`, active par défaut ; une notification masquée reste en base
   pour ses livraisons externes.
 
-Le prochain travail est le lot 4 : page d’administration « Journal »,
-`SYS_EVENT_READ` ajoutée au rôle Root par migration, rétention et purge des
-notifications et des livraisons, monitoring et tests de sécurité associés.
+Tous les lots prévus sont livrés. Les suites du chantier restent des
+évolutions possibles : de nouveaux types de champs dans le formulaire
+déclaratif, un monitoring plus poussé des livraisons ou une optimisation du
+fan-out quand aucun canal n'est actif.

@@ -155,6 +155,9 @@
                         <option value="telegram">Telegram</option>
                         <option value="slack">Slack</option>
                         <option value="discord">Discord</option>
+                        <option v-for="provider in extensionProviders" :key="provider.id" :value="provider.id">
+                            {{ provider.label }}
+                        </option>
                     </select>
                 </div>
 
@@ -201,7 +204,7 @@
                     </div>
                 </template>
 
-                <template v-else>
+                <template v-else-if="form.provider === 'slack' || form.provider === 'discord'">
                     <div class="mb-3">
                         <label class="form-label" for="notification-webhook">Adresse du webhook</label>
                         <input
@@ -215,6 +218,41 @@
                         <div class="form-text">
                             Seuls les webhooks officiels Slack ou Discord sont acceptés. Laissez vide
                             pour conserver l’adresse enregistrée.
+                        </div>
+                    </div>
+                </template>
+
+                <template v-else>
+                    <div v-for="field in providerFields" :key="field.name" class="mb-3">
+                        <label class="form-label" :for="`notification-extra-${field.name}`">
+                            {{ field.label }}<span v-if="field.required" class="text-danger"> *</span>
+                        </label>
+                        <select
+                            v-if="field.type === 'select'"
+                            :id="`notification-extra-${field.name}`"
+                            v-model="form.extra[field.name]"
+                            class="form-select"
+                            :required="field.required"
+                        >
+                            <option value="">—</option>
+                            <option v-for="(optionLabel, optionValue) in field.options" :key="optionValue" :value="optionValue">
+                                {{ optionLabel }}
+                            </option>
+                        </select>
+                        <input
+                            v-else
+                            :id="`notification-extra-${field.name}`"
+                            v-model="form.extra[field.name]"
+                            :type="field.type === 'secret' ? 'password' : (field.type === 'url' ? 'url' : (field.type === 'number' ? 'number' : 'text'))"
+                            class="form-control"
+                            :maxlength="field.maxLength"
+                            :placeholder="field.placeholder || undefined"
+                            :autocomplete="field.type === 'secret' ? 'new-password' : 'off'"
+                            :required="field.required"
+                        >
+                        <div v-if="field.description" class="form-text">{{ field.description }}</div>
+                        <div v-if="field.type === 'secret' && editing" class="form-text">
+                            Laissez vide pour conserver la valeur enregistrée.
                         </div>
                     </div>
                 </template>
@@ -262,7 +300,7 @@ export default {
         return {
             dialogOpen: false,
             editing: null,
-            form: { ...EMPTY_FORM },
+            form: { ...EMPTY_FORM, extra: {} },
             testingId: null,
         }
     },
@@ -272,6 +310,10 @@ export default {
         adjustableChannels() { return this.store.adjustableChannels },
         connections() { return this.store.connections },
         emailChannel() { return this.store.emailChannel },
+        extensionProviders() { return this.store.extensionProviders },
+        providerFields() {
+            return this.extensionProviders.find(provider => provider.id === this.form.provider)?.fields ?? []
+        },
         loading() { return this.store.loading },
         saving() { return this.store.saving },
         error() { return this.store.error },
@@ -306,11 +348,18 @@ export default {
         },
         openCreate() {
             this.editing = null
-            this.form = { ...EMPTY_FORM }
+            this.form = { ...EMPTY_FORM, extra: {} }
             this.dialogOpen = true
         },
         openEdit(connection) {
             this.editing = connection
+            const extension = this.extensionProviders.find(provider => provider.id === connection.provider)
+            const extra = {}
+            for (const field of extension?.fields ?? []) {
+                extra[field.name] = field.type === 'secret'
+                    ? ''
+                    : (connection.config?.[field.name] ?? '')
+            }
             this.form = {
                 ...EMPTY_FORM,
                 provider: connection.provider,
@@ -320,6 +369,7 @@ export default {
                 chat_id: connection.config?.chat_id ?? '',
                 token: '',
                 webhook: '',
+                extra,
             }
             this.dialogOpen = true
         },
@@ -331,7 +381,19 @@ export default {
                 enabled: Boolean(this.form.enabled),
             }
             if (this.editing) data.id = this.editing.id
-            if (this.form.provider === 'telegram') {
+            const extension = this.extensionProviders.find(provider => provider.id === this.form.provider)
+            if (extension) {
+                // Les champs déclarés par le canal sont repris tels quels ; un
+                // secret vide conserve la valeur enregistrée côté serveur.
+                for (const field of extension.fields) {
+                    const value = this.form.extra[field.name]
+                    if (field.type === 'secret') {
+                        if (value !== undefined && value !== '') data[field.name] = value
+                    } else if (value !== undefined) {
+                        data[field.name] = value
+                    }
+                }
+            } else if (this.form.provider === 'telegram') {
                 data.auth_mode = this.form.auth_mode
                 data.chat_id = this.form.chat_id
                 if (this.form.token !== '') data.token = this.form.token

@@ -14,6 +14,7 @@ class Permissions extends BasePermissions
         self::SSO_CRUD,
         self::FONT_MANAGE,
         self::AI_GENERATE_IMAGE,
+        self::SYS_EVENT_READ,
     )]
     public const ROOT = 'plg_core__ROOT';
 
@@ -21,6 +22,10 @@ class Permissions extends BasePermissions
     #[UiGroup('Administration', 'Accès système')]
     #[RoleCrudManageable]
     public const MEMBER = 'plg_core__MEMBER';
+
+    #[PermDef('Lire le journal des événements', 'Consulter le journal et les livraisons de notification d’un espace')]
+    #[UiGroup('Administration', 'Journal')]
+    public const SYS_EVENT_READ = 'plg_core__SYS_EVENT_READ';
 
     #[PermDef('Edition des extensions', '')]
     #[UiGroup('Administration', 'Extensions et SSO')]

@@ -6,6 +6,7 @@ namespace YTassy\Tycms\CoreExts\Core\Notification;
 
 use InvalidArgumentException;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Notification\INotificationSender;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\Notification\NotificationChannelField;
 
 /**
  * Déclaration d'un type de canal de notification.
@@ -57,12 +58,32 @@ final class NotificationChannelDefinition
      */
     public readonly ?string $senderClass;
 
+    /**
+     * Champs de configuration d'une connexion, rendus par le formulaire Core.
+     *
+     * @var list<NotificationChannelField>
+     */
+    public readonly array $configFields;
+
+    /**
+     * Validation facultative de la configuration complète.
+     *
+     * @var (\Closure(array<string, mixed>, array<string, string>): void)|null
+     */
+    public readonly ?\Closure $validator;
+
+    /**
+     * @param list<NotificationChannelField> $configFields
+     * @param callable(array<string, mixed>, array<string, string>): void|null $validator
+     */
     public function __construct(
         string $id,
         string $label,
         int $maxMessageLength,
         ?string $permission = null,
         ?string $senderClass = null,
+        array $configFields = [],
+        ?callable $validator = null,
     ) {
         if (preg_match(self::ID_PATTERN, $id) !== 1) {
             throw new InvalidArgumentException(sprintf(
@@ -125,11 +146,43 @@ final class NotificationChannelDefinition
             ));
         }
 
+        // Un canal intégré garde son formulaire dans le code de Core. Le
+        // formulaire déclaratif sert aux canaux fournis par les extensions.
+        if (in_array($id, self::BUILT_IN_IDS, true)
+            && ($configFields !== [] || $validator !== null)) {
+            throw new InvalidArgumentException(sprintf(
+                'Le canal intégré "%s" ne déclare pas de formulaire de connexion.',
+                $id,
+            ));
+        }
+
+        $fields = [];
+        foreach ($configFields as $field) {
+            if (!$field instanceof NotificationChannelField) {
+                throw new InvalidArgumentException(sprintf(
+                    'Champ de configuration invalide pour le canal "%s".',
+                    $id,
+                ));
+            }
+
+            if (isset($fields[$field->name])) {
+                throw new InvalidArgumentException(sprintf(
+                    'Le champ "%s" est déclaré deux fois pour le canal "%s".',
+                    $field->name,
+                    $id,
+                ));
+            }
+
+            $fields[$field->name] = $field;
+        }
+
         $this->id = $id;
         $this->label = $label;
         $this->maxMessageLength = $maxMessageLength;
         $this->permission = $permission;
         $this->senderClass = $senderClass;
+        $this->configFields = array_values($fields);
+        $this->validator = $validator === null ? null : \Closure::fromCallable($validator);
     }
 
     /** Un canal ouvert à tous n'a pas de permission. */

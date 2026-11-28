@@ -28,6 +28,9 @@ class EventLogHelper extends BaseHelper
     /** Nombre maximal de lots supprimés par Space et par passage. */
     public const PURGE_MAX_BATCHES = 20;
 
+    public const LIST_DEFAULT_PER_PAGE = 20;
+    public const LIST_MAX_PER_PAGE = 100;
+
     /**
      * Écrit une occurrence et retourne l’identifiant de la ligne.
      *
@@ -96,6 +99,90 @@ class EventLogHelper extends BaseHelper
                 SQL,
             [$eventId],
         );
+    }
+
+    /**
+     * Liste filtrée du journal pour l'administration.
+     *
+     * La liste ne charge pas `data` : le détail est une lecture ciblée. Les
+     * filtres sont paramétrés ; les valeurs invalides sont ignorées avant
+     * d'arriver ici.
+     *
+     * @return array{items:list<object>, total:int, page:int, perPage:int, pages:int}
+     */
+    public function search(
+        int $spaceId,
+        ?string $type,
+        ?string $category,
+        ?int $actorId,
+        ?string $from,
+        ?string $to,
+        int $page = 1,
+        int $perPage = self::LIST_DEFAULT_PER_PAGE,
+    ): array {
+        $where = 'space_id = %';
+        $values = [$spaceId];
+
+        if ($type !== null && $type !== '') {
+            $where .= ' AND event_type = %';
+            $values[] = $type;
+        }
+
+        if ($category !== null && in_array($category, ['user', 'technical'], true)) {
+            $where .= ' AND category = %';
+            $values[] = $category;
+        }
+
+        if ($actorId !== null && $actorId > 0) {
+            $where .= ' AND actor_id = %';
+            $values[] = $actorId;
+        }
+
+        if ($from !== null) {
+            $where .= ' AND created_at >= %';
+            $values[] = $from . ' 00:00:00';
+        }
+
+        if ($to !== null) {
+            $where .= ' AND created_at < DATE_ADD(%, INTERVAL 1 DAY)';
+            $values[] = $to;
+        }
+
+        $count = $this->db->selectOneOrNull('SELECT COUNT(*) AS total FROM event_log WHERE ' . $where, $values);
+        $total = (int) ($count->total ?? 0);
+
+        $perPage = max(1, min(self::LIST_MAX_PER_PAGE, $perPage));
+        $page = max(1, $page);
+
+        $items = $this->db->select(
+            'SELECT event_log.id, event_log.space_id, event_log.event_type,
+                    event_log.category, event_log.severity, event_log.actor_id,
+                    event_log.actor_type, event_log.subject_type, event_log.subject_id,
+                    event_log.created_at,
+                    (SELECT n.body
+                       FROM notifications n
+                      WHERE n.event_id = event_log.id
+                      ORDER BY CASE
+                                 WHEN event_log.actor_id IS NULL
+                                   OR n.user_id <> event_log.actor_id THEN 0
+                                 ELSE 1
+                               END,
+                               n.id
+                      LIMIT 1) AS body
+               FROM event_log
+              WHERE ' . $where . '
+              ORDER BY event_log.created_at DESC, event_log.id DESC
+              LIMIT % OFFSET %',
+            [...$values, $perPage, ($page - 1) * $perPage],
+        );
+
+        return [
+            'items' => $items,
+            'total' => $total,
+            'page' => $page,
+            'perPage' => $perPage,
+            'pages' => $total === 0 ? 1 : (int) ceil($total / $perPage),
+        ];
     }
 
     /**

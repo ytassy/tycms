@@ -7,6 +7,7 @@ namespace YTassy\Tycms\Tests\Unit\Plugins\Core\Notification;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\Notification\NotificationChannelField;
 use YTassy\Tycms\CoreExts\Core\Notification\NotificationChannelDefinition;
 use YTassy\Tycms\Tests\Support\TestNotificationSender;
 
@@ -81,6 +82,58 @@ final class NotificationChannelDefinitionTest extends TestCase
 
         self::assertSame(TestNotificationSender::class, $channel->senderClass);
         self::assertNull($channel->permission);
+    }
+
+    #[Test]
+    public function extensionChannelStoresItsDeclarativeFieldsAndValidator(): void
+    {
+        $channel = new NotificationChannelDefinition(
+            'webhook',
+            'Webhook',
+            2000,
+            null,
+            TestNotificationSender::class,
+            [new NotificationChannelField('endpoint', 'Adresse', 'url', true)],
+            static function (array $config, array $secrets): void {
+            },
+        );
+
+        self::assertCount(1, $channel->configFields);
+        self::assertSame('endpoint', $channel->configFields[0]->name);
+        self::assertNotNull($channel->validator);
+    }
+
+    #[Test]
+    public function duplicateFieldNameIsRefused(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        new NotificationChannelDefinition(
+            'webhook',
+            'Webhook',
+            2000,
+            null,
+            TestNotificationSender::class,
+            [
+                new NotificationChannelField('endpoint', 'Adresse', 'url'),
+                new NotificationChannelField('endpoint', 'Autre adresse', 'url'),
+            ],
+        );
+    }
+
+    #[Test]
+    public function builtInChannelCannotDeclareAConnectionForm(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        new NotificationChannelDefinition(
+            'email',
+            'E-mail',
+            65535,
+            null,
+            null,
+            [new NotificationChannelField('endpoint', 'Adresse', 'url')],
+        );
     }
 
     #[Test]

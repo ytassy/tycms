@@ -19,10 +19,10 @@ namespace YTassy\Tycms\CoreExts\Core\ExtensionApi\Notification;
 interface INotificationSender
 {
     /**
-     * @param array<string, mixed> $config Configuration non secrète de la connexion.
-     * @param string               $secret Secret déchiffré, ou chaîne vide.
+     * @param array<string, mixed>  $config  Configuration non secrète de la connexion.
+     * @param array<string, string> $secrets Valeurs des champs secrets, déchiffrées.
      *
      * @throws \Throwable
      */
-    public function send(string $title, string $message, array $config, string $secret): void;
+    public function send(string $title, string $message, array $config, array $secrets): void;
 }

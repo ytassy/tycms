@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace YTassy\Tycms\CoreExts\Core\Helper\Notification;
 
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\Helper\TraitCoreAdditionalHelpers;
 use YTassy\Tycms\DB\FormatIn;
 
 /**
@@ -20,8 +21,13 @@ use YTassy\Tycms\DB\FormatIn;
  */
 final class NotificationHelper extends BaseHelper
 {
+    use TraitCoreAdditionalHelpers;
+
     /** Taille d’un lot d’insertion ou de marquage. */
     public const BATCH_SIZE = 500;
+
+    /** Nombre maximal de lots de purge par Space et par passage. */
+    public const PURGE_MAX_BATCHES = 20;
 
     /** Nombre maximal de lots traités par « tout marquer comme traité ». */
     public const MARK_ALL_MAX_BATCHES = 100;
@@ -247,5 +253,81 @@ final class NotificationHelper extends BaseHelper
         }
 
         return $handled;
+    }
+
+    /**
+     * Supprime par lots les notifications plus anciennes que la rétention.
+     *
+     * Les livraisons suivent par cascade. `0` ou une valeur négative conserve
+     * tout ; le nombre de lots est borné pour ne pas monopoliser le CRON.
+     */
+    public function purge(int $spaceId, int $retentionDays): int
+    {
+        if ($spaceId <= 0 || $retentionDays <= 0) {
+            return 0;
+        }
+
+        $deleted = 0;
+
+        for ($batch = 0; $batch < self::PURGE_MAX_BATCHES; $batch++) {
+            $removed = $this->db->execute(
+                'DELETE FROM notifications
+                  WHERE space_id = % AND created_at < NOW() - INTERVAL % DAY
+                  ORDER BY id
+                  LIMIT ' . self::BATCH_SIZE,
+                [$spaceId, $retentionDays],
+            );
+
+            $deleted += $removed;
+
+            if ($removed < self::BATCH_SIZE) {
+                break;
+            }
+        }
+
+        return $deleted;
+    }
+
+    /**
+     * Applique `notification_retention_days` pour chaque Space.
+     *
+     * La configuration de `plg_core` est lue une fois ; `0` ne purge rien.
+     */
+    public function purgeExpired(): int
+    {
+        $spaceIds = $this->coreSpaceHelper->getAllSpaceIds();
+
+        if ($spaceIds === []) {
+            return 0;
+        }
+
+        $configs = $this->coreExtensionsHelper->getExtensionsConfForSpaces($spaceIds)['plg_core'] ?? [];
+        $purged = 0;
+
+        foreach ($spaceIds as $spaceId) {
+            $params = (array) ($configs[$spaceId]->params ?? []);
+            $days = (int) ($params['notification_retention_days'] ?? 0);
+
+            if ($days <= 0) {
+                continue;
+            }
+
+            $deleted = $this->purge($spaceId, $days);
+
+            if ($deleted <= 0) {
+                continue;
+            }
+
+            $purged += $deleted;
+
+            $this->logInfo(
+                sprintf('Purge automatique des notifications : %d ligne(s) supprimée(s).', $deleted),
+                ['space_id' => $spaceId, 'kind' => 'notification'],
+                'NOTIFICATION_PURGE',
+                'notification',
+            );
+        }
+
+        return $purged;
     }
 }

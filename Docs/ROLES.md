@@ -90,6 +90,12 @@ Core (`InitialRolePermissions`, migration initiale). Toutes les permissions
 requises sont réellement insérées en base. Les extensions optionnelles gardent
 leur propre initialisation. Aucune migration ne réécrit les rôles existants.
 
+`SYS_EVENT_READ` est une exception volontaire : elle n'est pas
+`RoleCrudManageable`, donc l'éditeur de rôles ne l'affiche pas. Elle est ajoutée
+au seul rôle Root par `Mig_1_1_18`. Elle se vérifie **par Space**, avec
+l'héritage habituel, et couvre la page « Journal » ainsi que ses API
+d'événements et de livraisons.
+
 ## Rôles implicites Invité et Utilisateur
 
 Les rôles système 1 (`ROLE_GEST`, Invité) et 3 (`ROLE_USER`, Utilisateur) sont

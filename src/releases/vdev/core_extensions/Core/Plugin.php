@@ -45,6 +45,7 @@ use YTassy\Tycms\CoreExts\Core\Controllers\Admin\AdminRoleController;
 use YTassy\Tycms\CoreExts\Core\Controllers\Admin\AdminUserController;
 use YTassy\Tycms\CoreExts\Core\Controllers\Admin\AdminUserGroupController;
 use YTassy\Tycms\CoreExts\Core\Controllers\Admin\AdminJobsController;
+use YTassy\Tycms\CoreExts\Core\Controllers\Admin\AdminJournalController;
 use YTassy\Tycms\CoreExts\Core\Controllers\Admin\AdminMailLogController;
 use YTassy\Tycms\CoreExts\Core\Controllers\Admin\AdminLanguageController;
 use YTassy\Tycms\CoreExts\Core\Controllers\Admin\AdminSsoProviderController;
@@ -85,6 +86,7 @@ use YTassy\Tycms\CoreExts\Core\Migration\Mig_1_1_14;
 use YTassy\Tycms\CoreExts\Core\Migration\Mig_1_1_15;
 use YTassy\Tycms\CoreExts\Core\Migration\Mig_1_1_16;
 use YTassy\Tycms\CoreExts\Core\Migration\Mig_1_1_17;
+use YTassy\Tycms\CoreExts\Core\Migration\Mig_1_1_18;
 use YTassy\Tycms\CoreExts\Core\Notification\NotificationFanoutJobHandler;
 use YTassy\Tycms\CoreExts\Core\Notification\NotificationFanoutListener;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Job\IJobProvider;
@@ -262,6 +264,7 @@ class Plugin extends BasePlugin implements IExtensionEvents, IEmailTemplateProvi
             '1.1.15' => [Mig_1_1_15::class],
             '1.1.16' => [Mig_1_1_16::class],
             '1.1.17' => [Mig_1_1_17::class],
+            '1.1.18' => [Mig_1_1_18::class],
         ];
 	}
 
@@ -271,7 +274,7 @@ class Plugin extends BasePlugin implements IExtensionEvents, IEmailTemplateProvi
      * Le hook est déjà appelé hors transaction ; le dispatcher isole et
      * journalise une éventuelle erreur sans bloquer les autres hooks.
      *
-     * @return array{mail_log_purged:int,event_log_purged:int}
+     * @return array{mail_log_purged:int,event_log_purged:int,notification_purged:int,notification_delivery_purged:int}
      */
     public function onCronHour(CronTick $tick): array
     {
@@ -292,6 +295,8 @@ class Plugin extends BasePlugin implements IExtensionEvents, IEmailTemplateProvi
         return [
             'mail_log_purged' => $mailLogPurged,
             'event_log_purged' => $this->coreEventLogHelper->purgeExpired(),
+            'notification_purged' => $this->coreNotificationHelper->purgeExpired(),
+            'notification_delivery_purged' => $this->coreNotificationDeliveryHelper->purgeExpired(),
         ];
     }
 
@@ -329,6 +334,7 @@ class Plugin extends BasePlugin implements IExtensionEvents, IEmailTemplateProvi
             new AdminUserGroupController($this),
             new AdminLanguageController($this),
             new AdminJobsController($this),
+            new AdminJournalController($this),
             new AdminMailLogController($this),
             new AdminSsoProviderController($this),
             new AdminServiceAccountController($this),

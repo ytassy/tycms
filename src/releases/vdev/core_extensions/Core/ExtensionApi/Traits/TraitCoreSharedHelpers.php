@@ -20,6 +20,7 @@ use YTassy\Tycms\CoreExts\Core\Helper\Mail\EmailTemplateRegistry;
 use YTassy\Tycms\CoreExts\Core\Helper\Mail\EmailTemplateHelper;
 use YTassy\Tycms\CoreExts\Core\Helper\Notification\NotificationChannelAccessHelper;
 use YTassy\Tycms\CoreExts\Core\Helper\Notification\NotificationConnectionHelper;
+use YTassy\Tycms\CoreExts\Core\Helper\Notification\NotificationDeliveryHelper;
 use YTassy\Tycms\CoreExts\Core\Helper\Notification\NotificationDeliverySender;
 use YTassy\Tycms\CoreExts\Core\Helper\Notification\NotificationHelper;
 use YTassy\Tycms\CoreExts\Core\Helper\Notification\NotificationPreferenceHelper;
@@ -158,6 +159,11 @@ trait TraitCoreSharedHelpers
     /** Connexions personnelles Telegram, Slack et Discord. */
     protected NotificationConnectionHelper $coreNotificationConnectionHelper {
         get { return $this->getSharedExtensionsClass(NotificationConnectionHelper::class); }
+    }
+
+    /** Lecture d'administration et purge de l'historique des livraisons. */
+    protected NotificationDeliveryHelper $coreNotificationDeliveryHelper {
+        get { return $this->getSharedExtensionsClass(NotificationDeliveryHelper::class); }
     }
 
     /** Envoi d'une notification par un canal, partagé par le job et le test. */

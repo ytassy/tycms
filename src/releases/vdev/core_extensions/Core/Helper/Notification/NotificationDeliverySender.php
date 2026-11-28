@@ -306,7 +306,7 @@ final class NotificationDeliverySender extends BaseHelper
                 $title,
                 $message,
                 $this->coreNotificationConnectionHelper->config($connection),
-                $secret,
+                $this->decodeSecrets($secret),
             );
         } catch (NotificationException $exception) {
             return $this->httpFailure($exception);
@@ -317,6 +317,36 @@ final class NotificationDeliverySender extends BaseHelper
         }
 
         return self::sent();
+    }
+
+    /**
+     * Les secrets d'un canal d'extension sont un objet JSON chiffré.
+     *
+     * Un ancien secret scalaire reste accepté sous la clé `secret` pour ne pas
+     * casser une connexion créée avant le formulaire déclaratif.
+     *
+     * @return array<string, string>
+     */
+    private function decodeSecrets(string $decrypted): array
+    {
+        if ($decrypted === '') {
+            return [];
+        }
+
+        $decoded = json_decode($decrypted, true);
+
+        if (!is_array($decoded)) {
+            return ['secret' => $decrypted];
+        }
+
+        $secrets = [];
+        foreach ($decoded as $name => $value) {
+            if (is_string($name) && is_string($value)) {
+                $secrets[$name] = $value;
+            }
+        }
+
+        return $secrets;
     }
 
     /**

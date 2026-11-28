@@ -22,6 +22,7 @@ export const useNotificationPreferencesStore = {
                 events: [],
                 channels: [],
                 preferences: [],
+                extensionProviders: [],
                 loading: false,
                 saving: false,
                 error: '',
@@ -30,12 +31,16 @@ export const useNotificationPreferencesStore = {
                 adjustableChannels: (state) => state.channels.filter(channel => channel.adjustable),
                 connections: (state) => state.channels.filter(channel => !channel.global),
                 emailChannel: (state) => state.channels.find(channel => channel.provider === 'email') ?? null,
-                providerLabel: () => (provider) => PROVIDER_LABELS[provider] ?? provider,
+                providerLabel: (state) => (provider) => state.extensionProviders
+                    .find(entry => entry.id === provider)?.label
+                    ?? PROVIDER_LABELS[provider]
+                    ?? provider,
             },
             actions: {
                 apply(result) {
                     this.events = result.events ?? []
                     this.channels = result.channels ?? []
+                    this.extensionProviders = result.extension_providers ?? []
 
                     // Compléter les cases absentes avec les défauts du serveur :
                     // l'écran peut ainsi lier chaque case à un objet réactif.

@@ -328,6 +328,24 @@ d'envoi affiche un succès ou un avertissement à partir du code stable renvoyé
 par l'API, jamais le secret. Aucun appel de cette section ne doit être protégé
 par un `v-html` : titres et corps sont du texte brut.
 
+## Administration du journal
+
+La page `journal` du shell d'administration est une page dédiée, pas un onglet
+du Système. `pages/administrator/index.vue` l'importe, l'affiche quand
+`page === 'journal'` et l'ajoute au menu avec la permission `SYS_EVENT_READ`.
+`hasJournalPermission` vérifie le droit sur au moins un Space ; le service
+d'API renvoie ensuite la liste des Spaces autorisés.
+
+Le store `admin_journal` charge `/administrator/api/journal`, puis les routes
+`events`, `events/{id}` et `deliveries`. L'écran propose un sélecteur de Space
+et deux onglets : **Événements** (filtres type/catégorie/acteur/date, texte
+brut d'une notification, détail JSON, catalogue des définitions) et
+**Livraisons** (filtres
+canal/statut/date, texte envoyé brut, code d'erreur, aucune relance). Le corps
+est affiché par interpolation dans un `<pre>` : un contenu HTML reste visible
+sous forme de texte et n'est jamais rendu. Les listes sont paginées côté
+serveur.
+
 ## Composants globaux à réutiliser
 
 Les noms ci-dessous viennent de `registerGlobalComponents()`. Les utiliser

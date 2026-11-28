@@ -6,6 +6,7 @@ import { useSpaceSwitchStore } from '../stores/space_switch'
 import { useNotificationStore } from '../stores/notifications'
 import { useNotificationPreferencesStore } from '../stores/notification_preferences'
 import { useAdminJobsStore } from '../stores/admin_jobs'
+import { useAdminJournalStore } from '../stores/admin_journal'
 import { useAdminLogsStore } from '../stores/admin_logs'
 import { useAdminMailLogsStore } from '../stores/admin_mail_logs'
 import { useAdminSystemUpdatesStore } from '../stores/admin_system_updates'
@@ -37,6 +38,7 @@ export function registerStores(vueApp, application, extraStores = {}) {
 		useNotificationPreferencesStore: useNotificationPreferencesStore.get(vueApp, application),
 		useAdminSystemUpdatesStore: useAdminSystemUpdatesStore.get(vueApp, application),
 		useAdminJobsStore: useAdminJobsStore.get(vueApp, application),
+		useAdminJournalStore: useAdminJournalStore.get(vueApp, application),
 		useAdminLogsStore: useAdminLogsStore.get(vueApp, application),
 		useAdminMailLogsStore: useAdminMailLogsStore.get(vueApp, application),
 		useAdminFontsStore: useAdminFontsStore.get(vueApp, application),
