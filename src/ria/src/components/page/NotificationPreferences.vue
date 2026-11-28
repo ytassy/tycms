@@ -43,7 +43,7 @@
                 </div>
 
                 <p v-if="!connections.length" class="text-body-secondary">
-                    Aucune connexion Telegram, Slack ou Discord.
+                    Aucune connexion Telegram, Slack, Discord, ntfy ou webhook.
                 </p>
 
                 <div v-for="connection in connections" :key="connection.id" class="notification-preferences__connection">
@@ -157,9 +157,9 @@
                 <div v-if="!editing" class="mb-3">
                     <label class="form-label" for="notification-provider">Type de connexion</label>
                     <select id="notification-provider" v-model="form.provider" class="form-select">
-                        <option value="telegram">Telegram</option>
-                        <option value="slack">Slack</option>
-                        <option value="discord">Discord</option>
+                        <option v-for="provider in connectionProviders" :key="provider.id" :value="provider.id">
+                            {{ provider.label }}
+                        </option>
                         <option v-for="provider in extensionProviders" :key="provider.id" :value="provider.id">
                             {{ provider.label }}
                         </option>
@@ -227,6 +227,120 @@
                     </div>
                 </template>
 
+                <template v-else-if="form.provider === 'ntfy'">
+                    <div class="mb-3">
+                        <label class="form-label" for="notification-ntfy-url">Adresse du topic ntfy</label>
+                        <input
+                            id="notification-ntfy-url"
+                            v-model="form.topic_url"
+                            type="password"
+                            class="form-control"
+                            autocomplete="new-password"
+                            maxlength="1024"
+                            placeholder="https://ntfy.sh/mon-topic"
+                        >
+                        <div class="form-text">
+                            URL complète du topic, sur ntfy.sh ou sur un serveur auto-hébergé.
+                            Le topic vaut mot de passe : l’adresse est chiffrée et n’est pas réaffichée.
+                            Laissez vide pour conserver l’adresse enregistrée.
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="notification-ntfy-token">Jeton d’accès (facultatif)</label>
+                        <input
+                            id="notification-ntfy-token"
+                            v-model="form.token"
+                            type="password"
+                            class="form-control"
+                            autocomplete="new-password"
+                            maxlength="512"
+                            placeholder="tk_…"
+                        >
+                        <div class="form-text">
+                            À renseigner uniquement si le topic est protégé. Laissez vide pour conserver
+                            le jeton enregistré.
+                        </div>
+                    </div>
+                </template>
+
+                <template v-else-if="form.provider === 'webhook'">
+                    <div class="mb-3">
+                        <label class="form-label" for="notification-webhook-endpoint">URL du webhook</label>
+                        <input
+                            id="notification-webhook-endpoint"
+                            v-model="form.endpoint"
+                            type="password"
+                            class="form-control"
+                            autocomplete="new-password"
+                            maxlength="1024"
+                            placeholder="https://exemple.test/sms?destinataire=…&text=@@TEXT@@"
+                        >
+                        <div class="form-text">
+                            HTTPS uniquement. Les identifiants présents dans l’URL sont chiffrés et ne sont
+                            pas réaffichés ; laissez vide pour conserver l’URL enregistrée.
+                        </div>
+                    </div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-sm-6">
+                            <label class="form-label" for="notification-webhook-method">Méthode</label>
+                            <select
+                                id="notification-webhook-method"
+                                v-model="form.method"
+                                class="form-select"
+                            >
+                                <option value="post">POST</option>
+                                <option value="get">GET</option>
+                            </select>
+                        </div>
+                        <div class="col-sm-6">
+                            <label class="form-label" for="notification-webhook-body-type">Corps</label>
+                            <select
+                                id="notification-webhook-body-type"
+                                v-model="form.body_type"
+                                class="form-select"
+                                :disabled="form.method === 'get'"
+                            >
+                                <option value="json">JSON</option>
+                                <option value="form">Formulaire</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div v-if="form.method === 'post'" class="mb-3">
+                        <label class="form-label" for="notification-webhook-body">Modèle de corps</label>
+                        <textarea
+                            id="notification-webhook-body"
+                            v-model="form.body"
+                            class="form-control font-monospace"
+                            rows="4"
+                            maxlength="4000"
+                            placeholder='{"msg": "@@TEXT@@", "_tel": "+33600000000"}'
+                        ></textarea>
+                        <div class="form-text">
+                            Placeholders : <code>@@TEXT@@</code> (titre et corps), <code>@@TITLE@@</code>,
+                            <code>@@BODY@@</code> et <code>@@URL@@</code>. Dans un corps JSON, écrivez le
+                            placeholder entre guillemets ; la valeur est échappée automatiquement.
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="notification-webhook-authorization">
+                            En-tête d’autorisation (facultatif)
+                        </label>
+                        <input
+                            id="notification-webhook-authorization"
+                            v-model="form.authorization"
+                            type="password"
+                            class="form-control"
+                            autocomplete="new-password"
+                            maxlength="512"
+                            placeholder="Bearer …"
+                        >
+                        <div class="form-text">
+                            Envoyé tel quel dans l’en-tête <code>Authorization</code>. Laissez vide pour
+                            conserver la valeur enregistrée.
+                        </div>
+                    </div>
+                </template>
+
                 <template v-else>
                     <div v-for="field in providerFields" :key="field.name" class="mb-3">
                         <label class="form-label" :for="`notification-extra-${field.name}`">
@@ -281,6 +395,9 @@ const TEST_ERRORS = {
     http_error: 'Le service distant a refusé le message.',
     secret_invalid: 'Le secret enregistré est illisible ; ressaisissez-le.',
     invalid_config: 'La configuration de la connexion est incomplète.',
+    invalid_template: 'Le modèle de corps ne produit pas une requête valide.',
+    address_refused: 'La destination est une adresse interne ou réservée ; elle est refusée.',
+    dns_failed: 'Le nom d’hôte de la destination est introuvable.',
     site_bot_unavailable: 'Le bot Telegram du site n’est pas configuré.',
     smtp_disabled: 'L’envoi d’e-mails est désactivé pour cet espace.',
     user_email_missing: 'Votre compte n’a pas d’adresse e-mail valide.',
@@ -296,6 +413,12 @@ const EMPTY_FORM = {
     chat_id: '',
     token: '',
     webhook: '',
+    topic_url: '',
+    endpoint: '',
+    method: 'post',
+    body_type: 'json',
+    body: '',
+    authorization: '',
 }
 
 export default {
@@ -330,6 +453,7 @@ export default {
         adjustableChannels() { return this.store.adjustableChannels },
         connections() { return this.store.connections },
         emailChannel() { return this.store.emailChannel },
+        connectionProviders() { return this.store.connectionProviders },
         extensionProviders() { return this.store.extensionProviders },
         providerFields() {
             return this.extensionProviders.find(provider => provider.id === this.form.provider)?.fields ?? []
@@ -389,6 +513,9 @@ export default {
                 chat_id: connection.config?.chat_id ?? '',
                 token: '',
                 webhook: '',
+                method: connection.config?.method ?? 'post',
+                body_type: connection.config?.body_type ?? 'json',
+                body: connection.config?.body ?? '',
                 extra,
             }
             this.dialogOpen = true
@@ -417,6 +544,17 @@ export default {
                 data.auth_mode = this.form.auth_mode
                 data.chat_id = this.form.chat_id
                 if (this.form.token !== '') data.token = this.form.token
+            } else if (this.form.provider === 'ntfy') {
+                if (this.form.topic_url !== '') data.topic_url = this.form.topic_url
+                if (this.form.token !== '') data.token = this.form.token
+            } else if (this.form.provider === 'webhook') {
+                // Le modèle et la méthode sont visibles à l'édition ; l'URL et
+                // l'autorisation restent des secrets jamais réaffichés.
+                data.method = this.form.method
+                data.body_type = this.form.body_type
+                data.body = this.form.body
+                if (this.form.endpoint !== '') data.endpoint = this.form.endpoint
+                if (this.form.authorization !== '') data.authorization = this.form.authorization
             } else if (this.form.webhook !== '') {
                 data.webhook = this.form.webhook
             }

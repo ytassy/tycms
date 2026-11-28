@@ -90,11 +90,15 @@ Core (`InitialRolePermissions`, migration initiale). Toutes les permissions
 requises sont réellement insérées en base. Les extensions optionnelles gardent
 leur propre initialisation. Aucune migration ne réécrit les rôles existants.
 
-`SYS_EVENT_READ` est une exception volontaire : elle n'est pas
-`RoleCrudManageable`, donc l'éditeur de rôles ne l'affiche pas. Elle est ajoutée
-au seul rôle Root par `Mig_1_1_18`. Elle se vérifie **par Space**, avec
+`SYS_EVENT_READ` et `NOTIFICATION_CHANNEL_WEBHOOK` sont des exceptions
+volontaires : elles ne sont pas `RoleCrudManageable`, donc l'éditeur de rôles ne
+les affiche pas. Elles sont ajoutées au seul rôle Root, respectivement par
+`Mig_1_1_18` et `Mig_1_1_19`. `SYS_EVENT_READ` se vérifie **par Space**, avec
 l'héritage habituel, et couvre la page « Journal » ainsi que ses API
-d'événements et de livraisons.
+d'événements et de livraisons. `NOTIFICATION_CHANNEL_WEBHOOK` se vérifie sur le
+**Space principal du compte** quand il configure une connexion de notification :
+un réglage déjà enregistré continue de fonctionner si le droit est retiré, puis
+la purge à l'ouverture des préférences supprime la connexion devenue interdite.
 
 ## Rôles implicites Invité et Utilisateur
 

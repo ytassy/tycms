@@ -13,7 +13,8 @@ d’émettre des **événements**, puis :
 
 1. de les historiser dans un journal métier durable ;
 2. de notifier les utilisateurs concernés dans l’interface ;
-3. de livrer certaines notifications par email, Telegram, Slack ou Discord ;
+3. de livrer certaines notifications par email, Telegram, Slack, Discord, ntfy
+   ou un webhook générique ;
 4. de laisser les extensions brancher du code sur ces événements.
 
 L’émission est explicite dans chaque workflow. L’automatisation n’a pas de
@@ -40,7 +41,7 @@ c’est accepté : la lisibilité et la simplicité priment sur la factorisation
 | Boîte de réception | Toutes les notifications de l’utilisateur, tous Spaces confondus, avec badge du Space |
 | Email | Canal global réglable comme les autres ; adresse du compte destinataire, non modifiable depuis l'écran ; désactivé par défaut tant que l'utilisateur ne l'active pas |
 | Menu | Aucun type de menu « notifications » ; la cloche est un composant global |
-| Préférences | Nouveau composant de l’éditeur de page, distinct de « Mon compte ». Livré au lot 3. `ui`, `email`, Telegram, Slack et Discord sont réglables ; l’interface est active par défaut, les canaux externes désactivés |
+| Préférences | Nouveau composant de l’éditeur de page, distinct de « Mon compte ». Livré au lot 3. `ui`, `email`, Telegram, Slack, Discord, ntfy et le webhook générique sont réglables ; l’interface est active par défaut, les canaux externes désactivés |
 | Préférence par canal | Une préférence vise une **ligne de canal** : `channel_id` référence `user_notification_channels` et fait partie de la clé unique. Deux webhooks Discord d’un même compte peuvent avoir des réglages différents |
 | Validation des payloads | Pas de système `payloadFields` : tout est en code dur |
 | Textes | Deux corps distincts : action de l’utilisateur lui-même, action des autres |
@@ -53,7 +54,7 @@ c’est accepté : la lisibilité et la simplicité priment sur la factorisation
 | Classes de notification | Transport et canaux déplacés dans `plg_core` ; déclarations d’actions conservées dans `plg_automation` |
 | Canaux globaux | `ui` et `email` sont deux lignes globales (`user_id NULL`, ids 1 et 2) ; les connexions personnelles commencent à 1000, comme les rôles et les groupes système |
 | Affichage UI | Colonne `notifications.ui` ; la préférence UI par événement la règle, active par défaut. Une ligne masquée reste en base pour les livraisons externes |
-| Permission d’un canal | Un type de canal peut déclarer une permission ; elle est vérifiée quand l’utilisateur configure ses préférences, sur son Space principal. Aucun contrôle à l’émission ni à la livraison |
+| Permission d’un canal | Un type de canal peut déclarer une permission ; elle est vérifiée quand l’utilisateur configure ses préférences, sur son Space principal. Aucun contrôle à l’émission ni à la livraison. Le webhook générique intégré est le premier canal Core à en porter une (`NOTIFICATION_CHANNEL_WEBHOOK`, réservée à Root) |
 | Droit retiré | Une préférence ou une connexion déjà enregistrée reste active tant que l’utilisateur n’ouvre pas ses préférences. À l’ouverture, les canaux devenus interdits sont supprimés en base |
 
 ## Frontières avec l’existant
@@ -570,7 +571,8 @@ Deux natures de lignes cohabitent :
 - `user_id IS NULL` : canaux globaux fournis par Core, `ui` (id 1) et `email`
   (id 2). Ils sont créés par la migration, ne se suppriment pas et ne portent
   aucun secret ;
-- `user_id` renseigné : connexions personnelles Telegram, Slack et Discord.
+- `user_id` renseigné : connexions personnelles Telegram, Slack, Discord, ntfy
+  et webhook générique.
   Leurs identifiants commencent à 1000, comme les rôles et les groupes système :
   une valeur sous cette borne désigne toujours un canal fourni par Core.
 
@@ -708,10 +710,11 @@ Règles :
 - une tentative d’enregistrement d’une préférence ou d’une connexion sur un
   canal interdit est refusée avec `NOTIFICATION_CHANNEL_FORBIDDEN`.
 
-Les canaux intégrés `ui`, `email`, Telegram, Slack et Discord ont
+Les canaux intégrés `ui`, `email`, Telegram, Slack, Discord et ntfy ont
 `permission = null` : tout le monde peut les utiliser. `ui` n’est pas réglable,
-car la boîte de réception est toujours alimentée. `email` et les trois canaux
-externes sont réglables, sans restriction de permission.
+car la boîte de réception est toujours alimentée. `email` et les canaux
+externes sont réglables, sans restriction de permission, sauf le webhook
+générique qui exige `NOTIFICATION_CHANNEL_WEBHOOK`.
 
 Une permission déclarée n’est pas vérifiée contre le catalogue ACL à
 l’enregistrement du canal. Une faute de frappe rend simplement le canal
@@ -1384,12 +1387,17 @@ Un type de canal peut être réservé à des comptes disposant d’une permissio
 
 ```php
 new NotificationChannelDefinition(
-    id: 'webhook',
-    label: 'Webhook',
+    id: 'custom_webhook',
+    label: 'Webhook métier',
     maxMessageLength: 2000,
     permission: 'plg_webhook__USE_NOTIF_WEBHOOK_CHANNEL',
 );
 ```
+
+Un canal intégré peut aussi porter une permission : c’est le cas du webhook
+générique de Core, avec `plg_core__NOTIFICATION_CHANNEL_WEBHOOK`. Le contrôle
+est le même ; la permission est simplement déclarée par Core et non par une
+extension.
 
 Règles :
 
@@ -1416,12 +1424,14 @@ Canaux intégrés :
 | `telegram` | `null` | Oui |
 | `slack` | `null` | Oui |
 | `discord` | `null` | Oui |
+| `ntfy` | `null` | Oui : URL de topic et jeton |
+| `webhook` | `plg_core__NOTIFICATION_CHANNEL_WEBHOOK` | Oui, si le compte y a droit |
 
-Le canal `ui` est réglable et actif par défaut ; `email`, Telegram, Slack et
-Discord sont désactivés par défaut. Tous sont ouverts à tous ; seuls les canaux
-d’extension peuvent porter une permission. Les identifiants `ui`, `email`, `telegram`, `slack` et `discord`
-sont réservés à Core : une extension qui les revendique est refusée au
-démarrage.
+Le canal `ui` est réglable et actif par défaut ; `email`, Telegram, Slack,
+Discord, ntfy et le webhook générique sont désactivés par défaut. Seul le
+webhook générique porte une permission. Les identifiants `ui`, `email`,
+`telegram`, `slack`, `discord`, `ntfy` et `webhook` sont réservés à Core : une
+extension qui les revendique est refusée au démarrage.
 
 Côté Core, le contrôle est centralisé dans
 `Core\Helper\Notification\NotificationChannelAccessHelper::isAllowedForUser()`.
@@ -1432,8 +1442,30 @@ Le handler résout la classe d’envoi à l’exécution à partir du `channel` 
 Si le fournisseur n’est plus chargé, la livraison est marquée `failed` avec
 `channel_unavailable`.
 
-Les canaux intégrés (email, Telegram, Slack, Discord) sont déclarés par Core.
+Les canaux intégrés (email, Telegram, Slack, Discord, ntfy et webhook
+générique) sont déclarés par Core.
 Le transport est dans Core, comme expliqué plus haut.
+
+### Webhook générique
+
+Le webhook générique envoie un titre et un corps à une URL HTTPS fournie par le
+compte. Il accepte un modèle d’URL et de corps avec les placeholders
+`@@TEXT@@`, `@@TITLE@@`, `@@BODY@@` et `@@URL@@`, encodés selon le contexte
+(pourcentage dans l’URL et un corps de formulaire, échappement JSON entre
+guillemets dans un corps JSON). La méthode (`post`/`get`) et le format (`json`/
+`form`) sont portés par `config` ; l’URL et l’en-tête `Authorization` restent
+chiffrés.
+
+La destination est libre : `WebhookUrlGuard` impose HTTPS et une adresse
+publique (adresse littérale ou résolue), puis le transport épingle l’adresse
+avec `CURLOPT_RESOLVE`. Sans cette garde, le worker pourrait viser le réseau
+interne de l’hébergement. C’est la raison de la permission réservée à Root :
+même un compte autorisé ne doit pas pouvoir atteindre un service interne.
+
+ntfy suit le même transport et la même garde, mais reste ouvert à tous : c’est
+un service de notification courant, et l’auto-hébergement est un de ses usages
+légitimes. Un topic ntfy vaut mot de passe : son URL est chiffrée comme un
+webhook Slack ou Discord.
 
 ## Lots proposés
 
@@ -1444,6 +1476,7 @@ Le transport est dans Core, comme expliqué plus haut.
 | 2 | Livré : `notifications`, `NotificationFanoutListener`, job `core.notification_fanout`, cloche, panneau, API personnelle (`notifications/api`) | Lot 1 |
 | 3 | Livré : `user_notification_channels` (canaux globaux `ui`/`email`, connexions personnelles), `notification_preferences`, `notification_deliveries`, job de livraison, transport Core, email, Telegram/Slack/Discord, API personnelle, composant d’éditeur de page et purge des canaux interdits ; le job de fan-out crée aussi les livraisons | Lot 2 |
 | 4 | Livré : page admin « Journal », migration `SYS_EVENT_READ` sur le rôle Root, purge et rétention des notifications et livraisons, monitoring, documentation et tests de sécurité | Lot 3 |
+| 5 | Livré : canaux `ntfy` et webhook générique, permission `NOTIFICATION_CHANNEL_WEBHOOK` accordée au rôle Root par `Mig_1_1_19`, garde `WebhookUrlGuard` et rendu des placeholders | Lot 3 |
 
 Le lot 1 est le socle : journal fiable et résolution d’audience bornée. Le lot 2
 est le plus visible : les notifications sont créées après commit. Le lot 3 est

@@ -26,7 +26,7 @@ final class NotificationChannelDefinitionTest extends TestCase
     public function permissionIsStoredAsAFullAclName(): void
     {
         $channel = new NotificationChannelDefinition(
-            'webhook',
+            'custom_hook',
             'Webhook',
             2000,
             ' plg_webhook__USE_NOTIF_WEBHOOK_CHANNEL ',
@@ -42,7 +42,7 @@ final class NotificationChannelDefinitionTest extends TestCase
     {
         $this->expectException(InvalidArgumentException::class);
 
-        new NotificationChannelDefinition('webhook', 'Webhook', 2000, 'USE_NOTIF_WEBHOOK_CHANNEL', TestNotificationSender::class);
+        new NotificationChannelDefinition('custom_hook', 'Webhook', 2000, 'USE_NOTIF_WEBHOOK_CHANNEL', TestNotificationSender::class);
     }
 
     #[Test]
@@ -50,7 +50,7 @@ final class NotificationChannelDefinitionTest extends TestCase
     {
         $this->expectException(InvalidArgumentException::class);
 
-        new NotificationChannelDefinition('webhook', 'Webhook', 2000, '', TestNotificationSender::class);
+        new NotificationChannelDefinition('custom_hook', 'Webhook', 2000, '', TestNotificationSender::class);
     }
 
     #[Test]
@@ -58,7 +58,7 @@ final class NotificationChannelDefinitionTest extends TestCase
     {
         $this->expectException(InvalidArgumentException::class);
 
-        new NotificationChannelDefinition('webhook', 'Webhook', 2000);
+        new NotificationChannelDefinition('custom_hook', 'Webhook', 2000);
     }
 
     #[Test]
@@ -73,7 +73,7 @@ final class NotificationChannelDefinitionTest extends TestCase
     public function extensionChannelStoresItsSenderClass(): void
     {
         $channel = new NotificationChannelDefinition(
-            'webhook',
+            'custom_hook',
             'Webhook',
             2000,
             null,
@@ -88,7 +88,7 @@ final class NotificationChannelDefinitionTest extends TestCase
     public function extensionChannelStoresItsDeclarativeFieldsAndValidator(): void
     {
         $channel = new NotificationChannelDefinition(
-            'webhook',
+            'custom_hook',
             'Webhook',
             2000,
             null,
@@ -109,7 +109,7 @@ final class NotificationChannelDefinitionTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
 
         new NotificationChannelDefinition(
-            'webhook',
+            'custom_hook',
             'Webhook',
             2000,
             null,
@@ -149,7 +149,7 @@ final class NotificationChannelDefinitionTest extends TestCase
     {
         $this->expectException(InvalidArgumentException::class);
 
-        new NotificationChannelDefinition('webhook', 'Webhook', 0, null, TestNotificationSender::class);
+        new NotificationChannelDefinition('custom_hook', 'Webhook', 0, null, TestNotificationSender::class);
     }
 
     #[Test]
@@ -157,6 +157,6 @@ final class NotificationChannelDefinitionTest extends TestCase
     {
         $this->expectException(InvalidArgumentException::class);
 
-        new NotificationChannelDefinition('webhook', '  ', 2000, null, TestNotificationSender::class);
+        new NotificationChannelDefinition('custom_hook', '  ', 2000, null, TestNotificationSender::class);
     }
 }

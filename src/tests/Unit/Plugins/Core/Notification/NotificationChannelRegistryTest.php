@@ -20,9 +20,9 @@ final class NotificationChannelRegistryTest extends FrameworkTestCase
             $registry->register($this->channel());
         });
 
-        self::assertTrue($registry->has('webhook'));
-        self::assertSame('plg_core', $registry->ownerOf('webhook'));
-        self::assertSame(2000, $registry->get('webhook')?->maxMessageLength);
+        self::assertTrue($registry->has('custom_hook'));
+        self::assertSame('plg_core', $registry->ownerOf('custom_hook'));
+        self::assertSame(2000, $registry->get('custom_hook')?->maxMessageLength);
     }
 
     #[Test]
@@ -65,11 +65,31 @@ final class NotificationChannelRegistryTest extends FrameworkTestCase
     private function channel(): NotificationChannelDefinition
     {
         return new NotificationChannelDefinition(
-            'webhook',
+            'custom_hook',
             'Webhook',
             2000,
             'plg_webhook__USE_NOTIF_WEBHOOK_CHANNEL',
             \YTassy\Tycms\Tests\Support\TestNotificationSender::class,
         );
+    }
+
+    #[Test]
+    public function ntfyAndWebhookIdentifiersAreReservedToCore(): void
+    {
+        foreach (['ntfy', 'webhook'] as $id) {
+            $registry = new NotificationChannelRegistry($this->createApplication());
+
+            try {
+                $registry->withOwner('plg_webhook', fn () => $registry->register(
+                    new NotificationChannelDefinition($id, 'Canal', 2000),
+                ));
+            } catch (TechException $exception) {
+                self::assertStringContainsString('réservé à Core', $exception->getMessage());
+
+                continue;
+            }
+
+            self::fail(sprintf('L’identifiant « %s » a été revendiqué par une extension.', $id));
+        }
     }
 }

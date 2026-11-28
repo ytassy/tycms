@@ -5,6 +5,8 @@ const PROVIDER_LABELS = {
     telegram: 'Telegram',
     slack: 'Slack',
     discord: 'Discord',
+    ntfy: 'ntfy',
+    webhook: 'Webhook générique',
 }
 
 /**
@@ -22,6 +24,7 @@ export const useNotificationPreferencesStore = {
                 events: [],
                 channels: [],
                 preferences: [],
+                coreProviders: [],
                 extensionProviders: [],
                 loading: false,
                 saving: false,
@@ -31,8 +34,12 @@ export const useNotificationPreferencesStore = {
                 adjustableChannels: (state) => state.channels.filter(channel => channel.adjustable),
                 connections: (state) => state.channels.filter(channel => !channel.global),
                 emailChannel: (state) => state.channels.find(channel => channel.provider === 'email') ?? null,
-                providerLabel: (state) => (provider) => state.extensionProviders
+                // Types de connexion proposés par le serveur : Core filtre déjà
+                // le webhook générique selon la permission du compte.
+                connectionProviders: (state) => state.coreProviders,
+                providerLabel: (state) => (provider) => state.coreProviders
                     .find(entry => entry.id === provider)?.label
+                    ?? state.extensionProviders.find(entry => entry.id === provider)?.label
                     ?? PROVIDER_LABELS[provider]
                     ?? provider,
             },
@@ -40,6 +47,7 @@ export const useNotificationPreferencesStore = {
                 apply(result) {
                     this.events = result.events ?? []
                     this.channels = result.channels ?? []
+                    this.coreProviders = result.core_providers ?? []
                     this.extensionProviders = result.extension_providers ?? []
 
                     // Compléter les cases absentes avec les défauts du serveur :

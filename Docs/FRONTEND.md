@@ -329,7 +329,10 @@ serveur ; l’ordre des thèmes suit leur première apparition dans le registre.
 
 La section **Connexions** est placée avant la matrice des préférences, qui peut
 devenir longue avec le temps. Elle liste le canal email global (test uniquement,
-adresse du compte) et les connexions Telegram, Slack et Discord du compte. La modale
+adresse du compte) et les connexions Telegram, Slack, Discord, ntfy et webhook
+générique du compte. Le sélecteur de type est construit avec `core_providers` et
+`extension_providers` renvoyés par la matrice : le webhook générique n'apparaît
+que pour un compte qui possède `NOTIFICATION_CHANNEL_WEBHOOK`. La modale
 d'ajout et de modification utilise `modal`, `input_switch` et les contrôles
 Bootstrap communs ; un secret vide conserve la valeur enregistrée. Le test
 d'envoi affiche un succès ou un avertissement à partir du code stable renvoyé

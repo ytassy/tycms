@@ -14,7 +14,7 @@ use YTassy\Tycms\CoreExts\Core\ExtensionApi\Notification\NotificationChannelFiel
  * Le type porte son identité, sa longueur de message, sa permission et, pour un
  * canal d'extension, la classe qui réalise l'envoi. Core résout lui-même les
  * canaux intégrés : `ui` n'a pas d'envoi externe, `email` passe par `MailHelper`,
- * Telegram, Slack et Discord par le transport Core.
+ * Telegram, Slack, Discord, ntfy et le webhook générique par le transport Core.
  *
  * `permission = null` signifie que le canal est ouvert à tous les comptes. Une
  * permission est un nom complet du catalogue ACL, par exemple
@@ -39,9 +39,10 @@ final class NotificationChannelDefinition
 
     /**
      * Canaux intégrés. Leurs identifiants sont réservés à Core : une extension
-     * ne peut pas revendiquer `email` ou `telegram` et changer leur permission.
+     * ne peut pas revendiquer `email`, `webhook` ou `ntfy` et changer leur
+     * permission ou leur transport.
      */
-    public const BUILT_IN_IDS = ['ui', 'email', 'telegram', 'slack', 'discord'];
+    public const BUILT_IN_IDS = ['ui', 'email', 'telegram', 'slack', 'discord', 'ntfy', 'webhook'];
 
     public readonly string $id;
 

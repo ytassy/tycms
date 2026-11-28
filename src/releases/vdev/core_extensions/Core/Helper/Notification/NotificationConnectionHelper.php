@@ -10,7 +10,11 @@ use YTassy\Tycms\CoreExts\Core\ExtensionApi\Notification\NotificationChannelFiel
 use YTassy\Tycms\CoreExts\Core\Notification\CoreNotificationChannels;
 use YTassy\Tycms\CoreExts\Core\Notification\NotificationChannelDefinition;
 use YTassy\Tycms\CoreExts\Core\Notification\Transport\DiscordChannel;
+use YTassy\Tycms\CoreExts\Core\Notification\Transport\GenericWebhookChannel;
+use YTassy\Tycms\CoreExts\Core\Notification\Transport\NotificationException;
 use YTassy\Tycms\CoreExts\Core\Notification\Transport\SlackChannel;
+use YTassy\Tycms\CoreExts\Core\Notification\Transport\WebhookTemplateRenderer;
+use YTassy\Tycms\CoreExts\Core\Notification\Transport\WebhookUrlGuard;
 use YTassy\Tycms\Response\ExceptionResponse;
 
 /**
@@ -22,9 +26,9 @@ use YTassy\Tycms\Response\ExceptionResponse;
  *
  * Les canaux globaux fournis par Core (`ui`, `email`) ne passent pas par ce
  * helper : ils sont créés par la migration et ne se modifient ni ne se
- * suppriment depuis l'interface. Telegram, Slack et Discord ont un formulaire
- * Core spécialisé ; un canal d'extension décrit ses champs dans sa définition
- * et utilise le formulaire déclaratif.
+ * suppriment depuis l'interface. Telegram, Slack, Discord, ntfy et le webhook
+ * générique ont un formulaire Core spécialisé ; un canal d'extension décrit ses
+ * champs dans sa définition et utilise le formulaire déclaratif.
  *
  * Le secret n'est jamais renvoyé par les lectures publiques. Il est chiffré
  * avec `CryptHelper` et un usage stable : changer `Configuration.secret` le
@@ -45,6 +49,17 @@ final class NotificationConnectionHelper extends BaseHelper
 
     /** Longueur maximale d'un webhook Slack ou Discord. */
     private const WEBHOOK_MAX_LENGTH = 512;
+
+    /** Longueur maximale de l'URL d'un topic ntfy ou d'un endpoint webhook. */
+    private const NTFY_URL_MAX_LENGTH = 1024;
+    private const WEBHOOK_ENDPOINT_MAX_LENGTH = WebhookUrlGuard::MAX_URL_LENGTH;
+
+    /** Longueur maximale de l'en-tête d'autorisation du webhook générique. */
+    private const WEBHOOK_AUTHORIZATION_MAX_LENGTH = 512;
+
+    /** Un jeton ntfy est un jeton ASCII imprimable. */
+    private const NTFY_TOKEN_MAX_LENGTH = 512;
+    private const NTFY_TOKEN_PATTERN = '/\A[\x21-\x7e]{1,512}\z/';
 
     /** Champs publics d'une connexion : le secret en est volontairement absent. */
     private const PUBLIC_COLUMNS = 'id, user_id, provider, label, config, enabled, verified_at,'
@@ -180,7 +195,7 @@ final class NotificationConnectionHelper extends BaseHelper
     }
 
     /**
-     * Déchiffre le secret d'une connexion.
+     * Déchiffre la valeur brute du secret d'une connexion.
      *
      * @throws \RuntimeException Secret absent ou illisible.
      */
@@ -193,6 +208,44 @@ final class NotificationConnectionHelper extends BaseHelper
         }
 
         return $this->coreCryptHelper->decrypt($encrypted, self::SECRET_PURPOSE);
+    }
+
+    /**
+     * Déchiffre le secret d'une connexion.
+     *
+     * Pour Telegram, Slack et Discord, le secret est scalaire. Pour ntfy, le
+     * webhook générique et les canaux d'extension, c'est l'objet JSON d'une
+     * map de valeurs.
+     *
+     * @return array<string, string>
+     *
+     * @throws \RuntimeException Secret illisible.
+     */
+    public function decryptSecrets(object $row): array
+    {
+        $decrypted = $this->decryptSecret($row);
+
+        if ($decrypted === '') {
+            return [];
+        }
+
+        $decoded = json_decode($decrypted, true);
+
+        // Un ancien secret scalaire reste accepté sous la clé `secret` : la
+        // colonne a d'abord porté l'URL seule des webhooks Slack et Discord.
+        if (!is_array($decoded)) {
+            return ['secret' => $decrypted];
+        }
+
+        $secrets = [];
+
+        foreach ($decoded as $name => $value) {
+            if (is_string($name) && is_string($value)) {
+                $secrets[$name] = $value;
+            }
+        }
+
+        return $secrets;
     }
 
     /** Marque une connexion comme ayant déjà reçu un envoi réussi. */
@@ -255,6 +308,19 @@ final class NotificationConnectionHelper extends BaseHelper
         }
 
         if (!$this->coreNotificationChannelAccessHelper->isAllowedForUser($userId, $definition)) {
+            // Même contrat que l'enregistrement d'une préférence : une
+            // tentative sur un canal interdit laisse une trace stable, sans
+            // aucun secret. Le compte reste borné à son Space principal.
+            $this->logWarning(
+                'Tentative de connexion sur un canal de notification interdit.',
+                [
+                    'user_id' => $userId,
+                    'channel' => $provider,
+                ],
+                'NOTIFICATION_CHANNEL_FORBIDDEN',
+                'notification',
+            );
+
             ExceptionResponse::throwWarning('Vous n’avez pas accès à ce canal de notification.');
         }
 
@@ -310,7 +376,11 @@ final class NotificationConnectionHelper extends BaseHelper
             // Une configuration vide reste un objet JSON (`{}`) et non un
             // tableau (`[]`) : la colonne décrit une map, comme pour Telegram.
             $config = new \stdClass();
-            $secret = $this->webhookSecret($provider, $data, $existing);
+            $secret = $this->chatWebhookSecret($provider, $data, $existing);
+        } elseif ($provider === CoreNotificationChannels::NTFY) {
+            [$config, $secret] = $this->ntfyConfig($data, $existing);
+        } elseif ($provider === CoreNotificationChannels::WEBHOOK) {
+            [$config, $secret] = $this->webhookConfig($data, $existing);
         } else {
             [$config, $secret] = $this->extensionConfig($definition, $data, $existing);
         }
@@ -410,10 +480,10 @@ final class NotificationConnectionHelper extends BaseHelper
     }
 
     /**
-     * Valeur existante d'une connexion d'extension.
+     * Valeurs secrètes existantes d'une connexion.
      *
-     * Le secret est un objet JSON chiffré. Une valeur illisible est traitée
-     * comme vide : l'utilisateur devra ressaisir les champs secrets requis.
+     * Une valeur illisible est traitée comme vide : l'utilisateur devra
+     * ressaisir les champs secrets requis.
      *
      * @return array<string, string>
      */
@@ -424,26 +494,74 @@ final class NotificationConnectionHelper extends BaseHelper
         }
 
         try {
-            $decoded = json_decode(
-                $this->coreCryptHelper->decrypt((string) $existing->secret, self::SECRET_PURPOSE),
-                true,
-            );
+            return $this->decryptSecrets($existing);
         } catch (Throwable) {
             return [];
         }
+    }
 
-        if (!is_array($decoded)) {
-            return [];
+    /**
+     * Valeur d'un champ secret soumis, ou valeur enregistrée.
+     *
+     * Un champ vide conserve la valeur existante : le formulaire ne réaffiche
+     * jamais un secret, et ne doit donc pas l'effacer quand il est laissé vide.
+     *
+     * @param array<string, string> $existingSecrets
+     *
+     * @throws \YTassy\Tycms\Response\ExceptionResponse
+     */
+    private function submittedSecret(
+        object $data,
+        string $name,
+        array $existingSecrets,
+        bool $required,
+        int $maxLength,
+        string $label,
+    ): string {
+        $submitted = property_exists($data, $name) ? $data->{$name} : null;
+        $value = $this->isEmptyValue($submitted) ? '' : trim((string) $submitted);
+
+        if ($value === '' && array_key_exists($name, $existingSecrets)) {
+            return (string) $existingSecrets[$name];
         }
 
-        $secrets = [];
-        foreach ($decoded as $name => $value) {
-            if (is_string($name) && is_string($value)) {
-                $secrets[$name] = $value;
+        if ($value === '') {
+            if ($required) {
+                ExceptionResponse::throwWarning(sprintf('Le champ « %s » est requis.', $label));
             }
+
+            return '';
         }
 
-        return $secrets;
+        if (mb_strlen($value) > $maxLength
+            || preg_match('/[\x00-\x1f\x7f]/', $value) === 1) {
+            ExceptionResponse::throwWarning(sprintf('Le champ « %s » est invalide.', $label));
+        }
+
+        return $value;
+    }
+
+    /** Chiffre une map de secrets ; un secret vide ne produit aucune valeur. */
+    private function encryptSecrets(array $secrets): string
+    {
+        if ($secrets === []) {
+            return '';
+        }
+
+        return $this->coreCryptHelper->encrypt(
+            json_encode($secrets, JSON_THROW_ON_ERROR),
+            self::SECRET_PURPOSE,
+        );
+    }
+
+    /** Message stable d'un refus de destination, sans exposer l'URL. */
+    private static function targetMessage(NotificationException $exception, string $label): string
+    {
+        return match ($exception->failureCode) {
+            'address_refused' => sprintf('L’adresse de %s est interne ou réservée ; elle est refusée.', $label),
+            'dns_failed' => sprintf('Le nom d’hôte de %s est introuvable.', $label),
+            default => sprintf('%s est invalide.', ucfirst($label)),
+        };
     }
 
     private function isEmptyValue(mixed $value): bool
@@ -569,7 +687,7 @@ final class NotificationConnectionHelper extends BaseHelper
     /**
      * @throws \YTassy\Tycms\Response\ExceptionResponse
      */
-    private function webhookSecret(string $provider, object $data, ?object $existing): string
+    private function chatWebhookSecret(string $provider, object $data, ?object $existing): string
     {
         $webhook = trim((string) ($data->webhook ?? ''));
 
@@ -595,5 +713,175 @@ final class NotificationConnectionHelper extends BaseHelper
         }
 
         return $this->coreCryptHelper->encrypt($webhook, self::SECRET_PURPOSE);
+    }
+
+    /**
+     * Connexion ntfy : URL de topic et jeton d'accès éventuel.
+     *
+     * Le topic ntfy est lui-même un secret (il vaut mot de passe sur les
+     * serveurs publics) : l'URL et le jeton sont donc chiffrés et ne sont jamais
+     * renvoyés à l'écran.
+     *
+     * @return array{0:object, 1:string}
+     *
+     * @throws \YTassy\Tycms\Response\ExceptionResponse
+     */
+    private function ntfyConfig(object $data, ?object $existing): array
+    {
+        $existingSecrets = $this->existingSecrets($existing);
+
+        $topicUrl = $this->submittedSecret(
+            $data,
+            'topic_url',
+            $existingSecrets,
+            true,
+            self::NTFY_URL_MAX_LENGTH,
+            'Adresse du topic ntfy',
+        );
+
+        $token = $this->submittedSecret(
+            $data,
+            'token',
+            $existingSecrets,
+            false,
+            self::NTFY_TOKEN_MAX_LENGTH,
+            'Jeton d’accès ntfy',
+        );
+
+        if ($token !== '' && preg_match(self::NTFY_TOKEN_PATTERN, $token) !== 1) {
+            ExceptionResponse::throwWarning('Le jeton d’accès ntfy est invalide.');
+        }
+
+        try {
+            WebhookUrlGuard::assertValid($topicUrl);
+        } catch (NotificationException $exception) {
+            ExceptionResponse::throwWarning(self::targetMessage($exception, 'l’adresse ntfy'));
+        }
+
+        // Le topic fait partie du chemin : publier à la racine du serveur
+        // enverrait un JSON de publication, pas le texte de la notification.
+        $parts = parse_url($topicUrl);
+
+        if (!is_array($parts) || trim((string) ($parts['path'] ?? ''), '/') === '') {
+            ExceptionResponse::throwWarning(
+                'L’adresse ntfy doit inclure le topic, par exemple https://ntfy.sh/mon-topic.',
+            );
+        }
+
+        $secrets = ['topic_url' => $topicUrl];
+
+        if ($token !== '') {
+            $secrets['token'] = $token;
+        }
+
+        return [new \stdClass(), $this->encryptSecrets($secrets)];
+    }
+
+    /**
+     * Connexion webhook générique : URL modèle, méthode, corps et autorisation.
+     *
+     * La configuration non secrète (méthode, format, modèle de corps) est
+     * relue par le formulaire à l'édition. L'URL, qui porte souvent un jeton ou
+     * un mot de passe, et l'en-tête d'autorisation restent chiffrés.
+     *
+     * @return array{0:array<string, string>, 1:string}
+     *
+     * @throws \YTassy\Tycms\Response\ExceptionResponse
+     */
+    private function webhookConfig(object $data, ?object $existing): array
+    {
+        $existingConfig = $existing === null ? [] : $this->config($existing);
+        $existingSecrets = $this->existingSecrets($existing);
+
+        $endpoint = $this->submittedSecret(
+            $data,
+            'endpoint',
+            $existingSecrets,
+            true,
+            self::WEBHOOK_ENDPOINT_MAX_LENGTH,
+            'URL du webhook',
+        );
+
+        $authorization = $this->submittedSecret(
+            $data,
+            'authorization',
+            $existingSecrets,
+            false,
+            self::WEBHOOK_AUTHORIZATION_MAX_LENGTH,
+            'En-tête d’autorisation',
+        );
+
+        $method = strtolower(trim((string) ($data->method ?? $existingConfig['method'] ?? 'post')));
+
+        if (!in_array($method, GenericWebhookChannel::METHODS, true)) {
+            ExceptionResponse::throwWarning('La méthode du webhook est invalide.');
+        }
+
+        $bodyType = strtolower(trim((string) ($data->body_type ?? $existingConfig['body_type'] ?? 'json')));
+
+        if (!in_array($bodyType, GenericWebhookChannel::BODY_TYPES, true)) {
+            ExceptionResponse::throwWarning('Le format du corps du webhook est invalide.');
+        }
+
+        $body = trim((string) ($data->body ?? $existingConfig['body'] ?? ''));
+
+        if (mb_strlen($body) > GenericWebhookChannel::MAX_BODY_TEMPLATE_LENGTH) {
+            ExceptionResponse::throwWarning('Le modèle de corps du webhook est trop long.');
+        }
+
+        // Les sauts de ligne et tabulations restent autorisés dans un modèle de
+        // corps ; les autres caractères de contrôle sont refusés.
+        if (preg_match('/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/', $body) === 1) {
+            ExceptionResponse::throwWarning('Le modèle de corps du webhook contient un caractère interdit.');
+        }
+
+        if ($method === 'post' && $body === '') {
+            ExceptionResponse::throwWarning('Un webhook POST exige un modèle de corps.');
+        }
+
+        try {
+            WebhookTemplateRenderer::assertKnownPlaceholders($endpoint, $body);
+        } catch (\InvalidArgumentException $exception) {
+            ExceptionResponse::throwWarning($exception->getMessage());
+        }
+
+        try {
+            WebhookUrlGuard::assertValid(WebhookTemplateRenderer::sample($endpoint));
+        } catch (NotificationException $exception) {
+            ExceptionResponse::throwWarning(self::targetMessage($exception, 'l’URL du webhook'));
+        }
+
+        // Valider le JSON à blanc : un guillemet manquant ou un placeholder
+        // hors chaîne se voit ici, pas à la première livraison réelle.
+        if ($bodyType === 'json' && $body !== '') {
+            $sample = '';
+
+            try {
+                $sample = WebhookTemplateRenderer::renderJson(
+                    $body,
+                    WebhookTemplateRenderer::values('Titre', 'Corps', null),
+                );
+            } catch (NotificationException) {
+                ExceptionResponse::throwWarning('Le modèle de corps JSON du webhook est invalide.');
+            }
+
+            if (json_decode($sample) === null && json_last_error() !== JSON_ERROR_NONE) {
+                ExceptionResponse::throwWarning('Le modèle de corps JSON du webhook est invalide.');
+            }
+        }
+
+        $config = [
+            'method' => $method,
+            'body_type' => $bodyType,
+            'body' => $body,
+        ];
+
+        $secrets = ['endpoint' => $endpoint];
+
+        if ($authorization !== '') {
+            $secrets['authorization'] = $authorization;
+        }
+
+        return [$config, $this->encryptSecrets($secrets)];
     }
 }

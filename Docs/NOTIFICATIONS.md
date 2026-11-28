@@ -4,16 +4,15 @@ Ce guide décrit le journal d’événements métier et les contrats PHP des
 notifications utilisateur. La conception, les lots et les schémas de tables sont
 dans le [chantier Journal et notifications](IA/CurrentWorks/EVENT_LOG_NOTIFICATIONS.md).
 
-**État : lots 0 à 4 livrés.** Les registres sont branchés dans `Core\Plugin`,
+**État : lots 0 à 5 livrés.** Les registres sont branchés dans `Core\Plugin`,
 les tables `event_log`, `notifications`, `user_notification_channels`,
 `notification_preferences` et `notification_deliveries` existent. Le journal,
 le resolver d’audience, la purge, le catalogue d’événements métier du Core
 (comptes, attributions, groupes et rôles, espaces, pages, menus, e-mails,
 sécurité, journal technique), le fan-out, la boîte de réception, la cloche,
-les préférences par connexion, les envois
-email/Telegram/Slack/Discord, le composant d’éditeur de page, la page
-d’administration « Journal » et la rétention des notifications et livraisons
-sont opérationnels.
+les préférences par connexion, les envois email, Telegram, Slack, Discord, ntfy
+et webhook, le composant d’éditeur de page, la page d’administration
+« Journal » et la rétention des notifications et livraisons sont opérationnels.
 
 Le pipeline est en deux temps : le journal et l’enfilement du fan-out sont
 **synchrones** dans la transaction métier ; les notifications, les livraisons
@@ -47,9 +46,12 @@ Les chemins sont relatifs à
 | `NotificationFanoutListener` | `Notification/NotificationFanoutListener.php` | Enfile le fan-out dans la transaction métier |
 | `NotificationFanoutJobHandler` | `Notification/NotificationFanoutJobHandler.php` | Crée notifications, livraisons et jobs de livraison après le commit, par lots |
 | `NotificationDeliveryJobHandler` | `Notification/NotificationDeliveryJobHandler.php` | Envoie une livraison, un seul essai |
-| `CoreNotificationChannels` | `Notification/CoreNotificationChannels.php` | Canaux intégrés `ui`, `email`, Telegram, Slack, Discord |
-| `CurlNotificationTransport` | `Notification/Transport/CurlNotificationTransport.php` | Transport HTTP borné, sans redirection |
+| `CoreNotificationChannels` | `Notification/CoreNotificationChannels.php` | Canaux intégrés `ui`, `email`, Telegram, Slack, Discord, ntfy et webhook générique |
+| `CurlNotificationTransport` | `Notification/Transport/CurlNotificationTransport.php` | Transport HTTP borné, sans redirection, HTTPS et épinglage DNS |
 | `TelegramChannel`, `SlackChannel`, `DiscordChannel` | `Notification/Transport/` | Envois externes, hôtes officiels |
+| `NtfyChannel`, `GenericWebhookChannel` | `Notification/Transport/` | ntfy et webhook générique, destination libre gardée |
+| `WebhookUrlGuard` | `Notification/Transport/WebhookUrlGuard.php` | HTTPS et adresse publique, résolution épinglée |
+| `WebhookTemplateRenderer` | `Notification/Transport/WebhookTemplateRenderer.php` | Rendu des placeholders `@@TEXT@@`, `@@TITLE@@`, `@@BODY@@`, `@@URL@@` |
 | `INotificationSender` | `ExtensionApi/Notification/INotificationSender.php` | Classe d’envoi d’un canal d’extension |
 | `NotificationChannelField` | `ExtensionApi/Notification/NotificationChannelField.php` | Champ déclaratif d’une connexion d’extension |
 | `NotificationTextRenderer` | `Notification/NotificationTextRenderer.php` | Rend le titre commun et le corps self/others |
@@ -84,6 +86,8 @@ Tables créées : `event_log` par `Mig_1_1_15`, `notifications` par
 `Mig_1_1_16`, puis `user_notification_channels`, `notification_preferences` et
 `notification_deliveries` par `Mig_1_1_17`. La même migration ajoute
 `notifications.ui` et adapte les trois index de lecture de la boîte.
+`Mig_1_1_19` accorde `NOTIFICATION_CHANNEL_WEBHOOK` au rôle Root sur une base
+existante ; une installation neuve la reçoit par les prérequis de `ROOT`.
 
 Côté interface, la cloche et les préférences sont des composants publics montés
 hors de la racine Vue de la page, sous `src/ria/src` :
@@ -582,33 +586,45 @@ Payload, références seulement :
 `Core\Plugin` implémente aussi `INotificationChannelProvider` et enregistre les
 canaux intégrés de `CoreNotificationChannels` à `onPrepareExtensions` :
 
-| Canal | Longueur maximale | Rôle |
-| --- | --- | --- |
-| `ui` | 65535 | Boîte de réception, jamais d’envoi externe |
-| `email` | 65535 | Adresse du compte destinataire |
-| `telegram` | 4096 | Bot de site ou jeton personnel |
-| `slack` | 4000 | Webhook `hooks.slack.com` |
-| `discord` | 2000 | Webhook `discord.com` ou `discordapp.com` |
+| Canal | Longueur maximale | Rôle | Permission |
+| --- | --- | --- | --- |
+| `ui` | 65535 | Boîte de réception, jamais d’envoi externe | — |
+| `email` | 65535 | Adresse du compte destinataire | — |
+| `telegram` | 4096 | Bot de site ou jeton personnel | — |
+| `slack` | 4000 | Webhook `hooks.slack.com` | — |
+| `discord` | 2000 | Webhook `discord.com` ou `discordapp.com` | — |
+| `ntfy` | 4096 | Topic ntfy, serveur public ou auto-hébergé | — |
+| `webhook` | 65535 | Webhook HTTP générique à modèle | `plg_core__NOTIFICATION_CHANNEL_WEBHOOK` |
 
-Aucun canal intégré ne porte de permission. Une extension peut déclarer un
-canal, sa classe d’envoi (`INotificationSender`, instanciée sans argument) et
-son formulaire de connexion ; son identifiant ne peut pas être l’un des cinq
-identifiants réservés.
+Le webhook générique est le seul canal intégré qui porte une permission : il
+peut joindre une URL HTTPS quelconque, donc il reste réservé aux comptes
+disposant de `NOTIFICATION_CHANNEL_WEBHOOK`, accordée au seul rôle Root par
+`Mig_1_1_19` et non délégable depuis l’éditeur de rôles. Les autres canaux
+intégrés sont ouverts à tous. Une extension peut déclarer un canal, sa classe
+d’envoi (`INotificationSender`, instanciée sans argument) et son formulaire de
+connexion ; son identifiant ne peut pas être l’un des sept identifiants
+réservés à Core.
 
 `user_notification_channels` porte deux natures de lignes :
 
 - `user_id IS NULL` : les canaux globaux `ui` (id 1) et `email` (id 2), créés
   par `Mig_1_1_17`, non supprimables et sans secret ;
-- `user_id` renseigné : les connexions personnelles Telegram, Slack et
-  Discord, dont les identifiants commencent à 1000.
+- `user_id` renseigné : les connexions personnelles Telegram, Slack, Discord,
+  ntfy et webhook générique, dont les identifiants commencent à 1000.
 
 `NotificationConnectionHelper` crée, met à jour et supprime une connexion. Le
 libellé est unique par compte et par fournisseur ; un compte peut avoir
-plusieurs webhooks Discord. `config` est toujours un objet JSON : Telegram y
-porte `auth_mode` et `chat_id`, Slack et Discord un objet vide `{}`. Le secret est chiffré avec `CryptHelper`, usage
+plusieurs webhooks Discord ou plusieurs webhooks génériques. `config` est
+toujours un objet JSON : Telegram y porte `auth_mode` et `chat_id`, ntfy un
+objet vide `{}`, le webhook générique `method`, `body_type` et `body` ; Slack et
+Discord un objet vide `{}`. Le secret est chiffré avec `CryptHelper`, usage
 `notification:channel:v1`, et n’est jamais renvoyé par les lectures publiques.
 La permission du canal est vérifiée à la création et à la modification, avec le
 Space principal du compte ; jamais à la livraison.
+
+Les secrets d’une connexion à plusieurs champs (ntfy, webhook générique, canal
+d’extension) forment une map JSON chiffrée. `decryptSecrets()` la relit et
+accepte encore un ancien secret scalaire sous la clé `secret`.
 
 ### Canal d'extension
 
@@ -658,6 +674,85 @@ Slack et Discord n’acceptent que leurs hôtes officiels, sans redirection, ave
 un délai court et une réponse bornée. Le test d’envoi ignore l’état de la
 connexion et les préférences : il sert à valider une adresse avant activation.
 
+### ntfy
+
+Une connexion ntfy porte `topic_url` et `token` dans son secret chiffré. Le
+formulaire accepte l’URL complète du topic (`https://ntfy.sh/mon-topic` ou un
+serveur auto-hébergé) et un jeton d’accès facultatif, envoyé en
+`Authorization: Bearer`. L’URL doit inclure le topic : publier à la racine du
+serveur enverrait un autre format. Le topic vaut mot de passe : l’URL n’est pas
+réaffichée à l’édition, et un champ vide conserve la valeur enregistrée.
+
+Le message part en POST sur l’URL du topic, avec le titre dans l’en-tête
+`Title`, le titre et le texte dans le corps, et le lien interne dans `Click`.
+Les titres sont ramenés sur une ligne avant l’envoi : un retour chariot ne peut
+pas injecter d’en-tête.
+
+### Webhook générique
+
+Le webhook générique envoie un message à une URL HTTPS fournie par le compte.
+Il est réservé à la permission `NOTIFICATION_CHANNEL_WEBHOOK` et propose :
+
+| Champ | Contenu |
+| --- | --- |
+| `endpoint` | URL secrète, avec placeholders facultatifs |
+| `method` | `post` (défaut) ou `get` |
+| `body_type` | `json` (défaut) ou `form`, pour un POST |
+| `body` | Modèle de corps, obligatoire pour un POST |
+| `authorization` | Valeur secrète de l’en-tête `Authorization`, facultative |
+
+L’URL et l’en-tête d’autorisation sont chiffrés ; la méthode, le format et le
+modèle de corps restent dans `config` et sont réaffichés à l’édition. Le modèle
+accepte quatre placeholders :
+
+| Placeholder | Valeur |
+| --- | --- |
+| `@@TEXT@@` | Titre et corps, sur deux lignes |
+| `@@TITLE@@` | Titre seul |
+| `@@BODY@@` | Corps seul |
+| `@@URL@@` | Lien interne absolu, ou vide |
+
+L’encodage dépend du contexte. Dans l’URL et un corps de formulaire, la valeur
+est encodée en pourcentage (`text=@@TEXT@@`). Dans un corps JSON, elle est
+échappée pour être écrite entre guillemets par le modèle :
+`{"msg": "@@TEXT@@", "_tel": "+33600000000"}`. Un corps JSON rendu qui ne se
+relit pas est refusé en `invalid_template` avant tout envoi. Un placeholder
+inconnu, un modèle POST vide ou un corps JSON invalide sont refusés dès
+l’enregistrement de la connexion.
+
+Exemple d’URL avec identifiants et texte :
+
+```text
+https://exemple.test/sendmsg?user=identifiant&pass=motdepasse&msg=@@TEXT@@
+```
+
+Exemple de corps JSON :
+
+```json
+{"msg": "@@TEXT@@", "_tel": "+33600000000"}
+```
+
+Les identifiants placés dans l’URL ou dans `authorization` restent chiffrés et
+ne sont jamais journalisés. Un POST sans modèle de corps est refusé à
+l’enregistrement ; le test d’envoi utilise un texte neutre.
+
+### Garde de destination
+
+ntfy auto-hébergé et le webhook générique acceptent une URL fournie par
+l’utilisateur : c’est une surface SSRF. `WebhookUrlGuard` impose HTTPS, refuse
+les identifiants dans l’URL et les fragments, et exige une adresse **publique**.
+Une IP littérale privée, réservée ou de bouclage est refusée dès
+l’enregistrement ; un nom d’hôte est résolu à l’envoi, toutes ses adresses
+doivent être publiques, et l’adresse retenue est épinglée avec
+`CURLOPT_RESOLVE`. Un DNS changeant ne peut donc pas viser le réseau interne
+entre la vérification et la connexion.
+
+Le transport ne suit aucune redirection, ne parle qu’en HTTPS, borne la réponse
+à 64 Kio et applique un délai court. Un refus produit un code stable :
+`address_refused` (adresse interne), `dns_failed` (nom introuvable),
+`invalid_config` (URL mal formée) ou `invalid_template` (corps rendu invalide).
+Aucune URL, aucun secret et aucun corps distant ne sont journalisés.
+
 ## Préférences par événement et par canal
 
 La matrice renvoie `ui_group` pour chaque événement notifiable. L’écran de
@@ -666,6 +761,12 @@ apparition du groupe dans le registre : les thèmes du Core gardent ainsi leur
 ordre de domaine. Un événement qui ne déclare pas de groupe est affiché dans
 « Autres », ou dans « Technique » pour la catégorie `technical`.
 
+La réponse porte aussi `core_providers` et `extension_providers` : ce sont les
+types de connexion que le compte peut créer, déjà filtrés par permission. Le
+webhook générique n’y figure que si le compte possède
+`NOTIFICATION_CHANNEL_WEBHOOK` ; l’option disparaît donc de l’écran pour un
+compte non autorisé. Une connexion existante d’un canal devenu interdit est
+supprimée à l’ouverture des préférences, comme décrit plus bas.
 
 `notification_preferences` porte une ligne par `(user_id, event_type, channel,
 channel_id)`. `channel_id` référence une ligne de `user_notification_channels` :
@@ -719,9 +820,16 @@ empêche l’affichage.
   `smtp_disabled` ; le titre est mis sur une seule ligne et le chemin interne
   devient une URL absolue du Space ;
 - Telegram, Slack, Discord : transport Core, timeout, pas de redirection ;
+- ntfy : POST sur l’URL du topic, `Title` et `Click`, jeton éventuel en
+  `Authorization: Bearer` ;
+- webhook générique : GET ou POST selon `config.method`, corps et URL rendus
+  avec les placeholders, en-tête `Authorization` éventuel ;
+- ntfy et webhook générique passent par la garde de destination publique et
+  épinglent la résolution DNS ;
 - un secret illisible donne `failed` / `secret_invalid`, un webhook refusé
-  `failed` / `http_error` ; le code seul est journalisé, jamais le secret, le
-  message ni le corps distant.
+  `failed` / `http_error` ; un refus de destination donne `address_refused` ou
+  `dns_failed`, un corps rendu invalide `invalid_template`. Le code seul est
+  journalisé, jamais le secret, le message ni le corps distant.
 
 `notification_deliveries` est un historique : `channel_id` n’a pas de clé
 étrangère, une livraison survit à la suppression de la connexion. `data`
@@ -750,7 +858,7 @@ Le composant d’éditeur de page `core.notification-preferences` (libellé
 public `core/notification-preferences`, enregistré dans le registre public.
 Pour un visiteur non connecté, il affiche une invitation ; sinon il charge la
 matrice, propose les cases « Mes actions » / « Actions des autres », le CRUD
-des connexions Telegram, Slack et Discord, le test d’envoi et la colonne email
+des connexions Telegram, Slack, Discord, ntfy et webhook générique, le test d’envoi et la colonne email
 globale. L’adresse email n’est pas modifiable dans cet écran.
 
 ## Boîte de réception et cloche
@@ -843,6 +951,7 @@ jobs, réservée à ROOT.
 | 2 | Livré : `notifications`, `NotificationFanoutListener`, job `core.notification_fanout`, cloche, panneau |
 | 3 | Livré : connexions, préférences, livraisons, job `core.notification_delivery`, email, Telegram, Slack, Discord, composant d’éditeur de page et purge des canaux interdits |
 | 4 | Livré : page d’administration « Journal », `SYS_EVENT_READ`, rétention des notifications et livraisons, monitoring et tests de sécurité |
+| 5 | Livré : canaux `ntfy` et webhook générique, permission `NOTIFICATION_CHANNEL_WEBHOOK` (`Mig_1_1_19`), garde de destination publique et rendu des placeholders |
 
 ## Vérifications
 
@@ -862,6 +971,7 @@ jobs, réservée à ROOT.
   tests/Integration/NotificationDeliveryIntegrationTest.php \
   tests/Integration/NotificationPreferencesIntegrationTest.php \
   tests/Integration/NotificationExtensionChannelIntegrationTest.php \
+  tests/Integration/NotificationBuiltInChannelIntegrationTest.php \
   tests/Integration/JournalAdminIntegrationTest.php \
   tests/Integration/NotificationRetentionIntegrationTest.php
 ```
@@ -869,8 +979,9 @@ jobs, réservée à ROOT.
 Les tests unitaires couvrent les validations de définitions (dont le thème
 `uiPreferencesGroup`), la charge utile, les chemins internes, les registres,
 l’ordre et la criticité des écouteurs, la
-profondeur, le calcul du lien, les canaux intégrés et leurs longueurs, la
-classe d’envoi d’un canal d’extension, le contrôle de permission au Space
+profondeur, le calcul du lien, les canaux intégrés, leurs longueurs et leur
+permission, la classe d’envoi d’un canal d’extension, le rendu des placeholders,
+la garde d’adresse publique, le contrôle de permission au Space
 principal, la spécification d’audience (liste directe sans SQL, délégation avec
 la limite reçue, plafond ramené à 1) et le contrat de refus du resolver
 (`limit`, permission mal formée, périmètre invalide sans accès SQL).
@@ -891,6 +1002,8 @@ préférences couvrent les défauts, les connexions, le masquage UI, le champ
 d’extension couvrent le
 formulaire déclaratif, le secret chiffré et le test d’envoi. La page Journal
 couvre le contexte, les filtres, le détail et le refus d’un Space non autorisé ;
-la rétention couvre `0`, les notifications et les livraisons par date. Les tests
+les canaux intégrés couvrent le topic ntfy chiffré, le modèle de webhook, le
+refus sans permission et la purge d’une connexion devenue interdite ; la
+rétention couvre `0`, les notifications et les livraisons par date. Les tests
 d’intégration nécessitent une base préparée avec
 `tools/test_db_prepare.php --reset` après une migration.

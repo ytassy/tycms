@@ -107,7 +107,7 @@ final class NotificationChannelAccessHelperTest extends FrameworkTestCase
             $this->channel('plg_other__USE', 'other'),
         ]);
 
-        self::assertSame(['webhook'], $allowed);
+        self::assertSame(['custom_hook'], $allowed);
     }
 
     private function helper(UserHelper $userHelper, AclHelper $acl): NotificationChannelAccessHelper
@@ -121,7 +121,7 @@ final class NotificationChannelAccessHelperTest extends FrameworkTestCase
         return new NotificationChannelAccessHelper($app);
     }
 
-    private function channel(?string $permission, string $id = 'webhook'): NotificationChannelDefinition
+    private function channel(?string $permission, string $id = 'custom_hook'): NotificationChannelDefinition
     {
         return new NotificationChannelDefinition($id, 'Webhook', 2000, $permission, \YTassy\Tycms\Tests\Support\TestNotificationSender::class);
     }

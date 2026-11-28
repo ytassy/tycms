@@ -71,7 +71,7 @@ final class NotificationPreferenceHelper extends BaseHelper
      * échoue, l'exception remonte et l'écran n'affiche pas un canal qui aurait
      * dû disparaître.
      *
-     * @return array{events:list<array<string,mixed>>, channels:list<array<string,mixed>>, preferences:list<array<string,mixed>>}
+     * @return array{events:list<array<string,mixed>>, channels:list<array<string,mixed>>, preferences:list<array<string,mixed>>, core_providers:list<array<string,mixed>>, extension_providers:list<array<string,mixed>>}
      */
     public function matrix(int $userId): array
     {
@@ -101,6 +101,7 @@ final class NotificationPreferenceHelper extends BaseHelper
             'events' => $events,
             'channels' => $channels,
             'preferences' => $preferences,
+            'core_providers' => $this->coreProviders($userId),
             'extension_providers' => $this->extensionProviders($userId),
         ];
     }
@@ -484,9 +485,37 @@ final class NotificationPreferenceHelper extends BaseHelper
     }
 
     /**
+     * Types de connexion fournis par Core qu'un compte peut créer.
+     *
+     * Le webhook générique est réservé par permission : l'option n'apparaît
+     * donc que pour les comptes autorisés, sur leur Space principal. Les canaux
+     * globaux `ui` et `email` n'en font pas partie : ils ne se créent pas.
+     *
+     * @return list<array{id:string, label:string}>
+     */
+    private function coreProviders(int $userId): array
+    {
+        $providers = [];
+
+        foreach ($this->coreNotificationChannelRegistry->all() as $definition) {
+            if (!in_array($definition->id, CoreNotificationChannels::USER_PROVIDERS, true)
+                || !$this->coreNotificationChannelAccessHelper->isAllowedForUser($userId, $definition)) {
+                continue;
+            }
+
+            $providers[] = [
+                'id' => $definition->id,
+                'label' => $definition->label,
+            ];
+        }
+
+        return $providers;
+    }
+
+    /**
      * Canaux d'extension qu'un compte peut ajouter comme connexion.
      *
-     * Core garde ses trois formulaires spécialisés ; ce catalogue ne contient
+     * Core garde ses cinq formulaires spécialisés ; ce catalogue ne contient
      * donc que les canaux hors canaux intégrés. Les champs secrets n'exposent
      * jamais de valeur, seulement leur description.
      *

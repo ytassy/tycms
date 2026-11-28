@@ -15,6 +15,7 @@ class Permissions extends BasePermissions
         self::FONT_MANAGE,
         self::AI_GENERATE_IMAGE,
         self::SYS_EVENT_READ,
+        self::NOTIFICATION_CHANNEL_WEBHOOK,
     )]
     public const ROOT = 'plg_core__ROOT';
 
@@ -26,6 +27,12 @@ class Permissions extends BasePermissions
     #[PermDef('Lire le journal des événements', 'Consulter le journal et les livraisons de notification d’un espace')]
     #[UiGroup('Administration', 'Journal')]
     public const SYS_EVENT_READ = 'plg_core__SYS_EVENT_READ';
+
+    // Ce canal peut joindre une URL HTTPS quelconque : il reste réservé au
+    // super administrateur et n'est pas délégable depuis l'éditeur de rôles.
+    #[PermDef('Utiliser un webhook de notification', 'Créer une connexion de notification vers une URL HTTPS externe')]
+    #[UiGroup('Administration', 'Notifications')]
+    public const NOTIFICATION_CHANNEL_WEBHOOK = 'plg_core__NOTIFICATION_CHANNEL_WEBHOOK';
 
     #[PermDef('Edition des extensions', '')]
     #[UiGroup('Administration', 'Extensions et SSO')]

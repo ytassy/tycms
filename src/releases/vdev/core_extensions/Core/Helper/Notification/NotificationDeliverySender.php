@@ -9,7 +9,9 @@ use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
 use YTassy\Tycms\CoreExts\Core\Notification\CoreNotificationChannels;
 use YTassy\Tycms\CoreExts\Core\Notification\NotificationChannelDefinition;
 use YTassy\Tycms\CoreExts\Core\Notification\Transport\DiscordChannel;
+use YTassy\Tycms\CoreExts\Core\Notification\Transport\GenericWebhookChannel;
 use YTassy\Tycms\CoreExts\Core\Notification\Transport\NotificationException;
+use YTassy\Tycms\CoreExts\Core\Notification\Transport\NtfyChannel;
 use YTassy\Tycms\CoreExts\Core\Notification\Transport\SlackChannel;
 use YTassy\Tycms\CoreExts\Core\Notification\Transport\TelegramChannel;
 
@@ -152,8 +154,10 @@ final class NotificationDeliverySender extends BaseHelper
                 $userId, $spaceId, $user, $title, $message, $urlPath, $jobId,
             ),
             CoreNotificationChannels::TELEGRAM => $this->sendTelegram($connection, $title, $message),
-            CoreNotificationChannels::SLACK => $this->sendWebhook(connection: $connection, title: $title, message: $message, discord: false),
-            CoreNotificationChannels::DISCORD => $this->sendWebhook(connection: $connection, title: $title, message: $message, discord: true),
+            CoreNotificationChannels::SLACK => $this->sendChatWebhook(connection: $connection, title: $title, message: $message, discord: false),
+            CoreNotificationChannels::DISCORD => $this->sendChatWebhook(connection: $connection, title: $title, message: $message, discord: true),
+            CoreNotificationChannels::NTFY => $this->sendNtfy($connection, $spaceId, $title, $message, $urlPath),
+            CoreNotificationChannels::WEBHOOK => $this->sendGenericWebhook($connection, $spaceId, $title, $message, $urlPath),
             default => $this->sendExtension($definition, $connection, $title, $message),
         };
     }
@@ -257,7 +261,7 @@ final class NotificationDeliverySender extends BaseHelper
     /**
      * @return array{status:'sent'|'skipped'|'failed', code:string, http_status?:int}
      */
-    private function sendWebhook(object $connection, string $title, string $message, bool $discord): array
+    private function sendChatWebhook(object $connection, string $title, string $message, bool $discord): array
     {
         try {
             $webhook = $this->coreNotificationConnectionHelper->decryptSecret($connection);
@@ -285,6 +289,99 @@ final class NotificationDeliverySender extends BaseHelper
     }
 
     /**
+     * Envoi ntfy : le topic et le jeton sont chiffrés dans la connexion.
+     *
+     * @return array{status:'sent'|'skipped'|'failed', code:string, http_status?:int}
+     */
+    private function sendNtfy(
+        object $connection,
+        int $spaceId,
+        string $title,
+        string $message,
+        ?string $urlPath,
+    ): array {
+        try {
+            $secrets = $this->coreNotificationConnectionHelper->decryptSecrets($connection);
+        } catch (Throwable $exception) {
+            return $this->secretFailure($exception, CoreNotificationChannels::NTFY);
+        }
+
+        $topicUrl = (string) ($secrets['topic_url'] ?? '');
+
+        if ($topicUrl === '') {
+            return self::failed('invalid_config');
+        }
+
+        $clickUrl = $urlPath === null ? null : $this->absoluteUrlFor($spaceId, $urlPath);
+
+        return $this->runTransport(
+            static fn (): mixed => (new NtfyChannel(
+                $topicUrl,
+                (string) ($secrets['token'] ?? ''),
+            ))->sendWithClick($title, $message, $clickUrl),
+        );
+    }
+
+    /**
+     * Envoi par webhook générique : URL modèle, corps et en-tête optionnels.
+     *
+     * L'URL et l'en-tête d'autorisation sont chiffrés ; la méthode, le format
+     * et le modèle de corps restent dans la configuration non secrète.
+     *
+     * @return array{status:'sent'|'skipped'|'failed', code:string, http_status?:int}
+     */
+    private function sendGenericWebhook(
+        object $connection,
+        int $spaceId,
+        string $title,
+        string $message,
+        ?string $urlPath,
+    ): array {
+        try {
+            $secrets = $this->coreNotificationConnectionHelper->decryptSecrets($connection);
+        } catch (Throwable $exception) {
+            return $this->secretFailure($exception, CoreNotificationChannels::WEBHOOK);
+        }
+
+        $endpoint = (string) ($secrets['endpoint'] ?? '');
+
+        if ($endpoint === '') {
+            return self::failed('invalid_config');
+        }
+
+        $config = $this->coreNotificationConnectionHelper->config($connection);
+        $clickUrl = $urlPath === null ? null : $this->absoluteUrlFor($spaceId, $urlPath);
+
+        return $this->runTransport(
+            static fn (): mixed => (new GenericWebhookChannel(
+                $endpoint,
+                (string) ($config['method'] ?? 'post'),
+                (string) ($config['body_type'] ?? 'json'),
+                (string) ($config['body'] ?? ''),
+                (string) ($secrets['authorization'] ?? ''),
+            ))->sendWithClick($title, $message, $clickUrl),
+        );
+    }
+
+    /**
+     * Secret illisible : même code et même trace que les autres canaux.
+     *
+     * @return array{status:'failed', code:string}
+     */
+    private function secretFailure(Throwable $exception, string $channel): array
+    {
+        $this->logWarning(
+            'Le secret d’une connexion de notification est illisible.',
+            ['channel' => $channel],
+            'NOTIFICATION_CHANNEL_SECRET_INVALID',
+            'notification',
+        );
+        $this->logException($exception);
+
+        return self::failed('secret_invalid');
+    }
+
+    /**
      * @return array{status:'sent'|'skipped'|'failed', code:string, http_status?:int}
      */
     private function sendExtension(
@@ -300,13 +397,13 @@ final class NotificationDeliverySender extends BaseHelper
         }
 
         try {
-            $secret = $this->coreNotificationConnectionHelper->decryptSecret($connection);
+            $secrets = $this->coreNotificationConnectionHelper->decryptSecrets($connection);
             $sender = new $senderClass();
             $sender->send(
                 $title,
                 $message,
                 $this->coreNotificationConnectionHelper->config($connection),
-                $this->decodeSecrets($secret),
+                $secrets,
             );
         } catch (NotificationException $exception) {
             return $this->httpFailure($exception);
@@ -317,36 +414,6 @@ final class NotificationDeliverySender extends BaseHelper
         }
 
         return self::sent();
-    }
-
-    /**
-     * Les secrets d'un canal d'extension sont un objet JSON chiffré.
-     *
-     * Un ancien secret scalaire reste accepté sous la clé `secret` pour ne pas
-     * casser une connexion créée avant le formulaire déclaratif.
-     *
-     * @return array<string, string>
-     */
-    private function decodeSecrets(string $decrypted): array
-    {
-        if ($decrypted === '') {
-            return [];
-        }
-
-        $decoded = json_decode($decrypted, true);
-
-        if (!is_array($decoded)) {
-            return ['secret' => $decrypted];
-        }
-
-        $secrets = [];
-        foreach ($decoded as $name => $value) {
-            if (is_string($name) && is_string($value)) {
-                $secrets[$name] = $value;
-            }
-        }
-
-        return $secrets;
     }
 
     /**
@@ -377,13 +444,23 @@ final class NotificationDeliverySender extends BaseHelper
      */
     private function httpFailure(NotificationException $exception): array
     {
-        $result = self::failed('http_error');
+        // Le code stable vient de la garde de destination ou du service
+        // distant ; il ne contient jamais l'URL ni le corps de la réponse.
+        $result = self::failed($exception->failureCode);
 
         if ($exception->httpStatus > 0) {
             $result['http_status'] = $exception->httpStatus;
         }
 
         return $result;
+    }
+
+    /** Lien absolu pour un canal qui expose `@@URL@@` ou un bouton de clic. */
+    private function absoluteUrlFor(int $spaceId, string $urlPath): ?string
+    {
+        $space = $this->coreSpaceHelper->getSpace($spaceId);
+
+        return $space === null ? null : $this->absoluteUrl($space, $urlPath);
     }
 
     /** Jeton du bot d'installation, lu dans le Space racine. */
