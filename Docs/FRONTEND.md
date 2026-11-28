@@ -282,6 +282,13 @@ sur une ligne ou « Tout marquer comme traité » renseigne `handled_date`. Le
 badge est relu au chargement, au focus, au retour sur l'onglet et toutes les
 soixante secondes lorsque la page est visible.
 
+Chaque ligne non lue porte une puce pleine à droite du badge de Space, avec un
+fond neutre très léger et un titre gras. Une notification est « lue » quand
+`handled_date` est renseigné : le clic ou « Tout marquer comme traité » retire
+la puce. Le badge, lui, compte les `seen_date IS NULL` ; il ne faut pas le
+confondre avec le repère de non-lu, qui persiste après l'ouverture et jusqu'au
+clic. La bordure gauche reste la sévérité (`warning`/`error`).
+
 Le panneau affiche tous les Spaces de l'utilisateur, avec le titre du Space de
 chaque ligne. Le corps est du texte brut : l'afficher par interpolation Vue,
 jamais avec `v-html`. Le chemin interne `url_path` est déjà validé à l'émission

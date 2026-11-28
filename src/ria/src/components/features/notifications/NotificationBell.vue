@@ -49,8 +49,18 @@
                         @click="openItem($event, item)"
                     >
                         <span class="notification-bell__item-head">
-                            <span class="notification-bell__item-title">{{ item.title }}</span>
-                            <span class="badge text-bg-light notification-bell__space">{{ item.space_title }}</span>
+                            <span class="notification-bell__item-title">
+                                <span v-if="!item.handled" class="visually-hidden">Non lue : </span>{{ item.title }}
+                            </span>
+                            <span class="notification-bell__item-side">
+                                <span class="badge text-bg-light notification-bell__space">{{ item.space_title }}</span>
+                                <span
+                                    class="notification-bell__state"
+                                    :class="{ 'is-visible': !item.handled }"
+                                    title="Non lue"
+                                    aria-hidden="true"
+                                ></span>
+                            </span>
                         </span>
                         <span class="notification-bell__item-body">{{ item.body }}</span>
                         <time class="notification-bell__time" :datetime="item.created_at">
@@ -187,8 +197,7 @@ export default {
         },
         itemClass(item) {
             return {
-                'is-unread': !item.seen,
-                'is-unhandled': !item.handled,
+                'is-unread': !item.handled,
                 'is-warning': item.severity === 'warning',
                 'is-error': item.severity === 'error',
             }
@@ -306,7 +315,39 @@ export default {
 }
 
 .notification-bell__item.is-unread {
-    background: var(--bs-primary-bg-subtle, rgba(13, 110, 253, 0.08));
+    /* Voile neutre très léger, sans teinte de la couleur principale. */
+    background: rgba(var(--bs-body-color-rgb, 33, 37, 41), 0.03);
+}
+
+.notification-bell__item.is-unread .notification-bell__item-title {
+    font-weight: 700;
+}
+
+.notification-bell__item-side {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    flex: 0 0 auto;
+}
+
+/* Puce des notifications non lues. La largeur reste réservée pour que le
+   badge de Space ne se décale pas quand la notification est marquée lue. */
+.notification-bell__state {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 0.9rem;
+    height: 0.9rem;
+    flex: 0 0 auto;
+}
+
+.notification-bell__state.is-visible::before {
+    content: "";
+    width: 0.55rem;
+    height: 0.55rem;
+    border-radius: 50%;
+    background: var(--bs-primary, #0d6efd);
+    box-shadow: 0 0 0 3px rgba(var(--bs-primary-rgb, 13, 110, 253), 0.15);
 }
 
 .notification-bell__item.is-warning {
