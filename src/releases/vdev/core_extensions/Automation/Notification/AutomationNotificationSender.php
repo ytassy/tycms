@@ -5,6 +5,11 @@ declare(strict_types=1);
 namespace YTassy\Tycms\CoreExts\Automation\Notification;
 
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\Notification\Transport\DiscordChannel;
+use YTassy\Tycms\CoreExts\Core\Notification\Transport\NotificationChannel;
+use YTassy\Tycms\CoreExts\Core\Notification\Transport\NotificationException;
+use YTassy\Tycms\CoreExts\Core\Notification\Transport\SlackChannel;
+use YTassy\Tycms\CoreExts\Core\Notification\Transport\TelegramChannel;
 
 /**
  * Envoi commun aux notifications d'échec et à l'action core::notify.

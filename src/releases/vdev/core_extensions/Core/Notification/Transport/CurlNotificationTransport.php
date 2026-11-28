@@ -2,11 +2,19 @@
 
 declare(strict_types=1);
 
-namespace YTassy\Tycms\CoreExts\Automation\Notification;
+namespace YTassy\Tycms\CoreExts\Core\Notification\Transport;
 
-/** Transport HTTP minimal, sans redirection ni confiance implicite. */
+/**
+ * Transport HTTP minimal des canaux de notification.
+ *
+ * Les URL ne viennent jamais d'un contenu utilisateur : les canaux Slack,
+ * Discord et Telegram construisent eux-mêmes leur destination. Aucune
+ * redirection n'est suivie, les délais sont courts et la réponse est bornée,
+ * pour qu'un webhook lent ou hostile ne bloque pas le worker.
+ */
 final class CurlNotificationTransport
 {
+    /** Une réponse de webhook utile tient très largement sous cette borne. */
     private const MAX_RESPONSE_BYTES = 65536;
 
     /** @param array<string, mixed> $payload */

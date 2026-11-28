@@ -80,15 +80,25 @@ Un identifiant dupliqué est refusé au démarrage. Une constante facultative
 | `core.mail_welcome` | Bienvenue après inscription locale ou SSO, sans secret dans le payload | haute (80) |
 | `core.mail_template` | Envoi d'un modèle, utilisé par l'action `core::sendMailTemplate` | basse (20) |
 | `core.mail_html` | Envoi d'un corps HTML libre, utilisé par l'action `core::sendMail` | basse (20) |
-| `core.notification_fanout` | Crée les notifications d'un événement après le commit du métier | normale (50) |
+| `core.notification_fanout` | Crée les notifications et les livraisons d'un événement après le commit du métier | normale (50) |
+| `core.notification_delivery` | Envoie une notification par email, Telegram, Slack ou Discord | basse (20) |
 
 Les deux actions d'e-mail de l'automatisation passent donc par la file : le
 scénario n'attend plus le SMTP, il rend vrai dès que le job est enfilé.
 
 Le fan-out de notifications a deux tentatives techniques et reste idempotent :
 l'unique `(event_id, user_id)` absorbe un rejeu de la file. Sa clé de
-déduplication est `notification_fanout:<event_id>`. Les livraisons externes
-ajouteront `core.notification_delivery` en priorité basse, avec un seul essai.
+déduplication est `notification_fanout:<event_id>`. Il crée aussi les
+livraisons et les jobs `core.notification_delivery`, avec la clé
+`notification_delivery:<delivery_id>` : un rejeu ne crée ni seconde livraison
+ni second job. Un échec d'enfilement d'une livraison marque seulement cette
+ligne `failed` avec `enqueue_failed`.
+
+La livraison n'a **qu'un seul essai** : un échec SMTP ou HTTP est terminal,
+sans nouvelle tentative. Le payload ne porte que `delivery_id` ; la
+notification, le compte et la connexion sont relus. Une livraison déjà
+`sent`, `skipped`, `failed` ou restée `processing` après un crash ne renvoie
+rien, pour ne jamais produire un second message.
 
 La bienvenue est en priorité haute : ce message est attendu par le nouvel
 inscrit, il passe donc avant les envois de scénario. La priorité est portée par

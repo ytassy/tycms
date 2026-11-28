@@ -11,6 +11,10 @@ use YTassy\Tycms\CoreExts\Core\Event\EventListenerDefinition;
 use YTassy\Tycms\CoreExts\Core\Event\EventListenerRegistry;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Event\IEventListenerProvider;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Event\IEventProvider;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\Notification\INotificationChannelProvider;
+use YTassy\Tycms\CoreExts\Core\Notification\CoreNotificationChannels;
+use YTassy\Tycms\CoreExts\Core\Notification\NotificationChannelRegistry;
+use YTassy\Tycms\CoreExts\Core\Notification\NotificationDeliveryJobHandler;
 use YTassy\Tycms\Extensions\BasePlugin;
 use YTassy\Tycms\Lib\Forms\Form;
 use YTassy\Tycms\Lib\Forms\FormFactory;
@@ -80,6 +84,7 @@ use YTassy\Tycms\CoreExts\Core\Migration\Mig_1_1_13;
 use YTassy\Tycms\CoreExts\Core\Migration\Mig_1_1_14;
 use YTassy\Tycms\CoreExts\Core\Migration\Mig_1_1_15;
 use YTassy\Tycms\CoreExts\Core\Migration\Mig_1_1_16;
+use YTassy\Tycms\CoreExts\Core\Migration\Mig_1_1_17;
 use YTassy\Tycms\CoreExts\Core\Notification\NotificationFanoutJobHandler;
 use YTassy\Tycms\CoreExts\Core\Notification\NotificationFanoutListener;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Job\IJobProvider;
@@ -107,7 +112,7 @@ use YTassy\Tycms\Routing\Controller\BaseController;
 use YTassy\Tycms\Routing\Route;
 use YTassy\Tycms\Routing\Router;
 
-class Plugin extends BasePlugin implements IExtensionEvents, IEmailTemplateProvider, \YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\IPageComponentProvider, IAutomationProvider, IJobProvider, ICronProvider, IEventProvider, IEventListenerProvider
+class Plugin extends BasePlugin implements IExtensionEvents, IEmailTemplateProvider, \YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\IPageComponentProvider, IAutomationProvider, IJobProvider, ICronProvider, IEventProvider, IEventListenerProvider, INotificationChannelProvider
 {
     use TraitAllHelpers;
     use TraitCronProvider;
@@ -177,6 +182,14 @@ class Plugin extends BasePlugin implements IExtensionEvents, IEmailTemplateProvi
         return $this->url('AdministratorHome') . '#/' . $page;
     }
 
+    /** Canaux intégrés fournis par Core. */
+    public function coreOnRegisterNotificationChannels(NotificationChannelRegistry $registry): void
+    {
+        foreach (CoreNotificationChannels::all() as $channel) {
+            $registry->register($channel);
+        }
+    }
+
     public function coreOnRegisterEventListeners(EventListenerRegistry $registry): void
     {
         // Le registre n’accepte pas de joker : l’écouteur de journal couvre
@@ -221,6 +234,9 @@ class Plugin extends BasePlugin implements IExtensionEvents, IEmailTemplateProvi
 
         // Notifications : le fan-out crée les lignes après le commit du métier.
         $registry->register(JobType::for(NotificationFanoutJobHandler::class));
+
+        // Livraison externe : un seul essai, priorité basse, payload minimal.
+        $registry->register(JobType::for(NotificationDeliveryJobHandler::class));
     }
 
     #[Override]
@@ -245,6 +261,7 @@ class Plugin extends BasePlugin implements IExtensionEvents, IEmailTemplateProvi
             '1.1.14' => [Mig_1_1_14::class],
             '1.1.15' => [Mig_1_1_15::class],
             '1.1.16' => [Mig_1_1_16::class],
+            '1.1.17' => [Mig_1_1_17::class],
         ];
 	}
 
@@ -439,6 +456,17 @@ class Plugin extends BasePlugin implements IExtensionEvents, IEmailTemplateProvi
             }
         }
 
+        // Types de canaux de notification : catalogue de code, sans accès aux
+        // données. Core déclare les canaux intégrés ; une extension peut en
+        // ajouter, mais ne peut pas revendiquer leurs identifiants.
+        $channels = $this->app->getOrAddSharedExtensionsClass(NotificationChannelRegistry::class);
+
+        foreach ($this->app->getExtensions() as $owner => $extension) {
+            if ($extension instanceof INotificationChannelProvider) {
+                $channels->withOwner((string) $owner, fn () => $extension->coreOnRegisterNotificationChannels($channels));
+            }
+        }
+
         // Types de jobs : la file et son registre sont des services partagés
         // dès la préparation, pour qu'un producteur puisse enfiler avant même
         // l'enregistrement des routes. Un identifiant dupliqué est refusé.
@@ -625,6 +653,7 @@ class Plugin extends BasePlugin implements IExtensionEvents, IEmailTemplateProvi
         $registry->register(\YTassy\Tycms\CoreExts\Core\PageComponents\Login::class);
         $registry->register(\YTassy\Tycms\CoreExts\Core\PageComponents\Register::class);
         $registry->register(\YTassy\Tycms\CoreExts\Core\PageComponents\MyAccount::class);
+        $registry->register(\YTassy\Tycms\CoreExts\Core\PageComponents\NotificationPreferences::class);
     }
 
     public function coreLanguageCatalogFiles(): array

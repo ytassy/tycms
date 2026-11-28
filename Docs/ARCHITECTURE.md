@@ -198,14 +198,20 @@ stockage du journal et la purge de sa rétention sont dans
 `Core/Helper/Acl/AclUserResolver`, en une seule requête récursive quel que soit
 le nombre de groupes.
 
-`Core/Notification` porte le rendu des textes, le listener de fan-out, le job
-`core.notification_fanout` et les contrats de canaux. La boîte de réception
-est servie par `Core/Helper/Notification/NotificationHelper`, `WFNotification`
-et l'API personnelle `/notifications/api` ; la cloche est un composant public
-monté par le registre `data-page-vue`, indépendant de la racine Vue de la page.
-Les définitions et écouteurs des extensions sont collectés à
-`onPrepareExtensions`, avant les routes, et les deux écouteurs du Core couvrent
-tous les types déclarés. Voir
+`Core/Notification` porte le rendu des textes, le listener de fan-out, les
+jobs `core.notification_fanout` et `core.notification_delivery`, le catalogue
+des canaux, le registre et le transport HTTP commun. Le fan-out crée les
+notifications, les livraisons et leurs jobs après le commit ; le job de
+livraison envoie l’email, Telegram, Slack ou Discord sans rejouer un échec. Les
+connexions, les préférences par canal et le contrôle de permission sont dans
+`Core/Helper/Notification` ; la boîte de réception est servie par
+`NotificationHelper`, `WFNotification` et l’API `/notifications/api`. Les
+préférences personnelles passent par `WFNotificationPreferences` et l’API
+`/notifications/api/preferences`. La cloche et le composant de page des
+préférences sont montés par le registre `data-page-vue`, indépendamment de la
+racine Vue de la page. Les définitions, écouteurs et canaux des extensions sont
+collectés à `onPrepareExtensions`, avant les routes ; les deux écouteurs du
+Core couvrent tous les types déclarés. Voir
 [Journal d'événements et notifications](NOTIFICATIONS.md).
 
 L'API exposée est organisée ainsi (namespaces relatifs à

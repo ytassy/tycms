@@ -18,6 +18,9 @@ use YTassy\Tycms\Extensions\BaseMigrationVersion;
  * L’unique `(event_id, user_id)` rend le job de fan-out idempotent : un rejeu
  * technique de la file ne crée pas de seconde notification. Aucune clé ne
  * porte d’occurrence métier, car la file peut relivrer un job après un crash.
+ *
+ * La colonne `ui` et les index de lecture de la boîte sont ajoutés par
+ * `Mig_1_1_17`, avec les tables de livraison du même lot.
  */
 final class Mig_1_1_16 extends BaseMigrationVersion
 {

@@ -19,7 +19,12 @@ use YTassy\Tycms\CoreExts\Core\Helper\Mail\MailHelper;
 use YTassy\Tycms\CoreExts\Core\Helper\Mail\EmailTemplateRegistry;
 use YTassy\Tycms\CoreExts\Core\Helper\Mail\EmailTemplateHelper;
 use YTassy\Tycms\CoreExts\Core\Helper\Notification\NotificationChannelAccessHelper;
+use YTassy\Tycms\CoreExts\Core\Helper\Notification\NotificationConnectionHelper;
+use YTassy\Tycms\CoreExts\Core\Helper\Notification\NotificationDeliverySender;
 use YTassy\Tycms\CoreExts\Core\Helper\Notification\NotificationHelper;
+use YTassy\Tycms\CoreExts\Core\Helper\Notification\NotificationPreferenceHelper;
+use YTassy\Tycms\CoreExts\Core\Helper\Notification\NotificationRateLimitHelper;
+use YTassy\Tycms\CoreExts\Core\Helper\Notification\NotificationSiteSettingsHelper;
 use YTassy\Tycms\CoreExts\Core\Helper\Language\LanguageCatalogRegistry;
 use YTassy\Tycms\CoreExts\Core\Helper\Language\LanguageTranslator;
 use YTassy\Tycms\CoreExts\Core\Helper\Language\LanguageProjectionHelper;
@@ -38,6 +43,8 @@ use YTassy\Tycms\CoreExts\Core\Helper\Template\TemplateHelper;
 use YTassy\Tycms\CoreExts\Core\Helper\UserHelper;
 use YTassy\Tycms\CoreExts\Core\Helper\UserRegistrationHelper;
 use YTassy\Tycms\CoreExts\Core\Event\EventEmitter;
+use YTassy\Tycms\CoreExts\Core\Event\EventDefinitionRegistry;
+use YTassy\Tycms\CoreExts\Core\Notification\NotificationChannelRegistry;
 
 trait TraitCoreSharedHelpers
 {
@@ -146,6 +153,41 @@ trait TraitCoreSharedHelpers
 
     protected NotificationChannelAccessHelper $coreNotificationChannelAccessHelper {
         get { return $this->getSharedExtensionsClass(NotificationChannelAccessHelper::class); }
+    }
+
+    /** Connexions personnelles Telegram, Slack et Discord. */
+    protected NotificationConnectionHelper $coreNotificationConnectionHelper {
+        get { return $this->getSharedExtensionsClass(NotificationConnectionHelper::class); }
+    }
+
+    /** Envoi d'une notification par un canal, partagé par le job et le test. */
+    protected NotificationDeliverySender $coreNotificationDeliverySender {
+        get { return $this->getSharedExtensionsClass(NotificationDeliverySender::class); }
+    }
+
+    /** Préférences par événement et par connexion. */
+    protected NotificationPreferenceHelper $coreNotificationPreferenceHelper {
+        get { return $this->getSharedExtensionsClass(NotificationPreferenceHelper::class); }
+    }
+
+    /** Limitation de débit des écritures personnelles de notification. */
+    protected NotificationRateLimitHelper $coreNotificationRateLimitHelper {
+        get { return $this->getSharedExtensionsClass(NotificationRateLimitHelper::class); }
+    }
+
+    /** Réglages d'installation des notifications, dont le bot Telegram de site. */
+    protected NotificationSiteSettingsHelper $coreNotificationSiteSettingsHelper {
+        get { return $this->getSharedExtensionsClass(NotificationSiteSettingsHelper::class); }
+    }
+
+    /** Catalogue des types de canaux de notification. */
+    protected NotificationChannelRegistry $coreNotificationChannelRegistry {
+        get { return $this->getSharedExtensionsClass(NotificationChannelRegistry::class); }
+    }
+
+    /** Catalogue des types d’événements métier. */
+    protected EventDefinitionRegistry $coreEventDefinitionRegistry {
+        get { return $this->getSharedExtensionsClass(EventDefinitionRegistry::class); }
     }
 
     protected UserRegistrationHelper $coreUserRegistrationHelper {

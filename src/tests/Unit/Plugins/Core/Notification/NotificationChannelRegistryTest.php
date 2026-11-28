@@ -69,6 +69,7 @@ final class NotificationChannelRegistryTest extends FrameworkTestCase
             'Webhook',
             2000,
             'plg_webhook__USE_NOTIF_WEBHOOK_CHANNEL',
+            \YTassy\Tycms\Tests\Support\TestNotificationSender::class,
         );
     }
 }

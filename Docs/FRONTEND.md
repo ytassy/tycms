@@ -276,7 +276,9 @@ monté hors de toute racine applicative Vue, y compris sur les pages RIA de
 l'administration qui n'utilisent que le header de la template.
 
 Le store `notifications` appelle `/notifications/api` : liste paginée par
-keyset, compteurs, marquage vu/traité. Le badge compte les `seen_date IS NULL`.
+keyset, compteurs, marquage vu/traité. Toutes les lectures et marquages
+filtrent `ui = 1` ; une notification masquée par la préférence UI reste en base
+pour ses livraisons. Le badge compte les `seen_date IS NULL AND ui = 1`.
 À l'ouverture du panneau, les lignes affichées passent à `seen_date` ; un clic
 sur une ligne ou « Tout marquer comme traité » renseigne `handled_date`. Le
 badge est relu au chargement, au focus, au retour sur l'onglet et toutes les
@@ -299,6 +301,32 @@ Le panneau affiche tous les Spaces de l'utilisateur, avec le titre du Space de
 chaque ligne. Le corps est du texte brut : l'afficher par interpolation Vue,
 jamais avec `v-html`. Le chemin interne `url_path` est déjà validé à l'émission
 et sert de `href` à la ligne.
+
+## Préférences de notifications
+
+Le composant d'éditeur de page `core.notification-preferences` monte le
+composant public `core/notification-preferences`, enregistré dans
+`main.js` par `registerPublicPageComponent`. Il s'adresse aux visiteurs
+connectés : le PHP affiche une invitation pour les autres, et le composant Vue
+rend le même message avant de charger l'API.
+
+Le store `notification_preferences` appelle les routes personnelles
+`/notifications/api/preferences` ; le compte vient de la session et le CSRF est
+ajouté par le client commun. La matrice est renvoyée complète par le serveur
+(événements, canaux globaux et connexions, valeurs effectives). L'écran
+modifie les valeurs puis envoie toutes les lignes `rows` ; le serveur supprime
+les lignes égales aux défauts. Une case activée propose « Mes actions » et
+« Actions des autres ». La colonne `ui` est active par défaut et se règle comme
+les autres ; les canaux externes sont désactivés par défaut.
+
+La section **Connexions** est placée avant la matrice des préférences, qui peut
+devenir longue avec le temps. Elle liste le canal email global (test uniquement,
+adresse du compte) et les connexions Telegram, Slack et Discord du compte. La modale
+d'ajout et de modification utilise `modal`, `input_switch` et les contrôles
+Bootstrap communs ; un secret vide conserve la valeur enregistrée. Le test
+d'envoi affiche un succès ou un avertissement à partir du code stable renvoyé
+par l'API, jamais le secret. Aucun appel de cette section ne doit être protégé
+par un `v-html` : titres et corps sont du texte brut.
 
 ## Composants globaux à réutiliser
 

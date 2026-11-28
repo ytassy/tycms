@@ -38,10 +38,10 @@ c’est accepté : la lisibilité et la simplicité priment sur la factorisation
 | ACL inverses | Helper dédié, une requête SQL récursive (groupes puis comptes) avec `limit` obligatoire sur l’énumération finale |
 | Interface | Cloche montée en composant global, sans page dédiée ni type de menu ; activée par défaut |
 | Boîte de réception | Toutes les notifications de l’utilisateur, tous Spaces confondus, avec badge du Space |
-| Email | Aucun email par défaut ; opt-in au cas par cas dans la définition |
+| Email | Canal global réglable comme les autres ; adresse du compte destinataire, non modifiable au lot 3 ; désactivé par défaut tant que l'utilisateur ne l'active pas |
 | Menu | Aucun type de menu « notifications » ; la cloche est un composant global |
-| Préférences | Nouveau composant de l’éditeur de page, distinct de « Mon compte ». Livré au lot 3, avec les canaux externes : le lot 2 ne livre que les notifications UI |
-| Préférence par connexion | Une préférence vise une **connexion** : `channel_id` référence `user_notification_channels` et fait partie de la clé unique. Deux webhooks Discord d’un même compte peuvent avoir des réglages différents |
+| Préférences | Nouveau composant de l’éditeur de page, distinct de « Mon compte ». Livré au lot 3. `ui`, `email`, Telegram, Slack et Discord sont réglables ; l’interface est active par défaut, les canaux externes désactivés |
+| Préférence par canal | Une préférence vise une **ligne de canal** : `channel_id` référence `user_notification_channels` et fait partie de la clé unique. Deux webhooks Discord d’un même compte peuvent avoir des réglages différents |
 | Validation des payloads | Pas de système `payloadFields` : tout est en code dur |
 | Textes | Deux corps distincts : action de l’utilisateur lui-même, action des autres |
 | Dispatcher | Oui, minimal : le journal et le fan-out sont des écouteurs ; les extensions peuvent aussi s’y brancher |
@@ -51,6 +51,8 @@ c’est accepté : la lisibilité et la simplicité priment sur la factorisation
 | Admin | Page dédiée « Journal » ; `SYS_EVENT_READ` **par Space**, ajoutée au rôle Root par migration, pas de relance |
 | Connexions | Telegram : bot d’installation (jeton chiffré dans `plg_core` du Space racine) ou jeton utilisateur, les deux en option |
 | Classes de notification | Transport et canaux déplacés dans `plg_core` ; déclarations d’actions conservées dans `plg_automation` |
+| Canaux globaux | `ui` et `email` sont deux lignes globales (`user_id NULL`, ids 1 et 2) ; les connexions personnelles commencent à 1000, comme les rôles et les groupes système |
+| Affichage UI | Colonne `notifications.ui` ; la préférence UI par événement la règle, active par défaut. Une ligne masquée reste en base pour les livraisons externes |
 | Permission d’un canal | Un type de canal peut déclarer une permission ; elle est vérifiée quand l’utilisateur configure ses préférences, sur son Space principal. Aucun contrôle à l’émission ni à la livraison |
 | Droit retiré | Une préférence ou une connexion déjà enregistrée reste active tant que l’utilisateur n’ouvre pas ses préférences. À l’ouverture, les canaux devenus interdits sont supprimés en base |
 
@@ -256,7 +258,7 @@ les préférences et l’historique.
 | `log` | Écriture dans `event_log` |
 | `notifiable` | Autorise les notifications ; exige `log = true` |
 | `notifyActor` | Inclut ou non l’acteur dans l’audience |
-| `defaultChannels` | Canaux proposés par défaut, UI seulement au départ |
+| `defaultChannels` | Canaux proposés par défaut, UI seulement ; non utilisé pour décider d’un envoi |
 | `title` | Titre commun |
 | `bodySelf` | Corps pour l’utilisateur qui a fait l’action |
 | `bodyOthers` | Corps pour les autres destinataires |
@@ -404,15 +406,16 @@ CREATE TABLE `notifications` (
   `title` varchar(255) NOT NULL,
   `body` text NULL,
   `url_path` varchar(500) NULL,
+  `ui` tinyint(1) NOT NULL DEFAULT 1,
   `seen_date` datetime NULL DEFAULT NULL,
   `handled_date` datetime NULL DEFAULT NULL,
   `created_at` datetime NOT NULL DEFAULT current_timestamp(),
 
   PRIMARY KEY (`id`),
   UNIQUE KEY `idx_notifications_event_user` (`event_id`, `user_id`),
-  KEY `idx_notifications_user_created` (`user_id`, `created_at`),
-  KEY `idx_notifications_user_unseen` (`user_id`, `seen_date`, `created_at`),
-  KEY `idx_notifications_user_unhandled` (`user_id`, `handled_date`, `created_at`),
+  KEY `idx_notifications_user_created` (`user_id`, `ui`, `created_at`, `id`),
+  KEY `idx_notifications_user_unseen` (`user_id`, `ui`, `seen_date`),
+  KEY `idx_notifications_user_unhandled` (`user_id`, `ui`, `handled_date`, `id`),
   KEY `idx_notifications_space_created` (`space_id`, `created_at`),
   KEY `idx_notifications_created` (`created_at`),
 
@@ -435,14 +438,21 @@ Notes :
 - `space_id` est dénormalisé pour la purge par Space et les filtres
   d’administration.
 - Le corps est du texte, jamais du HTML brut.
+- `ui` vaut `1` par défaut. Une préférence UI par événement peut le passer à
+  `0` : la ligne reste en base pour les livraisons externes, mais la liste, le
+  badge et les marquages de la boîte l’ignorent. La colonne est ajoutée par
+  `Mig_1_1_17`, qui adapte aussi les trois index de boîte pour filtrer
+  `user_id` puis `ui` avant la date ou l’état.
 
 ### Affichage et actions
 
+- Seules les notifications `ui = 1` apparaissent dans la boîte : liste,
+  compteurs et marquages filtrent cette colonne.
 - À l’ouverture du panneau, les notifications affichées passent à
   `seen_date = now()`.
 - Un clic sur une notification, ou le bouton « Tout marquer comme traité »,
   renseigne `handled_date`. `seen_date` est renseigné aussi si nécessaire.
-- Le badge de la cloche compte les `seen_date IS NULL`.
+- Le badge de la cloche compte les `seen_date IS NULL AND ui = 1`.
 - Chaque ligne non lue (`handled_date IS NULL`) porte une puce pleine, un fond
   neutre très léger et un titre gras ; le clic ou le bouton retire la puce.
 - Un compteur séparé des `handled_date IS NULL` reste possible ; il ne doit pas
@@ -492,10 +502,10 @@ CREATE TABLE `notification_deliveries` (
 
 Notes :
 
-- `channel_id = 0` désigne un canal intégré, aujourd’hui l’email. Une valeur
-  positive référence `user_notification_channels.id`, sans clé étrangère :
-  une livraison est un historique, elle doit survivre à la suppression de la
-  connexion.
+- `channel_id` référence la ligne de `user_notification_channels` utilisée :
+  `2` pour le canal email global, un identifiant supérieur ou égal à 1000 pour
+  une connexion personnelle. Il n’y a pas de clé étrangère : une livraison est
+  un historique, elle doit survivre à la suppression de la connexion.
 - `space_id` est dénormalisé pour la purge et le monitoring par Space.
 - `attempts` est conservée pour le diagnostic. Aucun système de rejeu ne
   l’utilise.
@@ -531,7 +541,7 @@ livraison déjà `sent` ne renvoie pas.
 ```sql
 CREATE TABLE `user_notification_channels` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
-  `user_id` bigint unsigned NOT NULL,
+  `user_id` bigint unsigned NULL DEFAULT NULL,
   `provider` varchar(32) NOT NULL,
   `label` varchar(100) NOT NULL,
   `config` json NOT NULL,
@@ -552,8 +562,39 @@ CREATE TABLE `user_notification_channels` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 ```
 
+Deux natures de lignes cohabitent :
+
+- `user_id IS NULL` : canaux globaux fournis par Core, `ui` (id 1) et `email`
+  (id 2). Ils sont créés par la migration, ne se suppriment pas et ne portent
+  aucun secret ;
+- `user_id` renseigné : connexions personnelles Telegram, Slack et Discord.
+  Leurs identifiants commencent à 1000, comme les rôles et les groupes système :
+  une valeur sous cette borne désigne toujours un canal fourni par Core.
+
 Le secret est chiffré avec `CryptHelper`, usage stable
-`notification:channel:v1`. L’API ne renvoie jamais ce champ.
+`notification:channel:v1`. L’API ne renvoie jamais ce champ. Les colonnes de
+diagnostic (`verified_at`, `last_error_code`) ne sont mises à jour que sur les
+connexions personnelles ; le canal email global reste commun à tous les comptes.
+
+### Email : un canal global
+
+L'email est un canal intégré, disponible pour tous les comptes, sans connexion
+à créer. La ligne globale (id 2) ne porte ni secret ni adresse : le message est
+toujours envoyé à l'adresse du compte destinataire. Modifier cette adresse
+depuis les préférences demanderait une validation d'adresse et n'est pas livré :
+l'utilisateur règle seulement l'activation par événement.
+
+Aucun email n'est envoyé par défaut : comme tout canal externe, l'email reste
+désactivé tant que l'utilisateur ne l'a pas activé pour un type d'événement.
+Le réglage `send_email` du compte n'intervient pas ici : la notification est un
+message transactionnel lié à une action, et l'opt-in est porté par la préférence
+du canal email.
+
+Le rendu utilise le modèle `plg_core__notification`, personnalisable par Space
+et par langue. Le sujet est mono-ligne, la charge utile est réutilisée pour le
+titre et le corps, et le lien interne est converti en URL absolue du Space.
+Quand `mailonline` ou `mail_online` est désactivé, la livraison est marquée
+`skipped` avec le code `smtp_disabled`, jamais `failed`.
 
 ### Telegram : deux modes
 
@@ -622,22 +663,24 @@ CREATE TABLE `notification_preferences` (
 
 Sémantique :
 
-- aucune ligne : valeurs par défaut de la définition ;
+- aucune ligne : canal **désactivé** pour cet événement. C’est l’opt-in de
+  l’email comme des canaux externes ; l’utilisateur active explicitement les
+  événements qu’il veut recevoir ;
 - `enabled = 0` : canal désactivé pour cet événement ;
 - `include_self` : recevoir les notifications de ses propres actions ;
 - `include_others` : recevoir les notifications des actions des autres ;
-- UI : pas de préférence, l’utilisateur doit garder la trace de ses actions si
-  la définition autorise l’acteur ;
-- canaux externes : `include_self = 0` et `include_others = 1` par défaut ;
-  l’email n’est pas réglable, il dépend de la définition de l’événement ;
-- `notifyActor = false` dans la définition retire l’acteur de l’audience avant
-  même d’appliquer les préférences ;
-- `channel_id` désigne la connexion concernée. `ui` et `email` ne sont pas
-  réglables : aucune préférence n’est enregistrée avec un identifiant nul, ce
-  qui permet la clé étrangère et la clé unique ;
+  quand le canal est activé, `include_self = 0` et `include_others = 1` sont
+  les valeurs par défaut ;
+- UI : active par défaut, pour les actions du compte comme pour celles des
+  autres ; une préférence par événement peut la désactiver ou restreindre le
+  choix à l’un des deux cas ;
+- `channel_id` référence la ligne de canal : `2` pour l’email global, une
+  connexion personnelle sinon. La clé étrangère et la clé unique restent
+  valides pour les deux ;
 - deux connexions du même fournisseur, par exemple deux webhooks Discord,
   portent deux lignes distinctes et peuvent être réglées différemment ;
-- la suppression d’une connexion supprime ses préférences par cascade.
+- la suppression d’une connexion supprime ses préférences par cascade ; les
+  lignes du canal email global restent.
 
 ### Permission du canal et purge à l’ouverture
 
@@ -663,9 +706,9 @@ Règles :
   canal interdit est refusée avec `NOTIFICATION_CHANNEL_FORBIDDEN`.
 
 Les canaux intégrés `ui`, `email`, Telegram, Slack et Discord ont
-`permission = null` : tout le monde peut les utiliser. `ui` et `email` ne sont
-pas réglables dans les préférences ; les trois canaux externes le sont, sans
-restriction de permission.
+`permission = null` : tout le monde peut les utiliser. `ui` n’est pas réglable,
+car la boîte de réception est toujours alimentée. `email` et les trois canaux
+externes sont réglables, sans restriction de permission.
 
 Une permission déclarée n’est pas vérifiée contre le catalogue ACL à
 l’enregistrement du canal. Une faute de frappe rend simplement le canal
@@ -855,10 +898,10 @@ avant de créer la moindre ligne.
 
 Requêtes principales :
 
-1. liste complète par utilisateur, triée par date ;
-2. non-vues (`seen_date IS NULL`) ;
+1. liste des lignes affichées (`ui = 1`) par utilisateur, triée par date ;
+2. non-vues (`ui = 1 AND seen_date IS NULL`) ;
 3. compteur de non-vues ;
-4. non-traitées (`handled_date IS NULL`) ;
+4. non-traitées (`ui = 1 AND handled_date IS NULL`) ;
 5. marquage groupé ;
 6. purge par Space et par date.
 
@@ -866,11 +909,16 @@ Index :
 
 | Index | Usage |
 | --- | --- |
-| `(user_id, created_at)` | liste complète |
-| `(user_id, seen_date, created_at)` | non-vues, compteur, marquage |
-| `(user_id, handled_date, created_at)` | non-traitées, marquage |
+| `(user_id, ui, created_at, id)` | liste et pagination keyset |
+| `(user_id, ui, seen_date)` | non-vues, compteur, marquage |
+| `(user_id, ui, handled_date, id)` | non-traitées, marquage groupé |
 | `(space_id, created_at)` | purge et administration |
 | `(created_at)` | purge globale éventuelle |
+
+`ui` est placé juste après `user_id` : toutes les lectures filtrent le compte
+et l’affichage. L’index de liste garde `id` après `created_at` pour parcourir le
+même ordre que le tri de pagination. Celui des non-traitées garde `id` pour que
+le marquage groupé `ORDER BY id LIMIT` reste dans l’index.
 
 `seen_date IS NULL` et `handled_date IS NULL` sont des intervalles d’index
 utilisables. Le compteur peut être index-only. Pas d’index sur `title` ou
@@ -880,6 +928,7 @@ Pagination par keyset :
 
 ```sql
 WHERE user_id = ?
+  AND ui = 1
   AND (created_at < ? OR (created_at = ? AND id < ?))
 ORDER BY created_at DESC, id DESC
 LIMIT 20
@@ -973,8 +1022,7 @@ Déroulé :
    corps self ou others selon le destinataire.
 9. Dans une transaction ouverte par le handler :
    - insérer les `notifications` de façon idempotente ;
-   - créer les `notification_deliveries` et enfiler les jobs de livraison
-     (lot 3) ;
+   - créer les `notification_deliveries` et enfiler les jobs de livraison ;
    - travailler par lots de 500 pour borner la transaction et la durée du tick.
 10. Valider la transaction et retourner un `JobResult` avec les compteurs.
 
@@ -1113,7 +1161,8 @@ Nouveau composant de l’éditeur de page, distinct de « Mon compte » :
 - composant public Vue `core/notification-preferences` ;
 - rendu : pour un visiteur non connecté, rien ou invitation à se connecter ;
 - contenu : matrice événements × canaux, CRUD des connexions Telegram, Slack et
-  Discord, cases « mes actions » / « actions des autres », test d’envoi.
+  Discord, colonne email globale, cases « mes actions » / « actions des autres »,
+  test d’envoi. L’adresse email n’est pas modifiable dans cet écran.
 
 Le composant est inséré dans une page par l’éditeur. Il n’est pas ajouté à
 « Mon compte ».
@@ -1262,7 +1311,7 @@ jamais le contenu du message ni le secret.
 ### Configuration par Space
 
 La rétention est configurable par Space dans la configuration de `plg_core`,
-section `notifications` du formulaire `plugin.core.config` (version 2) :
+section `notifications` du formulaire `plugin.core.config` (version 3) :
 
 | Champ | Défaut | Rôle |
 | --- | --- | --- |
@@ -1315,9 +1364,11 @@ unique. Un canal déclare :
 Registre proposé : `NotificationChannelRegistry` et
 `INotificationChannelProvider::coreOnRegisterNotificationChannels()`.
 
-Le lot 0 ne fige que l’identifiant, le libellé, la longueur maximale et la
-permission. Le formulaire de configuration, les champs secrets, le validateur et
-la classe d’envoi seront ajoutés avec le handler de livraison (lot 3).
+Le lot 0 fige l’identifiant, le libellé, la longueur maximale et la permission.
+Le lot 3 ajoute la classe d’envoi (`senderClass`, obligatoire hors canaux
+intégrés). Le formulaire de configuration et la gestion des connexions d’un
+canal d’extension restent à préciser : le lot 3 ne livre que les connexions
+intégrées (`ui`, `email`, Telegram, Slack, Discord).
 
 ### Permission d’un type de canal
 
@@ -1352,15 +1403,15 @@ Canaux intégrés :
 
 | Canal | Permission | Réglable par l’utilisateur |
 | --- | --- | --- |
-| `ui` | `null` | Non : toujours actif |
-| `email` | `null` | Non : opt-in porté par la définition d’événement |
+| `ui` | `null` | Oui : actif par défaut |
+| `email` | `null` | Oui : activé par événement, adresse du compte |
 | `telegram` | `null` | Oui |
 | `slack` | `null` | Oui |
 | `discord` | `null` | Oui |
 
-Les droits `ui` et `email` ne sont pas réglables. Telegram, Slack et Discord
-sont ouverts à tous ; seuls les canaux d’extension peuvent porter une
-permission. Les identifiants `ui`, `email`, `telegram`, `slack` et `discord`
+Le canal `ui` est réglable et actif par défaut ; `email`, Telegram, Slack et
+Discord sont désactivés par défaut. Tous sont ouverts à tous ; seuls les canaux
+d’extension peuvent porter une permission. Les identifiants `ui`, `email`, `telegram`, `slack` et `discord`
 sont réservés à Core : une extension qui les revendique est refusée au
 démarrage.
 
@@ -1383,14 +1434,13 @@ Le transport est dans Core, comme expliqué plus haut.
 | 0 | Contrats PHP (événements, écouteurs, canaux avec permission), noms des états, emplacements des classes, guide `Docs/NOTIFICATIONS.md` | Aucune |
 | 1 | Registre, dispatcher, `event_log`, `EventJournalListener`, ACL inverses bornées par `limit`, purge, événement `core.user.role.assigned` | Lot 0 |
 | 2 | Livré : `notifications`, `NotificationFanoutListener`, job `core.notification_fanout`, cloche, panneau, API personnelle (`notifications/api`) | Lot 1 |
-| 3 | `notification_preferences` (par connexion), `user_notification_channels`, `notification_deliveries`, job de livraison, email, Telegram/Slack/Discord, composant d’éditeur de page et purge des canaux interdits ; le job de fan-out crée désormais aussi les livraisons | Lot 2 |
+| 3 | Livré : `user_notification_channels` (canaux globaux `ui`/`email`, connexions personnelles), `notification_preferences`, `notification_deliveries`, job de livraison, transport Core, email, Telegram/Slack/Discord, API personnelle, composant d’éditeur de page et purge des canaux interdits ; le job de fan-out crée aussi les livraisons | Lot 2 |
 | 4 | Page admin « Journal », migration `SYS_EVENT_READ` sur le rôle Root, rétention, monitoring, documentation, tests de sécurité | Lot 3 |
 
 Le lot 1 est le socle : journal fiable et résolution d’audience bornée. Le lot 2
 est le plus visible : les notifications sont créées après commit. Le lot 3 est
-le plus risqué côté exploitation (débit, secrets, SSRF). Le job de fan-out du
-lot 2 ne crée que les notifications UI ; le lot 3 lui ajoute les préférences par
-connexion et les livraisons.
+le plus risqué côté exploitation (débit, secrets, SSRF) : il ajoute les
+préférences par connexion, les livraisons et les envois externes.
 
 ### Premier événement à instrumenter
 
@@ -1401,7 +1451,7 @@ tableau des attributions et permet de valider :
 - l’écriture transactionnelle du journal ;
 - l’audience par permission ou rôle ;
 - les textes self/others ;
-- les préférences UI/email ;
+- les préférences email et des canaux externes ;
 - l’absence de doublon visuel.
 
 ## Vérifications prévues
@@ -1414,10 +1464,12 @@ tableau des attributions et permet de valider :
   écouteur explicitement non critique qui n’annule pas ;
 - rendu : texte self/others, variables manquantes, échappement, chemin invalide,
   sujet mono-ligne ;
-- préférences : self/others, absence de ligne, canal désactivé ;
+- préférences : self/others, absence de ligne (canal désactivé), canal
+  désactivé, refus d’une connexion appartenant à un autre compte ;
 - canaux : permission nulle, permission refusée, identifiant dupliqué, permission
   mal formée refusée à la construction, absence de validation contre le
-  catalogue ACL ;
+  catalogue ACL, classe d’envoi obligatoire hors canal intégré, liste des
+  canaux fournis par Core et longueurs de message ;
 - resolver d’audience : `limit` obligatoire, `LIMIT` sur l’énumération finale
   seulement, ensembles intermédiaires non tronqués, résultat à la borne ;
   spécification `EventAudience` (liste directe sans SQL, délégation avec la
@@ -1447,7 +1499,18 @@ tableau des attributions et permet de valider :
 - permission de canal : un réglage existant reste actif après retrait du droit ;
   à l’ouverture des préférences, préférences et connexions du canal interdit sont
   supprimées ;
-- index : `EXPLAIN` des requêtes de boîte et d’audience.
+- index : `EXPLAIN` des requêtes de boîte et d’audience, index des livraisons
+  et des préférences ;
+- canaux globaux : `ui` (id 1) et `email` (id 2), `user_id NULL` ; première
+  connexion personnelle à partir de 1000 ; secret chiffré et déchiffrable ;
+- préférences par défaut : interface active avec les deux cases, aucune
+  livraison externe ; email activé → livraison et job ;
+- préférence UI désactivée : `notifications.ui = 0`, la ligne reste en base et
+  la livraison externe est conservée ; la liste et le compteur de la boîte
+  l’ignorent ;
+- rejeu du fan-out : ni seconde livraison ni second job ;
+- canal externe activé : livraison `telegram` avec l’identifiant de la
+  connexion de l’utilisateur.
 
 ### Job
 
@@ -1464,11 +1527,17 @@ tableau des attributions et permet de valider :
 - erreur SMTP ou HTTP → `failed`, pas de nouvelle tentative ;
 - job de livraison rejoué après crash → pas de double envoi ;
 - canal supprimé, secret illisible, préférence désactivée ;
-- priorité basse respectée pour la livraison, priorité normale pour le fan-out.
+- priorité basse respectée pour la livraison, priorité normale pour le fan-out ;
+- livraison email avec SMTP désactivé → `skipped` / `smtp_disabled` ;
+- livraison déjà `sent`, `failed`, `skipped` ou `processing` → aucun second
+  envoi ;
+- test d’envoi ignoré par les préférences et par l’état de la connexion.
 
 ### Sécurité
 
-- IDOR : un utilisateur ne peut ni lire ni modifier la notification d’un autre ;
+- IDOR : un utilisateur ne peut ni lire ni modifier la notification d’un autre,
+  ni enregistrer une préférence sur la connexion d’un autre, ni tester cette
+  connexion ;
 - CSRF sur les mutations ;
 - XSS dans le titre, le corps et le lien ;
 - injection d’en-têtes email ;
@@ -1480,30 +1549,29 @@ tableau des attributions et permet de valider :
 - audience bornée : la requête finale porte un `LIMIT` et aucun ensemble
   intermédiaire n’est tronqué ;
 - page « Journal » : un utilisateur ne voit que les Spaces autorisés ; un
-  non-ROOT n’accède à aucun onglet ROOT du shell Système.
+  non-ROOT n’accède à aucun onglet ROOT du shell Système ;
+- connexions : le secret n’est jamais renvoyé par l’API, le webhook est limité
+  aux hôtes officiels et l’adresse email n’est pas recopiée dans
+  `notification_deliveries` ;
+- débit : les écritures de préférences et les tests d’envoi sont bornés par
+  utilisateur.
 
 ## Documentation à mettre à jour
 
-Les lots 0 à 2 ont mis à jour
+Les lots 0 à 3 ont mis à jour
 [`NOTIFICATIONS.md`](../../NOTIFICATIONS.md), [`JOBS.md`](../../JOBS.md),
-[`ARCHITECTURE.md`](../../ARCHITECTURE.md), [`LOGGING.md`](../../LOGGING.md),
-[`FRONTEND.md`](../../FRONTEND.md), [`version.md`](../../../version.md) et
-l’état du projet.
+[`MAIL.md`](../../MAIL.md), [`ARCHITECTURE.md`](../../ARCHITECTURE.md),
+[`LOGGING.md`](../../LOGGING.md), [`FRONTEND.md`](../../FRONTEND.md),
+[`version.md`](../../../version.md) et l’état du projet.
 
-Restent à documenter avec les prochains lots :
+Restent à documenter avec le lot 4 :
 
-- [`Docs/NOTIFICATIONS.md`](../../NOTIFICATIONS.md) : préférences par
-  connexion, connexions et livraisons (lot 3), page « Journal » et rétention
-  des notifications (lot 4) ;
-- [`Docs/MAIL.md`](../../MAIL.md) : modèle d’e-mail de notification (lot 3) ;
-- [`Docs/JOBS.md`](../../JOBS.md) : type `core.notification_delivery`
-  (priorité basse, un seul essai, lot 3) ;
-- [`Docs/FRONTEND.md`](../../FRONTEND.md) : composant d’éditeur de page des
-  préférences (lot 3) ;
-- [`Docs/ROLES.md`](../../ROLES.md) : `SYS_EVENT_READ` (lot 4) ;
+- [`Docs/NOTIFICATIONS.md`](../../NOTIFICATIONS.md) : page « Journal » et
+  rétention des notifications et livraisons ;
+- [`Docs/ROLES.md`](../../ROLES.md) : `SYS_EVENT_READ` ;
 - [`version.md`](../../../version.md) et
   [`ETAT_DU_PROJET.md`](../ETAT_DU_PROJET.md) /
-  [`TRAVAUX_RESTANTS.md`](../TRAVAUX_RESTANTS.md) après chaque lot.
+  [`TRAVAUX_RESTANTS.md`](../TRAVAUX_RESTANTS.md) après le lot.
 
 ## Écarts et points de vigilance
 
@@ -1519,11 +1587,24 @@ Restent à documenter avec les prochains lots :
 - La spec prévoyait `payloadFields` ; il n’y en a pas.
 - La génération des notifications d’interface est asynchrone ; l’audience
   reste résolue en synchrone, avec un `limit` obligatoire. Les livraisons
-  externes passeront par la file au lot 3.
+  externes passent par la file depuis le lot 3.
 - Les textes sont rendus par le job de fan-out ; le lien est figé à l’émission
   et transporté dans le payload, car un job n’a pas de routes.
 - Les notifications d’automatisation par Space restent distinctes des
   notifications utilisateur. Aucun pont n’est prévu.
+- La spec prévoyait un email opt-in porté par la définition ; le lot 3 retient
+  un canal email global réglable par l’utilisateur, désactivé par défaut. Aucun
+  champ `email` n’est ajouté à `EventDefinition`, et `defaultChannels` reste
+  une information d’interface.
+- L’interface est réglable par événement : `notifications.ui` vaut 1 par défaut
+  et la préférence UI peut le mettre à 0. Les index de la boîte filtrent
+  `user_id` puis `ui` avant la date ou l’état.
+- Il n’y a plus de `channel_id = 0` : l’email est une ligne globale
+  `user_notification_channels` (id 2), les connexions personnelles commencent à
+  1000. Les livraisons ne portent pas de clé étrangère vers les connexions.
+- La classe d’envoi d’un canal d’extension est livrée, mais le formulaire de
+  configuration et la gestion des connexions d’un canal d’extension restent à
+  préciser ; seules les connexions intégrées ont un écran.
 
 ## État du chantier
 
@@ -1543,7 +1624,7 @@ requête récursive, purge horaire par Space déléguée à
 `EventEmitter` résout l’audience décrite par `EventAudience`
 (permission/rôle/objet) avec le plafond `notification_max_recipients` ; une
 liste directe reste possible mais marginale. La rétention du journal est dans
-la section `notifications` du formulaire `plugin.core.config` (version 2) ; les
+la section `notifications` du formulaire `plugin.core.config` (version 3) ; les
 deux champs de rétention des notifications sont exposés dans cette
 configuration, mais leur purge n’est pas encore branchée (lot 4).
 
@@ -1557,6 +1638,22 @@ montés par le registre public `data-page-vue`, deux options de template
 Le job crée une notification par destinataire, applique `notifyActor` et écarte
 les comptes bloqués, de service ou supprimés. Aucune préférence, connexion,
 livraison ni page d’administration n’est créée par ce lot.
+
+Le lot 3 est livré : `Mig_1_1_17` crée `user_notification_channels` avec les
+lignes globales `ui` (id 1) et `email` (id 2) et des connexions personnelles
+dont les identifiants commencent à 1000, `notification_preferences` et
+`notification_deliveries`. Le transport HTTP et les canaux Telegram, Slack et
+Discord ont quitté `plg_automation` pour `Core/Notification/Transport` ;
+`AutomationNotificationSender` les utilise. Le fan-out crée les livraisons et
+les jobs `core.notification_delivery` (priorité basse, un seul essai) dans la
+même transaction que les notifications, avec les préférences par connexion.
+Le job de livraison envoie l'email par le modèle `plg_core__notification` ou
+un canal externe, reste idempotent et ne rejoue jamais un envoi terminé. L'API
+personnelle `/notifications/api/preferences` et le composant d'éditeur de page
+`core.notification-preferences` livrent la matrice, le CRUD des connexions, le
+test d'envoi et la purge des canaux interdits. L'email est un canal global
+réglable, sans modification d'adresse ; aucun canal externe n'est actif par
+défaut.
 
 Les décisions structurantes sont prises :
 
@@ -1577,10 +1674,11 @@ Les décisions structurantes sont prises :
   des canaux interdits à l’ouverture des préférences ;
 - une préférence vise une connexion, pas seulement un type de canal :
   `channel_id` référence `user_notification_channels` et fait partie de la clé
-  unique, pour régler séparément deux webhooks du même fournisseur.
+  unique, pour régler séparément deux webhooks du même fournisseur ;
+- l’affichage dans l’interface est réglable par événement via la colonne
+  `notifications.ui`, active par défaut ; une notification masquée reste en base
+  pour ses livraisons externes.
 
-Le prochain travail est le lot 3 : `notification_preferences` par connexion,
-`user_notification_channels`, `notification_deliveries`, job de livraison,
-email, Telegram/Slack/Discord, composant d’éditeur de page et purge des canaux
-interdits. Le lot 4 ajoutera la page d’administration, `SYS_EVENT_READ` et la
-rétention des notifications et livraisons.
+Le prochain travail est le lot 4 : page d’administration « Journal »,
+`SYS_EVENT_READ` ajoutée au rôle Root par migration, rétention et purge des
+notifications et des livraisons, monitoring et tests de sécurité associés.

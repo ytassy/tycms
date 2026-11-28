@@ -4,6 +4,7 @@ import { useAuthenticationStore } from '../stores/authentication'
 import { useMyAccountStore } from '../stores/my_account'
 import { useSpaceSwitchStore } from '../stores/space_switch'
 import { useNotificationStore } from '../stores/notifications'
+import { useNotificationPreferencesStore } from '../stores/notification_preferences'
 import { useAdminJobsStore } from '../stores/admin_jobs'
 import { useAdminLogsStore } from '../stores/admin_logs'
 import { useAdminMailLogsStore } from '../stores/admin_mail_logs'
@@ -33,6 +34,7 @@ export function registerStores(vueApp, application, extraStores = {}) {
         useMyAccountStore: useMyAccountStore.get(vueApp, application),
 		useSpaceSwitchStore: useSpaceSwitchStore.get(vueApp, application),
 		useNotificationStore: useNotificationStore.get(vueApp, application),
+		useNotificationPreferencesStore: useNotificationPreferencesStore.get(vueApp, application),
 		useAdminSystemUpdatesStore: useAdminSystemUpdatesStore.get(vueApp, application),
 		useAdminJobsStore: useAdminJobsStore.get(vueApp, application),
 		useAdminLogsStore: useAdminLogsStore.get(vueApp, application),

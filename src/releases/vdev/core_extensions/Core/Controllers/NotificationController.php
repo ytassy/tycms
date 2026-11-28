@@ -60,6 +60,40 @@ final class NotificationController extends BaseController
         return $this->privateResponse($this->wfNotification->markAllHandled());
     }
 
+    #[ControllerMethod(name: 'Preferences', path: 'preferences')]
+    public function preferences(): ApiResponse
+    {
+        return $this->privateResponse($this->wfNotificationPreferences->read());
+    }
+
+    #[ControllerMethod(name: 'SavePreferences', path: 'preferences/save', methods: [RequestMethod::POST])]
+    #[ControllerParam1(name: 'rows', required: true, varType: VarType::JSON_ARRAY)]
+    public function savePreferences(array $rows): ApiResponse
+    {
+        return $this->privateResponse($this->wfNotificationPreferences->savePreferences($rows));
+    }
+
+    #[ControllerMethod(name: 'SaveConnection', path: 'preferences/connections/save', methods: [RequestMethod::POST])]
+    #[ControllerParam1(name: 'data', required: true, varType: VarType::JSON)]
+    public function saveConnection(mixed $data): ApiResponse
+    {
+        return $this->privateResponse($this->wfNotificationPreferences->saveConnection($data));
+    }
+
+    #[ControllerMethod(name: 'DeleteConnection', path: 'preferences/connections/delete', methods: [RequestMethod::POST])]
+    #[ControllerParam1(name: 'id', required: true, varType: VarType::INT)]
+    public function deleteConnection(int $id): ApiResponse
+    {
+        return $this->privateResponse($this->wfNotificationPreferences->deleteConnection($id));
+    }
+
+    #[ControllerMethod(name: 'TestConnection', path: 'preferences/test', methods: [RequestMethod::POST])]
+    #[ControllerParam1(name: 'id', required: true, varType: VarType::INT)]
+    public function testConnection(int $id): ApiResponse
+    {
+        return $this->privateResponse($this->wfNotificationPreferences->testConnection($id));
+    }
+
     private function privateResponse(array $data): ApiResponse
     {
         // La boîte personnelle ne doit être ni mise en cache ni partagée.

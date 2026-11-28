@@ -10,12 +10,21 @@ mode de mise en page (`default` ou `blank`) et le booléen `customizable`
 par défaut). Le registre ajoute le préfixe de l'extension, par
 exemple `plg_core__registration_welcome`. Les modèles Core sont regroupés dans
 `Core/Mail/CoreEmailTemplates.php` : `password_reset` (récupération publique),
+`notification` (notification utilisateur pour un canal email activé),
 `registration_welcome` (inscription locale), `registration_sso_welcome`
 (première création de compte SSO) et `admin_account_welcome` (création par
 l'administration avec mot de passe initial). Ils sont consultables et
 personnalisables. Le catalogue expose tous les modèles du code et les modèles
 personnalisés, sans statut d'utilisation dans leur définition, les réponses de
 l'API ou l'interface.
+
+Le modèle `notification` reçoit quatre variables : `space_title`, `title`,
+`body` et `url`. Le titre de l'événement est ramené sur une seule ligne, le
+corps est du texte brut échappé, et le chemin interne de la notification devient
+une URL absolue du Space. Il est utilisé par `core.notification_delivery` avec
+`jobId` et `userId` pour rattacher la tentative à `mail_logs`. Aucun email n'est
+envoyé par défaut : l'utilisateur doit activer le canal email pour un type
+d'événement dans ses préférences.
 
 Un modèle personnalisé est créé depuis l'administration pour un Space. Sa
 définition (libellé, description, mise en page, langue de base et variables)

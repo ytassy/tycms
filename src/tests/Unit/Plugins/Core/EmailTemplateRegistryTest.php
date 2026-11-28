@@ -22,8 +22,9 @@ final class EmailTemplateRegistryTest extends FrameworkTestCase
             $registry->register('plg_core', $definition);
         }
 
-        self::assertCount(4, $registry->all());
+        self::assertCount(5, $registry->all());
         self::assertTrue($registry->get('plg_core__password_reset')['definition']->customizable);
+        self::assertSame('Notification', $registry->get('plg_core__notification')['definition']->label);
         self::assertSame('Bienvenue après inscription',
             $registry->get('plg_core__registration_welcome')['definition']->label);
         self::assertContains('initial_password', array_map(

@@ -126,6 +126,7 @@ registerPublicPageComponent('core/space-switch', defineAsyncComponent(() => impo
 registerPublicPageComponent('core/audio', defineAsyncComponent(() => import('./components/page/AudioPlayer.vue')))
 registerPublicPageComponent('core/automation-button', defineAsyncComponent(() => import('./components/page/AutomationButton.vue')))
 registerPublicPageComponent('core/notification-bell', defineAsyncComponent(() => import('./components/page/NotificationBell.vue')))
+registerPublicPageComponent('core/notification-preferences', defineAsyncComponent(() => import('./components/page/NotificationPreferences.vue')))
 mountPublicPageComponents()
 mountMermaidComponents()
 installPageImageLightbox()

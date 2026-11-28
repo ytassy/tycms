@@ -4,18 +4,20 @@ Ce guide décrit le journal d’événements métier et les contrats PHP des
 notifications utilisateur. La conception, les lots et les schémas de tables sont
 dans le [chantier Journal et notifications](IA/CurrentWorks/EVENT_LOG_NOTIFICATIONS.md).
 
-**État : lots 0 à 2 livrés.** Les registres sont branchés dans `Core\Plugin`,
-les tables `event_log` et `notifications` existent, l’écouteur de journal, le
-resolver d’audience, la purge du journal et les événements d’attribution de
-rôle sont opérationnels. Le listener et le job de fan-out créent les
-notifications d’interface après le commit, l’API personnelle et la cloche sont
-livrées. Les préférences, les connexions et les livraisons sont le lot 3 ; la
-page d’administration et la rétention des notifications le lot 4.
+**État : lots 0 à 3 livrés.** Les registres sont branchés dans `Core\Plugin`,
+les tables `event_log`, `notifications`, `user_notification_channels`,
+`notification_preferences` et `notification_deliveries` existent. Le journal,
+le resolver d’audience, la purge du journal, les événements d’attribution de
+rôle, le fan-out, la boîte de réception, la cloche, les préférences par
+connexion, les envois email/Telegram/Slack/Discord et le composant d’éditeur de
+page sont opérationnels. La page d’administration et la rétention des
+notifications et livraisons restent le lot 4.
 
 Le pipeline est en deux temps : le journal et l’enfilement du fan-out sont
-**synchrones** dans la transaction métier ; les notifications sont créées
-**après le commit** par le job `core.notification_fanout`. Les livraisons
-externes suivront le même principe au lot 3.
+**synchrones** dans la transaction métier ; les notifications, les livraisons
+et les jobs de livraison sont créés **après le commit** par le job
+`core.notification_fanout`. Les envois externes sont alors exécutés par
+`core.notification_delivery`.
 
 ## Où se trouve quoi
 
@@ -41,11 +43,23 @@ Les chemins sont relatifs à
 | `EventLogHelper` | `Helper/Event/EventLogHelper.php` | Écriture, relecture et purge du journal par Space |
 | `AclUserResolver` | `Helper/Acl/AclUserResolver.php` | Résolution inverse d’audience, bornée par `limit` |
 | `NotificationFanoutListener` | `Notification/NotificationFanoutListener.php` | Enfile le fan-out dans la transaction métier |
-| `NotificationFanoutJobHandler` | `Notification/NotificationFanoutJobHandler.php` | Crée les notifications après le commit, par lots |
+| `NotificationFanoutJobHandler` | `Notification/NotificationFanoutJobHandler.php` | Crée notifications, livraisons et jobs de livraison après le commit, par lots |
+| `NotificationDeliveryJobHandler` | `Notification/NotificationDeliveryJobHandler.php` | Envoie une livraison, un seul essai |
+| `CoreNotificationChannels` | `Notification/CoreNotificationChannels.php` | Canaux intégrés `ui`, `email`, Telegram, Slack, Discord |
+| `CurlNotificationTransport` | `Notification/Transport/CurlNotificationTransport.php` | Transport HTTP borné, sans redirection |
+| `TelegramChannel`, `SlackChannel`, `DiscordChannel` | `Notification/Transport/` | Envois externes, hôtes officiels |
+| `INotificationSender` | `ExtensionApi/Notification/INotificationSender.php` | Classe d’envoi d’un canal d’extension |
 | `NotificationTextRenderer` | `Notification/NotificationTextRenderer.php` | Rend le titre commun et le corps self/others |
 | `NotificationHelper` | `Helper/Notification/NotificationHelper.php` | Boîte de réception : écriture, liste, compteurs, marquage |
+| `NotificationConnectionHelper` | `Helper/Notification/NotificationConnectionHelper.php` | Connexions personnelles, secrets chiffrés, diagnostic |
+| `NotificationPreferenceHelper` | `Helper/Notification/NotificationPreferenceHelper.php` | Matrice, enregistrement, défauts et purge des canaux interdits |
+| `NotificationDeliverySender` | `Helper/Notification/NotificationDeliverySender.php` | Calcul de l’envoi d’un canal, partagé par le job et le test |
+| `NotificationSiteSettingsHelper` | `Helper/Notification/NotificationSiteSettingsHelper.php` | Jeton du bot Telegram d’installation |
+| `NotificationRateLimitHelper` | `Helper/Notification/NotificationRateLimitHelper.php` | Débit des écritures personnelles et des tests |
 | `WFNotification` | `WF/WFNotification.php` | Opérations personnelles de la boîte de réception |
-| `NotificationController` | `Controllers/NotificationController.php` | API `notifications/api` |
+| `NotificationController` | `Controllers/NotificationController.php` | API `notifications/api` et préférences |
+| `WFNotificationPreferences` | `WF/WFNotificationPreferences.php` | Opérations personnelles des préférences et connexions |
+| `NotificationPreferences` | `PageComponents/NotificationPreferences.php` | Composant d’éditeur de page |
 | `NotificationChannelDefinition` | `Notification/NotificationChannelDefinition.php` | Type de canal, longueur de message, permission |
 | `NotificationChannelRegistry` | `Notification/NotificationChannelRegistry.php` | Catalogue des canaux |
 | `INotificationChannelProvider` | `ExtensionApi/Notification/INotificationChannelProvider.php` | Déclaration des canaux par une extension |
@@ -53,17 +67,23 @@ Les chemins sont relatifs à
 
 Accès typés disponibles pour les workflows et écouteurs :
 `$this->coreEventEmitter`, `$this->coreEventLogHelper`,
-`$this->coreAclUserResolver`, `$this->coreNotificationHelper`, dans
-`TraitCoreSharedHelpers`.
+`$this->coreAclUserResolver`, `$this->coreNotificationHelper`,
+`$this->coreNotificationConnectionHelper`, `$this->coreNotificationPreferenceHelper`,
+`$this->coreNotificationDeliverySender`, `$this->coreNotificationRateLimitHelper`,
+`$this->coreNotificationSiteSettingsHelper`, `$this->coreNotificationChannelRegistry`
+et `$this->coreEventDefinitionRegistry`, dans `TraitCoreSharedHelpers`.
 
 Tables créées : `event_log` par `Mig_1_1_15`, `notifications` par
-`Mig_1_1_16`. Les tables `user_notification_channels`,
-`notification_deliveries` et `notification_preferences` arrivent avec le lot 3.
+`Mig_1_1_16`, puis `user_notification_channels`, `notification_preferences` et
+`notification_deliveries` par `Mig_1_1_17`. La même migration ajoute
+`notifications.ui` et adapte les trois index de lecture de la boîte.
 
-Côté interface, la cloche est un composant public monté hors de la racine Vue
-de la page, sous `src/ria/src` : `stores/notifications.js`,
-`components/page/NotificationBell.vue` et
-`components/features/notifications/NotificationBell.vue`.
+Côté interface, la cloche et les préférences sont des composants publics montés
+hors de la racine Vue de la page, sous `src/ria/src` :
+`stores/notifications.js`, `components/page/NotificationBell.vue`,
+`components/features/notifications/NotificationBell.vue`,
+`stores/notification_preferences.js` et
+`components/page/NotificationPreferences.vue`.
 
 ## Branchement dans Core
 
@@ -250,7 +270,7 @@ Index : `(space_id, created_at)`, `(space_id, event_type, created_at)`,
 ### Rétention et purge
 
 La rétention se configure **par Space** dans la section « Journal d’événements
-et notifications » du formulaire `plugin.core.config` (version 2). La valeur
+et notifications » du formulaire `plugin.core.config` (version 3). La valeur
 `0` conserve tout. La purge est un hook `onCronHour` du Core qui délègue à
 `EventLogHelper::purgeExpired()` :
 
@@ -372,13 +392,20 @@ routes, obtient un chemin nul et l’émission continue. Un appel sans compte
 - le handler relit `event_log` et la définition, retire l’acteur si
   `notifyActor = false`, écarte les comptes bloqués, de service et supprimés,
   rend les textes avec `event_log.data`, crée les notifications par lots de 500
-  dans sa propre transaction et reste idempotent. Les préférences et les
-  livraisons arrivent avec le lot 3.
+  dans sa propre transaction et reste idempotent ;
+- il calcule aussi le drapeau `notifications.ui` de chaque destinataire : il
+  vaut `1` par défaut, et une préférence UI par événement peut le passer à `0`.
+  La ligne reste en base pour les livraisons externes ;
+- dans la même transaction, il lit les préférences par connexion, crée les
+  `notification_deliveries` des canaux activés et enfile les jobs
+  `core.notification_delivery`. Un échec d’enfilement marque seulement cette
+  livraison `failed` avec `enqueue_failed` et n’annule pas le lot.
 
 Le job a deux tentatives techniques et une priorité normale. Le compteur des
-lignes créées et celui des destinataires écartés figurent dans le message du
-`JobResult` et dans le log `NOTIFICATION_FANOUT_DONE`. Un payload qui dépasse
-le plafond est refusé avant toute écriture.
+notifications, des livraisons, des enfilements en échec et des destinataires
+écartés figure dans le message du `JobResult` et dans le log
+`NOTIFICATION_FANOUT_DONE`. Un payload qui dépasse le plafond est refusé avant
+toute écriture.
 
 Payload, références seulement :
 
@@ -392,6 +419,146 @@ Payload, références seulement :
 }
 ```
 
+## Canaux et connexions
+
+`Core\Plugin` implémente aussi `INotificationChannelProvider` et enregistre les
+canaux intégrés de `CoreNotificationChannels` à `onPrepareExtensions` :
+
+| Canal | Longueur maximale | Rôle |
+| --- | --- | --- |
+| `ui` | 65535 | Boîte de réception, jamais d’envoi externe |
+| `email` | 65535 | Adresse du compte destinataire |
+| `telegram` | 4096 | Bot de site ou jeton personnel |
+| `slack` | 4000 | Webhook `hooks.slack.com` |
+| `discord` | 2000 | Webhook `discord.com` ou `discordapp.com` |
+
+Aucun canal intégré ne porte de permission. Une extension peut déclarer un
+canal et sa classe d’envoi (`INotificationSender`, instanciée sans argument) ;
+son identifiant ne peut pas être l’un des cinq identifiants réservés. Le
+formulaire de configuration d’une connexion d’extension n’est pas encore
+livré : seules les connexions intégrées ont un écran.
+
+`user_notification_channels` porte deux natures de lignes :
+
+- `user_id IS NULL` : les canaux globaux `ui` (id 1) et `email` (id 2), créés
+  par `Mig_1_1_17`, non supprimables et sans secret ;
+- `user_id` renseigné : les connexions personnelles Telegram, Slack et
+  Discord, dont les identifiants commencent à 1000.
+
+`NotificationConnectionHelper` crée, met à jour et supprime une connexion. Le
+libellé est unique par compte et par fournisseur ; un compte peut avoir
+plusieurs webhooks Discord. `config` est toujours un objet JSON : Telegram y
+porte `auth_mode` et `chat_id`, Slack et Discord un objet vide `{}`. Le secret est chiffré avec `CryptHelper`, usage
+`notification:channel:v1`, et n’est jamais renvoyé par les lectures publiques.
+La permission du canal est vérifiée à la création et à la modification, avec le
+Space principal du compte ; jamais à la livraison.
+
+Telegram accepte deux modes dans `config.auth_mode` :
+
+- `site` : le jeton du bot d’installation est stocké chiffré dans la
+  configuration de `plg_core` du Space racine, sous
+  `notification_telegram_bot_token`, usage
+  `notification:telegram:site:v1` ; la connexion ne porte que `chat_id` ;
+- `user` : la connexion porte son propre jeton dans `secret` et son `chat_id`.
+
+Le jeton attendu est celui fourni par BotFather, au format
+`7920000000:AAG4JTS0Lix…`. Le Chat ID est numérique (`00000000000`,
+`-100…`) ou public (`@nom`, `t.me/nom`) ; le formulaire normalise le nom en
+`@nom`. Un jeton collé dans le champ Chat ID, ou l'inverse, produit un message
+d'erreur explicite.
+
+Slack et Discord n’acceptent que leurs hôtes officiels, sans redirection, avec
+un délai court et une réponse bornée. Le test d’envoi ignore l’état de la
+connexion et les préférences : il sert à valider une adresse avant activation.
+
+## Préférences par événement et par canal
+
+`notification_preferences` porte une ligne par `(user_id, event_type, channel,
+channel_id)`. `channel_id` référence une ligne de `user_notification_channels` :
+`2` pour l’email global, une connexion personnelle sinon. Une préférence vise
+donc une connexion précise, pas seulement un type.
+
+Sémantique :
+
+- aucune ligne : l’interface est **active** avec les deux cases ; les canaux
+  externes, email compris, sont **désactivés**. C’est l’opt-in de l’email comme
+  des canaux externes ;
+- `enabled = 0` : canal désactivé ;
+- `include_self` : recevoir les notifications de ses propres actions ;
+- `include_others` : recevoir les notifications des actions des autres ;
+  quand le canal est activé, `include_self = 0` et `include_others = 1` sont
+  les valeurs par défaut ;
+- `ui` est réglable : une préférence par événement peut masquer la
+  notification dans la cloche, ou ne garder que les actions du compte ou celles
+  des autres ;
+- `notifyActor = false` retire l’acteur de l’audience avant les préférences ;
+- la suppression d’une connexion supprime ses préférences par cascade ; les
+  lignes du canal email global restent.
+
+L’enregistrement de la matrice vérifie que chaque couple canal/connexion
+appartient au compte, que l’événement est notifiable et que le canal est
+autorisé. Une ligne identique aux défauts est supprimée. Les écritures et les
+tests d’envoi sont bornés par `NotificationRateLimitHelper`, avec une fenêtre
+glissante stockée dans la session authentifiée.
+
+À l’ouverture des préférences, `NotificationPreferenceHelper::matrix()` purge
+d’abord les canaux devenus interdits : préférences et connexions personnelles
+du fournisseur sont supprimées en base, avec le log
+`NOTIFICATION_CHANNEL_PURGED`. La purge fait partie du chargement : une erreur
+empêche l’affichage.
+
+## Livraisons externes
+
+`NotificationDeliveryJobHandler` traite une livraison :
+
+- payload minimal `{"delivery_id": 123}` ; la notification, le compte et la
+  connexion sont relus à l’exécution ;
+- priorité basse, **un seul essai** ; un échec est terminal, sans relance ;
+- une livraison `sent`, `skipped`, `failed` ou restée `processing` après un
+  crash ne renvoie rien : la file pouvant livrer au moins une fois, la
+  protection contre un double message prime ;
+- la préférence est revérifiée avant l’envoi quand la ligne `event_log` est
+  encore présente ; l’acteur permet de choisir `include_self` ou
+  `include_others` ;
+- email : `MailHelper::sendTemplate('plg_core__notification', …)` avec
+  `jobId` et `userId` pour `mail_logs` ; SMTP désactivé → `skipped` /
+  `smtp_disabled` ; le titre est mis sur une seule ligne et le chemin interne
+  devient une URL absolue du Space ;
+- Telegram, Slack, Discord : transport Core, timeout, pas de redirection ;
+- un secret illisible donne `failed` / `secret_invalid`, un webhook refusé
+  `failed` / `http_error` ; le code seul est journalisé, jamais le secret, le
+  message ni le corps distant.
+
+`notification_deliveries` est un historique : `channel_id` n’a pas de clé
+étrangère, une livraison survit à la suppression de la connexion. `data`
+contient un code, éventuellement un statut HTTP, jamais l’adresse email ni le
+webhook. Les index servent le diagnostic par statut, par canal et par Space.
+
+## API des préférences et composant
+
+Les routes personnelles complètent `/notifications/api` :
+
+| Route | Méthode | Rôle |
+| --- | --- | --- |
+| `/notifications/api/preferences` | GET | Matrice effective ; purge les canaux interdits |
+| `/notifications/api/preferences/save` | POST | Enregistre la matrice (`rows`, JSON) |
+| `/notifications/api/preferences/connections/save` | POST | Crée ou modifie une connexion (`data`, JSON) |
+| `/notifications/api/preferences/connections/delete` | POST | Supprime une connexion (`id`) |
+| `/notifications/api/preferences/test` | POST | Teste une connexion (`id`) |
+
+Le compte vient de la session. Les POST utilisent le jeton CSRF commun et les
+réponses sont `private, no-store`. Un compte ne peut ni lire, ni modifier, ni
+tester la connexion d’un autre. L’email global se teste vers l’adresse du
+compte.
+
+Le composant d’éditeur de page `core.notification-preferences` (libellé
+« Préférences de notifications », catégorie « Compte ») monte le composant
+public `core/notification-preferences`, enregistré dans le registre public.
+Pour un visiteur non connecté, il affiche une invitation ; sinon il charge la
+matrice, propose les cases « Mes actions » / « Actions des autres », le CRUD
+des connexions Telegram, Slack et Discord, le test d’envoi et la colonne email
+globale. L’adresse email n’est pas modifiable dans cet écran.
+
 ## Boîte de réception et cloche
 
 L’API personnelle est servie sous `/notifications/api` :
@@ -404,9 +571,17 @@ L’API personnelle est servie sous `/notifications/api` :
 | `/notifications/api/handled` | POST | Marque une notification comme traitée (`id`) |
 | `/notifications/api/handled-all` | POST | Marque toutes les notifications du compte comme traitées |
 
+Toutes ces lectures et marquages filtrent `ui = 1` : une notification masquée
+par la préférence UI reste en base pour ses livraisons, mais n’apparaît ni dans
+la liste, ni dans le badge, ni dans « Tout marquer comme traité ».
+
 Le compte vient de la session, jamais d’un paramètre. Les lectures ne portent
 pas de transaction ; les mutations en gardent une. Une notification d’un autre
-compte ne se lit ni ne se modifie.
+compte ne se lit ni ne se modifie. Les index de la boîte filtrent `user_id`
+puis `ui` : `(user_id, ui, created_at, id)` pour la liste et le keyset,
+`(user_id, ui, seen_date)` pour le badge et le marquage vu, et
+`(user_id, ui, handled_date, id)` pour les non-traitées et « Tout marquer
+comme traité ».
 
 La template principale porte deux options : `notification_bell_enabled`
 (défaut vrai) et `notification_bell_icon`. La cloche n’est montée que pour un
@@ -424,7 +599,7 @@ rattache au header pour ne pas déborder.
 | Lot | Contenu |
 | --- | --- |
 | 2 | Livré : `notifications`, `NotificationFanoutListener`, job `core.notification_fanout`, cloche, panneau |
-| 3 | `notification_preferences`, `user_notification_channels`, `notification_deliveries`, job de livraison, email, Telegram, Slack, Discord ; composant d’éditeur de page et purge des canaux interdits |
+| 3 | Livré : connexions, préférences, livraisons, job `core.notification_delivery`, email, Telegram, Slack, Discord, composant d’éditeur de page et purge des canaux interdits |
 | 4 | Page d’administration « Journal », `SYS_EVENT_READ`, rétention des notifications et livraisons, monitoring, tests de sécurité |
 
 ## Vérifications
@@ -441,12 +616,14 @@ rattache au header pour ne pas déborder.
   tests/Integration/EventEmissionIntegrationTest.php \
   tests/Integration/EventLogIntegrationTest.php \
   tests/Integration/NotificationFanoutIntegrationTest.php \
-  tests/Integration/NotificationInboxIntegrationTest.php
+  tests/Integration/NotificationInboxIntegrationTest.php \
+  tests/Integration/NotificationDeliveryIntegrationTest.php
 ```
 
 Les tests unitaires couvrent les validations de définitions, la charge utile,
 les chemins internes, les registres, l’ordre et la criticité des écouteurs, la
-profondeur, le calcul du lien, les canaux, le contrôle de permission au Space
+profondeur, le calcul du lien, les canaux intégrés et leurs longueurs, la
+classe d’envoi d’un canal d’extension, le contrôle de permission au Space
 principal, la spécification d’audience (liste directe sans SQL, délégation avec
 la limite reçue, plafond ramené à 1) et le contrat de refus du resolver
 (`limit`, permission mal formée, périmètre invalide sans accès SQL).

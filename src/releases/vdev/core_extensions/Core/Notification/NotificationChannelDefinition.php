@@ -5,19 +5,23 @@ declare(strict_types=1);
 namespace YTassy\Tycms\CoreExts\Core\Notification;
 
 use InvalidArgumentException;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\Notification\INotificationSender;
 
 /**
  * Déclaration d'un type de canal de notification.
  *
- * Le contrat du Lot 0 porte l'identité du canal, sa longueur de message et sa
- * permission. Le formulaire de configuration, les champs secrets, le validateur
- * et la classe d'envoi seront ajoutés avec le lot 3, quand le handler de
- * livraison existera.
+ * Le type porte son identité, sa longueur de message, sa permission et, pour un
+ * canal d'extension, la classe qui réalise l'envoi. Core résout lui-même les
+ * canaux intégrés : `ui` n'a pas d'envoi externe, `email` passe par `MailHelper`,
+ * Telegram, Slack et Discord par le transport Core.
  *
  * `permission = null` signifie que le canal est ouvert à tous les comptes. Une
  * permission est un nom complet du catalogue ACL, par exemple
  * `plg_webhook__USE_NOTIF_WEBHOOK_CHANNEL`. Elle n'est pas vérifiée contre le
  * catalogue à l'enregistrement : une faute de frappe rend le canal inutilisable.
+ *
+ * Le formulaire de configuration d'une connexion d'extension reste porté par
+ * l'extension : le registre ne décrit ni les champs, ni les secrets.
  */
 final class NotificationChannelDefinition
 {
@@ -46,11 +50,19 @@ final class NotificationChannelDefinition
 
     public readonly ?string $permission;
 
+    /**
+     * Classe d'envoi d'un canal d'extension, instanciée sans argument.
+     *
+     * @var class-string<INotificationSender>|null
+     */
+    public readonly ?string $senderClass;
+
     public function __construct(
         string $id,
         string $label,
         int $maxMessageLength,
         ?string $permission = null,
+        ?string $senderClass = null,
     ) {
         if (preg_match(self::ID_PATTERN, $id) !== 1) {
             throw new InvalidArgumentException(sprintf(
@@ -89,10 +101,35 @@ final class NotificationChannelDefinition
             }
         }
 
+        // Un canal fourni par une extension doit dire comment envoyer : sans
+        // classe, la livraison ne pourrait être que « canal introuvable ».
+        if (!in_array($id, self::BUILT_IN_IDS, true)) {
+            if ($senderClass === null || $senderClass === '') {
+                throw new InvalidArgumentException(sprintf(
+                    'Le canal "%s" doit déclarer une classe d\'envoi.',
+                    $id,
+                ));
+            }
+
+            if (!class_exists($senderClass) || !is_subclass_of($senderClass, INotificationSender::class)) {
+                throw new InvalidArgumentException(sprintf(
+                    'La classe d\'envoi du canal "%s" doit implémenter %s.',
+                    $id,
+                    INotificationSender::class,
+                ));
+            }
+        } elseif ($senderClass !== null) {
+            throw new InvalidArgumentException(sprintf(
+                'Le canal intégré "%s" ne peut pas déclarer de classe d\'envoi.',
+                $id,
+            ));
+        }
+
         $this->id = $id;
         $this->label = $label;
         $this->maxMessageLength = $maxMessageLength;
         $this->permission = $permission;
+        $this->senderClass = $senderClass;
     }
 
     /** Un canal ouvert à tous n'a pas de permission. */

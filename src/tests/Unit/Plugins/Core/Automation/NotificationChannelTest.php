@@ -6,9 +6,9 @@ namespace YTassy\Tycms\Tests\Unit\Plugins\Core\Automation;
 
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use YTassy\Tycms\CoreExts\Automation\Notification\DiscordChannel;
-use YTassy\Tycms\CoreExts\Automation\Notification\SlackChannel;
-use YTassy\Tycms\CoreExts\Automation\Notification\TelegramChannel;
+use YTassy\Tycms\CoreExts\Core\Notification\Transport\DiscordChannel;
+use YTassy\Tycms\CoreExts\Core\Notification\Transport\SlackChannel;
+use YTassy\Tycms\CoreExts\Core\Notification\Transport\TelegramChannel;
 
 final class NotificationChannelTest extends TestCase
 {

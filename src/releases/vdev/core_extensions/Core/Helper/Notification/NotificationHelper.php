@@ -40,7 +40,7 @@ final class NotificationHelper extends BaseHelper
      * (action de l’utilisateur ou action des autres) et reste dans le handler.
      * Les lots bornent la taille de la requête et la durée du job.
      *
-     * @param list<array{user_id:int, body:string}> $recipients
+     * @param list<array{user_id:int, body:string, ui?:bool}> $recipients
      *
      * @return int Nombre de lignes réellement créées, doublons exclus.
      */
@@ -65,7 +65,7 @@ final class NotificationHelper extends BaseHelper
             $values = [];
 
             foreach ($batch as $recipient) {
-                $tuples[] = '(%, %, %, %, %, %, %, %, %)';
+                $tuples[] = '(%, %, %, %, %, %, %, %, %, %)';
 
                 array_push(
                     $values,
@@ -78,13 +78,14 @@ final class NotificationHelper extends BaseHelper
                     $title,
                     $recipient['body'],
                     $urlPath,
+                    ($recipient['ui'] ?? true) ? 1 : 0,
                 );
             }
 
             // `ON DUPLICATE KEY UPDATE id = id` conserve la ligne existante : le
             // rejeu du job est idempotent, sans ignorer une vraie erreur SQL.
             $sql = 'INSERT INTO notifications
-                        (event_id, user_id, space_id, event_type, category, severity, title, body, url_path)
+                        (event_id, user_id, space_id, event_type, category, severity, title, body, url_path, ui)
                     VALUES ' . implode(', ', $tuples) . '
                     ON DUPLICATE KEY UPDATE id = id';
 
@@ -111,7 +112,7 @@ final class NotificationHelper extends BaseHelper
                        n.created_at, s.title AS space_title
                 FROM notifications n
                 INNER JOIN spaces s ON s.id = n.space_id
-                WHERE n.user_id = %';
+                WHERE n.user_id = % AND n.ui = 1';
 
         $values = [$userId];
 
@@ -144,12 +145,14 @@ final class NotificationHelper extends BaseHelper
         }
 
         $unseen = $this->db->selectOneOrNull(
-            'SELECT COUNT(*) AS total FROM notifications WHERE user_id = % AND seen_date IS NULL',
+            'SELECT COUNT(*) AS total FROM notifications
+              WHERE user_id = % AND ui = 1 AND seen_date IS NULL',
             [$userId],
         );
 
         $unhandled = $this->db->selectOneOrNull(
-            'SELECT COUNT(*) AS total FROM notifications WHERE user_id = % AND handled_date IS NULL',
+            'SELECT COUNT(*) AS total FROM notifications
+              WHERE user_id = % AND ui = 1 AND handled_date IS NULL',
             [$userId],
         );
 
@@ -185,7 +188,7 @@ final class NotificationHelper extends BaseHelper
         return $this->db->execute(
             'UPDATE notifications
                 SET seen_date = now()
-              WHERE user_id = % AND seen_date IS NULL AND id IN (%)',
+              WHERE user_id = % AND ui = 1 AND seen_date IS NULL AND id IN (%)',
             [$userId, FormatIn::get($safeIds)],
         );
     }
@@ -205,7 +208,7 @@ final class NotificationHelper extends BaseHelper
         return $this->db->execute(
             'UPDATE notifications
                 SET handled_date = now(), seen_date = COALESCE(seen_date, now())
-              WHERE user_id = % AND id = % AND handled_date IS NULL',
+              WHERE user_id = % AND ui = 1 AND id = % AND handled_date IS NULL',
             [$userId, $notificationId],
         ) > 0;
     }
@@ -229,7 +232,7 @@ final class NotificationHelper extends BaseHelper
             $updated = $this->db->execute(
                 'UPDATE notifications
                     SET handled_date = now(), seen_date = COALESCE(seen_date, now())
-                  WHERE user_id = % AND handled_date IS NULL
+                  WHERE user_id = % AND ui = 1 AND handled_date IS NULL
                   ORDER BY id
                   LIMIT ' . self::BATCH_SIZE,
                 [$userId],

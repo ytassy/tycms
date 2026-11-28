@@ -35,6 +35,33 @@ final class CoreEmailTemplates
                 )],
             ),
             new EmailTemplateDefinition(
+                id: 'notification',
+                label: 'Notification',
+                description: 'Message envoyé lorsqu’un compte a activé le canal e-mail pour un événement.',
+                customizable: true,
+                renderMode: 'default',
+                variants: [
+                    'fr' => [
+                        'subject' => '%space_title% : %title%',
+                        'bodyHtml' => '<p>Bonjour,</p><p>%body%</p>'
+                            . '<p><a href="%url%">Ouvrir la notification</a></p>'
+                            . '<p>%space_title%</p>',
+                    ],
+                    'en' => [
+                        'subject' => '%space_title%: %title%',
+                        'bodyHtml' => '<p>Hello,</p><p>%body%</p>'
+                            . '<p><a href="%url%">Open the notification</a></p>'
+                            . '<p>%space_title%</p>',
+                    ],
+                ],
+                variables: [
+                    new EmailTemplateVariable('space_title', 'text', true, 'Exemple de site'),
+                    new EmailTemplateVariable('title', 'text', true, 'Rôle attribué'),
+                    new EmailTemplateVariable('body', 'text', true, 'Un rôle vous a été attribué.'),
+                    new EmailTemplateVariable('url', 'url', true, 'https://example.test/administrator'),
+                ],
+            ),
+            new EmailTemplateDefinition(
                 id: 'registration_welcome',
                 label: 'Bienvenue après inscription',
                 description: 'Message de bienvenue pour un nouveau compte.',

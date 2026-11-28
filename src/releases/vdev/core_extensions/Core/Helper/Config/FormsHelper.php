@@ -15,10 +15,10 @@ class FormsHelper extends BaseHelper
         ];
 
         // Centraliser ici les sections du formulaire du plugin Core.
-        // Version 2 : ajout de la section de rétention du journal et des
+        // Version 3 : jeton du bot Telegram de site (Space racine) et rétention du journal et des
         // notifications. Les valeurs absentes gardent le défaut `0`, qui ne
         // supprime rien : une installation existante ne perd aucun historique.
-        return new Form($this, ['id' => 'plugin.core.config', 'version' => 2, 'sections' => [
+        return new Form($this, ['id' => 'plugin.core.config', 'version' => 3, 'sections' => [
             ['id' => 'mermaid', 'label' => 'Shortcodes : diagrammes Mermaid', 'fields' => [
                 ['type' => 'core.note', 'description' => 'Syntaxe : [[DIAGRAM,width=600px,theme=forest]] puis le code Mermaid, puis [[/DIAGRAM]]. Les options du diagramme remplacent les valeurs par défaut.'],
                 ['name' => 'mermaid_default_width', 'type' => 'core.text', 'label' => 'Largeur', 'default' => '95%', 'validation' => ['pattern' => '^((?:10000|[1-9][0-9]{0,3})px|100%|[1-9][0-9]?%)$']],
@@ -41,6 +41,11 @@ class FormsHelper extends BaseHelper
                 ['name' => 'video_bunny_expire', 'type' => 'core.number', 'label' => 'Validité des liens signés (secondes)', 'default' => 7200, 'validation' => ['type' => 'integer', 'minimum' => 900, 'maximum' => 604800]],
                 ['name' => 'video_bunny_tokens', 'type' => 'core.code', 'syntax' => 'json', 'label' => 'Clés Bunny (JSON)', 'default' => '', 'validation' => ['maxLength' => 120000],
                     'description' => 'Objet {"bibliothèque":"clé"}. Vide conserve les clés enregistrées ; {} les supprime. Les clés sont stockées en clair en base et réaffichées uniquement dans cette configuration autorisée.'],
+            ]],
+            ['id' => 'notifications_telegram', 'label' => 'Notifications : bot Telegram du site', 'fields' => [
+                ['type' => 'core.note', 'description' => 'Jeton du bot utilisé par le mode « site » des connexions Telegram. Il n’est rendu que dans la configuration du Space racine, chiffré avec le secret de l’installation, et n’est jamais renvoyé en clair. Un changement de secret rend le jeton illisible : il faut le ressaisir.'],
+                ['name' => 'notification_telegram_bot_token', 'type' => 'core.text', 'label' => 'Jeton du bot Telegram', 'default' => '', 'ui' => ['inputType' => 'password'], 'validation' => ['maxLength' => 512],
+                    'description' => 'Vide conserve le jeton enregistré. Un jeton personnel fourni par un utilisateur reste dans sa connexion, jamais ici.'],
             ]],
             ['id' => 'notifications', 'label' => 'Journal d’événements et notifications', 'fields' => [
                 ['type' => 'core.note', 'description' => 'Durées de conservation appliquées par la purge horaire du CRON, par Space. `0` conserve tout ; les lignes sont supprimées par lots bornés.'],

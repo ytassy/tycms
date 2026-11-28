@@ -17,6 +17,7 @@ use YTassy\Tycms\CoreExts\Core\ExtensionApi\Job\JobContext;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Job\JobRequest;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Job\JobResult;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Job\JobType;
+use YTassy\Tycms\CoreExts\Core\Helper\Notification\NotificationHelper;
 use YTassy\Tycms\DB\FormatIn;
 use YTassy\Tycms\Exceptions\TechException;
 
@@ -167,12 +168,14 @@ final class NotificationFanoutJobHandler extends BaseJobHandler
             $event = $this->rebuildEvent($row, $definition, $recipients, $urlPath);
             [$active, $skipped] = $this->filterRecipients($event);
 
-            $created = $this->writeNotifications($event, $active);
+            $counts = $this->writeNotifications($event, $active);
 
             $this->logInfo(
                 sprintf(
-                    'Fan-out de notifications terminé : %d notification(s) créée(s), %d destinataire(s) écarté(s).',
-                    $created,
+                    'Fan-out de notifications terminé : %d notification(s), %d livraison(s), %d enfilement(s) en échec, %d destinataire(s) écarté(s).',
+                    $counts['notifications'],
+                    $counts['deliveries'],
+                    $counts['enqueue_failed'],
                     $skipped,
                 ),
                 [
@@ -180,7 +183,9 @@ final class NotificationFanoutJobHandler extends BaseJobHandler
                     'space_id' => $spaceId,
                     'event_type' => $eventType,
                     'recipients' => count($active),
-                    'created' => $created,
+                    'created' => $counts['notifications'],
+                    'deliveries' => $counts['deliveries'],
+                    'enqueue_failed' => $counts['enqueue_failed'],
                     'skipped' => $skipped,
                 ],
                 'NOTIFICATION_FANOUT_DONE',
@@ -188,8 +193,10 @@ final class NotificationFanoutJobHandler extends BaseJobHandler
             );
 
             return JobResult::success(sprintf(
-                'Fan-out terminé : %d notification(s) créée(s), %d destinataire(s) écarté(s).',
-                $created,
+                'Fan-out terminé : %d notification(s), %d livraison(s), %d enfilement(s) en échec, %d destinataire(s) écarté(s).',
+                $counts['notifications'],
+                $counts['deliveries'],
+                $counts['enqueue_failed'],
                 $skipped,
             ));
         } catch (Throwable $exception) {
@@ -319,12 +326,20 @@ final class NotificationFanoutJobHandler extends BaseJobHandler
     }
 
     /**
-     * Crée les notifications par lots dans une transaction propre au handler.
+     * Crée les notifications puis les livraisons par lots bornés.
+     *
+     * Chaque lot forme une transaction : notifications, livraisons et jobs de
+     * livraison sont écrits ensemble, puis validés. Un rejeu technique relit
+     * les notifications existantes et ne recrée ni ligne ni job grâce aux
+     * contraintes uniques et à la clé de déduplication.
      *
      * @param list<int> $recipients
+     * @return array{notifications:int, deliveries:int, enqueue_failed:int}
      */
-    private function writeNotifications(Event $event, array $recipients): int
+    private function writeNotifications(Event $event, array $recipients): array
     {
+        $counts = ['notifications' => 0, 'deliveries' => 0, 'enqueue_failed' => 0];
+
         if ($recipients === []) {
             $this->logInfo(
                 'Fan-out de notifications sans destinataire actif.',
@@ -333,45 +348,183 @@ final class NotificationFanoutJobHandler extends BaseJobHandler
                 'notification',
             );
 
-            return 0;
+            return $counts;
         }
 
         $title = NotificationTextRenderer::title($event->definition, $event->data);
-        $prepared = [];
 
-        foreach ($recipients as $userId) {
-            $prepared[] = [
-                'user_id' => $userId,
-                'body' => NotificationTextRenderer::body(
-                    $event->definition,
-                    $event->data,
-                    $userId === $event->actorId,
-                ),
-            ];
-        }
+        foreach (array_chunk($recipients, NotificationHelper::BATCH_SIZE) as $chunk) {
+            $prepared = [];
 
-        $this->db->execute('START TRANSACTION');
-
-        try {
-            $created = $this->coreNotificationHelper->createForRecipients(
-                eventId: (int) $event->logId,
-                spaceId: $event->spaceId,
-                eventType: $event->type,
-                category: $event->definition->category,
-                severity: $event->definition->severity,
-                title: $title,
-                urlPath: $event->urlPath,
-                recipients: $prepared,
+            // L'interface est active par défaut ; une préférence UI peut la
+            // masquer sans supprimer la ligne, utile aux livraisons externes.
+            $uiStates = $this->coreNotificationPreferenceHelper->uiStatesForUsers(
+                $chunk,
+                $event->type,
+                $event->actorId,
             );
 
-            $this->db->execute('COMMIT');
-        } catch (Throwable $exception) {
-            $this->db->execute('ROLLBACK');
+            foreach ($chunk as $userId) {
+                $prepared[] = [
+                    'user_id' => $userId,
+                    'body' => NotificationTextRenderer::body(
+                        $event->definition,
+                        $event->data,
+                        $userId === $event->actorId,
+                    ),
+                    'ui' => $uiStates[$userId] ?? true,
+                ];
+            }
 
-            throw $exception;
+            $this->db->execute('START TRANSACTION');
+
+            try {
+                $created = $this->coreNotificationHelper->createForRecipients(
+                    eventId: (int) $event->logId,
+                    spaceId: $event->spaceId,
+                    eventType: $event->type,
+                    category: $event->definition->category,
+                    severity: $event->definition->severity,
+                    title: $title,
+                    urlPath: $event->urlPath,
+                    recipients: $prepared,
+                );
+
+                $counts['notifications'] += $created;
+                $counts = $this->writeDeliveries($event, $chunk, $counts);
+
+                $this->db->execute('COMMIT');
+            } catch (Throwable $exception) {
+                $this->db->execute('ROLLBACK');
+
+                throw $exception;
+            }
         }
 
-        return $created;
+        return $counts;
+    }
+
+    /**
+     * Crée les livraisons des destinataires d'un lot et enfile leurs jobs.
+     *
+     * L'audience externe vient des préférences du compte : sans ligne, le canal
+     * est désactivé. Seuls les comptes de ce lot sont lus ; aucun droit ACL
+     * n'est recalculé. Un type de canal déchargé est ignoré et journalisé.
+     *
+     * @param list<int> $userIds
+     * @param array{notifications:int, deliveries:int, enqueue_failed:int} $counts
+     * @return array{notifications:int, deliveries:int, enqueue_failed:int}
+     */
+    private function writeDeliveries(Event $event, array $userIds, array $counts): array
+    {
+        // Une notification peut déjà exister : seule la création de ses
+        // livraisons manque alors, et les contraintes uniques l'absorbent.
+        $notificationIds = [];
+
+        foreach ($this->db->select(
+            'SELECT id, user_id FROM notifications WHERE event_id = % AND user_id IN (%)',
+            [(int) $event->logId, FormatIn::get($userIds)],
+        ) as $row) {
+            $notificationIds[(int) $row->user_id] = (int) $row->id;
+        }
+
+        $targets = $this->coreNotificationPreferenceHelper->effectiveForUsers($userIds, $event->type);
+        $missingChannels = [];
+
+        foreach ($userIds as $userId) {
+            $notificationId = $notificationIds[$userId] ?? null;
+
+            if ($notificationId === null) {
+                continue;
+            }
+
+            $isActor = $event->actorId !== null && $userId === $event->actorId;
+
+            foreach ($targets[$userId] ?? [] as $target) {
+                if (($isActor && !$target['include_self']) || (!$isActor && !$target['include_others'])) {
+                    continue;
+                }
+
+                // Un canal d'extension n'est plus déclaré : la livraison ne
+                // peut pas aboutir, mais la notification d'interface reste.
+                if ($this->coreNotificationChannelRegistry->get($target['channel']) === null) {
+                    $missingChannels[$target['channel']] = true;
+                    continue;
+                }
+
+                $this->db->execute(
+                    "INSERT INTO notification_deliveries
+                        (notification_id, space_id, channel, channel_id, status)
+                     VALUES (%, %, %, %, 'pending')
+                     ON DUPLICATE KEY UPDATE id = LAST_INSERT_ID(id)",
+                    [$notificationId, $event->spaceId, $target['channel'], $target['channel_id']],
+                );
+
+                $deliveryId = (int) $this->db->getLastInsertId();
+                $delivery = $this->db->selectOneOrNull(
+                    'SELECT id, status, job_id FROM notification_deliveries WHERE id = % LIMIT 1',
+                    [$deliveryId],
+                );
+
+                // Livraison déjà terminée ou job déjà enfilé : rien à refaire.
+                if ($delivery === null || (string) $delivery->status !== 'pending' || $delivery->job_id !== null) {
+                    continue;
+                }
+
+                $counts['deliveries']++;
+
+                try {
+                    $jobId = $this->coreJobQueue->enqueue(
+                        NotificationDeliveryJobHandler::create($deliveryId, $event->spaceId),
+                    );
+
+                    $this->db->execute(
+                        'UPDATE notification_deliveries SET job_id = % WHERE id = %',
+                        [$jobId, $deliveryId],
+                    );
+                } catch (Throwable $exception) {
+                    // L'échec d'un enfilement ne doit pas annuler les autres
+                    // livraisons du lot ; la livraison devient terminale.
+                    $this->db->execute(
+                        "UPDATE notification_deliveries
+                            SET status = 'failed', data = %, finished_at = now()
+                          WHERE id = %",
+                        [['code' => 'enqueue_failed'], $deliveryId],
+                    );
+
+                    $counts['enqueue_failed']++;
+
+                    $this->logWarning(
+                        'Enfilement d’une livraison de notification impossible.',
+                        [
+                            'delivery_id' => $deliveryId,
+                            'notification_id' => $notificationId,
+                            'space_id' => $event->spaceId,
+                            'channel' => $target['channel'],
+                        ],
+                        'NOTIFICATION_DELIVERY_ENQUEUE_FAILED',
+                        'notification',
+                    );
+                    $this->logException($exception);
+                }
+            }
+        }
+
+        foreach (array_keys($missingChannels) as $channel) {
+            $this->logWarning(
+                'Le canal d’une préférence de notification n’est plus déclaré.',
+                [
+                    'event_id' => $event->logId,
+                    'space_id' => $event->spaceId,
+                    'event_type' => $event->type,
+                    'channel' => $channel,
+                ],
+                'NOTIFICATION_CHANNEL_UNAVAILABLE',
+                'notification',
+            );
+        }
+
+        return $counts;
     }
 
     private function definitions(): EventDefinitionRegistry

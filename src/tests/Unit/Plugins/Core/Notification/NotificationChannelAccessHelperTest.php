@@ -123,7 +123,7 @@ final class NotificationChannelAccessHelperTest extends FrameworkTestCase
 
     private function channel(?string $permission, string $id = 'webhook'): NotificationChannelDefinition
     {
-        return new NotificationChannelDefinition($id, 'Webhook', 2000, $permission);
+        return new NotificationChannelDefinition($id, 'Webhook', 2000, $permission, \YTassy\Tycms\Tests\Support\TestNotificationSender::class);
     }
 
     private function user(int $spaceId): User

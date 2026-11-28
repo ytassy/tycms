@@ -1,0 +1,409 @@
+<template>
+    <div class="notification-preferences">
+        <!--
+            Les pages publiques n'ont pas la racine App.vue : sans ce montage,
+            les messages d'erreur et les confirmations communs ne s'afficheraient
+            pas, alors que le client API les déclenche déjà.
+        -->
+        <AppDialogs />
+        <p v-if="!authenticated" class="text-body-secondary">
+            Connectez-vous pour gérer vos préférences de notifications.
+        </p>
+
+        <template v-else>
+            <h3 class="h5">Préférences de notifications</h3>
+
+            <p v-if="loading" role="status">Chargement des préférences de notifications…</p>
+
+            <div v-else-if="error" class="alert alert-warning" role="alert">
+                {{ error }}
+                <button type="button" class="btn btn-link" @click="load">Réessayer</button>
+            </div>
+
+            <template v-else>
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                    <h4 class="h5 mb-0">Connexions</h4>
+                    <button type="button" class="btn btn-outline-primary" :disabled="saving" @click="openCreate">
+                        Ajouter une connexion
+                    </button>
+                </div>
+
+                <div v-if="emailChannel" class="notification-preferences__connection">
+                    <div>
+                        <strong>E-mail du compte</strong>
+                        <span class="badge text-bg-light ms-1">{{ providerLabel('email') }}</span>
+                        <div class="small text-body-secondary">
+                            Les messages sont envoyés à l’adresse de votre compte.
+                        </div>
+                    </div>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" :disabled="testingId != null" @click="testConnection(emailChannel)">
+                        <span v-if="testingId === emailChannel.id" class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+                        Tester
+                    </button>
+                </div>
+
+                <p v-if="!connections.length" class="text-body-secondary">
+                    Aucune connexion Telegram, Slack ou Discord.
+                </p>
+
+                <div v-for="connection in connections" :key="connection.id" class="notification-preferences__connection">
+                    <div>
+                        <strong>{{ connection.label }}</strong>
+                        <span class="badge text-bg-light ms-1">{{ providerLabel(connection.provider) }}</span>
+                        <span v-if="!connection.enabled" class="badge text-bg-secondary ms-1">Désactivée</span>
+                        <span v-else-if="connection.last_error_code" class="badge text-bg-warning ms-1">
+                            Erreur : {{ connection.last_error_code }}
+                        </span>
+                        <span v-else-if="connection.verified_at" class="badge text-bg-success ms-1">Vérifiée</span>
+                    </div>
+                    <div class="d-flex flex-wrap gap-1">
+                        <button type="button" class="btn btn-sm btn-outline-secondary" :disabled="testingId != null" @click="testConnection(connection)">
+                            <span v-if="testingId === connection.id" class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+                            Tester
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-primary" :disabled="saving" @click="openEdit(connection)">
+                            Modifier
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-danger" :disabled="saving" @click="deleteConnection(connection)">
+                            Supprimer
+                        </button>
+                    </div>
+                </div>
+
+                <hr class="my-4">
+
+                <h4 class="h5">Préférences par événement</h4>
+
+                <p class="small text-body-secondary">
+                    L’interface est active par défaut ; décochez-la pour les événements que vous ne
+                    voulez pas voir dans la cloche. Les canaux externes, email compris, restent
+                    désactivés tant que vous ne les activez pas.
+                </p>
+
+                <div v-if="!events.length" class="alert alert-info" role="status">
+                    Aucun type d’événement notifiable n’est déclaré pour le moment.
+                </div>
+
+                <div v-else class="table-responsive">
+                    <table class="table table-sm align-middle notification-preferences__matrix">
+                        <caption class="visually-hidden">Préférences par événement et par canal</caption>
+                        <thead>
+                            <tr>
+                                <th scope="col">Événement</th>
+                                <th v-for="channel in adjustableChannels" :key="channel.id" scope="col">
+                                    {{ channel.label }}
+                                    <span class="d-block small fw-normal text-body-secondary">
+                                        {{ providerLabel(channel.provider) }}
+                                        <template v-if="!channel.enabled"> · connexion désactivée</template>
+                                    </span>
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr v-for="event in events" :key="event.id">
+                                <th scope="row" class="notification-preferences__event">
+                                    <span class="d-block">{{ event.label }}</span>
+                                    <span class="d-block small fw-normal text-body-secondary">
+                                        {{ event.description }}
+                                    </span>
+                                </th>
+                                <td v-for="channel in adjustableChannels" :key="channel.id">
+                                    <input_switch
+                                        v-model="preference(event, channel).enabled"
+                                        :disabled="!channel.enabled || saving"
+                                    >
+                                        Activer
+                                    </input_switch>
+                                    <div v-if="preference(event, channel).enabled" class="small mt-1">
+                                        <label class="form-check mb-0">
+                                            <input
+                                                v-model="preference(event, channel).include_self"
+                                                type="checkbox"
+                                                class="form-check-input"
+                                                :disabled="!channel.enabled || saving"
+                                            >
+                                            Mes actions
+                                        </label>
+                                        <label class="form-check mb-0">
+                                            <input
+                                                v-model="preference(event, channel).include_others"
+                                                type="checkbox"
+                                                class="form-check-input"
+                                                :disabled="!channel.enabled || saving"
+                                            >
+                                            Actions des autres
+                                        </label>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <button type="button" class="btn btn-primary" :disabled="saving" @click="savePreferences">
+                    Enregistrer les préférences
+                </button>
+            </template>
+        </template>
+
+        <modal :visible="dialogOpen" width="640px" closable @close="closeDialog">
+            <template #header>{{ editing ? 'Modifier la connexion' : 'Ajouter une connexion' }}</template>
+            <template #body>
+                <div v-if="!editing" class="mb-3">
+                    <label class="form-label" for="notification-provider">Type de connexion</label>
+                    <select id="notification-provider" v-model="form.provider" class="form-select">
+                        <option value="telegram">Telegram</option>
+                        <option value="slack">Slack</option>
+                        <option value="discord">Discord</option>
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label" for="notification-label">Nom</label>
+                    <input id="notification-label" v-model="form.label" class="form-control" maxlength="100">
+                </div>
+
+                <template v-if="form.provider === 'telegram'">
+                    <div class="mb-3">
+                        <label class="form-label" for="notification-telegram-mode">Mode</label>
+                        <select id="notification-telegram-mode" v-model="form.auth_mode" class="form-select">
+                            <option value="site">Bot configuré sur le site</option>
+                            <option value="user">Mon propre bot (API Telegram fournie ci-dessous)</option>
+                        </select>
+                    </div>
+                    <div v-if="form.auth_mode === 'user'" class="mb-3">
+                        <label class="form-label" for="notification-token">API Telegram du bot</label>
+                        <input
+                            id="notification-token"
+                            v-model="form.token"
+                            type="password"
+                            class="form-control"
+                            autocomplete="new-password"
+                            maxlength="512"
+                            placeholder="7920000000:AAG4JTS0Lix…"
+                        >
+                        <div class="form-text">
+                            Jeton du bot fourni par BotFather. Laissez vide pour conserver le jeton enregistré.
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="notification-chat-id">Chat ID</label>
+                        <input
+                            id="notification-chat-id"
+                            v-model="form.chat_id"
+                            class="form-control"
+                            maxlength="64"
+                            placeholder="00000000000 ou -100…"
+                        >
+                        <div class="form-text">
+                            Identifiant numérique du chat, nom public avec ou sans @, ou lien t.me/nom.
+                        </div>
+                    </div>
+                </template>
+
+                <template v-else>
+                    <div class="mb-3">
+                        <label class="form-label" for="notification-webhook">Adresse du webhook</label>
+                        <input
+                            id="notification-webhook"
+                            v-model="form.webhook"
+                            type="password"
+                            class="form-control"
+                            autocomplete="new-password"
+                            maxlength="512"
+                        >
+                        <div class="form-text">
+                            Seuls les webhooks officiels Slack ou Discord sont acceptés. Laissez vide
+                            pour conserver l’adresse enregistrée.
+                        </div>
+                    </div>
+                </template>
+
+                <input_switch v-model="form.enabled">Connexion active</input_switch>
+            </template>
+            <template #footer>
+                <button type="button" class="btn btn-primary ctrl-s" :disabled="saving" @click="saveConnection">
+                    Enregistrer
+                </button>
+                <button type="button" class="btn btn-outline-secondary esc" @click="closeDialog">Fermer</button>
+            </template>
+        </modal>
+    </div>
+</template>
+
+<script>
+import AppDialogs from '../common/AppDialogs.vue'
+
+const TEST_ERRORS = {
+    http_error: 'Le service distant a refusé le message.',
+    secret_invalid: 'Le secret enregistré est illisible ; ressaisissez-le.',
+    invalid_config: 'La configuration de la connexion est incomplète.',
+    site_bot_unavailable: 'Le bot Telegram du site n’est pas configuré.',
+    smtp_disabled: 'L’envoi d’e-mails est désactivé pour cet espace.',
+    user_email_missing: 'Votre compte n’a pas d’adresse e-mail valide.',
+    channel_disabled: 'La connexion est désactivée.',
+    send_failed: 'L’envoi a échoué.',
+}
+
+const EMPTY_FORM = {
+    provider: 'telegram',
+    label: '',
+    enabled: true,
+    auth_mode: 'site',
+    chat_id: '',
+    token: '',
+    webhook: '',
+}
+
+export default {
+    components: { AppDialogs },
+    props: { authenticated: Boolean },
+    data() {
+        return {
+            dialogOpen: false,
+            editing: null,
+            form: { ...EMPTY_FORM },
+            testingId: null,
+        }
+    },
+    computed: {
+        store() { return this.stores.useNotificationPreferencesStore() },
+        events() { return this.store.events },
+        adjustableChannels() { return this.store.adjustableChannels },
+        connections() { return this.store.connections },
+        emailChannel() { return this.store.emailChannel },
+        loading() { return this.store.loading },
+        saving() { return this.store.saving },
+        error() { return this.store.error },
+        preferenceMap() {
+            const map = {}
+            for (const row of this.store.preferences) {
+                map[`${row.event_type}|${row.channel}|${row.channel_id}`] = row
+            }
+            return map
+        },
+    },
+    mounted() {
+        if (this.authenticated) this.load()
+    },
+    methods: {
+        load() { return this.store.load() },
+        providerLabel(provider) { return this.store.providerLabel(provider) },
+        preference(event, channel) {
+            // Le store complète toutes les cases : l'objet renvoyé est celui
+            // que la sauvegarde enverra, donc la liaison reste réactive.
+            return this.preferenceMap[`${event.id}|${channel.provider}|${channel.id}`]
+                ?? { enabled: false, include_self: false, include_others: true }
+        },
+        async savePreferences() {
+            this.showModaleWait()
+            try {
+                await this.store.savePreferences()
+            } finally {
+                this.hideModaleWait()
+            }
+            this.showModaleSuccess('Vos préférences de notification sont enregistrées.')
+        },
+        openCreate() {
+            this.editing = null
+            this.form = { ...EMPTY_FORM }
+            this.dialogOpen = true
+        },
+        openEdit(connection) {
+            this.editing = connection
+            this.form = {
+                ...EMPTY_FORM,
+                provider: connection.provider,
+                label: connection.label,
+                enabled: Boolean(connection.enabled),
+                auth_mode: connection.config?.auth_mode ?? 'site',
+                chat_id: connection.config?.chat_id ?? '',
+                token: '',
+                webhook: '',
+            }
+            this.dialogOpen = true
+        },
+        closeDialog() { if (!this.saving) this.dialogOpen = false },
+        async saveConnection() {
+            const data = {
+                provider: this.form.provider,
+                label: this.form.label,
+                enabled: Boolean(this.form.enabled),
+            }
+            if (this.editing) data.id = this.editing.id
+            if (this.form.provider === 'telegram') {
+                data.auth_mode = this.form.auth_mode
+                data.chat_id = this.form.chat_id
+                if (this.form.token !== '') data.token = this.form.token
+            } else if (this.form.webhook !== '') {
+                data.webhook = this.form.webhook
+            }
+
+            this.showModaleWait()
+            try {
+                await this.store.saveConnection(data)
+            } finally {
+                this.hideModaleWait()
+            }
+            this.dialogOpen = false
+            this.showModaleSuccess('La connexion de notification est enregistrée.')
+        },
+        async deleteConnection(connection) {
+            const confirmed = await this.askYesNoAsync(
+                `Supprimer la connexion « ${connection.label} » et ses préférences ?`,
+            )
+            if (!confirmed) return
+
+            this.showModaleWait()
+            try {
+                await this.store.deleteConnection(connection.id)
+            } finally {
+                this.hideModaleWait()
+            }
+            this.showModaleSuccess('La connexion de notification est supprimée.')
+        },
+        async testConnection(connection) {
+            this.testingId = connection.id
+            this.showModaleWait()
+            try {
+                const result = await this.store.testConnection(connection.id)
+                if (result.status === 'sent') {
+                    this.showModaleSuccess('Le message de test a été envoyé.')
+                } else {
+                    this.showModaleWarning(
+                        TEST_ERRORS[result.code] ?? `Le test n’a pas abouti (${result.code}).`,
+                    )
+                }
+            } finally {
+                this.hideModaleWait()
+                this.testingId = null
+            }
+        },
+    },
+}
+</script>
+
+<style scoped>
+.notification-preferences__matrix th:first-child,
+.notification-preferences__matrix td:first-child {
+    min-width: 14rem;
+}
+
+.notification-preferences__event {
+    font-weight: 600;
+}
+
+.notification-preferences__connection {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid var(--bs-border-color-translucent, #dee2e6);
+}
+
+.notification-preferences__connection:last-child {
+    border-bottom: 0;
+}
+</style>
