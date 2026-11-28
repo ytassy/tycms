@@ -1676,7 +1676,10 @@ sont journalisées sans notification pour éviter le volume d'un remplacement
 en masse. Les groupes, rôles, pages, menus et la navigation suivent le
 même contrat : journal dans la transaction métier, notifications pour les
 changements structurants, journal seul pour les sauvegardes de contenu de
-page et d'entrée de menu.
+page et d'entrée de menu. Les espaces, modèles d'e-mail, fournisseurs SSO,
+comptes de service et jetons d'API suivent le même contrat ; les langues
+d'espace, traductions, configurations IA ou d'extension et le profil du
+compte restent en journal seul.
 
 Les décisions structurantes sont prises :
 

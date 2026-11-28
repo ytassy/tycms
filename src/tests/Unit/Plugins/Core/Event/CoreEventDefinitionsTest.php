@@ -143,6 +143,50 @@ final class CoreEventDefinitionsTest extends TestCase
     }
 
     #[Test]
+    public function spaceEmailAndSecurityCatalogueContainsTheExpectedTypes(): void
+    {
+        $definitions = $this->definitions();
+
+        foreach ([
+            'core.space.created',
+            'core.space.updated',
+            'core.space.languages.updated',
+            'core.space.deleted',
+            'core.email_template.created',
+            'core.email_template.saved',
+            'core.email_template.deleted',
+            'core.sso.provider.created',
+            'core.sso.provider.updated',
+            'core.service_account.created',
+            'core.service_account.deleted',
+            'core.api_token.created',
+            'core.api_token.revoked',
+        ] as $id) {
+            self::assertArrayHasKey($id, $definitions, sprintf('Type manquant : %s.', $id));
+        }
+    }
+
+    #[Test]
+    public function technicalJournalCatalogueContainsTheExpectedTypes(): void
+    {
+        $definitions = $this->definitions();
+
+        foreach ([
+            'core.translation.changed',
+            'core.ai.provider.created',
+            'core.ai.provider.updated',
+            'core.ai.provider.deleted',
+            'core.ai.models.updated',
+            'core.extension.config.updated',
+            'core.account.updated',
+            'core.account.integration.connected',
+            'core.account.integration.disconnected',
+        ] as $id) {
+            self::assertArrayHasKey($id, $definitions, sprintf('Type manquant : %s.', $id));
+        }
+    }
+
+    #[Test]
     public function journalOnlyEventsDoNotNotify(): void
     {
         $definitions = $this->definitions();
@@ -152,6 +196,17 @@ final class CoreEventDefinitionsTest extends TestCase
             'core.page.archived',
             'core.menu.item.created',
             'core.menu.item.updated',
+            'core.space.languages.updated',
+            'core.email_template.saved',
+            'core.translation.changed',
+            'core.ai.provider.created',
+            'core.ai.provider.updated',
+            'core.ai.provider.deleted',
+            'core.ai.models.updated',
+            'core.extension.config.updated',
+            'core.account.updated',
+            'core.account.integration.connected',
+            'core.account.integration.disconnected',
         ] as $id) {
             $definition = $definitions[$id];
             self::assertFalse($definition->notifiable, $id);
@@ -183,6 +238,17 @@ final class CoreEventDefinitionsTest extends TestCase
             'core.menu.item.status.changed' => '/administrator#/menus',
             'core.menu.item.deleted' => '/administrator#/menus',
             'core.space.navigation.updated' => '/administrator#/spaces',
+            'core.space.created' => '/administrator#/spaces',
+            'core.space.updated' => '/administrator#/spaces',
+            'core.space.deleted' => '/administrator#/spaces',
+            'core.email_template.created' => '/administrator#/email_templates',
+            'core.email_template.deleted' => '/administrator#/email_templates',
+            'core.sso.provider.created' => '/administrator#/sso_providers',
+            'core.sso.provider.updated' => '/administrator#/sso_providers',
+            'core.service_account.created' => '/administrator#/service_accounts',
+            'core.service_account.deleted' => '/administrator#/service_accounts',
+            'core.api_token.created' => '/administrator#/service_accounts',
+            'core.api_token.revoked' => '/administrator#/service_accounts',
         ];
 
         $definitions = $this->definitions();

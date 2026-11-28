@@ -191,11 +191,11 @@ final class NotificationFanoutIntegrationTest extends TestCase
     #[Test]
     public function nonNotifiableDefinitionFailsWithoutWritingAnything(): void
     {
-        $eventId = $this->insertRawEvent('core.user.created');
+        $eventId = $this->insertRawEvent('core.page.updated');
         $payload = [
             'event_id' => $eventId,
             'space_id' => TestFixtures::SITE_SPACE_ID,
-            'event_type' => 'core.user.created',
+            'event_type' => 'core.page.updated',
             'url_path' => null,
             'recipient_user_ids' => [1],
         ];

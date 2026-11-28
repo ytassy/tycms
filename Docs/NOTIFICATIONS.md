@@ -485,6 +485,51 @@ Les définitions de groupes et de rôles émettent leurs propres événements :
 L’audience des menus est `MENU_READ` sur leur Space, avec le lien `#/menus` ;
 celle de la navigation est `SPACE_ADMIN`, avec le lien `#/spaces`.
 
+### Espaces et e-mails
+
+- `core.space.created`, `core.space.updated` et `core.space.deleted` par
+  `WFSpace`. L’audience est `SPACE_ADMIN` sur l’espace concerné, ou sur son
+  parent pour une création ou une suppression ; le lien pointe vers `#/spaces`.
+  La suppression est écrite dans le Space **parent** : `event_log.space_id` est
+  supprimé en cascade avec le Space supprimé.
+- `core.space.languages.updated` après l’enregistrement des langues, en
+  **journal seul**.
+- `core.email_template.created` et `core.email_template.deleted` par
+  `WFEmailTemplate`, avec l’audience `EMAIL_TEMPLATE_EDIT` et le lien
+  `#/email_templates`. `core.email_template.saved` couvre l’enregistrement ou la
+  restauration d’un contenu, en **journal seul**.
+
+### Sécurité
+
+- `core.sso.provider.created` et `core.sso.provider.updated` après la création
+  ou la modification d’un fournisseur, avec l’audience `SSO_CRUD` et le lien
+  `#/sso_providers`.
+- `core.service_account.created`, `core.service_account.deleted`,
+  `core.api_token.created` et `core.api_token.revoked`, avec l’audience `ROOT`
+  et le lien `#/service_accounts`.
+- Les charges utiles ne contiennent ni configuration SSO, ni secret client, ni
+  jeton d’API : seulement les identifiants, libellés, protocoles et états
+  utiles au journal.
+
+### Journal technique
+
+Ces événements sont journalisés sans notification, avec `audience: null` :
+
+- `core.translation.changed` par `WFLanguage`, avec la clé, l’action et la ou
+  les langues ; les valeurs traduites ne sont jamais copiées.
+- `core.ai.provider.created`, `core.ai.provider.updated`,
+  `core.ai.provider.deleted` et `core.ai.models.updated` par `WFAi`, avec le
+  fournisseur et les cas d’usage, jamais la clé API ni l’URL interne.
+- `core.extension.config.updated` par `WFExtensions`, avec l’extension et le
+  Space, jamais la configuration enregistrée.
+- `core.account.updated`, `core.account.integration.connected` et
+  `core.account.integration.disconnected` pour le profil et les intégrations
+  OAuth personnelles, sans adresse e-mail, jeton ni secret.
+
+Les opérations sur les médias, les polices et les installations d’extensions
+restent dans les journaux applicatifs : leurs effets de bord fichiers ne
+peuvent pas être annulés par un écouteur critique.
+
 ## Génération asynchrone des notifications
 
 `NotificationFanoutListener` et le job `core.notification_fanout` sont livrés :

@@ -5,6 +5,7 @@ namespace YTassy\Tycms\CoreExts\Core\WF;
 use YTassy\Tycms\Lib\HtmlSanitizer\HtmlSanitizer;
 use YTassy\Tycms\CoreExts\Core\Helper\Language\LanguageCatalogRegistry;
 use YTassy\Tycms\CoreExts\Core\Helper\TraitAllHelpers;
+use YTassy\Tycms\CoreExts\Core\Event\EventActorType;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\Permissions;
 use YTassy\Tycms\Response\ExceptionResponse;
 use YTassy\Tycms\WF\BaseWF;
@@ -139,6 +140,8 @@ final class WFLanguage extends BaseWF
 
         // La nouvelle clé doit être visible immédiatement dans cette requête.
         $this->coreLanguageTranslator->invalidate();
+
+        $this->emitTranslationEvent($spaceId, $key, 'created');
     }
 
     public function saveOverride(int $spaceId, object $data): void
@@ -154,6 +157,8 @@ final class WFLanguage extends BaseWF
             $spaceId, $locale, $key, $value, $this->session->getUserId());
 
         $this->coreLanguageTranslator->invalidate();
+
+        $this->emitTranslationEvent($spaceId, $key, 'saved', ['locale' => $locale]);
     }
 
     public function deleteOverride(int $spaceId, object $data): void
@@ -165,6 +170,8 @@ final class WFLanguage extends BaseWF
 
         $this->coreLanguageOverrideAdminHelper->delete($spaceId, $locale, $key);
         $this->coreLanguageTranslator->invalidate();
+
+        $this->emitTranslationEvent($spaceId, $key, 'deleted', ['locale' => $locale]);
     }
 
     public function saveManyOverrides(int $spaceId, object $data): void
@@ -214,6 +221,39 @@ final class WFLanguage extends BaseWF
         }
 
         $this->coreLanguageTranslator->invalidate();
+
+        $this->emitTranslationEvent($spaceId, $key, 'bulk', [
+            'changes' => count($normalized),
+            'locales' => array_map(static fn (array $change): string => $change[0], $normalized),
+        ]);
+    }
+
+    /**
+     * Émet un événement de traduction, en journal seul.
+     *
+     * @param array<string, mixed> $data
+     */
+    private function emitTranslationEvent(
+        int $spaceId,
+        string $key,
+        string $action,
+        array $data = [],
+    ): void {
+        $actorId = $this->session->getUserId();
+        $space = $this->coreSpaceHelper->getSpace($spaceId);
+
+        $this->coreEventEmitter->emit(
+            type: 'core.translation.changed',
+            spaceId: $spaceId,
+            data: [
+                'space' => ['id' => $spaceId, 'name' => (string) ($space?->title ?? '')],
+                'translation' => ['key' => $key, 'action' => $action],
+                ...$data,
+            ],
+            audience: null,
+            actorId: $actorId,
+            actorType: $actorId === null ? EventActorType::SYSTEM : EventActorType::USER,
+        );
     }
 
     private function sanitizeOverrideValue(mixed $value): string

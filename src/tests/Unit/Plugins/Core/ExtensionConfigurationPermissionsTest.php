@@ -192,7 +192,11 @@ final class ExtensionConfigurationPermissionsTest extends FrameworkTestCase
             (new ReflectionProperty(Application::class, 'sharedExtensionsClasses'))->setValue($app, [
                 AclHelper::class => $acl, SpaceHelper::class => $spaces, ExtensionsHelper::class => $extensions,
             ]);
-            $workflow = new WFExtensions($app);
+            $workflow = new class($app) extends WFExtensions {
+                protected function emitExtensionConfigEvent(int $spaceId, string $extensionName): void
+                {
+                }
+            };
             self::assertSame($root, $workflow->canEditAnyConfiguration());
 
             if ($root) {

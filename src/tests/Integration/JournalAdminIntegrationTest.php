@@ -110,9 +110,7 @@ final class JournalAdminIntegrationTest extends TestCase
     public function eventsAreFilteredAndDetailCarriesThePayload(): void
     {
         $spaceId = $this->readableSpaceId();
-        $eventId = $this->insertEvent($spaceId, 'core.user.role.assigned', 'user');
-
-        $page = $this->wf->events([
+        $filters = [
             'spaceId' => $spaceId,
             'type' => 'core.user.role.assigned',
             'category' => 'user',
@@ -120,9 +118,16 @@ final class JournalAdminIntegrationTest extends TestCase
             'to' => date('Y-m-d'),
             'page' => 1,
             'perPage' => 20,
-        ]);
+        ];
 
-        self::assertSame(1, $page['total']);
+        // Le journal est partagé par la base de développement : compter les
+        // événements déjà présents plutôt que supposer une table vide.
+        $before = $this->wf->events($filters)['total'];
+        $eventId = $this->insertEvent($spaceId, 'core.user.role.assigned', 'user');
+
+        $page = $this->wf->events($filters);
+
+        self::assertSame($before + 1, $page['total']);
         self::assertSame($eventId, (int) $page['items'][0]->id);
 
         $detail = $this->wf->eventDetail($eventId);

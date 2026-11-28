@@ -11,6 +11,7 @@ use YTassy\Tycms\Extensions\BaseExtension;
 use YTassy\Tycms\Lib\Forms\Form;
 use YTassy\Tycms\CoreExts\Core\Helper\Extension\CatalogCompatibility;
 use YTassy\Tycms\CoreExts\Core\Helper\TraitAllHelpers;
+use YTassy\Tycms\CoreExts\Core\Event\EventActorType;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\Permissions;
 use YTassy\Tycms\CoreExts\Core\Models\ExtensionInstallation;
 use YTassy\Tycms\Response\ExceptionResponse;
@@ -152,11 +153,31 @@ class WFExtensions extends BaseWF
         }
         $this->coreExtensionsHelper->saveExtensionConfig($spaceId, $extensionName, $configuration);
 
+        $this->emitExtensionConfigEvent($spaceId, $extensionName);
+
         return [
             'space_id' => $spaceId,
             'extension' => $extensionName,
             'params' => $extension->prepareConfigForEditor($spaceId, $configuration),
         ];
+    }
+
+    /** Émet un événement de configuration d'extension, en journal seul. */
+    protected function emitExtensionConfigEvent(int $spaceId, string $extensionName): void
+    {
+        $actorId = $this->session->getUserId();
+
+        $this->coreEventEmitter->emit(
+            type: 'core.extension.config.updated',
+            spaceId: $spaceId,
+            data: [
+                'extension' => ['name' => $extensionName],
+                'space' => ['id' => $spaceId],
+            ],
+            audience: null,
+            actorId: $actorId,
+            actorType: $actorId === null ? EventActorType::SYSTEM : EventActorType::USER,
+        );
     }
 
     public function sendTemplateTestMail(int $spaceId, string $recipient, string $mode, object $params): bool

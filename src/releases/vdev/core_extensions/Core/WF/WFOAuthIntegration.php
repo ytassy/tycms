@@ -80,12 +80,45 @@ final class WFOAuthIntegration extends BaseWF
         $provider = $this->requireProvider($flow['provider_id']);
         $token = $this->client($provider)->tokenFromCode($code, $flow['verifier']);
         $this->saveToken($flow['user_id'], $provider->id, $token);
+
+        $userId = (int) $flow['user_id'];
+        $this->coreEventEmitter->emit(
+            type: 'core.account.integration.connected',
+            spaceId: (int) $flow['space_id'],
+            data: [
+                'user' => ['id' => $userId],
+                'provider' => ['id' => (int) $provider->id, 'name' => (string) $provider->name],
+            ],
+            audience: null,
+            actorId: $userId,
+            subjectType: 'user',
+            subjectId: $userId,
+        );
+
         return AccountReturnPath::validate($flow['return_path'] ?? '/');
     }
 
     public function disconnect(int $providerId): void
     {
-        $this->coreOAuthGrantHelper->deleteGrant($this->requireUser(), $providerId);
+        $userId = $this->requireUser();
+        $this->coreOAuthGrantHelper->deleteGrant($userId, $providerId);
+
+        $provider = $this->coreSsoProviderHelper->getProvider($providerId);
+        $this->coreEventEmitter->emit(
+            type: 'core.account.integration.disconnected',
+            spaceId: (int) $this->coreSpaceHelper->getCurrentSpace()->id,
+            data: [
+                'user' => ['id' => $userId],
+                'provider' => [
+                    'id' => $providerId,
+                    'name' => (string) ($provider?->name ?? ''),
+                ],
+            ],
+            audience: null,
+            actorId: $userId,
+            subjectType: 'user',
+            subjectId: $userId,
+        );
     }
 
     /** For server-side integration helpers. Never expose this value in a response or template. */

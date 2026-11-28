@@ -97,6 +97,16 @@ class WFSpace extends BaseWF
         try {
             $space = $this->coreSpaceAdminHelper->createSpace($data);
             $this->coreSpaceHelper->load();
+
+            $parentSpaceId = $data->parent_id === null ? 1 : (int) $data->parent_id;
+            $this->emitSpaceEvent(
+                type: 'core.space.created',
+                eventSpaceId: (int) $space->id,
+                subjectSpaceId: (int) $space->id,
+                spaceName: (string) $space->title,
+                data: ['parent_id' => $parentSpaceId],
+                audience: EventAudience::globalPermission(Permissions::SPACE_ADMIN, $parentSpaceId),
+            );
         } catch (\Throwable $exception) {
             @rmdir($path);
             if ($exception instanceof \mysqli_sql_exception && $exception->getCode() === 1062) {
@@ -166,6 +176,15 @@ class WFSpace extends BaseWF
                 }
                 $renamed = true;
             }
+            $parentSpaceId = $data->parent_id === null ? 1 : (int) $data->parent_id;
+            $this->emitSpaceEvent(
+                type: 'core.space.updated',
+                eventSpaceId: (int) $updatedSpace->id,
+                subjectSpaceId: (int) $updatedSpace->id,
+                spaceName: (string) $updatedSpace->title,
+                data: ['parent_id' => $parentSpaceId],
+                audience: EventAudience::globalPermission(Permissions::SPACE_ADMIN, (int) $updatedSpace->id),
+            );
             $this->db->execute('COMMIT');
         } catch (\Throwable $exception) {
             try {
@@ -269,6 +288,15 @@ class WFSpace extends BaseWF
         }
 
         $this->coreSpaceLanguageAdminHelper->save($spaceId, $normalized);
+
+        $this->emitSpaceEvent(
+            type: 'core.space.languages.updated',
+            eventSpaceId: $spaceId,
+            subjectSpaceId: $spaceId,
+            spaceName: (string) $space->title,
+            data: ['locales' => array_column($normalized, 'locale')],
+        );
+
         return $this->getSpaceLanguages($spaceId);
     }
 
@@ -387,16 +415,12 @@ class WFSpace extends BaseWF
         $this->coreSpaceAdminHelper->saveNavigation($spaceId, $homeId, $userSpaceId, $normalized, $loginId, $registerId);
         $this->coreSpaceHelper->load();
 
-        $actorId = $this->session->getUserId();
-        $this->coreEventEmitter->emit(
+        $this->emitSpaceEvent(
             type: 'core.space.navigation.updated',
-            spaceId: $spaceId,
-            data: ['space' => ['id' => $spaceId, 'name' => (string) $space->title]],
+            eventSpaceId: $spaceId,
+            subjectSpaceId: $spaceId,
+            spaceName: (string) $space->title,
             audience: EventAudience::globalPermission(Permissions::SPACE_ADMIN, $spaceId),
-            actorId: $actorId,
-            actorType: $actorId === null ? EventActorType::SYSTEM : EventActorType::USER,
-            subjectType: 'space',
-            subjectId: $spaceId,
         );
 
         return $this->getSpaceNavigation($spaceId);
@@ -508,12 +532,55 @@ class WFSpace extends BaseWF
             ExceptionResponse::throwWarning('Cet espace ne peut pas être supprimé car il contient ' . implode(', ', $blockers) . '.');
         }
 
+        $parentSpaceId = $space->parent_id === null ? 1 : (int) $space->parent_id;
+        $this->emitSpaceEvent(
+            type: 'core.space.deleted',
+            eventSpaceId: $parentSpaceId,
+            subjectSpaceId: (int) $space->id,
+            spaceName: (string) $space->title,
+            data: ['parent_id' => $parentSpaceId],
+            audience: EventAudience::globalPermission(Permissions::SPACE_ADMIN, $parentSpaceId),
+        );
+
         if (!$this->coreSpaceAdminHelper->deleteSpace($space->id)) {
             ExceptionResponse::throwWarning('Espace introuvable.');
         }
         $this->coreSpaceHelper->load();
 
         return true;
+    }
+
+    /**
+     * Émet un événement d'espace.
+     *
+     * Pour une suppression, l'événement vit dans le Space parent : la ligne de
+     * `event_log` du Space supprimé disparaîtrait avec lui.
+     *
+     * @param array<string, mixed> $data
+     */
+    private function emitSpaceEvent(
+        string $type,
+        int $eventSpaceId,
+        int $subjectSpaceId,
+        string $spaceName,
+        array $data = [],
+        ?EventAudience $audience = null,
+    ): void {
+        $actorId = $this->session->getUserId();
+
+        $this->coreEventEmitter->emit(
+            type: $type,
+            spaceId: $eventSpaceId,
+            data: [
+                'space' => ['id' => $subjectSpaceId, 'name' => $spaceName],
+                ...$data,
+            ],
+            audience: $audience,
+            actorId: $actorId,
+            actorType: $actorId === null ? EventActorType::SYSTEM : EventActorType::USER,
+            subjectType: 'space',
+            subjectId: $subjectSpaceId,
+        );
     }
 
     private function getSpaceOrFail(int $spaceId): Space

@@ -3,6 +3,8 @@
 namespace YTassy\Tycms\CoreExts\Core\WF;
 
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\Permissions;
+use YTassy\Tycms\CoreExts\Core\Event\EventActorType;
+use YTassy\Tycms\CoreExts\Core\Event\EventAudience;
 use YTassy\Tycms\CoreExts\Core\Helper\Mail\CustomEmailTemplate;
 use YTassy\Tycms\CoreExts\Core\Helper\Mail\EmailTemplateContent;
 use YTassy\Tycms\CoreExts\Core\Helper\TraitAllHelpers;
@@ -71,6 +73,13 @@ final class WFEmailTemplate extends BaseWF
             throw $exception;
         }
 
+        $this->emitEmailTemplateEvent(
+            type: 'core.email_template.created',
+            spaceId: $spaceId,
+            key: $key,
+            audience: EventAudience::globalPermission(Permissions::EMAIL_TEMPLATE_EDIT, $spaceId),
+        );
+
         return ['key' => $key];
     }
 
@@ -94,6 +103,13 @@ final class WFEmailTemplate extends BaseWF
         } catch (ApplicationException $exception) {
             ExceptionResponse::throwWarning($exception->getMessage());
         }
+
+        $this->emitEmailTemplateEvent(
+            type: 'core.email_template.deleted',
+            spaceId: $spaceId,
+            key: (string) $data->key,
+            audience: EventAudience::globalPermission(Permissions::EMAIL_TEMPLATE_EDIT, $spaceId),
+        );
     }
 
     public function save(int $spaceId, object $data): void
@@ -115,6 +131,13 @@ final class WFEmailTemplate extends BaseWF
         }
 
         $this->coreEmailTemplateHelper->save($spaceId, $data->key, $locale, $subject, $body, $this->session->getUserId());
+
+        $this->emitEmailTemplateEvent(
+            type: 'core.email_template.saved',
+            spaceId: $spaceId,
+            key: (string) $data->key,
+            data: ['locale' => $locale, 'action' => 'saved'],
+        );
     }
 
     public function restore(int $spaceId, object $data): void
@@ -132,6 +155,13 @@ final class WFEmailTemplate extends BaseWF
         }
 
         $this->coreEmailTemplateHelper->restore($spaceId, $data->key, $locale);
+
+        $this->emitEmailTemplateEvent(
+            type: 'core.email_template.saved',
+            spaceId: $spaceId,
+            key: (string) $data->key,
+            data: ['locale' => $locale, 'action' => 'restored'],
+        );
     }
 
     public function preview(int $spaceId, object $data): array
@@ -155,6 +185,33 @@ final class WFEmailTemplate extends BaseWF
         }
 
         return ['subject' => $subject, 'html' => $html];
+    }
+
+    /**
+     * Émet un événement de modèle d'e-mail.
+     *
+     * @param array<string, mixed> $data
+     */
+    private function emitEmailTemplateEvent(
+        string $type,
+        int $spaceId,
+        string $key,
+        array $data = [],
+        ?EventAudience $audience = null,
+    ): void {
+        $actorId = $this->session->getUserId();
+
+        $this->coreEventEmitter->emit(
+            type: $type,
+            spaceId: $spaceId,
+            data: [
+                'template' => ['key' => $key, 'space_id' => $spaceId],
+                ...$data,
+            ],
+            audience: $audience,
+            actorId: $actorId,
+            actorType: $actorId === null ? EventActorType::SYSTEM : EventActorType::USER,
+        );
     }
 
     private function assertEdit(int $spaceId): \YTassy\Tycms\CoreExts\Core\Models\Space

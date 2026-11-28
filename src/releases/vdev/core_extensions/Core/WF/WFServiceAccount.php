@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace YTassy\Tycms\CoreExts\Core\WF;
 
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\UserGroups;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\Permissions;
+use YTassy\Tycms\CoreExts\Core\Event\EventActorType;
+use YTassy\Tycms\CoreExts\Core\Event\EventAudience;
 use YTassy\Tycms\CoreExts\Core\Helper\ServiceAccountTokenHelper;
 use YTassy\Tycms\CoreExts\Core\Helper\TraitAllHelpers;
 use YTassy\Tycms\Response\ExceptionResponse;
@@ -89,6 +92,14 @@ final class WFServiceAccount extends BaseWF
 
         $this->db->execute('INSERT INTO user_groups_map (user_id, group_id) VALUES (%, %)', [$userId, $groupId]);
 
+        $this->emitServiceEvent(
+            type: 'core.service_account.created',
+            spaceId: $spaceId,
+            userId: $userId,
+            userName: $name,
+            audience: EventAudience::globalPermission(Permissions::ROOT, 1),
+        );
+
         return [
             'id' => $userId,
             'spaceId' => $spaceId,
@@ -136,14 +147,50 @@ final class WFServiceAccount extends BaseWF
 
         $expires = ($expiresAt !== null && $expiresAt !== '') ? new \DateTimeImmutable($expiresAt) : null;
 
-        return $this->tokenHelper()->createToken($userId, $name, $spaceId, $expires);
+        $token = $this->tokenHelper()->createToken($userId, $name, $spaceId, $expires);
+        $account = $this->serviceAccountIdentity($userId);
+
+        $this->emitServiceEvent(
+            type: 'core.api_token.created',
+            spaceId: (int) $account->space_id,
+            userId: $userId,
+            userName: $this->displayName($account),
+            data: ['token' => ['id' => (int) $token['id'], 'name' => mb_substr($name, 0, 100)]],
+            subjectType: 'api_token',
+            subjectId: (int) $token['id'],
+            audience: EventAudience::globalPermission(Permissions::ROOT, 1),
+        );
+
+        return $token;
     }
 
     public function revokeToken(int $tokenId): bool
     {
         $this->assertRoot();
 
-        return $this->tokenHelper()->revoke($tokenId);
+        $token = $this->db->selectOneOrNull(
+            'SELECT id, user_id, name FROM api_tokens WHERE id = % LIMIT 1',
+            [$tokenId],
+        );
+
+        if ($token === null || !$this->tokenHelper()->revoke($tokenId)) {
+            return false;
+        }
+
+        $account = $this->serviceAccountIdentity((int) $token->user_id);
+
+        $this->emitServiceEvent(
+            type: 'core.api_token.revoked',
+            spaceId: (int) $account->space_id,
+            userId: (int) $token->user_id,
+            userName: $this->displayName($account),
+            data: ['token' => ['id' => $tokenId, 'name' => mb_substr((string) $token->name, 0, 100)]],
+            subjectType: 'api_token',
+            subjectId: $tokenId,
+            audience: EventAudience::globalPermission(Permissions::ROOT, 1),
+        );
+
+        return true;
     }
 
     /**
@@ -165,10 +212,74 @@ final class WFServiceAccount extends BaseWF
         }
 
         // Le groupe personnel porte les rôles du compte : le supprimer avec lui.
+        $account = $this->serviceAccountIdentity($userId);
+
+        $this->emitServiceEvent(
+            type: 'core.service_account.deleted',
+            spaceId: (int) $account->space_id,
+            userId: $userId,
+            userName: $this->displayName($account),
+            audience: EventAudience::globalPermission(Permissions::ROOT, 1),
+        );
+
         $groupId = $this->coreUserAdminHelper->getPersonalGroupId($userId, true);
         $this->coreUserAdminHelper->deleteUser($userId, $groupId);
 
         return true;
+    }
+
+    private function serviceAccountIdentity(int $userId): object
+    {
+        $account = $this->db->selectOneOrNull(
+            'SELECT id, space_id, type, first_name, last_name FROM users WHERE id = % LIMIT 1',
+            [$userId],
+        );
+
+        if ($account === null || $account->type !== 'service') {
+            ExceptionResponse::throwWarning('Compte de service introuvable.');
+        }
+
+        return $account;
+    }
+
+    private function displayName(object $account): string
+    {
+        $name = trim(((string) ($account->first_name ?? '')) . ' ' . ((string) ($account->last_name ?? '')));
+
+        return $name !== '' ? $name : sprintf('Compte %d', (int) $account->id);
+    }
+
+    /**
+     * Émet un événement de compte de service ou de jeton d'API.
+     *
+     * @param array<string, mixed> $data
+     */
+    private function emitServiceEvent(
+        string $type,
+        int $spaceId,
+        int $userId,
+        string $userName,
+        array $data = [],
+        ?string $subjectType = 'user',
+        ?int $subjectId = null,
+        ?EventAudience $audience = null,
+    ): void {
+        $actorId = $this->session->getUserId();
+        $userName = mb_substr($userName, 0, 100);
+
+        $this->coreEventEmitter->emit(
+            type: $type,
+            spaceId: $spaceId,
+            data: [
+                'user' => ['id' => $userId, 'name' => $userName],
+                ...$data,
+            ],
+            audience: $audience,
+            actorId: $actorId,
+            actorType: $actorId === null ? EventActorType::SYSTEM : EventActorType::USER,
+            subjectType: $subjectType,
+            subjectId: $subjectId ?? $userId,
+        );
     }
 
     private function assertRoot(): void

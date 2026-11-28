@@ -62,6 +62,13 @@ class WFMyAccount extends BaseWF
             ExceptionResponse::throwWarning('Les informations du compte sont invalides.');
         }
 
+        $before = [
+            'first_name' => (string) $user->first_name,
+            'last_name' => (string) $user->last_name,
+            'email' => (string) $user->email,
+            'timezone' => (string) $user->timezone,
+        ];
+
         // Les réglages du composant sont seulement visuels ; les champs personnels restent accessibles.
         foreach ($allowed as $field) {
             if (property_exists($data, $field)) {
@@ -85,6 +92,28 @@ class WFMyAccount extends BaseWF
         $this->coreMyAccountHelper->updateProfile(
             (int) $user->id, $user->first_name, $user->last_name, $user->email, $user->timezone,
         );
+
+        $fields = [];
+        foreach ($allowed as $field) {
+            if ((string) $user->{$field} !== $before[$field]) {
+                $fields[] = $field;
+            }
+        }
+
+        if ($fields !== []) {
+            $this->coreEventEmitter->emit(
+                type: 'core.account.updated',
+                spaceId: (int) $user->space_id,
+                data: [
+                    'user' => ['id' => (int) $user->id, 'name' => $this->displayName($user)],
+                    'fields' => $fields,
+                ],
+                audience: null,
+                actorId: (int) $user->id,
+                subjectType: 'user',
+                subjectId: (int) $user->id,
+            );
+        }
 
         return $this->read();
     }

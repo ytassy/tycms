@@ -6,6 +6,8 @@ use InvalidArgumentException;
 use YTassy\Tycms\CoreExts\Core\Helper\TraitAllHelpers;
 use YTassy\Tycms\CoreExts\Core\Models\SsoProvider;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\Permissions;
+use YTassy\Tycms\CoreExts\Core\Event\EventActorType;
+use YTassy\Tycms\CoreExts\Core\Event\EventAudience;
 use YTassy\Tycms\CoreExts\Core\Sso\SsoProviderSettings;
 use YTassy\Tycms\Response\ExceptionResponse;
 use YTassy\Tycms\WF\BaseWF;
@@ -82,7 +84,18 @@ final class WFSsoProvider extends BaseWF
         if (!in_array($spaceId, $spaceIds, true)) {
             ExceptionResponse::throwDanger('Vous ne pouvez pas créer un fournisseur dans cet espace.');
         }
-        return $this->coreSsoProviderHelper->createProvider($this->normalise($values, null));
+        $providerId = $this->coreSsoProviderHelper->createProvider($this->normalise($values, null));
+
+        $this->emitSsoProviderEvent(
+            type: 'core.sso.provider.created',
+            spaceId: $spaceId,
+            providerId: $providerId,
+            providerName: (string) $values->name,
+            providerProtocol: (string) $values->protocol,
+            audience: EventAudience::globalPermission(Permissions::SSO_CRUD, $spaceId),
+        );
+
+        return $providerId;
     }
 
     public function update(int $providerId, object $data): int
@@ -93,7 +106,58 @@ final class WFSsoProvider extends BaseWF
             ExceptionResponse::throwWarning('L’espace propriétaire et le protocole ne peuvent pas être modifiés.');
         }
         $this->coreSsoProviderHelper->updateProvider($providerId, $this->normalise($values, $provider));
+
+        $this->emitSsoProviderEvent(
+            type: 'core.sso.provider.updated',
+            spaceId: (int) $provider->space_id,
+            providerId: $providerId,
+            providerName: (string) $values->name,
+            providerProtocol: (string) $values->protocol,
+            data: [
+                'enabled' => (bool) $values->enabled,
+                'login_enabled' => (bool) $values->login_enabled,
+                'integration_enabled' => (bool) $values->integration_enabled,
+            ],
+            audience: EventAudience::globalPermission(Permissions::SSO_CRUD, (int) $provider->space_id),
+        );
+
         return $providerId;
+    }
+
+    /**
+     * Émet un événement de fournisseur SSO.
+     *
+     * @param array<string, mixed> $data
+     */
+    private function emitSsoProviderEvent(
+        string $type,
+        int $spaceId,
+        int $providerId,
+        string $providerName,
+        string $providerProtocol,
+        array $data = [],
+        ?EventAudience $audience = null,
+    ): void {
+        $actorId = $this->session->getUserId();
+
+        $this->coreEventEmitter->emit(
+            type: $type,
+            spaceId: $spaceId,
+            data: [
+                'provider' => [
+                    'id' => $providerId,
+                    'name' => $providerName,
+                    'protocol' => $providerProtocol,
+                    'space_id' => $spaceId,
+                ],
+                ...$data,
+            ],
+            audience: $audience,
+            actorId: $actorId,
+            actorType: $actorId === null ? EventActorType::SYSTEM : EventActorType::USER,
+            subjectType: 'sso_provider',
+            subjectId: $providerId,
+        );
     }
 
     /** @param list<int> $spaceIds */

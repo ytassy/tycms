@@ -5,6 +5,7 @@ namespace YTassy\Tycms\CoreExts\Core\WF;
 use RuntimeException;
 use Throwable;
 use YTassy\Tycms\CoreExts\Core\Helper\TraitAllHelpers;
+use YTassy\Tycms\CoreExts\Core\Event\EventActorType;
 use YTassy\Tycms\CoreExts\Core\Models\AiProvider;
 use YTassy\Tycms\CoreExts\Core\Models\Space;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\Permissions;
@@ -53,7 +54,17 @@ class WFAi extends BaseWF
         $type = (string) ($data->type ?? '');
         if (!in_array($type, self::PROVIDER_TYPES, true)) ExceptionResponse::throwWarning('Type de fournisseur IA invalide.');
         $values = $this->providerValues($spaceId, $type, $data, null);
-        return $this->coreAiProviderHelper->create($values);
+        $providerId = $this->coreAiProviderHelper->create($values);
+
+        $this->emitAiProviderEvent(
+            type: 'core.ai.provider.created',
+            spaceId: $spaceId,
+            providerId: $providerId,
+            providerName: (string) $values['name'],
+            providerType: (string) $values['type'],
+        );
+
+        return $providerId;
     }
 
     public function updateProvider(int $providerId, object $data): void
@@ -64,6 +75,14 @@ class WFAi extends BaseWF
         }
         $values = $this->providerValues($provider->space_id, $provider->type, $data, $provider);
         $this->coreAiProviderHelper->update($providerId, $values);
+
+        $this->emitAiProviderEvent(
+            type: 'core.ai.provider.updated',
+            spaceId: (int) $provider->space_id,
+            providerId: $providerId,
+            providerName: (string) $values['name'],
+            providerType: (string) $values['type'],
+        );
     }
 
     public function deleteProvider(int $providerId): void
@@ -75,6 +94,14 @@ class WFAi extends BaseWF
                 ExceptionResponse::throwWarning('Ce fournisseur est encore sélectionné dans l’espace.');
             }
         }
+        $this->emitAiProviderEvent(
+            type: 'core.ai.provider.deleted',
+            spaceId: (int) $provider->space_id,
+            providerId: $providerId,
+            providerName: (string) $provider->name,
+            providerType: (string) $provider->type,
+        );
+
         $this->coreAiProviderHelper->delete($providerId);
     }
 
@@ -101,6 +128,19 @@ class WFAi extends BaseWF
         $params['ai_models'] = $models;
         $this->coreAiProviderHelper->saveSpaceModels($spaceId, $params);
         $this->coreSpaceHelper->load();
+
+        $actorId = $this->session->getUserId();
+        $this->coreEventEmitter->emit(
+            type: 'core.ai.models.updated',
+            spaceId: $spaceId,
+            data: [
+                'space' => ['id' => $spaceId, 'name' => (string) $space->title],
+                'use_cases' => array_keys($models),
+            ],
+            audience: null,
+            actorId: $actorId,
+            actorType: $actorId === null ? EventActorType::SYSTEM : EventActorType::USER,
+        );
     }
 
     /** @param object $input @return array<string,mixed> */
@@ -183,6 +223,37 @@ class WFAi extends BaseWF
         }
 
         return $result;
+    }
+
+    /**
+     * Émet un événement de fournisseur IA, en journal seul.
+     */
+    private function emitAiProviderEvent(
+        string $type,
+        int $spaceId,
+        int $providerId,
+        string $providerName,
+        string $providerType,
+    ): void {
+        $actorId = $this->session->getUserId();
+
+        $this->coreEventEmitter->emit(
+            type: $type,
+            spaceId: $spaceId,
+            data: [
+                'provider' => [
+                    'id' => $providerId,
+                    'name' => $providerName,
+                    'type' => $providerType,
+                    'space_id' => $spaceId,
+                ],
+            ],
+            audience: null,
+            actorId: $actorId,
+            actorType: $actorId === null ? EventActorType::SYSTEM : EventActorType::USER,
+            subjectType: 'ai_provider',
+            subjectId: $providerId,
+        );
     }
 
     private function encodeBatch(AiProvider $provider, string $operation, string $providerBatchId): string

@@ -959,6 +959,7 @@ final class FormTest extends FrameworkTestCase
         $factory = $app->getOrAddSharedExtensionsClass(FormFactory::class);
         foreach ([
             'catalog.core_menu' => [1 => 'Menu de test'],
+            'catalog.core_menu_item' => [5 => 'Entrée de menu de test'],
             'catalog.core_page_item' => [3 => 'Page de test'],
         ] as $id => $options) {
             $factory->registerType(new FormFieldType(
