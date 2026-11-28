@@ -391,7 +391,42 @@ de `users` et perdre l’intérêt du `LIMIT`. La descente force
 `idx_user_groups_parent1` ; `EXPLAIN` montre la graine sur `acl_map` par l’index
 du rôle, puis la jointure des comptes par clé primaire.
 
-### Premier événement instrumenté
+### Événements de comptes
+
+Les workflows qui écrivent réellement le compte émettent les événements
+suivants :
+
+- `core.user.created` par `WFAdminUser::createUser()`, `WFUser::registerUser()`
+  et la création d’un compte dans `WFSso::resolveUser()`. L’audience est
+  `USERS_READ` sur le Space du compte et le lien pointe vers `#/users`. La
+  charge utile porte le compte, `origin` (`admin`, `local` ou `sso`) et le Space.
+  Les comptes de service ne passent pas par ces parcours et ne déclenchent donc
+  pas cet événement.
+- `core.user.updated`, `core.user.blocked`, `core.user.unblocked` et
+  `core.user.deleted` par `WFAdminUser`. Un changement de blocage remplace
+  l’événement générique pour ne pas doubler la notification. L’audience reste
+  `USERS_READ` ; le lien pointe vers `#/users`.
+- `core.user.password.updated` par `WFAdminUser::updatePassword()` et
+  `WFMyAccount::changePassword()`, `core.user.password.reset` par
+  `WFPasswordReset::resetPassword()`. L’audience est la personne concernée
+  (`EventAudience::users([$userId])`) et le lien est nul.
+- `core.user.sso.linked` par un rattachement explicite ou automatique à un
+  compte existant, `core.user.sso.unlinked` par `WFAdminUser::unlinkSso()` ou
+  `WFMyAccount::unlink()`. L’audience est la personne concernée et le lien est
+  nul.
+- `core.user.space.joined` par `WFUser::joinCurrentSpace()` et par l’adhésion
+  d’un compte existant dans `WFSso::ensureEligible()`. L’audience est
+  `USERS_READ` sur l’espace rejoint.
+- `core.user.group.assigned` et `core.user.group.removed` par
+  `WFAdminUser::applyGroup()`. Ces deux types sont **journal seul** : ils ne
+  créent pas de notification, car un remplacement en masse peut produire une
+  ligne par appartenance.
+
+L’identifiant `core.user.created` est aussi le nom du déclencheur
+d’automatisation. Les deux registres restent séparés : le journal métier et
+l’outbox d’automatisation sont deux historiques distincts.
+
+### Attribution de rôle
 
 `WFAdminUser::applyRole()` émet `core.user.role.assigned` ou
 `core.user.role.removed` après l’écriture du rôle, donc pour l’interface comme

@@ -268,6 +268,20 @@ class WFAdminUser extends BaseWF
             $userId, $firstName, $lastName, $email, $timezone, $blocked, $sendEmail
         );
 
+        // Émettre avant le mail de bienvenue synchrone : un échec critique de
+        // l'événement ne doit pas envoyer un message pour un compte annulé.
+        $this->emitUserEvent(
+            type: 'core.user.created',
+            spaceId: (int) $space->id,
+            userId: $userId,
+            userName: $this->displayNameFromParts($userId, $firstName, $lastName),
+            data: [
+                'origin' => 'admin',
+                'space' => ['id' => (int) $space->id, 'name' => (string) $space->title],
+            ],
+            audience: EventAudience::globalPermission(Permissions::USERS_READ, (int) $space->id),
+        );
+
         $result = $this->getUser($userId);
         $sendWelcome = $data->send_welcome_email ?? false;
         $result['welcome_email_sent'] = null;
@@ -307,9 +321,45 @@ class WFAdminUser extends BaseWF
             ExceptionResponse::throwWarning('Cette adresse e-mail est déjà utilisée.');
         }
 
+        // Conserver l'état précédent : une seule notification par action, et
+        // seulement si quelque chose a réellement changé.
+        $spaceId = (int) $user->space_id;
+        $blockedChanged = (bool) $user->blocked !== $blocked;
+        $changedFields = [];
+        if ((string) ($user->first_name ?? '') !== $firstName) $changedFields[] = 'first_name';
+        if ((string) ($user->last_name ?? '') !== $lastName) $changedFields[] = 'last_name';
+        if ((string) ($user->email ?? '') !== $email) $changedFields[] = 'email';
+        if ((string) ($user->timezone ?? '') !== $timezone) $changedFields[] = 'timezone';
+        if ($blockedChanged) $changedFields[] = 'blocked';
+        if ((bool) $user->send_email !== $sendEmail) $changedFields[] = 'send_email';
+
         $this->coreUserAdminHelper->updateUser(
             $userId, $firstName, $lastName, $email, $timezone, $blocked, $sendEmail
         );
+
+        $userName = $this->displayNameFromParts($userId, $firstName, $lastName);
+
+        // Un blocage est plus important qu'une modification de profil : il
+        // remplace l'événement générique pour ne pas doubler la notification.
+        if ($blockedChanged) {
+            $this->emitUserEvent(
+                type: $blocked ? 'core.user.blocked' : 'core.user.unblocked',
+                spaceId: $spaceId,
+                userId: $userId,
+                userName: $userName,
+                data: ['fields' => $changedFields],
+                audience: EventAudience::globalPermission(Permissions::USERS_READ, $spaceId),
+            );
+        } elseif ($changedFields !== []) {
+            $this->emitUserEvent(
+                type: 'core.user.updated',
+                spaceId: $spaceId,
+                userId: $userId,
+                userName: $userName,
+                data: ['fields' => $changedFields],
+                audience: EventAudience::globalPermission(Permissions::USERS_READ, $spaceId),
+            );
+        }
 
         return $this->getUser($userId);
     }
@@ -328,6 +378,16 @@ class WFAdminUser extends BaseWF
         $this->validatePassword($password);
 
         $this->coreUserHelper->updatePassword($userId, $password);
+
+        // La personne concernée est prévenue, pas les autres administrateurs :
+        // le journal conserve l'auteur réel de l'opération.
+        $this->emitUserEvent(
+            type: 'core.user.password.updated',
+            spaceId: (int) $user->space_id,
+            userId: $userId,
+            userName: $this->displayName($user),
+            audience: EventAudience::users([$userId]),
+        );
 
         return true;
     }
@@ -420,9 +480,52 @@ class WFAdminUser extends BaseWF
     /** Libellé court d'un compte pour un texte de notification. */
     private function displayName(object $user): string
     {
-        $name = trim(((string) ($user->first_name ?? '')) . ' ' . ((string) ($user->last_name ?? '')));
+        return $this->displayNameFromParts(
+            (int) $user->id,
+            (string) ($user->first_name ?? ''),
+            (string) ($user->last_name ?? ''),
+        );
+    }
 
-        return $name !== '' ? $name : sprintf('Compte %d', (int) $user->id);
+    private function displayNameFromParts(int $userId, string $firstName, string $lastName): string
+    {
+        $name = trim($firstName . ' ' . $lastName);
+
+        return $name !== '' ? $name : sprintf('Compte %d', $userId);
+    }
+
+    /**
+     * Émet un événement de compte pour l'administration.
+     *
+     * L'audience reste facultative : les événements de groupe sont volontairement
+     * journalisés sans notification, pour ne pas inonder la cloche lors d'un
+     * remplacement en masse.
+     *
+     * @param array<string, mixed> $data
+     */
+    private function emitUserEvent(
+        string $type,
+        int $spaceId,
+        int $userId,
+        string $userName,
+        array $data = [],
+        ?EventAudience $audience = null,
+    ): void {
+        $actorId = $this->session->getUserId();
+
+        $this->coreEventEmitter->emit(
+            type: $type,
+            spaceId: $spaceId,
+            data: [
+                'user' => ['id' => $userId, 'name' => $userName],
+                ...$data,
+            ],
+            audience: $audience,
+            actorId: $actorId,
+            actorType: $actorId === null ? EventActorType::SYSTEM : EventActorType::USER,
+            subjectType: 'user',
+            subjectId: $userId,
+        );
     }
 
     /** @return array<string, mixed> */
@@ -468,6 +571,22 @@ class WFAdminUser extends BaseWF
         else $this->coreUserAdminHelper->removeGroup($userId, $groupId);
 
         $this->coreAclHelper->invalidateUser($userId);
+
+        // Journal seul : un remplacement en masse peut produire autant
+        // d'événements que d'appartenances. La cloche n'est pas alimentée.
+        $this->emitUserEvent(
+            type: $assigned ? 'core.user.group.assigned' : 'core.user.group.removed',
+            spaceId: (int) $group->space_id,
+            userId: $userId,
+            userName: $this->displayName($user),
+            data: [
+                'group' => [
+                    'id' => (int) $group->id,
+                    'name' => (string) $group->name,
+                    'space_id' => (int) $group->space_id,
+                ],
+            ],
+        );
     }
 
     /** @param list<int> $before @param list<int> $after */
@@ -596,6 +715,14 @@ class WFAdminUser extends BaseWF
             ExceptionResponse::throwWarning('Connexion SSO introuvable.');
         }
 
+        $this->emitUserEvent(
+            type: 'core.user.sso.unlinked',
+            spaceId: (int) $user->space_id,
+            userId: $userId,
+            userName: $this->displayName($user),
+            audience: EventAudience::users([$userId]),
+        );
+
         return $this->getUser($userId);
     }
 
@@ -628,6 +755,18 @@ class WFAdminUser extends BaseWF
         }
 
         $groupId = $this->coreUserAdminHelper->getPersonalGroupId($userId, true);
+
+        // Émettre avant la suppression : l'audience reste résolvable, et la
+        // ligne de journal est annulée avec la transaction si la suppression
+        // échoue.
+        $this->emitUserEvent(
+            type: 'core.user.deleted',
+            spaceId: $originSpaceId,
+            userId: $userId,
+            userName: $this->displayName($user),
+            audience: EventAudience::globalPermission(Permissions::USERS_READ, $originSpaceId),
+        );
+
         $this->coreUserAdminHelper->deleteUser($userId, $groupId);
 
         return true;

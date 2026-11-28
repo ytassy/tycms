@@ -3,6 +3,8 @@
 namespace YTassy\Tycms\CoreExts\Core\WF;
 
 use YTassy\Tycms\Logging\LogEventException;
+use YTassy\Tycms\CoreExts\Core\Event\EventActorType;
+use YTassy\Tycms\CoreExts\Core\Event\EventAudience;
 use YTassy\Tycms\CoreExts\Core\Helper\TraitAllHelpers;
 use YTassy\Tycms\CoreExts\Core\Helper\AccountReturnPath;
 use YTassy\Tycms\CoreExts\Core\Helper\Mail\UserWelcomeMailHelper;
@@ -203,6 +205,11 @@ final class WFSso extends BaseWF
             return (int) $user->id;
         }
 
+        // Un rattachement automatique à un compte existant est un événement
+        // distinct de la création d'un compte : la première inscription est
+        // déjà couverte par `core.user.created`.
+        $autoLinked = false;
+
         $email = self::mapped($data, $mapping['email'] ?? null);
         if (!is_string($email) || strlen($email) > 100
             || filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
@@ -237,6 +244,7 @@ final class WFSso extends BaseWF
             $this->db->execute("UPDATE users SET password = %, reset_password_token = '', updated = current_timestamp() WHERE id = %",
                 [$password, (int) $user->id]);
             $userId = (int) $user->id;
+            $autoLinked = true;
         } else {
             // Une première inscription exige une adresse attestée et l'ouverture des inscriptions.
             if ($emailVerified !== true) {
@@ -252,6 +260,29 @@ final class WFSso extends BaseWF
                 $principalSpace, $firstName, $lastName, $email, $password
             );
             $this->enrollUserInSpace($userId, $space);
+
+            $this->coreEventEmitter->emit(
+                type: 'core.user.created',
+                spaceId: (int) $principalSpace->id,
+                data: [
+                    'user' => [
+                        'id' => $userId,
+                        'name' => $this->displayNameFromParts($userId, $firstName, $lastName),
+                    ],
+                    'origin' => 'sso',
+                    'space' => [
+                        'id' => (int) $principalSpace->id,
+                        'name' => (string) $principalSpace->title,
+                    ],
+                    'registered_space_id' => (int) $space->id,
+                ],
+                audience: EventAudience::globalPermission(Permissions::USERS_READ, (int) $principalSpace->id),
+                actorId: null,
+                actorType: EventActorType::ANONYMOUS,
+                subjectType: 'user',
+                subjectId: $userId,
+            );
+
             $this->newRegistrationEmail = $email;
             $this->logger->setContext(['first_name' => $firstName]);
         }
@@ -262,6 +293,28 @@ final class WFSso extends BaseWF
             INSERT INTO sso_links (user_id, provider_id, external_subject, `data`, data_key_version, last_used)
             VALUES (%, %, %, %, 1, current_timestamp())
             SQL, [$userId, (int) $provider->id, $subject, $encryptedData]);
+
+        // Seul un rattachement à un compte existant produit cet événement ;
+        // une première inscription est déjà couverte par `core.user.created`.
+        if ($autoLinked) {
+            $this->coreEventEmitter->emit(
+                type: 'core.user.sso.linked',
+                spaceId: (int) $user->space_id,
+                data: [
+                    'user' => ['id' => $userId, 'name' => $this->displayName($user)],
+                    'provider' => [
+                        'id' => (int) $provider->id,
+                        'name' => (string) $provider->name,
+                    ],
+                ],
+                audience: EventAudience::users([$userId]),
+                actorId: null,
+                actorType: EventActorType::ANONYMOUS,
+                subjectType: 'user',
+                subjectId: $userId,
+            );
+        }
+
         return $userId;
     }
 
@@ -287,6 +340,20 @@ final class WFSso extends BaseWF
 
             // Un lien SSO déjà connu est une preuve d'identité suffisante pour rejoindre un autre espace.
             $this->enrollUserInSpace((int) $user->id, $space);
+
+            $this->coreEventEmitter->emit(
+                type: 'core.user.space.joined',
+                spaceId: (int) $space->id,
+                data: [
+                    'user' => ['id' => (int) $user->id, 'name' => $this->displayName($user)],
+                    'space' => ['id' => (int) $space->id, 'name' => (string) $space->title],
+                ],
+                audience: EventAudience::globalPermission(Permissions::USERS_READ, (int) $space->id),
+                actorId: null,
+                actorType: EventActorType::ANONYMOUS,
+                subjectType: 'user',
+                subjectId: (int) $user->id,
+            );
         }
     }
 
@@ -325,5 +392,22 @@ final class WFSso extends BaseWF
         return ($config['driver'] ?? null) === 'google'
             ? new GoogleOidc($provider, $this->coreCryptHelper, $this->request)
             : new GenericOAuth($provider, $this->coreCryptHelper, $this->request);
+    }
+
+    /** Libellé court d'un compte pour les événements métier. */
+    private function displayName(object $user): string
+    {
+        return $this->displayNameFromParts(
+            (int) $user->id,
+            (string) ($user->first_name ?? ''),
+            (string) ($user->last_name ?? ''),
+        );
+    }
+
+    private function displayNameFromParts(int $userId, string $firstName, string $lastName): string
+    {
+        $name = trim($firstName . ' ' . $lastName);
+
+        return $name !== '' ? $name : sprintf('Compte %d', $userId);
     }
 }

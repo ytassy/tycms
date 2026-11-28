@@ -3,6 +3,7 @@
 namespace YTassy\Tycms\CoreExts\Core\WF;
 
 use YTassy\Tycms\CoreExts\Core\Helper\TraitAllHelpers;
+use YTassy\Tycms\CoreExts\Core\Event\EventAudience;
 use YTassy\Tycms\CoreExts\Core\Security\LocalPasswordPolicy;
 use YTassy\Tycms\Response\ExceptionResponse;
 use YTassy\Tycms\WF\BaseWF;
@@ -106,6 +107,16 @@ class WFMyAccount extends BaseWF
         $this->coreUserHelper->updatePassword((int) $user->id, $password);
         $this->sessionManager->deleteUserSessions((int) $user->id);
 
+        $this->coreEventEmitter->emit(
+            type: 'core.user.password.updated',
+            spaceId: (int) $user->space_id,
+            data: ['user' => ['id' => (int) $user->id, 'name' => $this->displayName($user)]],
+            audience: EventAudience::users([(int) $user->id]),
+            actorId: (int) $user->id,
+            subjectType: 'user',
+            subjectId: (int) $user->id,
+        );
+
         return ['url' => $url];
     }
 
@@ -126,6 +137,16 @@ class WFMyAccount extends BaseWF
         }
 
         $this->coreUserAdminHelper->removeSsoLink((int) $user->id, $linkId);
+
+        $this->coreEventEmitter->emit(
+            type: 'core.user.sso.unlinked',
+            spaceId: (int) $user->space_id,
+            data: ['user' => ['id' => (int) $user->id, 'name' => $this->displayName($user)]],
+            audience: EventAudience::users([(int) $user->id]),
+            actorId: (int) $user->id,
+            subjectType: 'user',
+            subjectId: (int) $user->id,
+        );
 
         return $this->read();
     }
@@ -156,6 +177,19 @@ class WFMyAccount extends BaseWF
             self::hasLocalPassword($user, $this->coreMyAccountHelper->getLinks($expectedUserId)));
         $this->coreMyAccountHelper->addIdentity($expectedUserId, $providerId, $subject,
             $this->coreCryptHelper->encrypt(json_encode($data, JSON_THROW_ON_ERROR), 'link:v1'));
+
+        $this->coreEventEmitter->emit(
+            type: 'core.user.sso.linked',
+            spaceId: (int) $user->space_id,
+            data: [
+                'user' => ['id' => $expectedUserId, 'name' => $this->displayName($user)],
+                'provider' => ['id' => $providerId, 'name' => (string) $provider->name],
+            ],
+            audience: EventAudience::users([$expectedUserId]),
+            actorId: $expectedUserId,
+            subjectType: 'user',
+            subjectId: $expectedUserId,
+        );
     }
 
     public static function hasLocalPassword(object $user, array $links): bool
@@ -178,5 +212,13 @@ class WFMyAccount extends BaseWF
         $owner = $this->coreSpaceHelper->getSpace((int) $user->space_id);
 
         return in_array(((array) ($owner?->params ?? []))['sso_allow_reset_local_password'] ?? false, [true, 1], true);
+    }
+
+    /** Libellé court d'un compte pour les événements métier. */
+    private function displayName(object $user): string
+    {
+        $name = trim(((string) ($user->first_name ?? '')) . ' ' . ((string) ($user->last_name ?? '')));
+
+        return $name !== '' ? $name : sprintf('Compte %d', (int) $user->id);
     }
 }

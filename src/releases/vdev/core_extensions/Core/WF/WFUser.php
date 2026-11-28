@@ -3,6 +3,8 @@
 namespace YTassy\Tycms\CoreExts\Core\WF;
 
 use YTassy\Tycms\CoreExts\Core\Helper\TraitAllHelpers;
+use YTassy\Tycms\CoreExts\Core\Event\EventActorType;
+use YTassy\Tycms\CoreExts\Core\Event\EventAudience;
 use YTassy\Tycms\CoreExts\Core\Helper\Mail\UserWelcomeMailHelper;
 use YTassy\Tycms\CoreExts\Core\Mail\SendWelcomeMailJobHandler;
 use YTassy\Tycms\CoreExts\Core\Security\LocalPasswordPolicy;
@@ -62,6 +64,30 @@ class WFUser extends BaseWF
         );
         $this->enrollUserInSpace($userId, $space);
 
+        // L'inscription publique n'a pas d'acteur authentifié. L'événement est
+        // écrit dans le Space du compte, avec l'audience des administrateurs.
+        $this->coreEventEmitter->emit(
+            type: 'core.user.created',
+            spaceId: (int) $principalSpace->id,
+            data: [
+                'user' => [
+                    'id' => $userId,
+                    'name' => $this->displayName($userId, $firstName, $lastName),
+                ],
+                'origin' => 'local',
+                'space' => [
+                    'id' => (int) $principalSpace->id,
+                    'name' => (string) $principalSpace->title,
+                ],
+                'registered_space_id' => (int) $space->id,
+            ],
+            audience: EventAudience::globalPermission(Permissions::USERS_READ, (int) $principalSpace->id),
+            actorId: null,
+            actorType: EventActorType::ANONYMOUS,
+            subjectType: 'user',
+            subjectId: $userId,
+        );
+
         $this->session->rotateId();
         $this->session->setUser($userId);
         $this->logger->setContext(['auth_method' => 'local', 'first_name' => $firstName]);
@@ -102,6 +128,27 @@ class WFUser extends BaseWF
 
         // Réutiliser le compte existant et lui attribuer les rôles du nouvel espace.
         $this->enrollUserInSpace($userId, $space);
+
+        $this->coreEventEmitter->emit(
+            type: 'core.user.space.joined',
+            spaceId: (int) $space->id,
+            data: [
+                'user' => [
+                    'id' => $userId,
+                    'name' => $this->displayName(
+                        $userId,
+                        (string) ($user->first_name ?? ''),
+                        (string) ($user->last_name ?? ''),
+                    ),
+                ],
+                'space' => ['id' => (int) $space->id, 'name' => (string) $space->title],
+            ],
+            audience: EventAudience::globalPermission(Permissions::USERS_READ, (int) $space->id),
+            actorId: $userId,
+            actorType: EventActorType::USER,
+            subjectType: 'user',
+            subjectId: $userId,
+        );
     }
     
     public function loginUser(string $email, string $password)
@@ -132,5 +179,13 @@ class WFUser extends BaseWF
         $this->logger->setContext(['auth_method' => 'local', 'first_name' => $user->first_name]);
 
         return $user;
+    }
+
+    /** Libellé court d'un compte pour les événements métier. */
+    private function displayName(int $userId, string $firstName, string $lastName): string
+    {
+        $name = trim($firstName . ' ' . $lastName);
+
+        return $name !== '' ? $name : sprintf('Compte %d', $userId);
     }
 }

@@ -1666,6 +1666,14 @@ horaire de `notification_retention_days` et
 contrôlée dans `WFAdminJournal`. Le formulaire déclaratif des connexions de
 canaux d'extension complète le lot 3.
 
+Les événements de comptes du Core complètent le catalogue : création,
+modification, blocage/déblocage, suppression, mot de passe, SSO, adhésion à
+un espace et appartenances de groupes. Les événements personnels sont
+notifiables sans lien : `link` reste facultatif, la cloche n'ouvre aucune
+page et l'e-mail retombe sur l'URL du site. Les appartenances de groupes
+sont journalisées sans notification pour éviter le volume d'un remplacement
+en masse.
+
 Les décisions structurantes sont prises :
 
 - page d’administration dédiée « Journal », sans modification du shell

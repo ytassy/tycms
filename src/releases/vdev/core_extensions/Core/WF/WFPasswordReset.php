@@ -3,6 +3,8 @@
 namespace YTassy\Tycms\CoreExts\Core\WF;
 
 use YTassy\Tycms\CoreExts\Core\Helper\TraitAllHelpers;
+use YTassy\Tycms\CoreExts\Core\Event\EventActorType;
+use YTassy\Tycms\CoreExts\Core\Event\EventAudience;
 use YTassy\Tycms\CoreExts\Core\Security\LocalPasswordPolicy;
 use YTassy\Tycms\Logging\LogEventException;
 use YTassy\Tycms\Response\ExceptionResponse;
@@ -97,6 +99,18 @@ class WFPasswordReset extends BaseWF
 
         // La révocation est dans la même transaction ; aucune connexion automatique n'est ouverte.
         $this->sessionManager->deleteUserSessions((int) $user->id);
+
+        // L'acteur est anonyme : la personne concernée reçoit un texte impersonnel.
+        $this->coreEventEmitter->emit(
+            type: 'core.user.password.reset',
+            spaceId: (int) $user->space_id,
+            data: ['user' => ['id' => (int) $user->id, 'name' => $this->displayName($user)]],
+            audience: EventAudience::users([(int) $user->id]),
+            actorId: null,
+            actorType: EventActorType::ANONYMOUS,
+            subjectType: 'user',
+            subjectId: (int) $user->id,
+        );
     }
 
     private function isEligible(?object $user): bool
@@ -120,5 +134,13 @@ class WFPasswordReset extends BaseWF
         $params = (array) ($owner?->params ?? []);
 
         return in_array($params['sso_allow_reset_local_password'] ?? false, [true, 1], true);
+    }
+
+    /** Libellé court d'un compte pour les événements métier. */
+    private function displayName(object $user): string
+    {
+        $name = trim(((string) ($user->first_name ?? '')) . ' ' . ((string) ($user->last_name ?? '')));
+
+        return $name !== '' ? $name : sprintf('Compte %d', (int) $user->id);
     }
 }
