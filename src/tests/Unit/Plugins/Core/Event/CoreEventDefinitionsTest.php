@@ -53,7 +53,7 @@ final class CoreEventDefinitionsTest extends TestCase
     }
 
     #[Test]
-    public function groupEventsAreJournalOnly(): void
+    public function userGroupMembershipEventsAreJournalOnly(): void
     {
         $definitions = $this->definitions();
 
@@ -82,6 +82,117 @@ final class CoreEventDefinitionsTest extends TestCase
 
             $event = new Event($definition, 1, [], []);
             self::assertSame('/administrator#/users', ($definition->link)($event), $id);
+        }
+    }
+
+    #[Test]
+    public function groupAndRoleCatalogueContainsTheExpectedTypes(): void
+    {
+        $definitions = $this->definitions();
+
+        foreach ([
+            'core.group.created',
+            'core.group.updated',
+            'core.group.roles.changed',
+            'core.group.deleted',
+            'core.role.created',
+            'core.role.updated',
+            'core.role.permissions.changed',
+            'core.role.deleted',
+        ] as $id) {
+            self::assertArrayHasKey($id, $definitions, sprintf('Type manquant : %s.', $id));
+        }
+    }
+
+    #[Test]
+    public function pageCatalogueContainsTheExpectedTypes(): void
+    {
+        $definitions = $this->definitions();
+
+        foreach ([
+            'core.page.created',
+            'core.page.updated',
+            'core.page.published',
+            'core.page.unpublished',
+            'core.page.archived',
+            'core.page.trashed',
+            'core.page.restored',
+            'core.page.deleted',
+        ] as $id) {
+            self::assertArrayHasKey($id, $definitions, sprintf('Type manquant : %s.', $id));
+        }
+    }
+
+    #[Test]
+    public function menuCatalogueContainsTheExpectedTypes(): void
+    {
+        $definitions = $this->definitions();
+
+        foreach ([
+            'core.menu.created',
+            'core.menu.updated',
+            'core.menu.deleted',
+            'core.menu.item.created',
+            'core.menu.item.updated',
+            'core.menu.item.status.changed',
+            'core.menu.item.deleted',
+            'core.space.navigation.updated',
+        ] as $id) {
+            self::assertArrayHasKey($id, $definitions, sprintf('Type manquant : %s.', $id));
+        }
+    }
+
+    #[Test]
+    public function journalOnlyEventsDoNotNotify(): void
+    {
+        $definitions = $this->definitions();
+
+        foreach ([
+            'core.page.updated',
+            'core.page.archived',
+            'core.menu.item.created',
+            'core.menu.item.updated',
+        ] as $id) {
+            $definition = $definitions[$id];
+            self::assertFalse($definition->notifiable, $id);
+            self::assertNull($definition->link, $id);
+        }
+    }
+
+    #[Test]
+    public function directoryEventsExposeTheirExpectedPageLink(): void
+    {
+        $expected = [
+            'core.group.created' => '/administrator#/user_groups',
+            'core.group.updated' => '/administrator#/user_groups',
+            'core.group.roles.changed' => '/administrator#/user_groups',
+            'core.group.deleted' => '/administrator#/user_groups',
+            'core.role.created' => '/administrator#/roles',
+            'core.role.updated' => '/administrator#/roles',
+            'core.role.permissions.changed' => '/administrator#/roles',
+            'core.role.deleted' => '/administrator#/roles',
+            'core.page.created' => '/administrator#/pages',
+            'core.page.published' => '/administrator#/pages',
+            'core.page.unpublished' => '/administrator#/pages',
+            'core.page.trashed' => '/administrator#/pages',
+            'core.page.restored' => '/administrator#/pages',
+            'core.page.deleted' => '/administrator#/pages',
+            'core.menu.created' => '/administrator#/menus',
+            'core.menu.updated' => '/administrator#/menus',
+            'core.menu.deleted' => '/administrator#/menus',
+            'core.menu.item.status.changed' => '/administrator#/menus',
+            'core.menu.item.deleted' => '/administrator#/menus',
+            'core.space.navigation.updated' => '/administrator#/spaces',
+        ];
+
+        $definitions = $this->definitions();
+        foreach ($expected as $id => $link) {
+            $definition = $definitions[$id];
+            self::assertTrue($definition->notifiable, $id);
+            self::assertNotNull($definition->link, $id);
+
+            $event = new Event($definition, 1, [], []);
+            self::assertSame($link, ($definition->link)($event), $id);
         }
     }
 

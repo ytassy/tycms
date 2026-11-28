@@ -78,4 +78,12 @@ class MenuDeleteWorkflowStub extends WFMenu
     {
         return $this->services[$className];
     }
+
+    protected function emitMenuEvent(
+        string $type,
+        Menu $menu,
+        array $data = [],
+        ?\YTassy\Tycms\CoreExts\Core\Event\EventAudience $audience = null,
+    ): void {
+    }
 }

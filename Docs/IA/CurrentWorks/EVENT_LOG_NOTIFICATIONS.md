@@ -1672,7 +1672,10 @@ un espace et appartenances de groupes. Les événements personnels sont
 notifiables sans lien : `link` reste facultatif, la cloche n'ouvre aucune
 page et l'e-mail retombe sur l'URL du site. Les appartenances de groupes
 sont journalisées sans notification pour éviter le volume d'un remplacement
-en masse.
+en masse. Les groupes, rôles, pages, menus et la navigation suivent le
+même contrat : journal dans la transaction métier, notifications pour les
+changements structurants, journal seul pour les sauvegardes de contenu de
+page et d'entrée de menu.
 
 Les décisions structurantes sont prises :
 

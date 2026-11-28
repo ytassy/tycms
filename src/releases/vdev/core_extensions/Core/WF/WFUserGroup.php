@@ -3,6 +3,8 @@
 namespace YTassy\Tycms\CoreExts\Core\WF;
 
 use YTassy\Tycms\CoreExts\Core\Helper\TraitAllHelpers;
+use YTassy\Tycms\CoreExts\Core\Event\EventActorType;
+use YTassy\Tycms\CoreExts\Core\Event\EventAudience;
 use YTassy\Tycms\CoreExts\Core\Models\UserGroup;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\Permissions;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\UserGroups;
@@ -79,7 +81,17 @@ class WFUserGroup extends BaseWF
         $groupId = $this->coreUserGroupAdminHelper->create($spaceId, $parentId, $name, $description);
         $this->coreUserGroupAdminHelper->replaceRoleAssignments($groupId, $spaceId, $roleIds);
 
-        return $this->present($this->coreUserGroupAdminHelper->getGroup($groupId), null,
+        $this->emitGroupEvent(
+            type: 'core.group.created',
+            spaceId: $spaceId,
+            groupId: $groupId,
+            groupName: $name,
+            audience: EventAudience::globalPermission(Permissions::USER_GROUPS_READ, $spaceId),
+        );
+
+        $group = $this->coreUserGroupAdminHelper->getGroup($groupId);
+
+        return $this->present($group, null,
             $this->coreUserGroupAdminHelper->getRoleAssignmentsForGroup($groupId));
     }
 
@@ -98,9 +110,45 @@ class WFUserGroup extends BaseWF
             ExceptionResponse::throwWarning('Ce nom de groupe existe déjà à ce niveau.');
         }
 
+        // Calculer les changements avant les écritures : un changement de rôles
+        // doit être émis avant de remplacer les affectations qui peuvent porter
+        // la permission de lecture de l'audience.
+        $fields = [];
+        if ($parentId !== $group->parent_id) $fields[] = 'parent_id';
+        if ($name !== $group->name) $fields[] = 'name';
+        if ($description !== $group->description) $fields[] = 'description';
+
+        $roleDiff = $roleIds === null ? ['added' => 0, 'removed' => 0] : $this->roleDiff($existingRoleIds, $roleIds);
+        $rolesChanged = $roleDiff['added'] > 0 || $roleDiff['removed'] > 0;
+
         $this->coreUserGroupAdminHelper->update($groupId, $parentId, $name, $description);
+
+        if ($rolesChanged) {
+            $this->emitGroupEvent(
+                type: 'core.group.roles.changed',
+                spaceId: (int) $group->space_id,
+                groupId: $groupId,
+                groupName: $name,
+                data: ['fields' => $fields, 'roles' => $roleDiff],
+                audience: EventAudience::globalPermission(Permissions::USER_GROUPS_READ, (int) $group->space_id),
+            );
+        }
+
         if ($roleIds !== null) {
             $this->coreUserGroupAdminHelper->replaceRoleAssignments($groupId, $group->space_id, $roleIds);
+        }
+
+        // Une seule notification par action : un changement de rôles remplace
+        // la modification générique, mais conserve les champs modifiés.
+        if (!$rolesChanged && $fields !== []) {
+            $this->emitGroupEvent(
+                type: 'core.group.updated',
+                spaceId: (int) $group->space_id,
+                groupId: $groupId,
+                groupName: $name,
+                data: ['fields' => $fields],
+                audience: EventAudience::globalPermission(Permissions::USER_GROUPS_READ, (int) $group->space_id),
+            );
         }
 
         return $this->present($this->coreUserGroupAdminHelper->getGroup($groupId), null,
@@ -115,8 +163,22 @@ class WFUserGroup extends BaseWF
             ExceptionResponse::throwWarning('Les rôles des groupes Invité et Utilisateurs sont fixes. Modifiez les permissions du rôle système correspondant.');
         }
 
-        $roleIds = $this->validateRoleIds($roleIds, $group->space_id, $groupId,
-            $this->coreUserGroupAdminHelper->getGlobalRoleIdsForGroup($groupId, $group->space_id));
+        $existingRoleIds = $this->coreUserGroupAdminHelper->getGlobalRoleIdsForGroup($groupId, $group->space_id);
+        $roleIds = $this->validateRoleIds($roleIds, $group->space_id, $groupId, $existingRoleIds);
+
+        $roleDiff = $this->roleDiff($existingRoleIds, $roleIds);
+        if ($roleDiff['added'] > 0 || $roleDiff['removed'] > 0) {
+            // Émettre avant le remplacement : les rôles du groupe peuvent porter
+            // la permission qui rend l'audience résolvable.
+            $this->emitGroupEvent(
+                type: 'core.group.roles.changed',
+                spaceId: (int) $group->space_id,
+                groupId: $groupId,
+                groupName: (string) $group->name,
+                data: ['roles' => $roleDiff],
+                audience: EventAudience::globalPermission(Permissions::USER_GROUPS_READ, (int) $group->space_id),
+            );
+        }
 
         $this->coreUserGroupAdminHelper->replaceRoleAssignments($groupId, $group->space_id, $roleIds);
 
@@ -126,13 +188,22 @@ class WFUserGroup extends BaseWF
 
     public function deleteGroup(int $groupId): bool
     {
-        $this->getForCrud($groupId);
+        $group = $this->getForCrud($groupId);
 
         // Protéger les adhésions, les droits et les références JSON des Spaces.
         if ($this->coreUserGroupAdminHelper->hasDatabaseReferences($groupId)
             || $this->coreUserGroupAdminHelper->hasSpaceReference($groupId)) {
             ExceptionResponse::throwWarning('Ce groupe est encore utilisé et ne peut pas être supprimé.');
         }
+
+        // Émettre avant la suppression pour que l'audience reste résolvable.
+        $this->emitGroupEvent(
+            type: 'core.group.deleted',
+            spaceId: (int) $group->space_id,
+            groupId: $groupId,
+            groupName: (string) $group->name,
+            audience: EventAudience::globalPermission(Permissions::USER_GROUPS_READ, (int) $group->space_id),
+        );
 
         $this->coreUserGroupAdminHelper->delete($groupId);
 
@@ -377,6 +448,51 @@ class WFUserGroup extends BaseWF
                     ? !isset($referenced[$group->id])
                     : (!$this->coreUserGroupAdminHelper->hasDatabaseReferences($group->id)
                         && !$this->coreUserGroupAdminHelper->hasSpaceReference($group->id))),
+        ];
+    }
+
+    /**
+     * Émet un événement de groupe.
+     *
+     * @param array<string, mixed> $data
+     */
+    private function emitGroupEvent(
+        string $type,
+        int $spaceId,
+        int $groupId,
+        string $groupName,
+        array $data = [],
+        ?EventAudience $audience = null,
+    ): void {
+        $actorId = $this->session->getUserId();
+
+        $this->coreEventEmitter->emit(
+            type: $type,
+            spaceId: $spaceId,
+            data: [
+                'group' => ['id' => $groupId, 'name' => $groupName, 'space_id' => $spaceId],
+                ...$data,
+            ],
+            audience: $audience,
+            actorId: $actorId,
+            actorType: $actorId === null ? EventActorType::SYSTEM : EventActorType::USER,
+            subjectType: 'group',
+            subjectId: $groupId,
+        );
+    }
+
+    /**
+     * Compte les rôles ajoutés et retirés entre deux ensembles.
+     *
+     * @param list<int> $before
+     * @param list<int> $after
+     * @return array{added:int,removed:int}
+     */
+    private function roleDiff(array $before, array $after): array
+    {
+        return [
+            'added' => count(array_diff($after, $before)),
+            'removed' => count(array_diff($before, $after)),
         ];
     }
 }

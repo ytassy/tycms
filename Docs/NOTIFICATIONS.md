@@ -440,6 +440,51 @@ routes, obtient un chemin nul et l’émission continue. Un appel sans compte
 (run d’automatisation sans session) utilise l’acteur `system` et le libellé
 « Système ».
 
+### Groupes et rôles
+
+Les définitions de groupes et de rôles émettent leurs propres événements :
+
+- `core.group.created`, `core.group.updated`, `core.group.roles.changed` et
+  `core.group.deleted` par `WFUserGroup`. Un changement de rôles remplace
+  l’événement générique et conserve les champs modifiés dans `fields`. L’audience
+  est `USER_GROUPS_READ` sur le Space du groupe ; le lien pointe vers
+  `#/user_groups`.
+- `core.role.created`, `core.role.updated`, `core.role.permissions.changed` et
+  `core.role.deleted` par `WFRole`. Une modification de permissions remplace
+  l’événement générique et porte le nombre de permissions ajoutées et retirées.
+  L’audience est `ROLE_READ` ; le lien pointe vers `#/roles`.
+- Les changements de rôles d’un groupe et de permissions d’un rôle sont émis
+  **avant** le remplacement des affectations, pour que l’audience reste
+  résolvable dans la transaction.
+
+### Pages
+
+`WFPage` émet les événements de cycle de vie suivants :
+
+- `core.page.created` après la création ; `core.page.updated` à chaque
+  sauvegarde de contenu réelle, en **journal seul**.
+- `core.page.published`, `core.page.unpublished`, `core.page.trashed` et
+  `core.page.restored` selon l’ancien et le nouveau statut. Une restauration
+  depuis l’archive ou la corbeille remplace la publication ou la dépublication.
+- `core.page.archived` en journal seul et `core.page.deleted` pour la
+  suppression définitive.
+- L’audience est `PAGE_READ` sur le Space de la page, avec le lien `#/pages`.
+  Les transitions de statut ne sont émises que si le statut change réellement.
+
+### Menus et navigation
+
+`WFMenu` et `WFSpace::saveSpaceNavigation()` émettent :
+
+- `core.menu.created`, `core.menu.updated` et `core.menu.deleted` ;
+- `core.menu.item.created` et `core.menu.item.updated`, en **journal seul** ;
+- `core.menu.item.status.changed` lorsqu’une entrée change réellement de statut,
+  et `core.menu.item.deleted` pour sa suppression définitive ;
+- `core.space.navigation.updated` après l’enregistrement de la navigation d’un
+  Space.
+
+L’audience des menus est `MENU_READ` sur leur Space, avec le lien `#/menus` ;
+celle de la navigation est `SPACE_ADMIN`, avec le lien `#/spaces`.
+
 ## Génération asynchrone des notifications
 
 `NotificationFanoutListener` et le job `core.notification_fanout` sont livrés :

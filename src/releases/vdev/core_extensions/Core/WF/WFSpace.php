@@ -5,6 +5,8 @@ namespace YTassy\Tycms\CoreExts\Core\WF;
 use YTassy\Tycms\Lib\Forms\Form;
 use YTassy\Tycms\Lib\HtmlSanitizer\HtmlSanitizer;
 use YTassy\Tycms\CoreExts\Core\Helper\TraitAllHelpers;
+use YTassy\Tycms\CoreExts\Core\Event\EventActorType;
+use YTassy\Tycms\CoreExts\Core\Event\EventAudience;
 use YTassy\Tycms\CoreExts\Core\Models\Space;
 use YTassy\Tycms\CoreExts\Core\Models\MenuItem;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\Permissions;
@@ -384,6 +386,18 @@ class WFSpace extends BaseWF
 
         $this->coreSpaceAdminHelper->saveNavigation($spaceId, $homeId, $userSpaceId, $normalized, $loginId, $registerId);
         $this->coreSpaceHelper->load();
+
+        $actorId = $this->session->getUserId();
+        $this->coreEventEmitter->emit(
+            type: 'core.space.navigation.updated',
+            spaceId: $spaceId,
+            data: ['space' => ['id' => $spaceId, 'name' => (string) $space->title]],
+            audience: EventAudience::globalPermission(Permissions::SPACE_ADMIN, $spaceId),
+            actorId: $actorId,
+            actorType: $actorId === null ? EventActorType::SYSTEM : EventActorType::USER,
+            subjectType: 'space',
+            subjectId: $spaceId,
+        );
 
         return $this->getSpaceNavigation($spaceId);
     }

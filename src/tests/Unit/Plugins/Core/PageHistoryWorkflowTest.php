@@ -234,4 +234,12 @@ class PageHistoryWorkflowStub extends WFPage
     {
         return $this->services[$className];
     }
+
+    protected function emitPageEvent(
+        string $type,
+        Page $page,
+        array $data = [],
+        ?\YTassy\Tycms\CoreExts\Core\Event\EventAudience $audience = null,
+    ): void {
+    }
 }

@@ -3,6 +3,8 @@
 namespace YTassy\Tycms\CoreExts\Core\WF;
 
 use YTassy\Tycms\CoreExts\Core\Helper\TraitAllHelpers;
+use YTassy\Tycms\CoreExts\Core\Event\EventActorType;
+use YTassy\Tycms\CoreExts\Core\Event\EventAudience;
 use YTassy\Tycms\CoreExts\Core\Models\AclRole;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\Permissions;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\Roles;
@@ -85,7 +87,17 @@ class WFRole extends BaseWF
         $roleId = $this->coreRoleAdminHelper->createRole($spaceId, $name, $description, $type);
         $this->coreRoleAdminHelper->replacePermissions($roleId, $permissions);
 
-        return $this->presentRole($this->coreRoleAdminHelper->getRole($roleId));
+        $role = $this->coreRoleAdminHelper->getRole($roleId);
+
+        $this->emitRoleEvent(
+            type: 'core.role.created',
+            spaceId: $spaceId,
+            roleId: $roleId,
+            roleName: $name,
+            audience: EventAudience::globalPermission(Permissions::ROLE_READ, $spaceId),
+        );
+
+        return $this->presentRole($role);
     }
 
     /** @return array<string, mixed> */
@@ -119,9 +131,54 @@ class WFRole extends BaseWF
         $assignments = $this->coreRoleAdminHelper->getAssignmentSpaceIds($roleId);
         $this->assertPermissionChanges($existing, $permissions, $role->space_id, $assignments);
 
+        // Comparer les permissions comme des ensembles : l'ordre de lecture SQL
+        // n'est pas l'ordre trié de la soumission.
+        $beforePermissions = $existing;
+        $afterPermissions = $permissions;
+        sort($beforePermissions);
+        sort($afterPermissions);
+        $permissionsChanged = $beforePermissions !== $afterPermissions;
+
+        $fields = [];
+        if ($name !== $role->name) $fields[] = 'name';
+        if ($description !== $role->description) $fields[] = 'description';
+
         $this->coreRoleAdminHelper->updateRole($roleId, $name, $description);
+
+        // Émettre avant le remplacement : le rôle peut porter la permission
+        // qui rend l'audience résolvable.
+        if ($permissionsChanged) {
+            $this->emitRoleEvent(
+                type: 'core.role.permissions.changed',
+                spaceId: (int) $role->space_id,
+                roleId: $roleId,
+                roleName: $name,
+                data: [
+                    'fields' => $fields,
+                    'permissions' => [
+                        'added' => count(array_diff($permissions, $existing)),
+                        'removed' => count(array_diff($existing, $permissions)),
+                    ],
+                ],
+                audience: EventAudience::globalPermission(Permissions::ROLE_READ, (int) $role->space_id),
+            );
+        }
+
         if ($existing !== $permissions) {
             $this->coreRoleAdminHelper->replacePermissions($roleId, $permissions);
+        }
+
+        // Un changement de permissions remplace la notification générique ;
+        // les champs modifiés restent dans la charge utile ci-dessus.
+        if (!$permissionsChanged && $fields !== []) {
+            $this->emitRoleEvent(
+                type: 'core.role.updated',
+                spaceId: (int) $role->space_id,
+                roleId: $roleId,
+                roleName: $name,
+                data: ['fields' => $fields],
+                audience: EventAudience::globalPermission(Permissions::ROLE_READ, (int) $role->space_id),
+            );
         }
 
         return $this->presentRole($this->coreRoleAdminHelper->getRole($roleId));
@@ -140,8 +197,47 @@ class WFRole extends BaseWF
             ExceptionResponse::throwWarning('Ce rôle est encore utilisé par un menu, une page ou un espace.');
         }
 
+        // Émettre avant la suppression pour que l'audience reste résolvable.
+        $this->emitRoleEvent(
+            type: 'core.role.deleted',
+            spaceId: (int) $role->space_id,
+            roleId: $roleId,
+            roleName: (string) $role->name,
+            audience: EventAudience::globalPermission(Permissions::ROLE_READ, (int) $role->space_id),
+        );
+
         $this->coreRoleAdminHelper->deleteRole($roleId);
         return true;
+    }
+
+    /**
+     * Émet un événement de rôle.
+     *
+     * @param array<string, mixed> $data
+     */
+    private function emitRoleEvent(
+        string $type,
+        int $spaceId,
+        int $roleId,
+        string $roleName,
+        array $data = [],
+        ?EventAudience $audience = null,
+    ): void {
+        $actorId = $this->session->getUserId();
+
+        $this->coreEventEmitter->emit(
+            type: $type,
+            spaceId: $spaceId,
+            data: [
+                'role' => ['id' => $roleId, 'name' => $roleName, 'space_id' => $spaceId],
+                ...$data,
+            ],
+            audience: $audience,
+            actorId: $actorId,
+            actorType: $actorId === null ? EventActorType::SYSTEM : EventActorType::USER,
+            subjectType: 'role',
+            subjectId: $roleId,
+        );
     }
 
     private function getRoleForCrud(int $roleId, bool $lock): AclRole

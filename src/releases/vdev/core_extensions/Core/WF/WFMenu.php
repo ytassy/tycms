@@ -3,6 +3,8 @@
 namespace YTassy\Tycms\CoreExts\Core\WF;
 
 use YTassy\Tycms\CoreExts\Core\Helper\TraitAllHelpers;
+use YTassy\Tycms\CoreExts\Core\Event\EventActorType;
+use YTassy\Tycms\CoreExts\Core\Event\EventAudience;
 use YTassy\Tycms\CoreExts\Core\Models\Menu;
 use YTassy\Tycms\CoreExts\Core\Models\MenuItem;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\Permissions;
@@ -12,7 +14,7 @@ use YTassy\Tycms\WF\BaseWF;
 class WFMenu extends BaseWF
 {
     use TraitAllHelpers;
-    
+
     /**
      * @return array<string,Menu>
      */
@@ -100,7 +102,15 @@ class WFMenu extends BaseWF
             ExceptionResponse::throwDanger('Vous ne disposez pas des droits pour créer un menu dans cet espace.');
         }
 
-        return $this->coreMenuAdminHelper->createMenu($data);
+        $menu = $this->coreMenuAdminHelper->createMenu($data);
+
+        $this->emitMenuEvent(
+            type: 'core.menu.created',
+            menu: $menu,
+            audience: EventAudience::globalPermission(Permissions::MENU_READ, (int) $menu->space_id),
+        );
+
+        return $menu;
     }
 
     public function updateMenu(int $menuId, object $data): Menu
@@ -108,7 +118,24 @@ class WFMenu extends BaseWF
         $menu = $this->getUserDefinedMenuForCrud($menuId);
         $data = $this->normalizeMenuData($data, $menu);
 
-        return $this->coreMenuAdminHelper->updateMenu($menu->id, $data);
+        $updated = $this->coreMenuAdminHelper->updateMenu($menu->id, $data);
+
+        // Ne notifier que si le menu a réellement changé.
+        $fields = [];
+        if ((string) $menu->name !== (string) $updated->name) $fields[] = 'name';
+        if ((string) $menu->alias !== (string) $updated->alias) $fields[] = 'alias';
+        if ((string) $menu->description !== (string) $updated->description) $fields[] = 'description';
+
+        if ($fields !== []) {
+            $this->emitMenuEvent(
+                type: 'core.menu.updated',
+                menu: $updated,
+                data: ['fields' => $fields],
+                audience: EventAudience::globalPermission(Permissions::MENU_READ, (int) $updated->space_id),
+            );
+        }
+
+        return $updated;
     }
 
     /**
@@ -125,6 +152,12 @@ class WFMenu extends BaseWF
         if ($this->coreMenuAdminHelper->countItems($menu->id) > 0) {
             ExceptionResponse::throwWarning('Un menu doit être vide pour être supprimé.');
         }
+
+        $this->emitMenuEvent(
+            type: 'core.menu.deleted',
+            menu: $menu,
+            audience: EventAudience::globalPermission(Permissions::MENU_READ, (int) $menu->space_id),
+        );
 
         if (!$this->coreMenuAdminHelper->deleteMenu($menu->id)) {
             ExceptionResponse::throwWarning('Menu introuvable, système ou non vide.');
@@ -152,7 +185,26 @@ class WFMenu extends BaseWF
 
         $this->assertSpaceHomeItemIsPublished($item, $status);
 
-        return $this->coreMenuAdminHelper->updateItemStatus($item->id, $status);
+        $oldStatus = (int) $item->status;
+        $updated = $this->coreMenuAdminHelper->updateItemStatus($item->id, $status);
+
+        if ($updated && $oldStatus !== $status) {
+            $menu = $this->coreMenuAdminHelper->getMenuForItem($item->id);
+
+            if ($menu !== null) {
+                $item->status = $status;
+
+                $this->emitMenuItemEvent(
+                    type: 'core.menu.item.status.changed',
+                    menu: $menu,
+                    item: $item,
+                    data: ['status' => ['before' => $oldStatus, 'after' => $status]],
+                    audience: EventAudience::globalPermission(Permissions::MENU_READ, (int) $menu->space_id),
+                );
+            }
+        }
+
+        return $updated;
     }
 
     public function deleteMenuItem(int $menuItemId): bool
@@ -178,6 +230,15 @@ class WFMenu extends BaseWF
             ExceptionResponse::throwWarning('Seuls les éléments placés dans la corbeille peuvent être supprimés.');
         }
 
+        if ($menu !== null) {
+            $this->emitMenuItemEvent(
+                type: 'core.menu.item.deleted',
+                menu: $menu,
+                item: $item,
+                audience: EventAudience::globalPermission(Permissions::MENU_READ, (int) $menu->space_id),
+            );
+        }
+
         if (!$this->coreMenuAdminHelper->deleteTrashedItem($item->id)) {
             ExceptionResponse::throwWarning('Élément de menu introuvable ou non placé dans la corbeille.');
         }
@@ -198,6 +259,8 @@ class WFMenu extends BaseWF
 
         if ($languages !== null) $this->coreMenuAdminHelper->saveItemLanguages($item->id, $languages);
 
+        $this->emitMenuItemEvent(type: 'core.menu.item.created', menu: $menu, item: $item);
+
         return $item;
     }
 
@@ -215,6 +278,26 @@ class WFMenu extends BaseWF
         );
 
         if ($languages !== null) $this->coreMenuAdminHelper->saveItemLanguages($item->id, $languages);
+
+        if ($menu !== null) {
+            $statusChanged = (int) $item->status !== (int) $updated->status;
+
+            if ($statusChanged) {
+                $this->emitMenuItemEvent(
+                    type: 'core.menu.item.status.changed',
+                    menu: $menu,
+                    item: $updated,
+                    data: ['status' => [
+                        'before' => (int) $item->status,
+                        'after' => (int) $updated->status,
+                    ]],
+                    audience: EventAudience::globalPermission(Permissions::MENU_READ, (int) $menu->space_id),
+                );
+            } else {
+                // Journal seul : une sauvegarde d'entrée ne remplit pas la cloche.
+                $this->emitMenuItemEvent(type: 'core.menu.item.updated', menu: $menu, item: $updated);
+            }
+        }
 
         return $updated;
     }
@@ -626,6 +709,77 @@ class WFMenu extends BaseWF
         }
 
         return false;
+    }
+
+    /**
+     * Émet un événement de menu.
+     *
+     * @param array<string, mixed> $data
+     */
+    protected function emitMenuEvent(
+        string $type,
+        Menu $menu,
+        array $data = [],
+        ?EventAudience $audience = null,
+    ): void {
+        $actorId = $this->session->getUserId();
+
+        $this->coreEventEmitter->emit(
+            type: $type,
+            spaceId: (int) $menu->space_id,
+            data: [
+                'menu' => [
+                    'id' => (int) $menu->id,
+                    'name' => (string) $menu->name,
+                    'space_id' => (int) $menu->space_id,
+                ],
+                ...$data,
+            ],
+            audience: $audience,
+            actorId: $actorId,
+            actorType: $actorId === null ? EventActorType::SYSTEM : EventActorType::USER,
+            subjectType: 'menu',
+            subjectId: (int) $menu->id,
+        );
+    }
+
+    /**
+     * Émet un événement d'entrée de menu.
+     *
+     * @param array<string, mixed> $data
+     */
+    private function emitMenuItemEvent(
+        string $type,
+        Menu $menu,
+        MenuItem $item,
+        array $data = [],
+        ?EventAudience $audience = null,
+    ): void {
+        $actorId = $this->session->getUserId();
+
+        $this->coreEventEmitter->emit(
+            type: $type,
+            spaceId: (int) $menu->space_id,
+            data: [
+                'menu' => [
+                    'id' => (int) $menu->id,
+                    'name' => (string) $menu->name,
+                    'space_id' => (int) $menu->space_id,
+                ],
+                'menu_item' => [
+                    'id' => (int) $item->id,
+                    'title' => (string) $item->title,
+                    'menu_id' => (int) $item->menu_id,
+                    'status' => (int) $item->status,
+                ],
+                ...$data,
+            ],
+            audience: $audience,
+            actorId: $actorId,
+            actorType: $actorId === null ? EventActorType::SYSTEM : EventActorType::USER,
+            subjectType: 'menu_item',
+            subjectId: (int) $item->id,
+        );
     }
 
 

@@ -15,6 +15,8 @@ use YTassy\Tycms\CoreExts\Core\Helper\Page\PageTabs;
 use YTassy\Tycms\CoreExts\Core\Helper\Page\PageAccordion;
 use YTassy\Tycms\CoreExts\Core\Helper\Page\Renderer\PageRenderer;
 use YTassy\Tycms\CoreExts\Core\Helper\TraitAllHelpers;
+use YTassy\Tycms\CoreExts\Core\Event\EventActorType;
+use YTassy\Tycms\CoreExts\Core\Event\EventAudience;
 use YTassy\Tycms\CoreExts\Core\Models\Page;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\Permissions;
 use YTassy\Tycms\Response\ExceptionResponse;
@@ -115,8 +117,10 @@ class WFPage extends BaseWF
         if ($type === 2) {
             $data->data = $this->validatePageDocument($data->data, $spaceId);
         }
+
         // Conserver l'état remplacé avant l'écriture : une première modification
         // après l'installation rend ainsi la page existante récupérable.
+        $originalRevision = $page === null ? null : $this->revision($page);
         if ($page !== null) {
             $this->corePageHistoryHelper->record($page, $this->session->getUserId());
         }
@@ -127,6 +131,19 @@ class WFPage extends BaseWF
             $this->corePageHelper->updateCompiledCss($saved->id, $compiled);
             $saved = $this->corePageHelper->getPage($saved->id);
         }
+
+        if ($page === null) {
+            $this->emitPageEvent(
+                type: 'core.page.created',
+                page: $saved,
+                audience: EventAudience::globalPermission(Permissions::PAGE_READ, (int) $saved->space_id),
+            );
+        } elseif ($originalRevision !== $this->revision($saved)) {
+            // Journal seul : chaque sauvegarde de contenu ne doit pas remplir la
+            // cloche d'un espace actif.
+            $this->emitPageEvent(type: 'core.page.updated', page: $saved);
+        }
+
         return ['page' => $this->metadata($saved), 'revision' => $this->revision($saved)];
     }
 
@@ -351,7 +368,33 @@ class WFPage extends BaseWF
         if ($status === false || !in_array($status, [1, 0, -1, -2], true)) {
             ExceptionResponse::throwWarning('Statut de page invalide.');
         }
+
+        $oldStatus = (int) $page->status;
         $this->corePageHelper->updateStatus($page->id, $status);
+
+        if ($oldStatus === $status) {
+            return;
+        }
+
+        $page->status = $status;
+        $data = ['status' => ['before' => $oldStatus, 'after' => $status]];
+
+        // Archivage : journal seul. Une restauration remplace la publication ou
+        // la dépublication qui découlerait du nouveau statut.
+        $type = in_array($oldStatus, [-1, -2], true) && in_array($status, [0, 1], true)
+            ? 'core.page.restored'
+            : match ($status) {
+                1 => 'core.page.published',
+                0 => 'core.page.unpublished',
+                -1 => 'core.page.archived',
+                -2 => 'core.page.trashed',
+            };
+
+        $audience = $type === 'core.page.archived'
+            ? null
+            : EventAudience::globalPermission(Permissions::PAGE_READ, (int) $page->space_id);
+
+        $this->emitPageEvent(type: $type, page: $page, data: $data, audience: $audience);
     }
 
     public function delete(int $pageId): void
@@ -361,7 +404,47 @@ class WFPage extends BaseWF
         if ($page->status !== -2) {
             ExceptionResponse::throwWarning('Seules les pages placées dans la corbeille peuvent être supprimées.');
         }
+
+        $this->emitPageEvent(
+            type: 'core.page.deleted',
+            page: $page,
+            audience: EventAudience::globalPermission(Permissions::PAGE_READ, (int) $page->space_id),
+        );
+
         $this->corePageHelper->deleteTrashedPage($page->id);
+    }
+
+    /**
+     * Émet un événement de page.
+     *
+     * @param array<string, mixed> $data
+     */
+    protected function emitPageEvent(
+        string $type,
+        Page $page,
+        array $data = [],
+        ?EventAudience $audience = null,
+    ): void {
+        $actorId = $this->session->getUserId();
+
+        $this->coreEventEmitter->emit(
+            type: $type,
+            spaceId: (int) $page->space_id,
+            data: [
+                'page' => [
+                    'id' => (int) $page->id,
+                    'name' => (string) $page->name,
+                    'space_id' => (int) $page->space_id,
+                    'status' => (int) $page->status,
+                ],
+                ...$data,
+            ],
+            audience: $audience,
+            actorId: $actorId,
+            actorType: $actorId === null ? EventActorType::SYSTEM : EventActorType::USER,
+            subjectType: 'page',
+            subjectId: (int) $page->id,
+        );
     }
 
     private function metadata(Page $page): array
