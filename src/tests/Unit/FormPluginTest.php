@@ -18,7 +18,7 @@ final class FormPluginTest extends FrameworkTestCase
 
         self::assertSame('Formulaires', $plugin->getName());
         self::assertSame(APP_VERSION, $plugin->getVersion());
-        self::assertSame(['1.0.0'], $plugin->getMigrations());
+        self::assertNotEmpty($plugin->getMigrations());
         self::assertNull($plugin->getFrontendEntry());
         self::assertNotSame('', $plugin->getIconClass());
 

@@ -5,9 +5,7 @@ declare(strict_types=1);
 namespace YTassy\Tycms\Tests\Integration;
 
 use PHPUnit\Framework\TestCase;
-use ReflectionProperty;
 use YTassy\Tycms\Application;
-use YTassy\Tycms\CoreExts\Form\Migration\Mig_1_0_0;
 use YTassy\Tycms\DB\Database;
 use YTassy\Tycms\DB\FormatIn;
 use YTassy\Tycms\Tests\Support\Integration\TestDatabase;
@@ -15,11 +13,10 @@ use YTassy\Tycms\Tests\Support\Integration\TestEnvironment;
 use YTassy\Tycms\Tests\Support\Integration\TestFixtures;
 
 /**
- * Vérifie le schéma laissé par la migration initiale de `plg_form`.
+ * Vérifie le schéma courant de `plg_form` sur une base à jour.
  *
  * La base de test est préparée par `tools/test_db_prepare.php --reset`, qui
- * exécute les migrations en attente. Le test rejoue ensuite la version pour
- * confirmer qu'elle reste sans effet une fois appliquée.
+ * exécute toutes les migrations. Le test ne dépend d'aucun fichier de migration.
  */
 final class FormSchemaMigrationTest extends TestCase
 {
@@ -31,9 +28,6 @@ final class FormSchemaMigrationTest extends TestCase
 
         $app = new Application($environment->configuration());
         $db = new Database($app);
-        (new ReflectionProperty(Application::class, 'database'))->setValue($app, $db);
-
-        (new Mig_1_0_0($app))->run();
 
         // Les quatre tables du socle existent avec leurs identités et états.
         $tables = $db->select(

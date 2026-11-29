@@ -190,13 +190,16 @@ final class PasswordResetIntegrationTest extends TestCase
         $this->database->connection()->query('UPDATE users SET blocked = 1 WHERE id = ' . $this->userId);
         $this->requestReset($guest);
         $blocked = $this->request('/forgot-password', RequestMethod::GET, $guest)->body;
-        self::assertSame($unknown, $blocked);
+        self::assertSame($this->withoutCspNonce($unknown), $this->withoutCspNonce($blocked));
         self::assertCount(0, $this->messages);
 
         $this->database->connection()->query('UPDATE users SET blocked = 0 WHERE id = ' . $this->userId);
         $this->requestReset($guest, sent: false);
         self::assertSame('', $this->user()['reset_password_token']);
-        self::assertSame($unknown, $this->request('/forgot-password', RequestMethod::GET, $guest)->body);
+        self::assertSame(
+            $this->withoutCspNonce($unknown),
+            $this->withoutCspNonce($this->request('/forgot-password', RequestMethod::GET, $guest)->body),
+        );
     }
 
     public function testPasswordChangedElsewhereInvalidatesTheLink(): void
@@ -229,6 +232,15 @@ final class PasswordResetIntegrationTest extends TestCase
         $response = $this->request('/reset-password/' . $token, RequestMethod::GET, ['', ''], host: 'ambiguous.integration.test');
         self::assertSame(200, $response->code);
         self::assertStringContainsString('name="password_confirmation"', $response->body);
+    }
+
+    /**
+     * Le nonce CSP est tiré à chaque réponse : comparer la page publique sans
+     * ce secret de rendu, qui ne change ni le contenu ni le comportement.
+     */
+    private function withoutCspNonce(string $html): string
+    {
+        return preg_replace('/nonce="[^"]*"/', 'nonce="[nonce]"', $html) ?? $html;
     }
 
     private function requestReset(array $session, ?string $email = null, ?string $csrf = null,

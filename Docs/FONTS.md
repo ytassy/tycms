@@ -28,9 +28,9 @@ Elles utilisent les polices disponibles sur l'appareil, avec une pile de repli
 sans téléchargement. Arial est le défaut du texte et Georgia celui des titres,
 dans Main comme dans les styles Bootstrap communs.
 
-La migration Core **1.0.11** remplace dans les configurations Main de tous les
-Spaces `system` et `nunito` par `arial`, et `bona_nova` par `georgia`, dans les
-champs texte et titres uniquement. Les autres valeurs et les familles installées
+La migration Core `Mig_1_0_0_p5` remplace dans les configurations Main de tous
+les Spaces `system` et `nunito` par `arial`, et `bona_nova` par `georgia`, dans
+les champs texte et titres uniquement. Les autres valeurs et les familles installées
 restent conservées. Le rendu et la préparation du formulaire Main reconnaissent
 aussi ces anciens identifiants via `normalizeId()`. Ils ne figurent plus parmi
 les options ; les fichiers embarqués et leurs déclarations `@font-face` sont retirés.

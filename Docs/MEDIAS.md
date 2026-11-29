@@ -26,8 +26,8 @@ corrigées manuellement. Le nouveau nom contient 1 à 50 lettres ASCII, chiffres
 tirets ou underscores. Les noms sont uniques entre Spaces, sans distinction de
 casse, avec une contrainte SQL. Un dossier déjà présent est refusé à la création
 ou comme destination d'un renommage ; un lien symbolique est refusé comme source.
-La migration `1.0.13` s'arrête si des noms existants sont en conflit : il faut
-corriger ces données et leurs fichiers avant de la relancer.
+La migration `Mig_1_1_3` s'arrête si des noms existants sont en conflit : il
+faut corriger ces données et leurs fichiers avant de la relancer.
 
 L'édition ouvre sa propre transaction SQL pour coordonner le renommage et
 l'enregistrement ; en cas d'erreur elle tente de remettre le dossier à son nom

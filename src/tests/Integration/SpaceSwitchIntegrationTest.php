@@ -192,6 +192,7 @@ final class SpaceSwitchIntegrationTest extends TestCase
             $workflow->updateSpace(2, (object) $values);
             self::fail('Un Space autre que la racine doit conserver un parent.');
         } catch (\YTassy\Tycms\Response\ExceptionResponse) {
+            self::assertTrue(true, 'Le retrait du parent est refusé.');
         }
 
         // La racine ne peut pas recevoir de parent.
@@ -201,6 +202,7 @@ final class SpaceSwitchIntegrationTest extends TestCase
             $workflow->updateSpace(1, (object) $rootValues);
             self::fail('Le Space racine ne peut pas avoir de parent.');
         } catch (\YTassy\Tycms\Response\ExceptionResponse) {
+            self::assertTrue(true, 'Le rattachement de la racine est refusé.');
         }
     }
 

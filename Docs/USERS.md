@@ -129,8 +129,9 @@ Un groupe doit être de type 0 dans l'espace cible. `USER_GROUPS_CRUD` gère la
 définition des groupes, sans autoriser l'affectation des comptes ;
 l'attribution des rôles à un groupe exige `GROUP_ROLES_ASSIGN`, avec les
 prérequis `USER_GROUPS_READ` et `ROLE_READ`.
-La migration Core `1.0.14` ajoute `USER_GROUPS_ASSIGN` aux rôles qui possèdent
-déjà `USER_ROLES_CRUD`, sans doublon et sans modifier leurs autres permissions.
+La migration Core `Mig_1_1_3` ajoute `USER_GROUPS_ASSIGN` aux rôles qui
+possèdent déjà `USER_ROLES_CRUD`, sans doublon et sans modifier leurs autres
+permissions.
 Sur une installation existante, elle est exécutée explicitement par le système
 de mise à jour, comme les autres migrations en attente.
 

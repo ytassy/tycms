@@ -30,7 +30,7 @@ de secours sans lien d’inscription, indépendante de la configuration des page
 Elle utilise elle aussi l’API pour la connexion locale ; son SSO ne crée jamais
 de compte et ne fait rejoindre aucun Space.
 
-La migration `Mig_1_0_12.php` ajoute les deux colonnes nullables et leurs clés
+La migration `Mig_1_1_3` ajoute les deux colonnes nullables et leurs clés
 étrangères, puis supprime les anciennes branches Core `login` et `register`.
 Aucune page ni destination d’authentification n’est créée ou configurée.
 Pour ouvrir les inscriptions, créer la page et son entrée
@@ -140,13 +140,12 @@ ultérieure ne le modifie pas. Son rôle administratif est décrit dans
 `Roles::ROLE_MEMBER` (ID 5) est attribué par défaut sur l'espace rejoint.
 Dans **Connexion et inscription**, `registration_auto_member_role` permet à un
 administrateur `SPACE_ADMIN` de désactiver cette attribution implicite. Le champ
-est booléen ; une soumission sans ce droit est refusée. La migration
-`Mig_1_0_13.php` ajoute la valeur JSON `true` aux paramètres des Spaces sans
-écraser un choix déjà enregistré ; les nouveaux Spaces l’initialisent également
-à `true`. L’inscription lit directement cette option, sans repli pour une clé
-absente. Une installation ayant déjà exécuté cette version de migration doit
-recevoir également cette initialisation SQL avant d’utiliser ce code : le
-journal de migrations ne réexécute pas une version déjà appliquée.
+est booléen ; une soumission sans ce droit est refusée. La migration `Mig_1_1_3`
+ajoute la valeur JSON `true` aux paramètres des Spaces sans écraser un choix
+déjà enregistré ; les nouveaux Spaces l’initialisent également à `true`.
+L’inscription lit directement cette option, sans repli pour une clé absente.
+L’initialisation est idempotente : une installation qui a déjà exécuté la
+migration conserve ses choix.
 L’omission du champ dans un appel de modification du Space conserve la valeur
 enregistrée. Aucun rôle ni compte existant n’est modifié.
 

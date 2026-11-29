@@ -1,64 +1,59 @@
 <?php
 
+declare(strict_types=1);
+
 namespace YTassy\Tycms\Tests\Integration;
 
 use PHPUnit\Framework\TestCase;
-use ReflectionProperty;
+use RuntimeException;
 use YTassy\Tycms\Application;
-use YTassy\Tycms\DB\Database;
-use YTassy\Tycms\CoreExts\Core\Helper\Admin\ExtensionsHelper;
-use YTassy\Tycms\CoreExts\Security\Plugin;
 use YTassy\Tycms\CoreExts\Security\Configuration;
-use YTassy\Tycms\CoreExts\Security\Migration\Mig_1_0_2;
-use YTassy\Tycms\CoreExts\Security\Migration\Mig_1_0_1;
+use YTassy\Tycms\DB\Database;
+use YTassy\Tycms\Tests\Support\Integration\TestDatabase;
 use YTassy\Tycms\Tests\Support\Integration\TestEnvironment;
+use YTassy\Tycms\Tests\Support\Integration\TestFixtures;
 
+/**
+ * Vérifie la configuration de sécurité courante des Spaces.
+ *
+ * La base préparée a déjà reçu toutes les migrations : le test contrôle
+ * l'ensemble normalisé attendu et le refus d'une configuration incomplète.
+ */
 final class SecurityConfigurationMigrationTest extends TestCase
 {
-    public function testMigrationPreservesChoicesRemovesEnabledAndInitializesNewConfigurations(): void
+    public function testPreparedSpacesHaveANormalizedSecurityConfiguration(): void
     {
-        $app = new Application(TestEnvironment::load()->configuration());
+        $environment = TestEnvironment::load();
+        $database = new TestDatabase($environment);
+        TestFixtures::assertPrepared($database);
+
+        $app = new Application($environment->configuration());
         $db = new Database($app);
-        (new ReflectionProperty(Application::class, 'database'))->setValue($app, $db);
 
-        // Tables temporaires de cette seule connexion, sur la base isolée contrôlée par TestEnvironment.
-        $db->execute('CREATE TEMPORARY TABLE config (space_id INT, extension VARCHAR(50), params LONGTEXT, PRIMARY KEY (space_id, extension))');
-        $db->execute('CREATE TEMPORARY TABLE spaces (id INT PRIMARY KEY)');
+        $rows = $db->select('SELECT space_id, params FROM config WHERE extension = % ORDER BY space_id', ['plg_security']);
+        self::assertNotSame([], $rows, 'Aucune configuration de sécurité à vérifier.');
+
+        foreach ($rows as $row) {
+            $actual = json_decode($row->params, true, flags: JSON_THROW_ON_ERROR);
+
+            // L'ancien indicateur `enabled` a disparu et toutes les clés actuelles
+            // sont présentes : une configuration partielle bloquerait le Space.
+            self::assertArrayNotHasKey('enabled', $actual, "Space {$row->space_id} : ancien indicateur présent.");
+            self::assertSame([], array_diff_key($actual, Configuration::defaults()), "Space {$row->space_id} : clé inconnue.");
+            self::assertSame([], array_diff_key(Configuration::defaults(), $actual), "Space {$row->space_id} : clé absente.");
+            self::assertEquals(Configuration::normalize($actual), $actual, "Space {$row->space_id} : valeurs non normalisées.");
+
+            // Les deux options WAF restent de vrais booléens JSON.
+            self::assertIsBool($actual['waf_use_root']);
+            self::assertIsBool($actual['waf_skip_root']);
+        }
+
+        // Une configuration incomplète ou portant un ancien champ est refusée.
         try {
-            $fixtures = [
-                1 => ['enabled' => false],
-                2 => ['enabled' => true, 'iframe_mode' => 'allowlist', 'iframe_origins' => 'https://docs.google.com',
-                    'waf_use_root' => true, 'waf_mode' => 'observe', 'waf_skip_root' => false, 'waf_message' => 'Conservé.'],
-            ];
-            foreach ($fixtures as $id => $params) {
-                $db->execute('INSERT INTO config VALUES (%, %, %)', [$id, 'plg_security', (object) $params]);
-            }
-            $db->execute('INSERT INTO config VALUES (1, %, %)', ['other_plugin', (object) ['enabled' => false]]);
-            $db->execute('INSERT INTO spaces VALUES (1), (2), (3)');
-            (new Mig_1_0_1($app))->run();
-            (new Mig_1_0_2($app))->run();
-            // Le rejeu est sans effet sur les choix ; les nouvelles configurations utilisent le formulaire courant.
-            (new Mig_1_0_1($app))->run();
-            (new Mig_1_0_2($app))->run();
-            $plugin = new Plugin($app);
-            (new ReflectionProperty(Application::class, 'extensions'))->setValue($app, ['plg_security' => $plugin]);
-            $helper = new ExtensionsHelper($app);
-            $helper->setFormsByExtension(['plg_security' => $plugin->coreRegisterConfigForm()]);
-            $helper->checkAndCreateExtensionConfig();
-
-            foreach ($db->select('SELECT space_id, params FROM config WHERE extension = % ORDER BY space_id', ['plg_security']) as $row) {
-                $expected = array_replace(Configuration::defaults(), $fixtures[$row->space_id] ?? []);
-                unset($expected['enabled']);
-                $actual = json_decode($row->params, true, flags: JSON_THROW_ON_ERROR);
-                self::assertSame(Configuration::normalize($expected), Configuration::normalize($actual));
-                self::assertIsBool($actual['waf_use_root']);
-                self::assertIsBool($actual['waf_skip_root']);
-            }
-            $other = $db->selectOneOrNull('SELECT params FROM config WHERE extension = %', ['other_plugin']);
-            self::assertEquals((object) ['enabled' => false], json_decode($other->params, flags: JSON_THROW_ON_ERROR));
-        } finally {
-            $db->execute('DROP TEMPORARY TABLE config');
-            $db->execute('DROP TEMPORARY TABLE spaces');
+            Configuration::normalize(['enabled' => false]);
+            self::fail('Une configuration de sécurité incomplète doit être refusée.');
+        } catch (RuntimeException) {
+            self::assertTrue(true);
         }
     }
 }

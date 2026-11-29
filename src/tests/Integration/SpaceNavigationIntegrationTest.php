@@ -19,6 +19,8 @@ final class SpaceNavigationIntegrationTest extends TestCase
     private TestDatabase $database;
     private string $sessionKey;
     private string $csrfToken;
+    private string $originalSiteHosts;
+    private string $originalSiteParams;
 
     protected function setUp(): void
     {
@@ -27,6 +29,9 @@ final class SpaceNavigationIntegrationTest extends TestCase
         TestFixtures::assertPrepared($this->database);
 
         $connection = $this->database->connection();
+        $site = $connection->query('SELECT hosts, params FROM spaces WHERE id = 2')->fetch_assoc();
+        $this->originalSiteHosts = $site['hosts'];
+        $this->originalSiteParams = $site['params'];
         $connection->query('UPDATE spaces SET menu_item_home_id = 10, menu_item_user_space_id = 50 WHERE id = 2');
         $connection->query('UPDATE space_languages SET menu_item_home_id = NULL, menu_item_user_space_id = NULL WHERE space_id = 2');
         $connection->query('UPDATE menu_items SET status = 1 WHERE id IN (10, 50, 502, 503)');
@@ -51,6 +56,10 @@ final class SpaceNavigationIntegrationTest extends TestCase
         $connection->query('UPDATE spaces SET menu_item_home_id = 10, menu_item_user_space_id = 50 WHERE id = 2');
         $connection->query('UPDATE menu_items SET status = 1 WHERE id IN (10, 50, 502, 503)');
         $connection->query('DELETE FROM menu_item_languages WHERE menu_item_id IN (10, 20, 50, 502, 503)');
+        // Le formulaire général ajoute l'hôte principal à `hosts` : restaurer la fixture.
+        $statement = $connection->prepare('UPDATE spaces SET hosts = ?, params = ? WHERE id = 2');
+        $statement->bind_param('ss', $this->originalSiteHosts, $this->originalSiteParams);
+        $statement->execute();
         $statement = $connection->prepare('DELETE FROM sessions WHERE `key` = ?');
         $statement->bind_param('s', $this->sessionKey);
         $statement->execute();
@@ -316,7 +325,7 @@ final class SpaceNavigationIntegrationTest extends TestCase
     #[Test]
     public function generalSpaceEditorKeepsNavigationOwnedByItsSeparatePanel(): void
     {
-        $this->saveNavigation(10, 55, 0, 502);
+        $this->saveNavigation(10, 503, 0, 502);
 
         $form = $this->api('spaces/form', RequestMethod::GET, ['spaceId' => '2'])['form'];
         $fields = array_merge(...array_map(static fn (array $section): array =>
@@ -334,14 +343,22 @@ final class SpaceNavigationIntegrationTest extends TestCase
             }
         }
 
+        // Le test reconstruit les valeurs depuis du JSON décodé en tableaux :
+        // les champs objet vides doivent rester des objets pour le schéma.
+        foreach (['registration_roles', 'user_roles'] as $objectField) {
+            if (array_key_exists($objectField, $values)) {
+                $values[$objectField] = (object) $values[$objectField];
+            }
+        }
+
         $updated = $this->api('spaces/update', RequestMethod::POST, [], [
             'spaceId' => '2',
             'data' => json_encode($values, JSON_THROW_ON_ERROR),
         ]);
-        self::assertFalse($updated['error']);
+        self::assertFalse($updated['error'], json_encode($updated));
 
         $navigation = $this->api('spaces/navigation', RequestMethod::GET, ['spaceId' => '2']);
-        self::assertSame(55, $navigation['user_space_item_id']);
+        self::assertSame(503, $navigation['user_space_item_id']);
         self::assertSame([0, 502], array_column($navigation['languages'], 'home_item_id'));
         self::assertSame(502, $this->resolvedHome('/en/'));
     }

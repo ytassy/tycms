@@ -375,12 +375,16 @@ final class LanguageTranslationIntegrationTest extends TestCase
     #[Test]
     public function pageEditorCanSelectEffectiveKeysWithoutTranslationRights(): void
     {
-        // Le rôle 4 édite les pages, mais ne possède pas LANG_OVERRIDE_CRUD.
+        // Un rôle dédié édite les pages sans posséder LANG_OVERRIDE_CRUD.
+        // Le rôle système 4 reçoit ce droit par SPACE_ADMIN et ne prouverait rien ici.
         $connection = $this->database->connection();
+        $connection->query("INSERT INTO acl_roles (space_id, user_defined, type, name) VALUES (2, 1, 0, 'page-editor-" . bin2hex(random_bytes(4)) . "')");
+        $roleId = (int) $connection->insert_id;
+        $connection->query("INSERT INTO acl_permissions (role_id, extension, name) VALUES (" . $roleId . ", 'plg_core', 'PAGE_READ')");
         $connection->query("INSERT INTO users (id, space_id, first_name, last_name, email, params) VALUES (3001, 2, 'Test', 'Pages', 'pages-langue@integration.test', '{}')");
         $connection->query("INSERT INTO user_groups (id, space_id, name) VALUES (3001, 2, 'Pages langue test')");
         $connection->query('INSERT INTO user_groups_map (user_id, group_id) VALUES (3001, 3001)');
-        $connection->query('INSERT INTO acl_map (role_id, group_id, space_id) VALUES (4, 3001, 2)');
+        $connection->query('INSERT INTO acl_map (role_id, group_id, space_id) VALUES (' . $roleId . ', 3001, 2)');
 
         $sessionKey = bin2hex(random_bytes(24));
         $csrfToken = bin2hex(random_bytes(32));
@@ -416,6 +420,8 @@ final class LanguageTranslationIntegrationTest extends TestCase
             $statement->bind_param('s', $sessionKey);
             $statement->execute();
             $connection->query('DELETE FROM acl_map WHERE group_id = 3001');
+            $connection->query('DELETE FROM acl_permissions WHERE role_id = ' . $roleId);
+            $connection->query('DELETE FROM acl_roles WHERE id = ' . $roleId);
             $connection->query('DELETE FROM user_groups_map WHERE user_id = 3001');
             $connection->query('DELETE FROM user_groups WHERE id = 3001');
             $connection->query('DELETE FROM users WHERE id = 3001');

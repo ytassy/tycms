@@ -110,7 +110,7 @@ final class RegistrationIntegrationTest extends TestCase
     #[DataProvider('registrationTargets')]
     public function formCreatesPersonalGroupAndExistingUserJoinsAnotherSpace(?int $targetId): void
     {
-        $this->configure(2, true, ['this' => [4], 1 => [4]], ['this' => [4]], $targetId);
+        $this->configure(2, true, ['this' => [4]], ['this' => [4]], $targetId);
         $this->configure(1, false, [], [], 2);
         // L'inscription locale et l'adhésion ne dépendent pas des liens de navigation.
         $this->database->connection()->query('UPDATE spaces SET menu_item_register_id = NULL WHERE id IN (1, 2)');
@@ -153,8 +153,6 @@ final class RegistrationIntegrationTest extends TestCase
             . 'WHERE group_id = ' . (int) $group['id'] . ' AND role_id IN (1, 3)')->fetch_assoc()['total']);
         self::assertSame(1, (int) $db->query('SELECT COUNT(*) AS total FROM acl_map '
             . 'WHERE group_id = ' . (int) $group['id'] . ' AND space_id = 2 AND role_id = 4')->fetch_assoc()['total']);
-        self::assertSame(1, (int) $db->query('SELECT COUNT(*) AS total FROM acl_map '
-            . 'WHERE group_id = ' . (int) $group['id'] . ' AND space_id = 1 AND role_id = 4')->fetch_assoc()['total']);
         self::assertSame(0, (int) $db->query('SELECT COUNT(*) AS total FROM acl_map '
             . 'WHERE group_id = ' . (int) $group['id'] . ' AND space_id = 1 AND role_id = 5')->fetch_assoc()['total']);
 

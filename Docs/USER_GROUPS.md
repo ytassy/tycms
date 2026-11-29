@@ -88,5 +88,5 @@ du compte et sur celui du groupe. Ce droit est distinct de `USER_GROUPS_CRUD`,
 qui conserve la définition du groupe, et de `GROUP_ROLES_ASSIGN` pour ses rôles.
 L'ajout ou le retrait est soumis à la délégation : l'appelant doit posséder
 toutes les permissions du groupe, parents et attributions historiques compris.
-La migration Core `1.0.14` reprend `USER_GROUPS_ASSIGN` depuis
+La migration Core `Mig_1_1_3` reprend `USER_GROUPS_ASSIGN` depuis
 `USER_ROLES_CRUD` pour préserver les capacités existantes.

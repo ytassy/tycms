@@ -7,38 +7,14 @@ namespace YTassy\Tycms\Tests\Unit\Plugins\Core\TyCatalog;
 use PHPUnit\Framework\Attributes\Test;
 use ReflectionProperty;
 use YTassy\Tycms\Application;
-use YTassy\Tycms\CoreExts\TyCatalog\Migration\Mig_1_0_5;
 use YTassy\Tycms\CoreExts\TyCatalog\Models\CatalogExtension;
 use YTassy\Tycms\CoreExts\TyCatalog\Models\CatalogVersion;
 use YTassy\Tycms\DB\Database;
 use YTassy\Tycms\Tests\Support\FrameworkTestCase;
 
-/** Canal de diffusion des versions d'extension : colonne, valeurs, filtrage. */
+/** Canal de diffusion des versions d'extension : valeurs et filtrage. */
 final class TyCatalogChannelTest extends FrameworkTestCase
 {
-    #[Test]
-    public function migrationAddsTheChannelColumnWithReleaseDefault(): void
-    {
-        $app = $this->createApplication();
-        $statements = [];
-
-        $db = $this->createMock(Database::class);
-        $db->expects(self::exactly(2))->method('execute')
-            ->willReturnCallback(static function (string $sql) use (&$statements): int {
-                $statements[] = $sql;
-                return 1;
-            });
-        new ReflectionProperty(Application::class, 'database')->setValue($app, $db);
-
-        $result = (new Mig_1_0_5($app))->run();
-        $sql = implode("\n", $statements);
-
-        self::assertStringContainsString('`channel`', $sql);
-        // Les versions déjà publiées doivent rester servies sans intervention.
-        self::assertStringContainsString("DEFAULT 'release'", $sql);
-        self::assertSame(['ty_catalog_versions.channel'], $result['columns']);
-    }
-
     #[Test]
     public function aNewVersionDefaultsToTheReleaseChannel(): void
     {

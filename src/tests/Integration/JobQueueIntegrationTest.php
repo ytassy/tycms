@@ -38,9 +38,12 @@ final class JobQueueIntegrationTest extends TestCase
     private Database $db;
     private JobQueue $queue;
     private JobWorker $worker;
+    private int $previousTimeLimit;
 
     protected function setUp(): void
     {
+        // Le worker abaisse la limite d'exécution PHP ; la restaurer après le test.
+        $this->previousTimeLimit = (int) ini_get('max_execution_time');
         $environment = TestEnvironment::load();
         TestFixtures::assertPrepared(new TestDatabase($environment));
 
@@ -86,6 +89,7 @@ final class JobQueueIntegrationTest extends TestCase
         if (isset($this->db)) {
             $this->db->execute('ROLLBACK');
         }
+        set_time_limit($this->previousTimeLimit);
     }
 
     public function testWorkerRunsADueJobToCompletion(): void

@@ -159,6 +159,12 @@ runtime. Elle ne doit jamais viser la base du site. Ne pas la lancer par
 habitude si une base dédiée utilisable existe déjà. `composer test:db:prepare`
 contient lui aussi `--reset` ; ce n'est pas une vérification en lecture seule.
 
+Les tests d'intégration ne doivent pas importer ni instancier une classe de
+migration. Ils partent de la base préparée et vérifient l'état ou le schéma
+courant ; une fusion ou un renommage de migration ne doit pas les casser. Le
+comportement attendu se contrôle sur l'état final, pas sur le fichier qui l'a
+produit.
+
 Le banc utilise cette même classe de test et sa base, jamais
 `src/releases/vdev/configuration.php`.
 Les noms de base et d'utilisateur doivent respecter `tycms_test_*` ;
