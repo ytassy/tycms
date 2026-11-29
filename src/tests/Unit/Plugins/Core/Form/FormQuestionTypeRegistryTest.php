@@ -24,6 +24,7 @@ final class FormQuestionTypeRegistryTest extends FrameworkTestCase
         self::assertTrue($registry->has('form.technical.submit'));
         self::assertSame('plg_form', $registry->ownerOf('form.question.text'));
         self::assertSame('plg_form', $registry->ownerOf('form.technical.submit'));
+        self::assertSame('fa-solid fa-font', $registry->find('form.question.text')?->icon);
         self::assertNull($registry->find('form.question.password'));
     }
 

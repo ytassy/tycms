@@ -11,6 +11,7 @@ use YTassy\Tycms\CoreExts\Form\Definition\FormVersionContentValidator;
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\Runtime\FormRuntimeException;
 use YTassy\Tycms\CoreExts\Form\Models\FormDefinition;
 use YTassy\Tycms\CoreExts\Form\Models\FormVersion;
+use YTassy\Tycms\CoreExts\Form\Question\FormQuestionCatalog;
 use YTassy\Tycms\CoreExts\Form\Permissions;
 use YTassy\Tycms\CoreExts\Form\Plugin;
 use YTassy\Tycms\CoreExts\Form\Traits\TraitFormHelpers;
@@ -95,6 +96,8 @@ final class WFFormDefinition extends BaseWF
                 'id' => $definition->id,
                 'label' => $definition->label,
                 'category' => $definition->category,
+                'icon' => $definition->icon,
+                'category_icon' => FormQuestionCatalog::categoryIcon($definition->category),
                 'kind' => $definition->nodeKind->value,
                 'content_key' => $definition->contentKey,
                 'has_answer' => $definition->hasAnswer,

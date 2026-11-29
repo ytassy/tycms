@@ -27,6 +27,20 @@ use YTassy\Tycms\CoreExts\Form\Question\Native\TextQuestionType;
  */
 final class FormQuestionCatalog implements IFormQuestionTypeProvider
 {
+    /** Icône d'éditeur par catégorie de type. */
+    private const CATEGORY_ICONS = [
+        'Mise en page' => 'fa-solid fa-shapes',
+        'Texte' => 'fa-solid fa-font',
+        'Choix' => 'fa-solid fa-list',
+        'Action' => 'fa-solid fa-bolt',
+    ];
+
+    /** Icône de catégorie, avec un repli neutre pour une extension. */
+    public static function categoryIcon(string $category): string
+    {
+        return self::CATEGORY_ICONS[$category] ?? 'fa-solid fa-plus';
+    }
+
     /**
      * Enregistre les types natifs comme n'importe quel fournisseur.
      */
@@ -48,6 +62,7 @@ final class FormQuestionCatalog implements IFormQuestionTypeProvider
             // Mise en page : contenu non répondant.
             new FormQuestionTypeDefinition(
                 id: 'form.static.heading',
+                icon: 'fa-solid fa-heading',
                 label: 'Titre',
                 category: 'Mise en page',
                 handlerClass: StaticHeadingType::class,
@@ -57,6 +72,7 @@ final class FormQuestionCatalog implements IFormQuestionTypeProvider
             ),
             new FormQuestionTypeDefinition(
                 id: 'form.static.text',
+                icon: 'fa-solid fa-paragraph',
                 label: 'Paragraphe',
                 category: 'Mise en page',
                 handlerClass: StaticTextType::class,
@@ -66,6 +82,7 @@ final class FormQuestionCatalog implements IFormQuestionTypeProvider
             ),
             new FormQuestionTypeDefinition(
                 id: 'form.static.separator',
+                icon: 'fa-solid fa-minus',
                 label: 'Séparateur',
                 category: 'Mise en page',
                 handlerClass: StaticSeparatorType::class,
@@ -77,6 +94,7 @@ final class FormQuestionCatalog implements IFormQuestionTypeProvider
             // Saisie simple.
             new FormQuestionTypeDefinition(
                 id: 'form.question.text',
+                icon: 'fa-solid fa-font',
                 label: 'Texte court',
                 category: 'Texte',
                 handlerClass: TextQuestionType::class,
@@ -84,6 +102,7 @@ final class FormQuestionCatalog implements IFormQuestionTypeProvider
             ),
             new FormQuestionTypeDefinition(
                 id: 'form.question.textarea',
+                icon: 'fa-solid fa-align-left',
                 label: 'Texte long',
                 category: 'Texte',
                 handlerClass: TextareaQuestionType::class,
@@ -91,6 +110,7 @@ final class FormQuestionCatalog implements IFormQuestionTypeProvider
             ),
             new FormQuestionTypeDefinition(
                 id: 'form.question.email',
+                icon: 'fa-solid fa-envelope',
                 label: 'E-mail',
                 category: 'Texte',
                 handlerClass: EmailQuestionType::class,
@@ -98,6 +118,7 @@ final class FormQuestionCatalog implements IFormQuestionTypeProvider
             ),
             new FormQuestionTypeDefinition(
                 id: 'form.question.number',
+                icon: 'fa-solid fa-hashtag',
                 label: 'Nombre',
                 category: 'Texte',
                 handlerClass: NumberQuestionType::class,
@@ -107,6 +128,7 @@ final class FormQuestionCatalog implements IFormQuestionTypeProvider
             // Choix unique ou multiple.
             new FormQuestionTypeDefinition(
                 id: 'form.question.select',
+                icon: 'fa-solid fa-caret-down',
                 label: 'Liste déroulante',
                 category: 'Choix',
                 handlerClass: SelectQuestionType::class,
@@ -115,6 +137,7 @@ final class FormQuestionCatalog implements IFormQuestionTypeProvider
             ),
             new FormQuestionTypeDefinition(
                 id: 'form.question.radio',
+                icon: 'fa-solid fa-circle-dot',
                 label: 'Choix unique',
                 category: 'Choix',
                 handlerClass: RadioQuestionType::class,
@@ -123,6 +146,7 @@ final class FormQuestionCatalog implements IFormQuestionTypeProvider
             ),
             new FormQuestionTypeDefinition(
                 id: 'form.question.checkbox',
+                icon: 'fa-solid fa-square-check',
                 label: 'Choix multiples',
                 category: 'Choix',
                 handlerClass: CheckboxQuestionType::class,
@@ -133,6 +157,7 @@ final class FormQuestionCatalog implements IFormQuestionTypeProvider
             // Action technique : un seul bouton de soumission par version.
             new FormQuestionTypeDefinition(
                 id: 'form.technical.submit',
+                icon: 'fa-solid fa-paper-plane',
                 label: 'Bouton de soumission',
                 category: 'Action',
                 handlerClass: SubmitTechnicalType::class,

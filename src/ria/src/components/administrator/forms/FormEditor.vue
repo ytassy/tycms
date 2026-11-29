@@ -72,7 +72,8 @@
 				@pointerup="stopSidebarResize" @pointercancel="stopSidebarResize"
 				@keydown="resizeSidebarWithKeyboard" />
 
-			<FormPreviewPane class="form-editor-preview-slot" :content="content" :locale="locale" />
+			<FormPreviewPane class="form-editor-preview-slot" :content="content" :locale="locale"
+				:preview-selected-id="selected?.node?.id ?? null" @select="onPreviewSelect" />
 		</div>
 
 		<div v-else class="py-3"><spinner /></div>
@@ -226,6 +227,10 @@ export default {
 			this.sidebarWidth = Math.max(360, Math.min(this.sidebarMax, width))
 			this.preferredSidebarWidth = this.sidebarWidth
 			this.saveSidebarWidth()
+		},
+		onPreviewSelect(nodeId) {
+			const target = findNode(this.content, nodeId)
+			if (target) this.selectNode(target)
 		},
 		selectNode(target) {
 			this.selected = target
@@ -382,7 +387,6 @@ export default {
 .form-editor-panel {
 	width: calc(100% - 56px);
 	min-height: 0;
-	max-height: calc(100vh - 175px);
 	overflow: auto;
 }
 
@@ -420,7 +424,6 @@ export default {
 .form-editor-preview-slot {
 	min-width: 0;
 	min-height: 0;
-	max-height: calc(100vh - 175px);
 	overflow: auto;
 	background: var(--bs-tertiary-bg, #eef2f6);
 }

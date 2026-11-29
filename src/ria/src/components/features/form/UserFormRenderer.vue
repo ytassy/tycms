@@ -1,15 +1,22 @@
 <template>
-	<div class="user-form-renderer">
+	<div class="user-form-renderer" :class="{ 'user-form-renderer--preview': preview }">
 		<div v-if="!currentPage" class="alert alert-warning" role="status">
 			Ce formulaire n’a pas de page à afficher.
 		</div>
 
-		<form v-else novalidate @submit.prevent="submit">
-			<fieldset :disabled="readonly || preview || busy" class="border-0 p-0 m-0">
-				<div v-for="section in currentPage.sections" :key="section.id" class="user-form-section mb-4">
+		<form v-else novalidate @submit.prevent="handleSubmit">
+			<fieldset :disabled="readonly || busy" class="border-0 p-0 m-0">
+				<div class="user-form-page"
+					:class="{ 'user-form-target-selected': previewSelectedId === currentPage.id }"
+					@click="selectTarget(currentPage.id)">
+				<div v-for="section in currentPage.sections" :key="section.id" class="user-form-section mb-4"
+					:class="{ 'user-form-target-selected': previewSelectedId === section.id }"
+					@click.stop="selectTarget(section.id)">
 					<h2 v-if="section.show_title && section.title" class="h5">{{ section.title }}</h2>
 
-					<div v-for="element in section.elements" :key="element.id" class="mb-3">
+					<div v-for="element in section.elements" :key="element.id" class="mb-3 user-form-element"
+						:class="{ 'user-form-target-selected': previewSelectedId === element.id }"
+						@click.stop="selectTarget(element.id)">
 						<NativeStaticElement v-if="element.kind === 'static'" :question="element" />
 
 						<template v-else-if="element.kind === 'question'">
@@ -21,7 +28,7 @@
 
 							<component :is="questionComponent(element.type)" :question="element"
 								:model-value="modelValue[element.id] ?? null" :errors="errorsFor(element.id)"
-								:disabled="readonly || preview || busy"
+								:disabled="readonly || busy"
 								@update:model-value="value => update(element.id, value)" />
 
 							<div v-if="errorsFor(element.id).length" :id="`${element.id}-errors`"
@@ -31,6 +38,7 @@
 						</template>
 					</div>
 				</div>
+				</div>
 			</fieldset>
 
 			<div v-if="!readonly" class="d-flex flex-wrap gap-2 align-items-center mt-3">
@@ -38,7 +46,10 @@
 					@click="previous">{{ previousLabel }}</button>
 				<button v-if="!isLastPage" type="button" class="btn btn-primary" :disabled="busy"
 					@click="next">{{ nextLabel }}</button>
-				<button v-else type="submit" class="btn btn-primary" :disabled="busy || preview">
+				<button v-else :type="preview ? 'button' : 'submit'" class="btn btn-primary user-form-submit"
+					:class="{ 'user-form-submit-preview': preview }" :disabled="!preview && busy"
+					:aria-disabled="preview ? 'true' : null"
+					:title="preview ? 'Aperçu : la soumission est désactivée' : null">
 					<span v-if="busy" class="spinner-border spinner-border-sm me-1" aria-hidden="true" />
 					{{ submitLabel }}
 				</button>
@@ -56,6 +67,7 @@ import { resolveUserFormQuestionComponent } from '../../../application/userFormR
 
 export default {
 	components: { NativeQuestionInput, NativeStaticElement },
+	emits: ['select'],
 	props: {
 		content: { type: Object, required: true },
 		modelValue: { type: Object, default: () => ({}) },
@@ -64,6 +76,7 @@ export default {
 		busy: { type: Boolean, default: false },
 		previousLabel: { type: String, default: 'Précédent' },
 		nextLabel: { type: String, default: 'Suivant' },
+		previewSelectedId: { type: String, default: null },
 	},
 	data() {
 		return { pageIndex: 0, localErrors: {} }
@@ -129,6 +142,10 @@ export default {
 			if (this.pageIndex > 0) this.pageIndex -= 1
 			this.focusPage()
 		},
+		selectTarget(nodeId) {
+			if (this.preview) this.$emit('select', nodeId)
+		},
+		handleSubmit() { if (!this.preview) this.submit() },
 		submit() {
 			this.localErrors = this.validateAll()
 			if (Object.keys(this.localErrors).length) {
@@ -154,3 +171,19 @@ export default {
 	},
 }
 </script>
+
+<style scoped>
+.user-form-target-selected {
+	outline: 2px dashed var(--bs-border-color, #ced4da);
+	outline-offset: 3px;
+	border-radius: .375rem;
+}
+
+.user-form-renderer--preview .user-form-page,
+.user-form-renderer--preview .user-form-section,
+.user-form-renderer--preview .user-form-element {
+	cursor: pointer;
+}
+
+.user-form-submit-preview { cursor: not-allowed; }
+</style>

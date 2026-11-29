@@ -5,57 +5,68 @@
 			<button type="button" class="btn btn-sm btn-outline-primary" @click="$emit('add-page')">+ Page</button>
 		</div>
 
-		<div v-for="(page, pageIndex) in content.pages" :key="page.id" class="pt-3">
-			<div class="d-flex align-items-center gap-1">
-				<button type="button" class="btn btn-sm btn-link p-0 text-start flex-grow-1"
-					@click="$emit('select', { type: 'page', node: page, pageIndex })">
+		<div v-for="(page, pageIndex) in content.pages" :key="page.id" class="border rounded p-2 mb-2">
+			<div class="form-tree-row" :class="{ 'form-tree-row--active': selected?.node?.id === page.id }"
+				@click="selectRow({ type: 'page', node: page, pageIndex })">
+				<button type="button" class="form-tree-row-label">
 					Page {{ pageIndex + 1 }} — {{ text(page.title) || '(sans titre)' }}
 				</button>
-				<button type="button" class="btn btn-sm btn-outline-secondary" @click="$emit('add-section', page)">+ Section</button>
+				<button type="button" class="btn btn-sm btn-outline-secondary"
+					@click.stop="$emit('add-section', page)">+ Section</button>
 				<button type="button" class="btn btn-sm btn-outline-danger" :disabled="content.pages.length < 2"
-					@click="$emit('remove-page', pageIndex)">×</button>
+					@click.stop="$emit('remove-page', pageIndex)">×</button>
 			</div>
 
 			<div v-for="(section, sectionIndex) in page.sections" :key="section.id"
 				class="ms-3 mt-2 ps-2 border-start">
-				<div class="d-flex align-items-center gap-1">
-					<button type="button" class="btn btn-sm btn-link p-0 text-start flex-grow-1"
-						@click="$emit('select', { type: 'section', node: section, pageIndex, sectionIndex })">
+				<div class="form-tree-row" :class="{ 'form-tree-row--active': selected?.node?.id === section.id }"
+					@click="selectRow({ type: 'section', node: section, pageIndex, sectionIndex })">
+					<button type="button" class="form-tree-row-label">
 						Section {{ sectionIndex + 1 }} — {{ text(section.title) || '(sans titre)' }}
 					</button>
 					<button type="button" class="btn btn-sm btn-outline-danger" :disabled="page.sections.length < 2"
-						@click="$emit('remove-section', page, sectionIndex)">×</button>
+						@click.stop="$emit('remove-section', page, sectionIndex)">×</button>
 				</div>
 
 				<ul class="list-unstyled mb-1">
-					<li v-for="(element, elementIndex) in section.elements" :key="element.id"
-						class="d-flex align-items-center gap-1">
-						<button type="button" class="btn btn-sm btn-link p-0 text-start flex-grow-1"
-							:class="{ 'fw-bold': selected?.node?.id === element.id }"
-							@click="$emit('select', { type: 'element', node: element, pageIndex, sectionIndex, elementIndex })">
-							{{ typeLabel(element.type) }}
-						</button>
+					<li v-for="(element, elementIndex) in section.elements" :key="element.id" class="form-tree-row"
+						:class="{ 'form-tree-row--active': selected?.node?.id === element.id }"
+						@click="selectRow({ type: 'element', node: element, pageIndex, sectionIndex, elementIndex })">
+						<button type="button" class="form-tree-row-label">{{ typeLabel(element.type) }}</button>
 						<button type="button" class="btn btn-sm btn-outline-secondary" :disabled="elementIndex === 0"
-							@click="$emit('move-element', { section, index: elementIndex, delta: -1 })">↑</button>
+							@click.stop="$emit('move-element', { section, index: elementIndex, delta: -1 })">↑</button>
 						<button type="button" class="btn btn-sm btn-outline-secondary"
 							:disabled="elementIndex === section.elements.length - 1"
-							@click="$emit('move-element', { section, index: elementIndex, delta: 1 })">↓</button>
+							@click.stop="$emit('move-element', { section, index: elementIndex, delta: 1 })">↓</button>
 						<button type="button" class="btn btn-sm btn-outline-danger"
 							:disabled="element.type === 'form.technical.submit'"
-							@click="$emit('remove-element', { section, index: elementIndex })">×</button>
+							@click.stop="$emit('remove-element', { section, index: elementIndex })">×</button>
 					</li>
 				</ul>
 
-				<div class="d-flex gap-1">
-					<select v-model="newTypes[section.id]" class="form-select form-select-sm">
-						<option value="">Ajouter un élément…</option>
-						<option v-for="type in types" :key="type.id" :value="type.id">{{ type.label }}</option>
-					</select>
-					<button type="button" class="btn btn-sm btn-outline-primary" :disabled="!newTypes[section.id]"
-						@click="addElement(section)">+</button>
-				</div>
+				<button type="button" class="btn btn-sm btn-outline-secondary w-100 mt-1 form-add-element-trigger"
+					aria-haspopup="dialog" :aria-expanded="adding.open && adding.section === section"
+					@click="openAdd(section, $event)">
+					<i class="fa-solid fa-plus me-1" aria-hidden="true"></i> Ajouter un élément
+				</button>
 			</div>
 		</div>
+
+		<b-popover v-model:show="adding.open" :target="adding.target" placement="bottom-start">
+			<div style="min-width: 260px; max-height: 60vh; overflow: auto">
+				<div v-for="group in typeGroups" :key="group.label" class="mb-2">
+					<div class="text-uppercase small text-body-secondary fw-semibold px-1 mb-1">
+						<i :class="groupIcon(group)" class="me-1" aria-hidden="true"></i>{{ group.label }}
+					</div>
+					<button v-for="type in group.types" :key="type.id" type="button"
+						class="btn btn-link d-flex align-items-center gap-2 w-100 text-start text-decoration-none text-body py-1 px-1"
+						@click="chooseType(type)">
+						<i :class="typeIcon(type)" class="text-secondary" style="width: 1.1rem" aria-hidden="true"></i>
+						<span>{{ type.label }}</span>
+					</button>
+				</div>
+			</div>
+		</b-popover>
 	</div>
 </template>
 
@@ -71,19 +82,77 @@ export default {
 	},
 	emits: ['select', 'add-page', 'remove-page', 'add-section', 'remove-section', 'add-element', 'remove-element', 'move-element'],
 	data() {
-		return { newTypes: {} }
+		return { adding: { open: false, target: null, section: null } }
+	},
+	computed: {
+		typeGroups() {
+			const groups = new Map()
+
+			for (const type of this.types) {
+				const category = type.category || 'Autres'
+				if (!groups.has(category)) groups.set(category, [])
+				groups.get(category).push(type)
+			}
+
+			return [...groups.entries()].map(([label, types]) => ({ label, types }))
+		},
 	},
 	methods: {
 		text(value) { return selectLocalizedText(value, this.locale) },
 		typeLabel(typeId) {
 			return this.types.find(type => type.id === typeId)?.label ?? typeId
 		},
-		addElement(section) {
-			const typeId = this.newTypes[section.id]
-			if (!typeId) return
-			this.$emit('add-element', { section, typeId })
-			delete this.newTypes[section.id]
+		typeIcon(type) { return type.icon || 'fa-solid fa-plus' },
+		groupIcon(group) { return group.types[0]?.category_icon || 'fa-solid fa-plus' },
+		selectRow(target) { this.$emit('select', target) },
+		openAdd(section, event) {
+			this.adding = { open: true, target: event.currentTarget, section }
+		},
+		chooseType(type) {
+			if (!this.adding.section) return
+			this.$emit('add-element', { section: this.adding.section, typeId: type.id })
+			this.adding = { ...this.adding, open: false }
 		},
 	},
 }
 </script>
+
+<style scoped>
+.form-add-element-trigger { border-style: dashed; }
+
+.form-tree-row {
+	display: flex;
+	align-items: center;
+	gap: .25rem;
+	padding: .25rem .4rem;
+	margin: 0 -.4rem;
+	border-radius: .375rem;
+	cursor: pointer;
+}
+
+.form-tree-row:hover {
+	background: var(--bs-tertiary-bg, #f1f3f5);
+}
+
+.form-tree-row--active {
+	background: var(--bs-secondary-bg, #e9ecef);
+}
+
+.form-tree-row--active .form-tree-row-label {
+	font-weight: 600;
+}
+
+.form-tree-row-label {
+	flex: 1 1 auto;
+	min-width: 0;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	color: inherit;
+	text-align: left;
+	font-size: inherit;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+</style>

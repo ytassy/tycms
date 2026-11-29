@@ -26,6 +26,7 @@ final readonly class FormQuestionTypeDefinition
         public string $label,
         public string $category,
         public string $handlerClass,
+        public ?string $icon = null,
         public FormNodeKind $nodeKind = FormNodeKind::QUESTION,
         public ?string $contentKey = 'label',
         public bool $hasAnswer = true,
