@@ -56,6 +56,16 @@ final class FormAdminIntegrationTest extends TestCase
     #[Test]
     public function theAdministrativeCycleCreatesSavesPublishesAndUpdatesAVersion(): void
     {
+        // Le catalogue alimente l'éditeur : kinds, capacités et config par défaut.
+        $catalogue = $this->api('types', RequestMethod::GET);
+        self::assertCount(11, $catalogue['types']);
+        $byId = array_column($catalogue['types'], null, 'id');
+        self::assertSame('question', $byId['form.question.text']['kind']);
+        self::assertSame('static', $byId['form.static.heading']['kind']);
+        self::assertSame('technical', $byId['form.technical.submit']['kind']);
+        self::assertSame('content', $byId['form.static.text']['content_key']);
+        self::assertSame(500, $byId['form.question.select']['max_options']);
+
         $created = $this->api('', RequestMethod::POST, ['spaceId' => 2, 'title' => 'Inscription atelier']);
         self::assertFalse($created['error'], json_encode($created));
 

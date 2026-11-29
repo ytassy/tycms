@@ -59,6 +59,11 @@ final class WFFormDefinition extends BaseWF
                 'id' => $spaceId,
                 'title' => (string) $space->title,
                 'can_create' => $this->can(Permissions::EDIT, $spaceId),
+                'languages' => array_map(
+                    static fn ($language): string => (string) $language->locale,
+                    $this->coreSpaceLanguageHelper->listActiveForSpace($spaceId),
+                ),
+                'default_locale' => $this->defaultLocale($spaceId),
             ];
         }
 
@@ -68,6 +73,36 @@ final class WFFormDefinition extends BaseWF
         );
 
         return ['spaces' => $spaces, 'forms' => $forms];
+    }
+
+    /**
+     * Catalogue des types de question disponibles pour l'éditeur.
+     *
+     * @return array<string, mixed>
+     */
+    public function getQuestionTypes(): array
+    {
+        $this->assertAnySpace(Permissions::VIEW);
+
+        $registry = $this->formPlugin()?->getQuestionTypeRegistry();
+        $types = [];
+
+        foreach ($registry?->definitions() ?? [] as $definition) {
+            $handler = $registry->handler($definition->id);
+
+            $types[] = [
+                'id' => $definition->id,
+                'label' => $definition->label,
+                'category' => $definition->category,
+                'kind' => $definition->nodeKind->value,
+                'content_key' => $definition->contentKey,
+                'has_answer' => $definition->hasAnswer,
+                'max_options' => $definition->maxOptions,
+                'default_config' => $handler?->getDefaultConfig() ?? [],
+            ];
+        }
+
+        return ['types' => $types];
     }
 
     /**
@@ -521,6 +556,13 @@ final class WFFormDefinition extends BaseWF
         }
 
         ExceptionResponse::throwDanger('Vous ne disposez pas des droits pour consulter ce formulaire.');
+    }
+
+    private function assertAnySpace(string $permission): void
+    {
+        if ($this->coreAclHelper->getSpacesHavingGlobalPermission($permission) === []) {
+            ExceptionResponse::throwDanger('Vous ne disposez pas des droits pour consulter les formulaires.');
+        }
     }
 
     private function assertCanEdit(int $spaceId): void

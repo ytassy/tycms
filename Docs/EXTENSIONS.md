@@ -628,10 +628,11 @@ de charger la classe du fournisseur.
 L'API d'administration est livrée sous `/administrator/api/forms` : lecture,
 création, brouillon, brouillon depuis la version publiée, preflight, publication
 `keep` et archivage. Le WF contrôle le Space réel, verrouille la définition et
-refuse une publication identique par `FORM_VERSION_UNCHANGED`. L'éditeur Vue,
-le renderer public et la soumission restent à construire : ne pas présenter la
-fonctionnalité comme disponible pour les visiteurs. Le contrat complet, les lots
-et les exclusions sont décrits dans le
+refuse une publication identique par `FORM_VERSION_UNCHANGED`. L'écran
+**Formulaires** expose la liste et un éditeur Structure ; l'aperçu rendu, le
+renderer public et la soumission restent à construire : ne pas présenter la
+fonctionnalité comme un formulaire public disponible. Le contrat complet, les
+lots et les exclusions sont décrits dans le
 [chantier des formulaires](IA/CurrentWorks/FORM.md).
 
 ## Périmètre restant

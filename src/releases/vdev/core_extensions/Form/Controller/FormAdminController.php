@@ -41,6 +41,12 @@ final class FormAdminController extends BaseController
         return new ApiResponse($this->wfFormDefinition->create($spaceId, $title));
     }
 
+    #[ControllerMethod(name: 'types', path: 'types')]
+    public function types(): ApiResponse
+    {
+        return new ApiResponse($this->wfFormDefinition->getQuestionTypes());
+    }
+
     #[ControllerMethod(name: 'read', path: '{formId}', where: ['formId' => '\d+'])]
     public function read(int $formId): ApiResponse
     {

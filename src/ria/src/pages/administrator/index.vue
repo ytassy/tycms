@@ -20,6 +20,7 @@
 			<extensions v-if="page == 'extensions'"></extensions>
 			<ty_catalog v-if="page == 'ty_catalog'"></ty_catalog>
 			<automation v-if="page == 'automation'"></automation>
+			<forms v-if="page == 'forms'"></forms>
 			<users v-if="page == 'users'"></users>
 			<user_assignments v-if="page == 'user_assignments'"></user_assignments>
 			<user_groups v-if="page == 'user_groups'"></user_groups>
@@ -58,12 +59,13 @@ import fonts from '../../components/administrator/fonts/index.vue'
 import extensions from '../../components/administrator/extensions/index.vue'
 import ty_catalog from '../../components/administrator/ty_catalog/index.vue'
 import automation from '../../components/administrator/automation/index.vue'
+import forms from '../../components/administrator/forms/index.vue'
 import service_accounts from '../../components/administrator/service_accounts/index.vue'
 import journal from '../../components/administrator/journal/index.vue'
 
 export default {
 
-	components: { dashboard, journal, fonts, info_system, users, user_assignments, user_groups, roles, spaces, languages, email_templates, sso_providers, admin_ai, pages, menus, medias, extensions, ty_catalog, automation, service_accounts },
+	components: { dashboard, journal, fonts, info_system, users, user_assignments, user_groups, roles, spaces, languages, email_templates, sso_providers, admin_ai, pages, menus, medias, extensions, ty_catalog, automation, forms, service_accounts },
 
 	props: {
 		id: { type: [String, Number], default: null },
@@ -92,8 +94,9 @@ export default {
 						{ page: 'journal', label: 'Journal', icon: 'fa-solid fa-clipboard-list', permission: 'SYS_EVENT_READ' },
 						{ page: 'extensions', label: 'Extensions', icon: 'fa-solid fa-plug', permission: 'EXTENSION_EDIT' },
 						{ page: 'ty_catalog', label: 'Catalogues TyCMS', icon: 'fa-solid fa-book-open', permission: 'plg_ty_catalog__VIEW' },
-						{ page: 'automation', label: 'Automatisations', icon: 'fa-solid fa-diagram-project', permission: 'plg_automation__VIEW' },
 						{ page: 'spaces', label: 'Espaces', icon: 'fa-solid fa-building', permission: 'SPACE_EDIT' },
+						{ page: 'automation', label: 'Automatisations', icon: 'fa-solid fa-diagram-project', permission: 'plg_automation__VIEW' },
+						{ page: 'forms', label: 'Formulaires', icon: 'fa-solid fa-clipboard-question', permission: 'plg_form__VIEW' },
 						{ page: 'languages', label: 'Traductions', icon: 'fa-solid fa-language', permission: 'LANG_OVERRIDE_CRUD' },
 						{ page: 'email_templates', label: 'Modèles d’e-mails', icon: 'fa-solid fa-envelope-open-text', permission: 'EMAIL_TEMPLATE_EDIT' },
 						{ page: 'ai', label: 'Assistance IA', icon: 'fa-solid fa-wand-magic-sparkles', permission: 'SPACE_ADMIN' },
@@ -106,7 +109,9 @@ export default {
 						? this.hasAutomationPermission
 						: item.page === 'ty_catalog'
 							? this.hasTyCatalogPermission
-							: this.acl.hasGlobalPermission(item.permission))
+							: item.page === 'forms'
+								? this.hasFormPermission
+								: this.acl.hasGlobalPermission(item.permission))
 						|| (item.page === 'fonts' && this.hasFontPermission)
 						|| (item.page === 'extensions' && this.canEditExtensions)
 						|| (item.page === 'spaces' && this.acl.hasGlobalPermission('SPACE_ADMIN'))
@@ -195,6 +200,11 @@ export default {
 			// Le serveur de catalogues peut être désactivé par configuration locale.
 			return this.conf.getExtensions().includes('plg_ty_catalog')
 				&& this.acl.hasGlobalPermission('plg_ty_catalog__VIEW')
+		},
+		hasFormPermission() {
+			// Une extension désactivée ne reçoit ni contrôleur ni route.
+			return this.conf.getExtensions().includes('plg_form')
+				&& this.acl.hasGlobalPermission('plg_form__VIEW')
 		},
 	},
 	watch: {

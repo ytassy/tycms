@@ -11,6 +11,7 @@ import { useAdminLogsStore } from '../stores/admin_logs'
 import { useAdminMailLogsStore } from '../stores/admin_mail_logs'
 import { useAdminSystemUpdatesStore } from '../stores/admin_system_updates'
 import { useAdminFontsStore } from '../stores/admin_fonts'
+import { useAdminFormsStore } from '../stores/admin_forms'
 import { useAdminUserAssignmentsStore } from '../stores/admin_user_assignments'
 import { useAppStore } from '../stores/app'
 import { useAdminExtensionsStore } from '../stores/admin_extensions'
@@ -42,6 +43,7 @@ export function registerStores(vueApp, application, extraStores = {}) {
 		useAdminLogsStore: useAdminLogsStore.get(vueApp, application),
 		useAdminMailLogsStore: useAdminMailLogsStore.get(vueApp, application),
 		useAdminFontsStore: useAdminFontsStore.get(vueApp, application),
+		useAdminFormsStore: useAdminFormsStore.get(vueApp, application),
 		useAdminUserAssignmentsStore: useAdminUserAssignmentsStore.get(vueApp, application),
 		useAppStore: useAppStore.get(vueApp, application),
 		useAdminExtensionsStore: useAdminExtensionsStore.get(vueApp, application),
