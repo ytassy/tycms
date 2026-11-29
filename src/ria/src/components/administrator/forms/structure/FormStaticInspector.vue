@@ -21,6 +21,22 @@
 				<option value="large">Grande</option>
 			</select>
 		</div>
+
+		<div v-if="question.type === 'form.static.video'" class="mt-2">
+			<label class="form-label" for="form-video-url">Adresse de la vidéo</label>
+			<input id="form-video-url" v-model.trim="question.config.url" type="url" maxlength="2048"
+				class="form-control" placeholder="https://www.youtube.com/watch?v=… ou https://vimeo.com/…">
+			<div class="form-text">
+				Seuls les lecteurs YouTube et Vimeo sont acceptés. Aucun code d’intégration libre.
+			</div>
+		</div>
+
+		<div v-if="question.type === 'form.static.spacer'" class="mt-2">
+			<label class="form-label" for="form-spacer-height">Hauteur (pixels)</label>
+			<input id="form-spacer-height" v-model.number="question.config.height" type="number" min="4" max="200"
+				class="form-control">
+			<div class="form-text">Entre 4 et 200 pixels.</div>
+		</div>
 	</div>
 </template>
 
@@ -35,6 +51,14 @@ export default {
 		locales: { type: Array, default: () => [] },
 		locale: { type: String, default: 'fr' },
 		spaceId: { type: Number, default: 0 },
+	},
+	created() {
+		// Les brouillons antérieurs peuvent porter une configuration vide.
+		if (!this.question.config || Array.isArray(this.question.config)) this.question.config = {}
+
+		for (const [key, value] of Object.entries(this.type?.default_config ?? {})) {
+			if (this.question.config[key] === undefined) this.question.config[key] = value
+		}
 	},
 }
 </script>

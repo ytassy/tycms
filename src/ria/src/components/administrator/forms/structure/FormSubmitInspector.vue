@@ -24,5 +24,9 @@ export default {
 		locale: { type: String, default: 'fr' },
 		spaceId: { type: Number, default: 0 },
 	},
+	created() {
+		if (!this.question.config || Array.isArray(this.question.config)) this.question.config = {}
+		if (this.question.config.variant === undefined) this.question.config.variant = 'primary'
+	},
 }
 </script>

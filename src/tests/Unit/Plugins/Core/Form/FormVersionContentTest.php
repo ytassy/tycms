@@ -464,6 +464,141 @@ final class FormVersionContentTest extends FrameworkTestCase
         self::assertSame('primary', $normalized['pages'][0]['sections'][0]['elements'][1]['config']['variant']);
     }
 
+    #[Test]
+    public function captchaMustShareTheSubmitSectionAndRemainVisible(): void
+    {
+        $content = $this->publishableContent();
+        $captcha = $this->captchaElement();
+        array_splice($content['pages'][0]['sections'][0]['elements'], 1, 0, [$captcha]);
+
+        $draft = $this->validator()->validate($content, 'fr');
+        self::assertTrue($draft->isValid(), json_encode($draft->errors()));
+
+        $published = $this->validator()->validate($content, 'fr', forPublication: true);
+        self::assertTrue($published->isValid(), json_encode($published->errors()));
+
+        // Un captcha isolé dans une autre section ne peut plus accompagner le bouton.
+        $content['pages'][0]['sections'][] = [
+            'id' => $this->uuid(),
+            'kind' => 'section',
+            'title' => '',
+            'show_title' => false,
+            'elements' => [$captcha],
+        ];
+        array_splice($content['pages'][0]['sections'][0]['elements'], 1, 1);
+
+        self::assertContains(
+            'captcha_not_with_submit',
+            $this->validator()->validate($content, 'fr', forPublication: true)->errorCodes(),
+        );
+
+        // Une règle qui masque l'élément rend la publication impossible.
+        $content = $this->publishableContent();
+        $captcha = $this->captchaElement();
+        array_splice($content['pages'][0]['sections'][0]['elements'], 1, 0, [$captcha]);
+        $content['rules'] = [[
+            'id' => $this->uuid(),
+            'enabled' => true,
+            'when' => ['question' => $content['pages'][0]['sections'][0]['elements'][0]['id'], 'operator' => 'eq', 'value' => 'x'],
+            'then' => [['action' => 'hide', 'target' => $captcha['id']]],
+        ]];
+
+        self::assertContains(
+            'captcha_hidden',
+            $this->validator()->validate($content, 'fr', forPublication: true)->errorCodes(),
+        );
+    }
+
+    #[Test]
+    public function captchaWithoutSubmitIsRefusedOnPublicationOnly(): void
+    {
+        $content = $this->publishableContent();
+        array_splice($content['pages'][0]['sections'][0]['elements'], 1, 0, [$this->captchaElement()]);
+        $content['pages'][0]['sections'][0]['elements'] = array_values(array_filter(
+            $content['pages'][0]['sections'][0]['elements'],
+            static fn (array $element): bool => $element['type'] !== 'form.technical.submit',
+        ));
+
+        $draft = $this->validator()->validate($content, 'fr');
+        self::assertTrue($draft->isValid(), json_encode($draft->errors()));
+
+        self::assertContains(
+            'captcha_requires_submit',
+            $this->validator()->validate($content, 'fr', forPublication: true)->errorCodes(),
+        );
+    }
+
+    #[Test]
+    public function aVersionCannotCarryTwoCaptchaElements(): void
+    {
+        $content = $this->publishableContent();
+        array_splice(
+            $content['pages'][0]['sections'][0]['elements'],
+            1,
+            0,
+            [$this->captchaElement(), $this->captchaElement()],
+        );
+
+        self::assertContains(
+            'captcha_multiple',
+            $this->validator()->validate($content, 'fr', forPublication: true)->errorCodes(),
+        );
+    }
+
+    #[Test]
+    public function legalConsentRequiresItsTextOnPublication(): void
+    {
+        $content = $this->publishableContent();
+        $question = &$content['pages'][0]['sections'][0]['elements'][0];
+        $question['type'] = 'form.question.legal';
+        $question['config'] = ['text' => ''];
+        unset($question);
+
+        $draft = $this->validator()->validate($content, 'fr');
+        self::assertTrue($draft->isValid(), json_encode($draft->errors()));
+
+        self::assertContains(
+            'legal_text_required',
+            $this->validator()->validate($content, 'fr', forPublication: true)->errorCodes(),
+        );
+
+        $content['pages'][0]['sections'][0]['elements'][0]['config']['text'] = ['fr' => 'J’accepte.'];
+        $published = $this->validator()->validate($content, 'fr', forPublication: true);
+        self::assertTrue($published->isValid(), json_encode($published->errors()));
+    }
+
+    #[Test]
+    public function initialAnswersSanitizeRichTextAndOmitHiddenFields(): void
+    {
+        $content = $this->publishableContent();
+        $question = &$content['pages'][0]['sections'][0]['elements'][0];
+        $question['type'] = 'form.question.rich_text';
+        $question['config'] = ['max_length' => 100_000];
+        $question['default'] = '<p onclick="x()">Bonjour</p>';
+        unset($question);
+
+        $hidden = [
+            'id' => $this->uuid(),
+            'kind' => 'question',
+            'type' => 'form.question.hidden',
+            'label' => 'Contexte',
+            'help' => '',
+            'required' => false,
+            'default' => null,
+            'technical_name' => 'contexte_interne',
+            'validation' => [],
+            'config' => ['source' => 'fixed', 'value' => 'secret', 'key' => '', 'max_length' => 2_048],
+            'ui' => [],
+        ];
+        array_splice($content['pages'][0]['sections'][0]['elements'], 1, 0, [$hidden]);
+
+        $answers = $this->defaults()->initialAnswers($content);
+        $richId = $content['pages'][0]['sections'][0]['elements'][0]['id'];
+
+        self::assertStringNotContainsString('onclick', (string) $answers[$richId]);
+        self::assertArrayNotHasKey($hidden['id'], $answers);
+    }
+
     private function registry(): FormQuestionTypeRegistry
     {
         $registry = new FormQuestionTypeRegistry($this->createApplication());
@@ -502,6 +637,18 @@ final class FormVersionContentTest extends FrameworkTestCase
     private function errorsWith(array $errors, string $code): array
     {
         return array_values(array_filter($errors, static fn (array $error): bool => $error['code'] === $code));
+    }
+
+    /** @return array<string, mixed> */
+    private function captchaElement(): array
+    {
+        return [
+            'id' => $this->uuid(),
+            'kind' => 'technical',
+            'type' => 'form.technical.captcha',
+            'config' => ['provider' => 'pow'],
+            'ui' => [],
+        ];
     }
 
     private function uuid(): string

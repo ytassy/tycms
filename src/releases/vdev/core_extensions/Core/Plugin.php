@@ -88,6 +88,7 @@ use YTassy\Tycms\CoreExts\Core\Migration\Mig_1_1_16;
 use YTassy\Tycms\CoreExts\Core\Migration\Mig_1_1_17;
 use YTassy\Tycms\CoreExts\Core\Migration\Mig_1_1_18;
 use YTassy\Tycms\CoreExts\Core\Migration\Mig_1_1_19;
+use YTassy\Tycms\CoreExts\Core\Migration\Mig_1_1_20;
 use YTassy\Tycms\CoreExts\Core\Notification\NotificationFanoutJobHandler;
 use YTassy\Tycms\CoreExts\Core\Notification\NotificationFanoutListener;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Job\IJobProvider;
@@ -267,6 +268,7 @@ class Plugin extends BasePlugin implements IExtensionEvents, IEmailTemplateProvi
             '1.1.17' => [Mig_1_1_17::class],
             '1.1.18' => [Mig_1_1_18::class],
             '1.1.19' => [Mig_1_1_19::class],
+            '1.1.20' => [Mig_1_1_20::class],
         ];
 	}
 
@@ -318,6 +320,7 @@ class Plugin extends BasePlugin implements IExtensionEvents, IEmailTemplateProvi
             new PageCssController($this),
             new PageButtonApiController($this),
             new SecureVideoController($this),
+            new \YTassy\Tycms\CoreExts\Core\Controllers\CaptchaController($this),
             new CronController($this),
             new QueueWorkerController($this),
             new JobPingController($this),

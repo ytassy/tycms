@@ -44,28 +44,30 @@
 				</ul>
 
 				<button type="button" class="btn btn-sm btn-outline-secondary w-100 mt-1 form-add-element-trigger"
-					aria-haspopup="dialog" :aria-expanded="adding.open && adding.section === section"
-					@click="openAdd(section, $event)">
+					:id="triggerId(section)" :aria-expanded="isAdding(section)"
+					:aria-controls="isAdding(section) ? addPanelId(section) : undefined"
+					@click="toggleAdd(section)">
 					<i class="fa-solid fa-plus me-1" aria-hidden="true"></i> Ajouter un élément
 				</button>
-			</div>
-		</div>
 
-		<b-popover v-model:show="adding.open" :target="adding.target" placement="bottom-start">
-			<div style="min-width: 240px; max-height: 60vh; overflow: auto">
-				<div v-for="group in typeGroups" :key="group.label" class="mb-2">
-					<div class="text-uppercase small text-body-secondary fw-semibold mb-1 form-type-group-title">
-						<i :class="groupIcon(group)" class="me-1" aria-hidden="true"></i>{{ group.label }}
+				<div v-if="isAdding(section)" :id="addPanelId(section)" ref="addPanel"
+					class="form-add-element-panel border rounded p-2 mt-2" role="group"
+					aria-label="Types d'éléments disponibles" tabindex="-1" @keydown.esc="closeAdd(true)">
+					<div v-for="group in typeGroups" :key="group.label" class="mb-2">
+						<div class="text-uppercase small text-body-secondary fw-semibold mb-1 form-type-group-title">
+							<i :class="groupIcon(group)" class="me-1" aria-hidden="true"></i>{{ group.label }}
+						</div>
+						<div class="d-flex flex-wrap gap-1">
+							<button v-for="type in group.types" :key="type.id" type="button"
+								class="btn btn-sm btn-outline-secondary form-add-element-type"
+								@click="chooseType(type)">
+								<i :class="typeIcon(type)" class="me-1" aria-hidden="true"></i>{{ type.label }}
+							</button>
+						</div>
 					</div>
-					<button v-for="type in group.types" :key="type.id" type="button"
-						class="btn btn-link d-flex align-items-center gap-2 w-100 text-start text-decoration-none text-body py-1 px-1"
-						@click="chooseType(type)">
-						<i :class="typeIcon(type)" class="text-secondary" style="width: 1.1rem" aria-hidden="true"></i>
-						<span>{{ type.label }}</span>
-					</button>
 				</div>
 			</div>
-		</b-popover>
+		</div>
 	</div>
 </template>
 
@@ -81,7 +83,7 @@ export default {
 	},
 	emits: ['select', 'add-page', 'remove-page', 'add-section', 'remove-section', 'add-element', 'remove-element', 'move-element'],
 	data() {
-		return { adding: { open: false, target: null, section: null } }
+		return { adding: { open: false, sectionId: null } }
 	},
 	computed: {
 		typeGroups() {
@@ -104,13 +106,41 @@ export default {
 		typeIcon(type) { return type.icon || 'fa-solid fa-plus' },
 		groupIcon(group) { return group.types[0]?.category_icon || 'fa-solid fa-plus' },
 		selectRow(target) { this.$emit('select', target) },
-		openAdd(section, event) {
-			this.adding = { open: true, target: event.currentTarget, section }
+		sectionKey(section) { return section.id },
+		isAdding(section) { return this.adding.open && this.adding.sectionId === this.sectionKey(section) },
+		addPanelId(section) { return `form-add-panel-${this.sectionKey(section)}` },
+		triggerId(section) { return `form-add-trigger-${this.sectionKey(section)}` },
+		toggleAdd(section) {
+			if (this.isAdding(section)) {
+				this.closeAdd()
+				return
+			}
+
+			this.adding = { open: true, sectionId: this.sectionKey(section) }
+			this.$nextTick(() => {
+				const panel = this.$refs.addPanel
+				const target = Array.isArray(panel) ? panel[0] : panel
+				target?.focus?.()
+			})
+		},
+		closeAdd(returnFocus = false) {
+			const sectionId = this.adding.sectionId
+			this.adding = { open: false, sectionId: null }
+			if (returnFocus && sectionId !== null) {
+				this.$nextTick(() => document.getElementById(`form-add-trigger-${sectionId}`)?.focus())
+			}
 		},
 		chooseType(type) {
-			if (!this.adding.section) return
-			this.$emit('add-element', { section: this.adding.section, typeId: type.id })
-			this.adding = { ...this.adding, open: false }
+			if (!this.adding.open) return
+			const section = this.content.pages
+				.flatMap(page => page.sections ?? [])
+				.find(candidate => this.sectionKey(candidate) === this.adding.sectionId)
+			if (!section) {
+				this.closeAdd()
+				return
+			}
+			this.$emit('add-element', { section, typeId: type.id })
+			this.closeAdd()
 		},
 	},
 }
@@ -118,6 +148,15 @@ export default {
 
 <style scoped>
 .form-add-element-trigger { border-style: dashed; }
+
+.form-add-element-panel {
+	background: var(--bs-body-bg, #fff);
+}
+
+.form-add-element-type {
+	display: inline-flex;
+	align-items: center;
+}
 
 .form-type-group-title {
 	padding: .2rem .4rem;

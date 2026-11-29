@@ -19,9 +19,12 @@ final class FormQuestionTypeRegistryTest extends FrameworkTestCase
     {
         $registry = $this->registry();
 
-        self::assertCount(12, $registry->definitions());
+        self::assertCount(25, $registry->definitions());
         self::assertTrue($registry->has('form.question.text'));
         self::assertTrue($registry->has('form.technical.submit'));
+        self::assertTrue($registry->has('form.technical.captcha'));
+        self::assertTrue($registry->has('form.question.datetime'));
+        self::assertTrue($registry->has('form.question.slider'));
         self::assertSame('plg_form', $registry->ownerOf('form.question.text'));
         self::assertSame('plg_form', $registry->ownerOf('form.technical.submit'));
         self::assertSame('fa-solid fa-font', $registry->find('form.question.text')?->icon);

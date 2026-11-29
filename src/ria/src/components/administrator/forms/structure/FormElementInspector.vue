@@ -26,6 +26,8 @@
 				:locales="locales" :locale="locale" :space-id="spaceId" />
 			<FormQuestionInspector v-else-if="selection.node.kind === 'question'" :question="selection.node" :type="type"
 				:locales="locales" :locale="locale" :space-id="spaceId" />
+			<FormCaptchaInspector v-else-if="selection.node.type === 'form.technical.captcha'"
+				:question="selection.node" />
 			<FormSubmitInspector v-else-if="selection.node.kind === 'technical'" :question="selection.node"
 				:locales="locales" :locale="locale" :space-id="spaceId" />
 		</template>
@@ -43,9 +45,10 @@ import LocalizedTextField from '../../../common/LocalizedTextField.vue'
 import FormQuestionInspector from './FormQuestionInspector.vue'
 import FormStaticInspector from './FormStaticInspector.vue'
 import FormSubmitInspector from './FormSubmitInspector.vue'
+import FormCaptchaInspector from './FormCaptchaInspector.vue'
 
 export default {
-	components: { LocalizedTextField, FormQuestionInspector, FormStaticInspector, FormSubmitInspector },
+	components: { LocalizedTextField, FormQuestionInspector, FormStaticInspector, FormSubmitInspector, FormCaptchaInspector },
 	props: {
 		selection: { type: Object, default: null },
 		type: { type: Object, default: null },

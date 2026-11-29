@@ -13,6 +13,8 @@ use YTassy\Tycms\Routing\Annotation\Doc\Controller;
 use YTassy\Tycms\Routing\Annotation\Doc\ControllerMethod;
 use YTassy\Tycms\Routing\Annotation\Doc\ControllerParam1;
 use YTassy\Tycms\Routing\Annotation\Doc\ControllerParam2;
+use YTassy\Tycms\Routing\Annotation\Doc\ControllerParam3;
+use YTassy\Tycms\Routing\Annotation\Doc\ControllerParam4;
 use YTassy\Tycms\Routing\Annotation\Doc\VarType;
 
 /**
@@ -30,8 +32,14 @@ final class FormSubmissionController extends BaseController
     #[ControllerMethod(name: 'submit', path: 'submissions', methods: [RequestMethod::POST])]
     #[ControllerParam1(name: 'token', required: true, varType: VarType::STRING)]
     #[ControllerParam2(name: 'answers', required: true, varType: VarType::STRING)]
-    public function submit(string $token, string $answers): ApiResponse
-    {
+    #[ControllerParam3(name: 'captcha_challenge_id', required: false, varType: VarType::STRING)]
+    #[ControllerParam4(name: 'captcha_nonce', required: false, varType: VarType::STRING)]
+    public function submit(
+        string $token,
+        string $answers,
+        ?string $captcha_challenge_id = null,
+        ?string $captcha_nonce = null,
+    ): ApiResponse {
         $decoded = json_decode($answers, true);
 
         if (!is_array($decoded) || (array_is_list($decoded) && $decoded !== [])) {
@@ -39,7 +47,12 @@ final class FormSubmissionController extends BaseController
         }
 
         try {
-            $result = $this->wfFormSubmission->submit($token, $decoded);
+            $result = $this->wfFormSubmission->submit(
+                $token,
+                $decoded,
+                $captcha_challenge_id,
+                $captcha_nonce,
+            );
         } catch (FormRuntimeException $exception) {
             return new ApiResponse([
                 'submitted' => false,
@@ -56,6 +69,7 @@ final class FormSubmissionController extends BaseController
         return match ($code) {
             'payload_too_large' => 413,
             'throttled' => 429,
+            'captcha_required', 'captcha_invalid' => 422,
             default => 400,
         };
     }

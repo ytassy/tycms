@@ -10,6 +10,7 @@ use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageNormalizationContext;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageRenderContext;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageRenderMode;
 use YTassy\Tycms\CoreExts\Form\Definition\LocalizedText;
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\Runtime\FormCaptchaContext;
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\Runtime\FormRuntimeException;
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\Runtime\FormSubmissionToken;
 use YTassy\Tycms\CoreExts\Form\Plugin;
@@ -137,14 +138,20 @@ final class UserForm extends PageComponent
         $public = $context->mode === PageRenderMode::PUBLIC;
         $token = '';
 
+        // Le contexte du challenge est toujours dérivé du jeton, jamais d'un
+        // identifiant reçu du navigateur. En aperçu, aucun challenge n'est créé.
+        $claims = [
+            'form_id' => $definition->id,
+            'version_id' => $version->id,
+            'owner_extension' => 'plg_form',
+            'owner_type' => 'page-component',
+            'owner_id' => 'page:' . $context->page->id . ';node:' . $node->id,
+        ];
+
         if ($public) {
             $service = new FormSubmissionToken((string) ($this->app->getConf()->secret ?? ''));
             $token = $service->issue([
-                'form_id' => $definition->id,
-                'version_id' => $version->id,
-                'owner_extension' => 'plg_form',
-                'owner_type' => 'page-component',
-                'owner_id' => 'page:' . $context->page->id . ';node:' . $node->id,
+                ...$claims,
                 'session_fingerprint' => $service->sessionFingerprint($this->session->getCsrfToken()),
             ]);
         }
@@ -154,6 +161,9 @@ final class UserForm extends PageComponent
             'initial_answers' => $prepared['initial_answers'],
             'token' => $token,
             'mode' => $public ? 'create' : 'preview',
+            'locale' => $context->locale,
+            'space_id' => $context->spaceId,
+            'captcha' => FormCaptchaContext::publicPayload($content, $claims),
             'success_message' => $this->localizedSetting($content, 'success_message', $context),
             'previous_label' => $this->localizedSetting($content, 'previous_label', $context),
             'next_label' => $this->localizedSetting($content, 'next_label', $context),

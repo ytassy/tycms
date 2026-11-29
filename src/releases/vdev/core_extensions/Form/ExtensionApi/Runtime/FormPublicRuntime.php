@@ -61,7 +61,7 @@ final class FormPublicRuntime
         $localize = fn (mixed $value, string $target): string => $this->languageHelper()
             ->projectLocalizedTextValue(is_array($value) ? (object) $value : $value, $target, $spaceId);
 
-        $answers = $this->plugin->getContentDefaults()->initialAnswers($content);
+        $answers = $this->plugin->getContentDefaults()->initialAnswers($content, $locale);
 
         // Les valeurs d'une réponse existante remplacent les défauts, sans
         // ajouter de clé absente de la version.

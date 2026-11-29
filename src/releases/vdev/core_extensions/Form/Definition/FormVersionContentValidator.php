@@ -81,7 +81,8 @@ final class FormVersionContentValidator
 
         $index = new FormVersionContentIndex();
         $submit = [];
-        $this->validatePages($content, $index, $submit, $defaultLocale, $forPublication, $result);
+        $captcha = [];
+        $this->validatePages($content, $index, $submit, $captcha, $defaultLocale, $forPublication, $result);
 
         foreach ($index->duplicates() as $duplicate) {
             $result->addError($duplicate['path'], 'duplicate_id', ['kind' => $duplicate['kind']->value]);
@@ -96,6 +97,7 @@ final class FormVersionContentValidator
         $analysis = new FormRuleAnalysis();
         $this->analyseRules($content['rules'], $index, $analysis, $forPublication, $result);
         $this->validateSubmissionButton($submit, $content, $analysis, $forPublication, $result);
+        $this->validateCaptcha($captcha, $submit, $content, $analysis, $forPublication, $result);
 
         return $result;
     }
@@ -332,6 +334,7 @@ final class FormVersionContentValidator
         array $content,
         FormVersionContentIndex $index,
         array &$submit,
+        array &$captcha,
         string $defaultLocale,
         bool $forPublication,
         FormValidationResult $result,
@@ -449,6 +452,16 @@ final class FormVersionContentValidator
                             'path' => $elementPath,
                         ];
                     }
+
+                    if ($this->isMap($element) && ($element['type'] ?? null) === 'form.technical.captcha') {
+                        $captcha[] = [
+                            'page_index' => $pageIndex,
+                            'page_id' => $pageId,
+                            'section_id' => $sectionId,
+                            'element_id' => $element['id'] ?? null,
+                            'path' => $elementPath,
+                        ];
+                    }
                 }
             }
         }
@@ -556,6 +569,14 @@ final class FormVersionContentValidator
             && in_array('label', $definition->localizedConfigPaths, true)
             && LocalizedText::isBlank($normalizedConfig['label'] ?? null, $defaultLocale)) {
             $result->addError($path . '.config.label', 'label_required');
+        }
+
+        // Le consentement légal n'a de sens que si son texte est présent dans
+        // la langue par défaut : la preuve conservée doit rester explicite.
+        if ($forPublication
+            && $type === 'form.question.legal'
+            && LocalizedText::isBlank($normalizedConfig['text'] ?? null, $defaultLocale)) {
+            $result->addError($path . '.config.text', 'legal_text_required');
         }
 
         // Texte principal : content pour un statique, label pour une question,
@@ -1107,6 +1128,64 @@ final class FormVersionContentValidator
         foreach ([$button['page_id'], $button['section_id'], $button['element_id']] as $target) {
             if (is_string($target) && isset($analysis->visibilityTargets[$target])) {
                 $report($button['path'], 'submit_hidden');
+
+                return;
+            }
+        }
+    }
+
+    /**
+     * Vérifie le captcha technique : unique, avec le bouton et non masquable.
+     *
+     * @param list<array<string, mixed>> $captcha
+     * @param list<array<string, mixed>> $submit
+     * @param array<string, mixed> $content
+     */
+    private function validateCaptcha(
+        array $captcha,
+        array $submit,
+        array $content,
+        FormRuleAnalysis $analysis,
+        bool $forPublication,
+        FormValidationResult $result,
+    ): void {
+        if ($captcha === []) {
+            return;
+        }
+
+        $report = static function (string $path, string $code) use ($forPublication, $result): void {
+            if ($forPublication) {
+                $result->addError($path, $code);
+            } else {
+                $result->addWarning($path, $code);
+            }
+        };
+
+        if (count($captcha) > 1) {
+            foreach (array_slice($captcha, 1) as $extra) {
+                $report($extra['path'], 'captcha_multiple');
+            }
+        }
+
+        $element = $captcha[0];
+
+        // Un captcha sans bouton ne peut pas être déclenché par la page publique ;
+        // une extension hôte doit alors fournir sa propre soumission.
+        if ($submit === []) {
+            $report($element['path'], 'captcha_requires_submit');
+
+            return;
+        }
+
+        $button = $submit[0];
+
+        if ($element['page_index'] !== $button['page_index'] || $element['section_id'] !== $button['section_id']) {
+            $report($element['path'], 'captcha_not_with_submit');
+        }
+
+        foreach ([$element['page_id'], $element['section_id'], $element['element_id']] as $target) {
+            if (is_string($target) && isset($analysis->visibilityTargets[$target])) {
+                $report($element['path'], 'captcha_hidden');
 
                 return;
             }

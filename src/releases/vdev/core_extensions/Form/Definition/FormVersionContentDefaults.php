@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Form\Definition;
 
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\FormQuestionContext;
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\FormQuestionTypeException;
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\FormRendererMode;
 use YTassy\Tycms\CoreExts\Form\Question\FormQuestionTypeRegistry;
 
 /**
@@ -87,10 +90,15 @@ final class FormVersionContentDefaults
      * multi-sélection qui vaut `[]`. Une question obligatoire sans défaut reste
      * nulle : le brouillon peut être incomplet, la soumission non.
      *
+     * Les valeurs sont normalisées par le handler : un texte riche est purifié
+     * avant d'atteindre le navigateur et une date est mise dans sa forme
+     * canonique. Un champ caché est absent : le serveur recalcule sa valeur à
+     * la soumission et ne l'expose pas dans les valeurs initiales.
+     *
      * @param array<string, mixed> $content
      * @return array<string, mixed>
      */
-    public function initialAnswers(array $content): array
+    public function initialAnswers(array $content, string $locale = 'fr'): array
     {
         $answers = [];
 
@@ -101,16 +109,42 @@ final class FormVersionContentDefaults
                         continue;
                     }
 
-                    $definition = $this->types->find((string) ($element['type'] ?? ''));
-                    $handler = $this->types->handler((string) ($element['type'] ?? ''));
+                    $type = (string) ($element['type'] ?? '');
+
+                    if ($type === 'form.question.hidden') {
+                        continue;
+                    }
+
+                    $definition = $this->types->find($type);
+                    $handler = $this->types->handler($type);
 
                     if ($definition === null || $handler === null || !$definition->hasAnswer) {
                         continue;
                     }
 
-                    $answers[$element['id']] = array_key_exists('default', $element) && $element['default'] !== null
+                    $value = array_key_exists('default', $element) && $element['default'] !== null
                         ? $element['default']
                         : $handler->getDefaultAnswer($element);
+
+                    try {
+                        $context = new FormQuestionContext(
+                            question: $element,
+                            content: $content,
+                            mode: FormRendererMode::CREATE,
+                            locale: $locale,
+                        );
+                        $value = $handler->normalizeAnswer($value, $context);
+
+                        // Un défaut incohérent avec les bornes du type est
+                        // remplacé par le défaut neutre plutôt que rendu faux.
+                        if ($handler->validateAnswer($value, $context) !== []) {
+                            $value = $handler->getDefaultAnswer($element);
+                        }
+                    } catch (FormQuestionTypeException) {
+                        $value = $handler->getDefaultAnswer($element);
+                    }
+
+                    $answers[$element['id']] = $value;
                 }
             }
         }

@@ -8,24 +8,38 @@ use YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\FormContentFormat;
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\FormNodeKind;
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\FormQuestionTypeDefinition;
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\IFormQuestionTypeProvider;
+use YTassy\Tycms\CoreExts\Form\Question\Native\CaptchaTechnicalType;
 use YTassy\Tycms\CoreExts\Form\Question\Native\CheckboxQuestionType;
+use YTassy\Tycms\CoreExts\Form\Question\Native\ColorQuestionType;
+use YTassy\Tycms\CoreExts\Form\Question\Native\CountryQuestionType;
+use YTassy\Tycms\CoreExts\Form\Question\Native\DateTimeQuestionType;
 use YTassy\Tycms\CoreExts\Form\Question\Native\EmailQuestionType;
+use YTassy\Tycms\CoreExts\Form\Question\Native\HiddenQuestionType;
+use YTassy\Tycms\CoreExts\Form\Question\Native\LegalQuestionType;
 use YTassy\Tycms\CoreExts\Form\Question\Native\NumberQuestionType;
 use YTassy\Tycms\CoreExts\Form\Question\Native\RadioQuestionType;
+use YTassy\Tycms\CoreExts\Form\Question\Native\RatingQuestionType;
+use YTassy\Tycms\CoreExts\Form\Question\Native\RichTextQuestionType;
 use YTassy\Tycms\CoreExts\Form\Question\Native\SelectQuestionType;
+use YTassy\Tycms\CoreExts\Form\Question\Native\SliderQuestionType;
 use YTassy\Tycms\CoreExts\Form\Question\Native\StaticHeadingType;
 use YTassy\Tycms\CoreExts\Form\Question\Native\StaticHtmlType;
 use YTassy\Tycms\CoreExts\Form\Question\Native\StaticSeparatorType;
+use YTassy\Tycms\CoreExts\Form\Question\Native\StaticSpacerType;
 use YTassy\Tycms\CoreExts\Form\Question\Native\StaticTextType;
+use YTassy\Tycms\CoreExts\Form\Question\Native\StaticVideoType;
 use YTassy\Tycms\CoreExts\Form\Question\Native\SubmitTechnicalType;
+use YTassy\Tycms\CoreExts\Form\Question\Native\TelephoneQuestionType;
 use YTassy\Tycms\CoreExts\Form\Question\Native\TextareaQuestionType;
 use YTassy\Tycms\CoreExts\Form\Question\Native\TextQuestionType;
+use YTassy\Tycms\CoreExts\Form\Question\Native\UrlQuestionType;
 
 /**
- * Catalogue des types natifs du premier lot.
+ * Catalogue des types natifs.
  *
- * Il ne contient ni texte riche, ni date, ni évaluation, ni captcha : ces types
- * arrivent avec leur propre lot et ne doivent pas être annoncés avant.
+ * Les types sont annoncés au validateur, à l'éditeur et au renderer par ce
+ * registre unique. Les types spécialisés du lot 2 sont ajoutés ici au fur et à
+ * mesure de leur livraison ; aucun type non livré n'est exposé.
  */
 final class FormQuestionCatalog implements IFormQuestionTypeProvider
 {
@@ -34,6 +48,7 @@ final class FormQuestionCatalog implements IFormQuestionTypeProvider
         'Mise en page' => 'fa-solid fa-shapes',
         'Texte' => 'fa-solid fa-font',
         'Choix' => 'fa-solid fa-list',
+        'Spécialisé' => 'fa-solid fa-star',
         'Action' => 'fa-solid fa-bolt',
     ];
 
@@ -107,6 +122,28 @@ final class FormQuestionCatalog implements IFormQuestionTypeProvider
                 contentKey: null,
                 hasAnswer: false,
             ),
+            new FormQuestionTypeDefinition(
+                id: 'form.static.video',
+                icon: 'fa-solid fa-video',
+                label: 'Vidéo',
+                category: 'Mise en page',
+                handlerClass: StaticVideoType::class,
+                nodeKind: $static,
+                uiKeys: ['cols', 'css_class'],
+                contentKey: null,
+                hasAnswer: false,
+            ),
+            new FormQuestionTypeDefinition(
+                id: 'form.static.spacer',
+                icon: 'fa-solid fa-arrows-up-down',
+                label: 'Espaceur',
+                category: 'Mise en page',
+                handlerClass: StaticSpacerType::class,
+                nodeKind: $static,
+                uiKeys: ['cols', 'css_class'],
+                contentKey: null,
+                hasAnswer: false,
+            ),
 
             // Saisie simple.
             new FormQuestionTypeDefinition(
@@ -149,6 +186,102 @@ final class FormQuestionCatalog implements IFormQuestionTypeProvider
                 uiKeys: ['cols', 'size', 'css_class', 'placeholder'],
                 localizedUiPaths: ['placeholder'],
             ),
+            new FormQuestionTypeDefinition(
+                id: 'form.question.telephone',
+                icon: 'fa-solid fa-phone',
+                label: 'Téléphone',
+                category: 'Texte',
+                handlerClass: TelephoneQuestionType::class,
+                nodeKind: $question,
+                uiKeys: ['cols', 'size', 'css_class', 'placeholder'],
+                localizedUiPaths: ['placeholder'],
+            ),
+            new FormQuestionTypeDefinition(
+                id: 'form.question.url',
+                icon: 'fa-solid fa-link',
+                label: 'URL',
+                category: 'Texte',
+                handlerClass: UrlQuestionType::class,
+                nodeKind: $question,
+                uiKeys: ['cols', 'size', 'css_class', 'placeholder'],
+                localizedUiPaths: ['placeholder'],
+            ),
+            new FormQuestionTypeDefinition(
+                id: 'form.question.rich_text',
+                icon: 'fa-solid fa-pen-nib',
+                label: 'Texte riche',
+                category: 'Texte',
+                handlerClass: RichTextQuestionType::class,
+                nodeKind: $question,
+                uiKeys: ['cols', 'css_class'],
+            ),
+
+            // Choix et saisies spécialisées.
+            new FormQuestionTypeDefinition(
+                id: 'form.question.country',
+                icon: 'fa-solid fa-earth-europe',
+                label: 'Pays',
+                category: 'Choix',
+                handlerClass: CountryQuestionType::class,
+                nodeKind: $question,
+                uiKeys: ['cols', 'size', 'css_class', 'placeholder'],
+                localizedUiPaths: ['placeholder'],
+            ),
+            new FormQuestionTypeDefinition(
+                id: 'form.question.color',
+                icon: 'fa-solid fa-palette',
+                label: 'Couleur',
+                category: 'Spécialisé',
+                handlerClass: ColorQuestionType::class,
+                nodeKind: $question,
+                uiKeys: ['cols', 'size', 'css_class'],
+            ),
+            new FormQuestionTypeDefinition(
+                id: 'form.question.datetime',
+                icon: 'fa-solid fa-calendar-days',
+                label: 'Date et heure',
+                category: 'Spécialisé',
+                handlerClass: DateTimeQuestionType::class,
+                nodeKind: $question,
+                uiKeys: ['cols', 'size', 'css_class'],
+            ),
+            new FormQuestionTypeDefinition(
+                id: 'form.question.legal',
+                icon: 'fa-solid fa-scale-balanced',
+                label: 'Consentement légal',
+                category: 'Spécialisé',
+                handlerClass: LegalQuestionType::class,
+                nodeKind: $question,
+                uiKeys: ['cols', 'css_class'],
+                localizedConfigPaths: ['text'],
+            ),
+            new FormQuestionTypeDefinition(
+                id: 'form.question.rating',
+                icon: 'fa-solid fa-star',
+                label: 'Notation',
+                category: 'Spécialisé',
+                handlerClass: RatingQuestionType::class,
+                nodeKind: $question,
+                uiKeys: ['cols', 'css_class'],
+            ),
+            new FormQuestionTypeDefinition(
+                id: 'form.question.slider',
+                icon: 'fa-solid fa-sliders',
+                label: 'Curseur',
+                category: 'Spécialisé',
+                handlerClass: SliderQuestionType::class,
+                nodeKind: $question,
+                uiKeys: ['cols', 'css_class'],
+            ),
+            new FormQuestionTypeDefinition(
+                id: 'form.question.hidden',
+                icon: 'fa-solid fa-eye-slash',
+                label: 'Champ caché',
+                category: 'Spécialisé',
+                handlerClass: HiddenQuestionType::class,
+                nodeKind: $question,
+                uiKeys: [],
+            ),
 
             // Choix unique ou multiple.
             new FormQuestionTypeDefinition(
@@ -184,6 +317,16 @@ final class FormQuestionCatalog implements IFormQuestionTypeProvider
             ),
 
             // Action technique : un seul bouton de soumission par version.
+            new FormQuestionTypeDefinition(
+                id: 'form.technical.captcha',
+                icon: 'fa-solid fa-shield-halved',
+                label: 'Captcha anti-robot',
+                category: 'Action',
+                handlerClass: CaptchaTechnicalType::class,
+                nodeKind: $technical,
+                contentKey: null,
+                hasAnswer: false,
+            ),
             new FormQuestionTypeDefinition(
                 id: 'form.technical.submit',
                 icon: 'fa-solid fa-paper-plane',

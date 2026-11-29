@@ -12,7 +12,9 @@
 
 			<UserFormRenderer v-if="!submitted || isReset" v-model="answers" :content="content" :errors="errors"
 				:mode="mode" :busy="busy" :previous-label="previous_label" :next-label="next_label"
-				@submit="submit" />
+				:captcha="captcha" :captcha-proof="captchaProof" :captcha-reset-key="captchaResetKey"
+				:locale="locale" :space-id="space_id" @submit="submit"
+				@update:captcha="captchaProof = $event" />
 		</template>
 	</div>
 </template>
@@ -28,6 +30,9 @@ export default {
 		initial_answers: { type: Object, default: () => ({}) },
 		token: { type: String, default: '' },
 		mode: { type: String, default: 'create' },
+		locale: { type: String, default: 'fr' },
+		space_id: { type: Number, default: 0 },
+		captcha: { type: Object, default: null },
 		success_message: { type: String, default: '' },
 		previous_label: { type: String, default: 'Précédent' },
 		next_label: { type: String, default: 'Suivant' },
@@ -67,21 +72,37 @@ export default {
 			message: '',
 			error: '',
 			busy: false,
+			captchaProof: null,
+			captchaResetKey: 0,
 		}
 	},
 	methods: {
 		async submit() {
 			if (this.mode !== 'create' || this.busy || !this.token) return
 
+			// Le serveur refuse de toute façon ; ce contrôle évite une requête
+			// inutile et affiche tout de suite l'attente à l'utilisateur.
+			if (this.captcha && !this.captchaProof) {
+				this.error = 'La vérification anti-robot n’est pas encore terminée.'
+				return
+			}
+
 			this.busy = true
 			this.errors = {}
 			this.error = ''
 
 			try {
-				const response = await this.api.post('/form/api/submissions', {
+				const payload = {
 					token: this.token,
 					answers: JSON.stringify(this.answers),
-				})
+				}
+
+				if (this.captchaProof) {
+					payload.captcha_challenge_id = this.captchaProof.challenge_id
+					payload.captcha_nonce = this.captchaProof.nonce
+				}
+
+				const response = await this.api.post('/form/api/submissions', payload)
 
 				if (response?.submitted !== true) {
 					this.errors = response?.errors ?? {}
@@ -89,6 +110,10 @@ export default {
 					return
 				}
 
+				// Une preuve consommée ne peut pas resservir : le formulaire
+				// relancé en mode « reset » doit en obtenir une nouvelle.
+				this.captchaProof = null
+				if (this.isReset) this.captchaResetKey += 1
 				this.message = response.message || this.success_message || ''
 				this.submitted = true
 
@@ -103,7 +128,10 @@ export default {
 			} catch (exception) {
 				const data = exception.response?.data
 
-				if (data?.errors && typeof data.errors === 'object') {
+				if (data?.code === 'captcha_invalid' || data?.code === 'captcha_required') {
+					this.resetCaptcha()
+					this.error = 'La vérification anti-robot a expiré. Elle a été relancée.'
+				} else if (data?.errors && typeof data.errors === 'object') {
 					this.errors = data.errors
 				} else {
 					this.error = data?.message || 'La soumission a échoué. Rechargez la page pour réessayer.'
@@ -112,8 +140,11 @@ export default {
 				this.busy = false
 			}
 		},
-	},
-}
+		resetCaptcha() {
+			this.captchaProof = null
+			this.captchaResetKey += 1
+		},
+	},}
 </script>
 
 <style scoped>

@@ -5,8 +5,12 @@ declare(strict_types=1);
 namespace YTassy\Tycms\CoreExts\Form\WF;
 
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Traits\TraitCoreSharedHelpers;
+use YTassy\Tycms\CoreExts\Core\Captcha\PowCaptchaProvider;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\Captcha\CaptchaException;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\Captcha\ICaptchaProvider;
 use YTassy\Tycms\CoreExts\Form\Definition\LocalizedText;
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\FormRendererMode;
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\Runtime\FormCaptchaContext;
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\Runtime\FormRuntimeContext;
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\Runtime\FormRuntimeException;
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\Runtime\FormSubmissionToken;
@@ -37,8 +41,12 @@ final class WFFormSubmission extends BaseWF
      *
      * @throws FormRuntimeException
      */
-    public function submit(string $token, array $answers): array
-    {
+    public function submit(
+        string $token,
+        array $answers,
+        ?string $captchaChallengeId = null,
+        ?string $captchaNonce = null,
+    ): array {
         $encoded = json_encode($answers, JSON_UNESCAPED_UNICODE);
 
         if ($encoded === false || strlen($encoded) > self::MAX_PAYLOAD_BYTES) {
@@ -125,6 +133,17 @@ final class WFFormSubmission extends BaseWF
             return ['submitted' => false, 'errors' => $result->errors()];
         }
 
+        // Le challenge est consommé seulement après toutes les validations
+        // métier, juste avant l'insertion de la réponse et dans la même
+        // transaction. Une erreur de saisie ne le consomme donc pas.
+        if (FormCaptchaContext::declaresCaptcha($content)) {
+            $this->verifyCaptcha(
+                $claims,
+                $captchaChallengeId,
+                $captchaNonce,
+            );
+        }
+
         $binding = [
             'owner_extension' => (string) ($claims['owner_extension'] ?? ''),
             'owner_type' => (string) ($claims['owner_type'] ?? ''),
@@ -166,6 +185,50 @@ final class WFFormSubmission extends BaseWF
             'submitted' => true,
             'message' => $this->successMessage($content, $locale, $definition->space_id),
         ];
+    }
+
+    /**
+     * Vérifie et consomme le challenge lié à cette soumission.
+     *
+     * Le contexte vient du jeton, jamais du corps de la requête : une preuve
+     * obtenue pour un autre formulaire ou une autre version est refusée.
+     *
+     * @param array<string, mixed> $claims
+     *
+     * @throws FormRuntimeException
+     */
+    private function verifyCaptcha(array $claims, ?string $challengeId, ?string $nonce): void
+    {
+        if ($challengeId === null || trim($challengeId) === '' || $nonce === null || trim($nonce) === '') {
+            throw new FormRuntimeException('captcha_required');
+        }
+
+        $provider = $this->app->getOrAddSharedExtensionsClass(PowCaptchaProvider::class);
+
+        if (!$provider instanceof ICaptchaProvider) {
+            throw new FormRuntimeException('captcha_unavailable');
+        }
+
+        try {
+            $verification = $provider->verifyAndConsume(
+                $challengeId,
+                $nonce,
+                FormCaptchaContext::PURPOSE,
+                FormCaptchaContext::fromClaims($claims),
+            );
+        } catch (CaptchaException $exception) {
+            $this->logWarning('Captcha indisponible pendant une soumission.', [
+                'form_id' => (int) ($claims['form_id'] ?? 0),
+                'version_id' => (int) ($claims['version_id'] ?? 0),
+            ], 'FORM_CAPTCHA_UNAVAILABLE', 'form');
+
+            throw new FormRuntimeException('captcha_unavailable');
+        }
+
+        if (!$verification->valid) {
+            // Le détail exact n'est jamais renvoyé au navigateur.
+            throw new FormRuntimeException('captcha_invalid');
+        }
     }
 
     private function tokenService(): FormSubmissionToken

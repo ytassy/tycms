@@ -4,8 +4,8 @@
 
 Ce document fixe la conception de la nouvelle extension Core `plg_form`. Il est
 rédigé comme un **contrat d’implémentation** pour les agents qui reprendront le
-chantier. Le socle livré couvre l’extension, sa migration, ses tables, ses
-permissions, le catalogue natif du premier lot, le validateur du contenu, les
+chantier. Le socle livré couvre l’extension, ses migrations, ses tables, ses
+permissions, le catalogue natif du premier lot puis du lot 2, le validateur du contenu, les
 valeurs initiales de réponse, la projection localisée, le cycle administratif
 (helpers, WF, API `/administrator/api/forms`), le renderer public, le composant
 de page `form.user-form` et la soumission `POST /form/api/submissions`. Les
@@ -13,9 +13,13 @@ options d’élément (`ui`), le nom technique obligatoire à la publication, le
 bouton de soumission facultatif, le texte riche (`form.static.html`), les
 options générales (largeur, fond, couleur du texte) et le comportement après
 soumission (message, champs vidés, redirection interne) sont également livrés.
-Le reste du document décrit le comportement attendu de ce qui n’est pas encore
-construit, notamment les conditions exécutées, l’évaluation, les automatisations
-et le captcha.
+Le lot 2 apporte les éléments statiques vidéo et espaceur, les questions
+téléphone, URL, champ caché, date/heure, consentement légal, texte riche,
+notation, curseur, couleur et pays, ainsi que le captcha de preuve de travail
+Core : table, route de challenge, Worker, vérification et consommation
+atomique à la soumission. Le reste du document décrit le comportement attendu
+de ce qui n’est pas encore construit, notamment les conditions exécutées,
+l’évaluation et les automatisations.
 
 Les décisions marquées « retenu » ou « obligatoire » ne doivent pas être
 remplacées par une interprétation locale. Une difficulté technique ne justifie

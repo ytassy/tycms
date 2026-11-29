@@ -91,6 +91,8 @@ import {
 	createElement,
 	createPage,
 	createSection,
+	ensureCaptchaWithSubmit,
+	ensureQuestionTechnicalNames,
 	findNode,
 	moveSubmitToLastPage,
 } from './formStructure.js'
@@ -181,10 +183,19 @@ export default {
 			this.syncing = true
 			this.selected = null
 			this.adminTitle = this.form.admin_title ?? ''
-			this.content = JSON.parse(JSON.stringify(this.draft.content))
+			const content = JSON.parse(JSON.stringify(this.draft.content))
+			// Réparer les brouillons antérieurs : nom technique manquant et
+			// captcha séparé de son bouton. Le contenu réparé doit être
+			// enregistré avant publication, d'où le drapeau « modifié ».
+			// Les deux réparations sont exécutées : `||` court-circuiterait la
+			// seconde dès que la première a modifié le contenu.
+			const namesRepaired = ensureQuestionTechnicalNames(content)
+			const captchaRepaired = ensureCaptchaWithSubmit(content)
+			const repaired = namesRepaired || captchaRepaired
+			this.content = content
 			this.$nextTick(() => {
 				this.syncing = false
-				this.dirty = false
+				this.dirty = repaired
 				if (selectedId) this.selected = findNode(this.content, selectedId)
 			})
 		},
@@ -263,9 +274,55 @@ export default {
 		addElement({ section, typeId }) {
 			const type = this.store.types.find(candidate => candidate.id === typeId)
 			if (!type) return
+
+			// Les éléments techniques sont uniques : sélectionner l'existant
+			// plutôt que d'en créer un doublon que le validateur refuserait.
+			if (typeId === 'form.technical.captcha' || typeId === 'form.technical.submit') {
+				const existing = this.findElementByType(typeId)
+				if (existing) {
+					this.selectNode({
+						type: 'element',
+						node: existing.element,
+						pageIndex: existing.pageIndex,
+						sectionIndex: existing.sectionIndex,
+						elementIndex: existing.elementIndex,
+					})
+					return
+				}
+			}
+
 			const element = createElement(type)
+
+			// Le captcha doit partager la section du bouton de soumission.
+			if (typeId === 'form.technical.captcha') {
+				const submit = this.findElementByType('form.technical.submit')
+				if (submit) {
+					const index = submit.section.elements.indexOf(submit.element)
+					submit.section.elements.splice(index, 0, element)
+					this.selectNode({
+						type: 'element',
+						node: element,
+						pageIndex: submit.pageIndex,
+						sectionIndex: submit.sectionIndex,
+						elementIndex: index,
+					})
+					return
+				}
+			}
+
 			section.elements.push(element)
 			this.selectNode({ type: 'element', node: element, sectionIndex: section.elements.length - 1 })
+		},
+		findElementByType(type) {
+			for (const [pageIndex, page] of (this.content?.pages ?? []).entries()) {
+				for (const [sectionIndex, section] of (page.sections ?? []).entries()) {
+					const elementIndex = (section.elements ?? []).findIndex(candidate => candidate.type === type)
+					if (elementIndex >= 0) {
+						return { page, section, element: section.elements[elementIndex], pageIndex, sectionIndex, elementIndex }
+					}
+				}
+			}
+			return null
 		},
 		removeElement({ section, index }) {
 			section.elements.splice(index, 1)

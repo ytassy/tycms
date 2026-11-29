@@ -43,7 +43,70 @@
 			</div>
 		</div>
 
-		<p v-else class="text-danger mb-0">Ce type de question n’est pas disponible.</p>
+		<rich_text_editor v-else-if="question.type === 'form.question.rich_text'"
+			:model-value="modelValue ?? ''" :media-space-id="spaceId" :show-ai-button="false"
+			:disabled="disabled" @update:model-value="emit" />
+
+		<color_input v-else-if="question.type === 'form.question.color'" :id="question.id"
+			:model-value="modelValue ?? ''" :allow-alpha="allowAlpha" :allow-short-hex="false"
+			:readonly="false" :disabled="disabled" :invalid="errors.length > 0"
+			@update:model-value="emit" />
+
+		<input v-else-if="question.type === 'form.question.country'" :id="question.id" type="text"
+			class="form-control text-uppercase" :class="inputClass" :value="modelValue ?? ''"
+			:disabled="disabled" maxlength="2" pattern="[A-Za-z]{2}" placeholder="FR"
+			:aria-invalid="errors.length > 0" :aria-describedby="describedBy"
+			@input="emitText">
+
+		<input v-else-if="dateMode === 'date'" :id="question.id" type="date" class="form-control"
+			:class="inputClass" :value="modelValue ?? ''" :disabled="disabled"
+			:min="dateMin" :max="dateMax"
+			:aria-invalid="errors.length > 0" :aria-describedby="describedBy"
+			@input="emitNullableText">
+
+		<input v-else-if="dateMode === 'time'" :id="question.id" type="time" class="form-control"
+			:class="inputClass" :value="modelValue ?? ''" :disabled="disabled"
+			:min="dateMin" :max="dateMax" step="1"
+			:aria-invalid="errors.length > 0" :aria-describedby="describedBy"
+			@input="emitNullableText">
+
+		<calendar v-else-if="dateMode === 'datetime'" :model-value="modelValue" :disabled="disabled"
+			@update:model-value="emit" />
+
+		<div v-else-if="question.type === 'form.question.legal'" class="form-check">
+			<input :id="question.id" class="form-check-input" type="checkbox"
+				:checked="modelValue === true" :disabled="disabled"
+				:aria-invalid="errors.length > 0" :aria-describedby="describedBy"
+				@change="emit($event.target.checked)">
+			<label class="form-check-label" :for="question.id">{{ legalText || question.label }}</label>
+		</div>
+
+		<div v-else-if="question.type === 'form.question.rating'" class="user-form-rating" role="group"
+			:aria-label="question.label || 'Notation'">
+			<button v-for="star in ratingStars" :key="star" type="button" class="btn btn-link p-0 me-1"
+				:class="star <= (Number(modelValue) || 0) ? 'text-warning' : 'text-secondary'"
+				:disabled="disabled" :aria-pressed="star === modelValue"
+				:aria-label="`${star} sur ${ratingMax}`" @click="emit(star)">
+				<i :class="star <= (Number(modelValue) || 0) ? 'fa-solid fa-star' : 'fa-regular fa-star'"
+					aria-hidden="true"></i>
+			</button>
+			<button v-if="!question.required && modelValue !== null" type="button"
+				class="btn btn-sm btn-outline-secondary ms-2" :disabled="disabled" @click="emit(null)">
+				Effacer
+			</button>
+		</div>
+
+		<div v-else-if="question.type === 'form.question.slider'" class="user-form-slider">
+			<input :id="question.id" type="range" class="form-range" :value="Number(modelValue) || 0"
+				:min="sliderMin" :max="sliderMax" :step="sliderStep" :disabled="disabled"
+				:aria-invalid="errors.length > 0" :aria-describedby="describedBy"
+				@input="emitNumber">
+			<output :for="question.id" class="text-body-secondary small">{{ modelValue ?? sliderMin }}</output>
+		</div>
+
+		<p v-else-if="question.type !== 'form.question.hidden'" class="text-danger mb-0">
+			Ce type de question n’est pas disponible.
+		</p>
 	</div>
 </template>
 
@@ -54,6 +117,8 @@ export default {
 		modelValue: { type: [String, Number, Boolean, Array, null], default: null },
 		errors: { type: Array, default: () => [] },
 		disabled: { type: Boolean, default: false },
+		locale: { type: String, default: 'fr' },
+		spaceId: { type: Number, default: 0 },
 	},
 	computed: {
 		isText() {
@@ -111,10 +176,35 @@ export default {
 			// Les options dynamiques sont déjà préparées et localisées par le serveur.
 			return Array.isArray(this.question.config?.options) ? this.question.config.options : []
 		},
+		allowAlpha() { return this.question.config?.allowAlpha === true },
+		dateMode() {
+			return this.question.type === 'form.question.datetime' ? (this.question.config?.mode ?? 'date') : ''
+		},
+		dateMin() { return this.question.config?.min ?? undefined },
+		dateMax() { return this.question.config?.max ?? undefined },
+		legalText() { return this.question.config?.text || '' },
+		ratingMax() {
+			const max = Number(this.question.config?.max)
+			return Number.isInteger(max) && max >= 3 && max <= 10 ? max : 5
+		},
+		ratingStars() { return Array.from({ length: this.ratingMax }, (_, index) => index + 1) },
+		sliderMin() {
+			const min = Number(this.question.config?.min)
+			return Number.isFinite(min) ? min : 0
+		},
+		sliderMax() {
+			const max = Number(this.question.config?.max)
+			return Number.isFinite(max) ? max : 100
+		},
+		sliderStep() {
+			const step = Number(this.question.config?.step)
+			return Number.isFinite(step) && step > 0 ? step : 1
+		},
 	},
 	methods: {
 		emit(value) { this.$emit('update:modelValue', value) },
 		emitText(event) { this.emit(event.target.value) },
+		emitNullableText(event) { this.emit(event.target.value === '' ? null : event.target.value) },
 		emitNumber(event) {
 			const value = event.target.value
 			this.emit(value === '' ? null : Number(value))
@@ -137,3 +227,16 @@ export default {
 	},
 }
 </script>
+
+<style scoped>
+.user-form-rating .btn-link {
+	text-decoration: none;
+	font-size: 1.35rem;
+	line-height: 1;
+}
+
+.user-form-slider output {
+	display: inline-block;
+	min-width: 3rem;
+}
+</style>

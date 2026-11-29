@@ -20,15 +20,15 @@
 							@click.stop="selectTarget(element.id)">
 							<NativeStaticElement v-if="element.kind === 'static'" :question="element" />
 
-							<template v-else-if="element.kind === 'question'">
-								<label :for="element.id" class="form-label">
+							<template v-else-if="element.kind === 'question' && element.type !== 'form.question.hidden'">
+								<label v-if="element.type !== 'form.question.legal'" :for="element.id" class="form-label">
 									{{ element.label }}
 									<span v-if="element.required" class="user-form-required" aria-hidden="true">*</span>
 								</label>
 
 								<component :is="questionComponent(element.type)" :question="element"
 									:model-value="modelValue[element.id] ?? null" :errors="errorsFor(element.id)"
-									:disabled="readonly || busy"
+									:disabled="readonly || busy" :locale="locale" :space-id="spaceId"
 									@update:model-value="value => update(element.id, value)" />
 
 								<p v-if="element.help" class="form-text mt-1">{{ element.help }}</p>
@@ -38,6 +38,11 @@
 									<div v-for="code in errorsFor(element.id)" :key="code">{{ message(code) }}</div>
 								</div>
 							</template>
+
+							<PowCaptcha v-else-if="element.type === 'form.technical.captcha'"
+								:model-value="captchaProof" :purpose="captcha?.purpose" :context="captcha?.context"
+								:preview="preview" :disabled="readonly || busy" :reset-key="captchaResetKey"
+								@update:model-value="$emit('update:captcha', $event)" />
 						</div>
 					</div>
 				</div>
@@ -50,8 +55,9 @@
 					@click="previous">{{ previousLabel }}</button>
 				<button v-if="!isLastPage" type="button" class="btn btn-primary" :disabled="busy"
 					@click="next">{{ nextLabel }}</button>
-				<button v-else-if="hasSubmit" :type="preview ? 'button' : 'submit'" class="btn btn-primary user-form-submit"
-					:class="{ 'user-form-submit-preview': preview }" :disabled="!preview && busy"
+				<button v-else-if="hasSubmit" :type="preview ? 'button' : 'submit'"
+					class="btn user-form-submit" :class="[submitVariantClass, { 'user-form-submit-preview': preview }]"
+					:disabled="!preview && busy"
 					:aria-disabled="preview ? 'true' : null"
 					:title="preview ? 'Aperçu : la soumission est désactivée' : null">
 					<span v-if="busy" class="spinner-border spinner-border-sm me-1" aria-hidden="true" />
@@ -66,18 +72,24 @@
 <script>
 import NativeQuestionInput from './NativeQuestionInput.vue'
 import NativeStaticElement from './NativeStaticElement.vue'
+import PowCaptcha from './PowCaptcha.vue'
 import { userFormErrorMessage } from './errorMessages.js'
 import { resolveUserFormQuestionComponent } from '../../../application/userFormRegistry.js'
 
 export default {
-	components: { NativeQuestionInput, NativeStaticElement },
-	emits: ['select'],
+	components: { NativeQuestionInput, NativeStaticElement, PowCaptcha },
+	emits: ['select', 'update:captcha'],
 	props: {
 		content: { type: Object, required: true },
 		modelValue: { type: Object, default: () => ({}) },
 		errors: { type: Object, default: () => ({}) },
+		captcha: { type: Object, default: null },
+		captchaProof: { type: Object, default: null },
+		captchaResetKey: { type: Number, default: 0 },
 		mode: { type: String, default: 'create' },
 		busy: { type: Boolean, default: false },
+		locale: { type: String, default: 'fr' },
+		spaceId: { type: Number, default: 0 },
 		previousLabel: { type: String, default: 'Précédent' },
 		nextLabel: { type: String, default: 'Suivant' },
 		previewSelectedId: { type: String, default: null },
@@ -102,6 +114,14 @@ export default {
 				.find(element => element.type === 'form.technical.submit')
 
 			return button?.config?.label || 'Envoyer'
+		},
+		submitVariantClass() {
+			const last = this.pages[this.pages.length - 1]
+			const button = last?.sections
+				?.flatMap(section => section.elements ?? [])
+				.find(element => element.type === 'form.technical.submit')
+
+			return button?.config?.variant === 'secondary' ? 'btn-outline-secondary' : 'btn-primary'
 		},
 	},
 	methods: {
@@ -131,7 +151,10 @@ export default {
 			for (const section of page?.sections ?? []) {
 				for (const element of section.elements ?? []) {
 					if (element.kind !== 'question' || !element.required) continue
-					if (this.isEmpty(this.modelValue[element.id])) errors[element.id] = ['required']
+					if (element.type === 'form.question.hidden') continue
+					const value = this.modelValue[element.id]
+					const acceptedLegal = element.type !== 'form.question.legal' || value === true
+					if (this.isEmpty(value) || !acceptedLegal) errors[element.id] = ['required']
 				}
 			}
 

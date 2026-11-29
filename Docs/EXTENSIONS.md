@@ -607,7 +607,9 @@ présence avant de charger ses propres intégrations.
 
 La migration `1.0.0` crée `form_definitions`, `form_versions`, `form_responses`
 et `form_response_bindings`, puis accorde au rôle ROOT les six permissions
-`plg_form__*`.
+`plg_form__*`. La migration `1.0.1` ajoute `form_rate_limits`. Le captcha de
+preuve de travail utilise `core_pow_captcha_challenges`, créée par la migration
+Core `1.1.20`.
 
 Le contenu d'une version est validé avant enregistrement : enveloppe stricte,
 bornes de taille et de nombre, UUID, propriétés inconnues, textes localisés
@@ -656,6 +658,23 @@ réponses restent indexées par UUID. Les options de présentation sont déclar�
 par type (`ui_keys`, `localized_ui_paths`) : largeur de colonne, taille
 Bootstrap, texte d’invite localisé, lignes, disposition des choix et classe CSS
 unique.
+
+Le lot 2 complète le catalogue natif : éléments `form.static.video` et
+`form.static.spacer`, questions téléphone, URL, champ caché, date/heure,
+consentement légal, texte riche, notation, curseur, couleur, pays, et élément
+technique `form.technical.captcha`. Le champ caché `context` est reconstruit
+côté serveur à partir du contexte autorisé de l'hôte ; la valeur du navigateur
+est toujours ignorée. Les textes obligatoires du consentement légal sont
+contrôlés à la publication.
+
+Le captcha est un contrat Core réutilisable. `POST /core/api/captcha/pow/challenge`
+crée un challenge pour un `purpose` et un contexte technique plat et borné ;
+`POST /form/api/submissions` reçoit `captcha_challenge_id` et `captcha_nonce`,
+vérifie la preuve et consomme le challenge par une mise à jour atomique
+immédiatement avant l'insertion de la réponse. Le contexte est calculé depuis
+le jeton de soumission, jamais depuis le corps de la requête. Le Worker du
+navigateur ne dépend d'aucune bibliothèque et ne reçoit que le challenge et la
+difficulté. Les erreurs de validation ordinaires ne consomment pas la preuve.
 
 Les extensions déclarent leurs types de question via
 `Form\ExtensionApi\Question\IFormQuestionTypeProvider` et leurs composants Vue

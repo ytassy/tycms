@@ -22,6 +22,7 @@ export function projectPreviewContent(content, locale) {
 
 				const config = element.config
 				if (config && config.label !== undefined) config.label = selectLocalizedText(config.label, locale)
+				if (config && config.text !== undefined) config.text = selectLocalizedText(config.text, locale)
 
 				if (Array.isArray(config?.options_source?.options)) {
 					for (const option of config.options_source.options) {
