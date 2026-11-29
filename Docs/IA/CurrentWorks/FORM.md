@@ -10,10 +10,12 @@ valeurs initiales de réponse, la projection localisée, le cycle administratif
 (helpers, WF, API `/administrator/api/forms`), le renderer public, le composant
 de page `form.user-form` et la soumission `POST /form/api/submissions`. Les
 options d’élément (`ui`), le nom technique obligatoire à la publication, le
-bouton de soumission facultatif et le texte riche (`form.static.html`) sont
-également livrés. Le reste du document
-décrit le comportement attendu de ce qui n’est pas encore construit, notamment
-les conditions exécutées, l’évaluation, les automatisations et le captcha.
+bouton de soumission facultatif, le texte riche (`form.static.html`), les
+options générales (largeur, fond, couleur du texte) et le comportement après
+soumission (message, champs vidés, redirection interne) sont également livrés.
+Le reste du document décrit le comportement attendu de ce qui n’est pas encore
+construit, notamment les conditions exécutées, l’évaluation, les automatisations
+et le captcha.
 
 Les décisions marquées « retenu » ou « obligatoire » ne doivent pas être
 remplacées par une interprétation locale. Une difficulté technique ne justifie
@@ -467,7 +469,14 @@ Le contenu stocké dans `form_versions.content` possède cette forme :
     "one_response_per_user": false,
     "success_message": "Merci, votre réponse a été enregistrée.",
     "previous_label": "Précédent",
-    "next_label": "Suivant"
+    "next_label": "Suivant",
+    "max_width": null,
+    "background_color": null,
+    "background_text": "dark",
+    "after_submit": {
+      "mode": "message",
+      "redirect_path": ""
+    }
   }
 }
 ```
@@ -480,6 +489,14 @@ ne conserve pas plusieurs variantes implicites « par compatibilité ».
 soumission. `one_response_per_user=true` n’est valide que si
 `require_authentication=true` et limite alors les réponses à une par compte et par
 formulaire. Le message de succès et les libellés de navigation sont localisés.
+
+`max_width` borne la largeur du formulaire entre 320 et 1600 px ; `null` vaut
+pleine largeur. `background_color` est une couleur `#RRGGBB` ou `null`.
+`background_text` vaut `dark` (texte foncé) ou `light` (texte clair) et reste un
+choix explicite de l’auteur, sans calcul de luminance. `after_submit.mode` vaut
+`message` (message puis formulaire masqué), `reset` (message puis champs vidés)
+ou `redirect` (chemin interne commençant par `/`, sans schéma, hôte ni `//`).
+Le message de succès est du texte riche purifié comme les paragraphes HTML.
 
 ### 5.2 Textes localisés
 
@@ -1691,7 +1708,9 @@ Les props contiennent uniquement :
 - valeurs initiales non sensibles ;
 - jeton de soumission signé et expirant ;
 - configuration captcha publique sans challenge préconsommé ;
-- message de succès et libellés.
+- message de succès et libellés ;
+- options générales (largeur, fond, couleur du texte) et comportement après
+  soumission.
 
 Elles ne contiennent ni réponses antérieures, ni secrets de scénario, ni données
 de runs, ni configuration d’administration.
@@ -1719,6 +1738,11 @@ contexte. La réponse HTTP de succès contient seulement :
   "message": "Merci, votre réponse a été enregistrée."
 }
 ```
+
+Le composant public applique ensuite `settings.after_submit` : afficher le
+message, vider les champs, ou rediriger le navigateur vers le chemin interne
+configuré. Le serveur ne redirige jamais lui-même et ne renvoie pas d’URL
+externe.
 
 Aucun ID séquentiel, aucune réponse à une question et aucun résultat d’automatisation
 ne sont renvoyés par défaut. Une évaluation publique devra faire l’objet d’une
@@ -1748,12 +1772,20 @@ mais les références de scénarios sont revalidées pour le Space cible.
 Zones recommandées :
 
 1. **Structure** : arbre Pages / Sections / Éléments, ajout, déplacement,
-   duplication, suppression et inspecteur de configuration ;
-2. **Conditions** : écran séparé de règles « SI / ALORS », ordre explicite ;
-3. **Évaluation** : axes, coefficients, options standard, score/confiance ;
-4. **Automatisations** : scénarios de soumission et préparation d’options ;
-5. **Paramètres** : authentification, cardinalité, messages et navigation ;
-6. **Aperçu** : renderer réutilisable en mode `preview`.
+   duplication, suppression ;
+2. **Propriétés** : inspecteur du nœud sélectionné, nom technique, options de
+   présentation (largeur de colonne, taille, texte d’invite, lignes, disposition,
+   classe CSS) ;
+3. **Paramètres** : titre, authentification, cardinalité, messages, navigation,
+   largeur maximale, couleur de fond, couleur du texte et comportement après
+   soumission ;
+4. **Conditions** : écran séparé de règles « SI / ALORS », ordre explicite ;
+5. **Évaluation** : axes, coefficients, options standard, score/confiance ;
+6. **Aperçu** : renderer réutilisable en mode `preview`, reflétant la largeur et
+   les couleurs de la version.
+
+Les onglets Conditions et Évaluation sont présents mais annoncent leurs lots
+respectifs ; les autres onglets sont actifs.
 
 L’éditeur affiche clairement brouillon, version publiée et modifications non
 enregistrées. Il réutilise :
@@ -2124,7 +2156,8 @@ Le serveur recharge les ressources et recalcule toutes les décisions.
 
 ### 19.2 HTML et rendu
 
-- HTML statique purifié à l’enregistrement du brouillon et avant projection ;
+- HTML statique et message de succès purifiés à l’enregistrement du brouillon
+  et avant projection ;
 - texte riche de réponse purifié avant persistance ;
 - libellés et aides ordinaires rendus comme texte ;
 - aucun `v-html` sur une option, un message d’erreur ou une réponse brute ;

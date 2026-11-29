@@ -1,6 +1,7 @@
 <template>
 	<div class="form-editor-preview">
-		<div class="form-preview-canvas">
+		<div class="form-preview-canvas" :class="{ 'form-preview-canvas--inverted': isLightText }"
+			:style="canvasStyle">
 			<UserFormRenderer :key="previewKey" :content="projected" v-model="answers" mode="preview"
 				:preview-selected-id="previewSelectedId" @select="$emit('select', $event)" />
 		</div>
@@ -30,6 +31,23 @@ export default {
 		previewKey() {
 			return (this.content?.pages ?? []).map(page => page.id).join('|')
 		},
+		isLightText() {
+			return this.content?.settings?.background_text === 'light'
+				&& Boolean(this.content?.settings?.background_color)
+		},
+		canvasStyle() {
+			const settings = this.content?.settings ?? {}
+			const style = {}
+
+			if (settings.max_width) style.maxWidth = `${settings.max_width}px`
+
+			if (settings.background_color) {
+				style.backgroundColor = settings.background_color
+				style.color = settings.background_text === 'light' ? '#ffffff' : '#212529'
+			}
+
+			return style
+		},
 	},
 	watch: {
 		content: {
@@ -57,6 +75,22 @@ export default {
 </script>
 
 <style scoped>
+.form-preview-canvas--inverted :deep(.h1),
+.form-preview-canvas--inverted :deep(.h2),
+.form-preview-canvas--inverted :deep(.h3),
+.form-preview-canvas--inverted :deep(.h4),
+.form-preview-canvas--inverted :deep(.h5),
+.form-preview-canvas--inverted :deep(.form-label),
+.form-preview-canvas--inverted :deep(.user-form-text),
+.form-preview-canvas--inverted :deep(.user-form-rich-text) {
+	color: inherit !important;
+}
+
+.form-preview-canvas--inverted :deep(.form-text) {
+	color: inherit !important;
+	opacity: .8;
+}
+
 .form-editor-preview { padding: 1rem; }
 
 .form-preview-canvas {

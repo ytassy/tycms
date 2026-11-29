@@ -427,7 +427,10 @@ publié du même Space et ne copie jamais les questions dans le document de page
 la version affichée est toujours la version publiée courante, et les réponses
 antérieures restent sur leur propre version.
 
-Le rendu public monte `form/user-form` en création seule. `getPublicProps()`
+Le rendu public monte `form/user-form` en création seule. Il applique la largeur
+maximale, la couleur de fond et la couleur du texte de la version, puis le
+comportement après soumission : message riche, champs vidés ou redirection vers
+un chemin interne. `getPublicProps()`
 relit la définition et la version publiée, vérifie le Space, prépare la
 projection localisée et les valeurs initiales via `FormPublicRuntime`, puis émet
 un jeton signé expirant à deux heures, lié à la session et au contexte de page.

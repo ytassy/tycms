@@ -646,7 +646,10 @@ annoncent leur lot.
 
 Le type `form.static.html` rend un HTML éditorial purifié par le sanitizer
 Core à l'enregistrement du brouillon et à nouveau avant projection ; le
-renderer ne reçoit jamais de HTML brut. Chaque question porte un
+renderer ne reçoit jamais de HTML brut. Les paramètres généraux couvrent la
+largeur maximale, la couleur de fond avec texte clair ou foncé choisi, et le
+comportement après soumission (message riche, champs vidés ou redirection vers
+un chemin interne). Chaque question porte un
 `technical_name` stable, obligatoire à la publication
 et unique dans la version : il servira aux automatisations, tandis que les
 réponses restent indexées par UUID. Les options de présentation sont déclarées

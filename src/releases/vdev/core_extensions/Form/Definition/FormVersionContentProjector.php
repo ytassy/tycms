@@ -31,15 +31,23 @@ final class FormVersionContentProjector
      */
     public function project(array $content, string $locale, callable $localize): array
     {
+        $settings = $content['settings'] ?? [];
+        $background = $settings['background_color'] ?? null;
+
         $projected = [
             'schema_version' => $content['schema_version'] ?? FormVersionContentValidator::SCHEMA_VERSION,
             'pages' => [],
             'rules' => $content['rules'] ?? [],
             'evaluation' => null,
             'settings' => [
-                'success_message' => $localize($content['settings']['success_message'] ?? '', $locale),
-                'previous_label' => $localize($content['settings']['previous_label'] ?? '', $locale),
-                'next_label' => $localize($content['settings']['next_label'] ?? '', $locale),
+                // Le message est du texte riche : le rendu repurifie toujours.
+                'success_message' => HtmlSanitizer::sanitize($localize($settings['success_message'] ?? '', $locale)),
+                'previous_label' => $localize($settings['previous_label'] ?? '', $locale),
+                'next_label' => $localize($settings['next_label'] ?? '', $locale),
+                'max_width' => $settings['max_width'] ?? null,
+                'background_color' => $background,
+                'background_text' => $settings['background_text'] ?? 'dark',
+                'after_submit' => $settings['after_submit'] ?? ['mode' => 'message', 'redirect_path' => ''],
             ],
         ];
 

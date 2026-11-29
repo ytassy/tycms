@@ -132,6 +132,12 @@ final class FormVersionContentValidator
             }
         }
 
+        // Le message de succès est du texte riche : il suit la même règle que
+        // les paragraphes HTML.
+        $content['settings']['success_message'] = $this->sanitizeLocalized(
+            $content['settings']['success_message'] ?? '',
+        );
+
         return $content;
     }
 
@@ -211,7 +217,10 @@ final class FormVersionContentValidator
         bool $forPublication,
         FormValidationResult $result,
     ): void {
-        $allowed = ['require_authentication', 'one_response_per_user', 'success_message', 'previous_label', 'next_label'];
+        $allowed = [
+            'require_authentication', 'one_response_per_user', 'success_message',
+            'previous_label', 'next_label', 'max_width', 'background_color', 'background_text', 'after_submit',
+        ];
 
         foreach (array_keys($settings) as $key) {
             if (!in_array($key, $allowed, true)) {
@@ -235,6 +244,27 @@ final class FormVersionContentValidator
             $this->assertLocalized($settings[$key] ?? null, 'settings.' . $key, FormTextLimits::MESSAGE, $result);
         }
 
+        $maxWidth = $settings['max_width'] ?? null;
+
+        if ($maxWidth !== null && (!is_int($maxWidth) || $maxWidth < 320 || $maxWidth > 1600)) {
+            $result->addError('settings.max_width', 'invalid_option');
+        }
+
+        $backgroundColor = $settings['background_color'] ?? null;
+
+        if ($backgroundColor !== null
+            && (!is_string($backgroundColor) || preg_match('/\A#[0-9a-fA-F]{6}\z/', $backgroundColor) !== 1)) {
+            $result->addError('settings.background_color', 'invalid_color');
+        }
+
+        $backgroundText = $settings['background_text'] ?? 'dark';
+
+        if (!in_array($backgroundText, ['dark', 'light'], true)) {
+            $result->addError('settings.background_text', 'invalid_option');
+        }
+
+        $this->validateAfterSubmit($settings['after_submit'] ?? null, $result);
+
         if ($forPublication) {
             if (LocalizedText::isBlank($settings['success_message'] ?? null, $defaultLocale)) {
                 $result->addWarning('settings.success_message', 'empty_success_message');
@@ -245,6 +275,52 @@ final class FormVersionContentValidator
                     $result->addWarning('settings.' . $key, 'empty_navigation_label');
                 }
             }
+        }
+    }
+
+    /** Valide le comportement après soumission, absent sur les anciens contenus. */
+    private function validateAfterSubmit(mixed $after, FormValidationResult $result): void
+    {
+        if ($after === null) {
+            return;
+        }
+
+        if (!$this->isMap($after)) {
+            $result->addError('settings.after_submit', 'invalid_type', ['expected' => 'object']);
+
+            return;
+        }
+
+        foreach (array_keys($after) as $key) {
+            if (!in_array($key, ['mode', 'redirect_path'], true)) {
+                $result->addError('settings.after_submit.' . $key, 'unknown_property');
+            }
+        }
+
+        $mode = $after['mode'] ?? null;
+
+        if (!in_array($mode, ['message', 'reset', 'redirect'], true)) {
+            $result->addError('settings.after_submit.mode', 'invalid_option');
+
+            return;
+        }
+
+        if ($mode !== 'redirect') {
+            if (($after['redirect_path'] ?? '') !== '') {
+                $result->addError('settings.after_submit.redirect_path', 'unexpected_property');
+            }
+
+            return;
+        }
+
+        $path = $after['redirect_path'] ?? null;
+
+        // Seul un chemin interne est accepté : pas de schéma, pas d'hôte, pas
+        // de remontée par `//`.
+        if (!is_string($path) || $path === '' || !str_starts_with($path, '/')
+            || str_starts_with($path, '//') || str_contains($path, '\\')
+            || preg_match('/\s/', $path) === 1 || mb_strlen($path) > 2048) {
+            $result->addError('settings.after_submit.redirect_path', 'invalid_redirect');
         }
     }
 

@@ -72,6 +72,10 @@ final class FormVersionContentDefaults
                 'success_message' => self::DEFAULT_SUCCESS_MESSAGE,
                 'previous_label' => self::DEFAULT_PREVIOUS_LABEL,
                 'next_label' => self::DEFAULT_NEXT_LABEL,
+                'max_width' => null,
+                'background_color' => null,
+                'background_text' => 'dark',
+                'after_submit' => ['mode' => 'message', 'redirect_path' => ''],
             ],
         ];
     }

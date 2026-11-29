@@ -1,23 +1,24 @@
 <template>
-	<div class="user-form">
+	<div class="user-form" :class="{ 'user-form--light-text': isLightText }" :style="containerStyle">
 		<div v-if="unavailable" class="alert alert-warning" role="status">
 			Ce formulaire n’est pas disponible.
-		</div>
-
-		<div v-else-if="submitted" class="alert alert-success" role="status">
-			{{ message }}
 		</div>
 
 		<template v-else>
 			<div v-if="error" class="alert alert-danger" role="alert">{{ error }}</div>
 
-			<UserFormRenderer v-model="answers" :content="content" :errors="errors" :mode="mode" :busy="busy"
-				:previous-label="previous_label" :next-label="next_label" @submit="submit" />
+			<div v-if="submitted && safeMessage && afterSubmit.mode !== 'redirect'" class="alert alert-success"
+				role="status" v-html="safeMessage"></div>
+
+			<UserFormRenderer v-if="!submitted || isReset" v-model="answers" :content="content" :errors="errors"
+				:mode="mode" :busy="busy" :previous-label="previous_label" :next-label="next_label"
+				@submit="submit" />
 		</template>
 	</div>
 </template>
 
 <script>
+import DOMPurify from 'dompurify'
 import UserFormRenderer from '../features/form/UserFormRenderer.vue'
 
 export default {
@@ -31,6 +32,32 @@ export default {
 		previous_label: { type: String, default: 'Précédent' },
 		next_label: { type: String, default: 'Suivant' },
 		unavailable: { type: Boolean, default: false },
+	},
+	computed: {
+		settings() { return this.content?.settings ?? {} },
+		afterSubmit() { return this.settings.after_submit ?? { mode: 'message', redirect_path: '' } },
+		isReset() { return this.afterSubmit.mode === 'reset' },
+		isLightText() {
+			return this.settings.background_text === 'light' && Boolean(this.settings.background_color)
+		},
+		safeMessage() { return DOMPurify.sanitize(this.message || this.success_message || '') },
+		containerStyle() {
+			const style = {}
+
+			if (this.settings.max_width) {
+				style.maxWidth = `${this.settings.max_width}px`
+				style.margin = '0 auto'
+			}
+
+			if (this.settings.background_color) {
+				style.backgroundColor = this.settings.background_color
+				style.color = this.settings.background_text === 'light' ? '#ffffff' : '#212529'
+				style.padding = '1.5rem'
+				style.borderRadius = '.5rem'
+			}
+
+			return style
+		},
 	},
 	data() {
 		return {
@@ -64,6 +91,15 @@ export default {
 
 				this.message = response.message || this.success_message || ''
 				this.submitted = true
+
+				if (this.afterSubmit.mode === 'redirect' && this.afterSubmit.redirect_path) {
+					window.location.assign(this.afterSubmit.redirect_path)
+					return
+				}
+
+				if (this.isReset) {
+					this.answers = JSON.parse(JSON.stringify(this.initial_answers))
+				}
 			} catch (exception) {
 				const data = exception.response?.data
 
@@ -79,3 +115,21 @@ export default {
 	},
 }
 </script>
+
+<style scoped>
+.user-form--light-text :deep(.h1),
+.user-form--light-text :deep(.h2),
+.user-form--light-text :deep(.h3),
+.user-form--light-text :deep(.h4),
+.user-form--light-text :deep(.h5),
+.user-form--light-text :deep(.form-label),
+.user-form--light-text :deep(.user-form-text),
+.user-form--light-text :deep(.user-form-rich-text) {
+	color: inherit !important;
+}
+
+.user-form--light-text :deep(.form-text) {
+	color: inherit !important;
+	opacity: .8;
+}
+</style>

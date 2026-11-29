@@ -155,6 +155,50 @@ final class FormVersionContentTest extends FrameworkTestCase
     }
 
     #[Test]
+    public function generalOptionsAreValidated(): void
+    {
+        $content = $this->publishableContent();
+        $content['settings']['max_width'] = 100;
+        $content['settings']['background_color'] = 'rouge';
+        $content['settings']['background_text'] = 'blue';
+        $content['settings']['after_submit'] = ['mode' => 'redirect', 'redirect_path' => 'https://evil.test'];
+
+        $codes = $this->validator()->validate($content, 'fr')->errorCodes();
+
+        self::assertContains('invalid_option', $codes);
+        self::assertContains('invalid_color', $codes);
+        self::assertContains('invalid_redirect', $codes);
+    }
+
+    #[Test]
+    public function projectionCarriesGeneralOptionsAndSanitizedMessage(): void
+    {
+        $content = $this->publishableContent();
+        $content['settings']['max_width'] = 640;
+        $content['settings']['background_color'] = '#000000';
+        $content['settings']['background_text'] = 'light';
+        $content['settings']['success_message'] = [
+            'fr' => '<p>Merci</p><script>alert(1)</script>',
+            'en' => '<p>Thanks</p>',
+        ];
+        $content['settings']['after_submit'] = ['mode' => 'redirect', 'redirect_path' => '/merci'];
+
+        $normalized = $this->validator()->normalize($content);
+        $localize = static fn (mixed $value, string $locale): string => is_array($value)
+            ? (string) ($value[$locale] ?? '')
+            : (string) $value;
+
+        $settings = $this->projector()->project($normalized, 'fr', $localize)['settings'];
+
+        self::assertSame(640, $settings['max_width']);
+        self::assertSame('#000000', $settings['background_color']);
+        self::assertSame('light', $settings['background_text']);
+        self::assertSame(['mode' => 'redirect', 'redirect_path' => '/merci'], $settings['after_submit']);
+        self::assertStringContainsString('<p>Merci</p>', $settings['success_message']);
+        self::assertStringNotContainsString('<script', $settings['success_message']);
+    }
+
+    #[Test]
     public function envelopeRejectsUnknownPropertiesAndWrongSchema(): void
     {
         $content = $this->publishableContent();
