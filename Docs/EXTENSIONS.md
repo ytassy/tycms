@@ -636,8 +636,10 @@ sur une page publique. Il ne copie jamais les questions : la page référence un
 expirant à deux heures. La soumission passe par `POST /form/api/submissions`,
 avec CSRF, validation serveur et limitation de débit. Le composant est en
 création seule ; la modification d'une réponse appartient au contrat de l'hôte.
-L'éditeur d'administration propose un aperçu du brouillon, rendu par le même
-renderer en mode `preview`, sans jeton ni soumission.
+L'éditeur d'administration organise la structure et les paramètres dans un
+panneau à onglets, avec un aperçu temps réel rendu par le même renderer en mode
+`preview`, sans jeton ni soumission. Les onglets Conditions et Évaluation
+annoncent leur lot.
 
 Les extensions déclarent leurs types de question via
 `Form\ExtensionApi\Question\IFormQuestionTypeProvider` et leurs composants Vue

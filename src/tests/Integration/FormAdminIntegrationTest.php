@@ -80,9 +80,13 @@ final class FormAdminIntegrationTest extends TestCase
         $content = $created['draft']['content'];
         $content['pages'][0]['sections'][0]['elements'][0]['label'] = ['fr' => 'Votre nom', 'en' => 'Your name'];
 
-        $saved = $this->api($this->createdFormId . '/draft', RequestMethod::POST, ['content' => json_encode($content)]);
+        $saved = $this->api($this->createdFormId . '/draft', RequestMethod::POST, [
+            'content' => json_encode($content),
+            'title' => 'Inscription atelier (modifié)',
+        ]);
         self::assertTrue($saved['saved'], json_encode($saved));
         self::assertSame([], $saved['validation']['errors']);
+        self::assertSame('Inscription atelier (modifié)', $saved['form']['admin_title']);
 
         $preflight = $this->api($this->createdFormId . '/publish/preflight', RequestMethod::POST);
         self::assertTrue($preflight['valid'], json_encode($preflight));

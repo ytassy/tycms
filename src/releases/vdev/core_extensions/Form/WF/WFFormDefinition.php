@@ -107,62 +107,6 @@ final class WFFormDefinition extends BaseWF
     }
 
     /**
-     * Projette le brouillon courant, ou la version publiée à défaut.
-     *
-     * L'aperçu ne crée aucune réponse, ne consomme aucun jeton et ne soumet
-     * rien ; il réutilise exactement la projection du renderer public.
-     *
-     * @return array<string, mixed>
-     */
-    public function preview(int $formId): array
-    {
-        $definition = $this->formDefinitionHelper->findById($formId);
-
-        if ($definition === null) {
-            ExceptionResponse::throwWarning('Formulaire introuvable.');
-        }
-
-        $this->assertCanSee($definition->space_id);
-
-        $version = $this->draftOf($definition);
-
-        if ($version === null && $definition->published_version_id !== null) {
-            $version = $this->formVersionHelper->findById($definition->published_version_id);
-        }
-
-        if ($version === null) {
-            return ['available' => false, 'code' => 'no_version'];
-        }
-
-        $plugin = $this->formPlugin();
-
-        if ($plugin === null) {
-            return ['available' => false, 'code' => 'extension_unavailable'];
-        }
-
-        $content = $this->formVersionHelper->decode($version->content);
-
-        try {
-            $prepared = $plugin->getPublicRuntime()->prepare(
-                $content,
-                $this->defaultLocale($definition->space_id),
-                $definition->space_id,
-            );
-        } catch (FormRuntimeException $exception) {
-            return ['available' => false, 'code' => $exception->errorCode];
-        }
-
-        return [
-            'available' => true,
-            'content' => $prepared['content'],
-            'initial_answers' => $prepared['initial_answers'],
-            'version_id' => $version->id,
-            'version_number' => $version->version_number,
-            'is_draft' => $version->status === 'draft',
-        ];
-    }
-
-    /**
      * Définition, brouillon et version publiée d'un formulaire.
      *
      * @return array<string, mixed>
@@ -239,7 +183,7 @@ final class WFFormDefinition extends BaseWF
      * @param array<string, mixed> $content
      * @return array<string, mixed>
      */
-    public function saveDraft(int $formId, array $content): array
+    public function saveDraft(int $formId, array $content, ?string $adminTitle = null): array
     {
         $definition = $this->formDefinitionHelper->findByIdForUpdate($formId);
 
@@ -260,6 +204,18 @@ final class WFFormDefinition extends BaseWF
         }
 
         $userId = $this->currentUserId();
+
+        // Le titre d'administration vit sur la définition, pas dans le contenu.
+        if ($adminTitle !== null) {
+            $title = trim($adminTitle);
+
+            if ($title === '' || mb_strlen($title) > self::MAX_ADMIN_TITLE_LENGTH) {
+                ExceptionResponse::throwWarning('Le titre du formulaire est obligatoire et limité à 255 caractères.');
+            }
+
+            $this->formDefinitionHelper->updateAdminTitle($formId, $title, $userId);
+        }
+
         $validation = $this->validator()->validate($content, $this->defaultLocale($definition->space_id));
 
         if (!$validation->isValid()) {

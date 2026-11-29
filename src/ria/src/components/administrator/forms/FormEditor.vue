@@ -2,7 +2,7 @@
 	<section class="form-editor">
 		<header class="d-flex flex-wrap align-items-start gap-2 mb-3">
 			<div class="flex-grow-1">
-				<h1 class="h3 mb-1">{{ form.admin_title }}</h1>
+				<h1 class="h3 mb-1">{{ adminTitle || form.admin_title }}</h1>
 				<div class="small text-body-secondary">
 					<span v-if="draft">Brouillon v{{ draft.version_number }}</span>
 					<span v-if="draft && published"> · </span>
@@ -10,8 +10,6 @@
 				</div>
 			</div>
 			<button type="button" class="btn btn-outline-secondary esc" @click="close">Fermer</button>
-			<button type="button" class="btn btn-outline-secondary" :disabled="store.busy || !content"
-				@click="openPreview">Aperçu</button>
 			<button type="button" class="btn btn-outline-primary" :disabled="store.busy || !draft" @click="publish">Publier</button>
 			<button type="button" class="btn btn-primary ctrl-s" :disabled="store.busy || !draft" @click="save">Enregistrer</button>
 		</header>
@@ -26,234 +24,120 @@
 			</button>
 		</div>
 
-		<div v-else-if="content" class="row g-3">
-			<div class="col-lg-5">
-				<div class="card">
-					<div class="card-body">
-						<div class="d-flex align-items-center justify-content-between mb-2">
-							<h2 class="h5 mb-0">Structure</h2>
-							<button type="button" class="btn btn-sm btn-outline-primary" @click="addPage">+ Page</button>
-						</div>
+		<div v-else-if="content" ref="workspaceBody" class="form-editor-workspace"
+			:class="{ 'form-editor-workspace--resizing': resizingSidebar }"
+			:style="{ '--form-sidebar-width': `${sidebarWidth}px` }">
+			<div class="form-editor-sidebar">
+				<nav class="form-editor-rail" aria-label="Sections de l’éditeur">
+					<button v-for="tab in tabs" :key="tab.id" type="button" class="form-editor-tab"
+						:class="{ 'form-editor-tab--active': activeTab === tab.id }" :title="tab.label"
+						:aria-label="tab.label" :aria-pressed="activeTab === tab.id" @click="activeTab = tab.id">
+						<i :class="tab.icon" aria-hidden="true"></i>
+					</button>
+				</nav>
 
-						<div v-for="(page, pageIndex) in content.pages" :key="page.id" class="border rounded p-2 mb-2">
-							<div class="d-flex align-items-center gap-1">
-								<button type="button" class="btn btn-sm btn-link p-0 text-start flex-grow-1"
-									@click="select({ type: 'page', node: page, pageIndex })">
-									Page {{ pageIndex + 1 }} — {{ text(page.title) || '(sans titre)' }}
-								</button>
-								<button type="button" class="btn btn-sm btn-outline-secondary" @click="addSection(page)">+ Section</button>
-								<button type="button" class="btn btn-sm btn-outline-danger" :disabled="content.pages.length < 2"
-									@click="removePage(pageIndex)">×</button>
-							</div>
+				<div class="form-editor-panel">
+					<div class="form-editor-panel-content">
+						<FormStructurePanel v-if="activeTab === 'structure'" :content="content" :selected="selected"
+							:types="store.types" :locale="locale"
+							@select="selectNode"
+							@add-page="addPage"
+							@remove-page="removePage"
+							@add-section="addSection"
+							@remove-section="removeSection"
+							@add-element="addElement"
+							@remove-element="removeElement"
+							@move-element="moveElement" />
 
-							<div v-for="(section, sectionIndex) in page.sections" :key="section.id" class="ms-3 mt-2 ps-2 border-start">
-								<div class="d-flex align-items-center gap-1">
-									<button type="button" class="btn btn-sm btn-link p-0 text-start flex-grow-1"
-										@click="select({ type: 'section', node: section, pageIndex, sectionIndex })">
-										Section {{ sectionIndex + 1 }} — {{ text(section.title) || '(sans titre)' }}
-									</button>
-									<button type="button" class="btn btn-sm btn-outline-danger" :disabled="page.sections.length < 2"
-										@click="removeSection(page, sectionIndex)">×</button>
-								</div>
+						<FormPropertiesPanel v-else-if="activeTab === 'properties'" :selected="selected"
+							:types="store.types" :locales="locales" :locale="locale" :space-id="form.space_id"
+							:errors="validationErrors" />
 
-								<ul class="list-unstyled mb-1">
-									<li v-for="(element, elementIndex) in section.elements" :key="element.id"
-										class="d-flex align-items-center gap-1">
-										<button type="button" class="btn btn-sm btn-link p-0 text-start flex-grow-1"
-											:class="{ 'fw-bold': selected?.node?.id === element.id }"
-											@click="select({ type: 'element', node: element, pageIndex, sectionIndex, elementIndex })">
-											{{ typeLabel(element.type) }}
-										</button>
-										<button type="button" class="btn btn-sm btn-outline-secondary" :disabled="elementIndex === 0"
-											@click="moveElement(section, elementIndex, -1)">↑</button>
-										<button type="button" class="btn btn-sm btn-outline-secondary"
-											:disabled="elementIndex === section.elements.length - 1"
-											@click="moveElement(section, elementIndex, 1)">↓</button>
-										<button type="button" class="btn btn-sm btn-outline-danger"
-											:disabled="element.type === 'form.technical.submit'"
-											@click="removeElement(section, elementIndex)">×</button>
-									</li>
-								</ul>
+						<FormSettingsPanel v-else-if="activeTab === 'settings'" :settings="content.settings"
+							:admin-title="adminTitle" :locales="locales" :locale="locale" :space-id="form.space_id"
+							@update:admin-title="adminTitle = $event" />
 
-								<div class="d-flex gap-1">
-									<select v-model="newTypes[section.id]" class="form-select form-select-sm">
-										<option value="">Ajouter un élément…</option>
-										<option v-for="type in store.types" :key="type.id" :value="type.id">{{ type.label }}</option>
-									</select>
-									<button type="button" class="btn btn-sm btn-outline-primary" :disabled="!newTypes[section.id]"
-										@click="addElement(section)">+</button>
-								</div>
-							</div>
-						</div>
+						<FormConditionsPanel v-else-if="activeTab === 'conditions'" />
+
+						<FormEvaluationPanel v-else />
 					</div>
 				</div>
 			</div>
 
-			<div class="col-lg-7">
-				<div class="card">
-					<div class="card-body">
-						<h2 class="h5">Inspecteur</h2>
-						<p v-if="!selected" class="text-body-secondary mb-0">Sélectionnez une page, une section ou un élément.</p>
+			<div class="form-editor-resizer" role="separator" tabindex="0"
+				aria-label="Largeur du panneau de gauche" title="Glisser pour agrandir le panneau"
+				aria-orientation="vertical" :aria-valuenow="sidebarWidth" aria-valuemin="360"
+				:aria-valuemax="sidebarMax"
+				@pointerdown="startSidebarResize" @pointermove="moveSidebarResize"
+				@pointerup="stopSidebarResize" @pointercancel="stopSidebarResize"
+				@keydown="resizeSidebarWithKeyboard" />
 
-						<template v-else-if="selected.type === 'page'">
-							<LocalizedTextField v-model="selected.node.title" label="Titre de la page"
-								:locales="locales" :locale="locale" :space-id="form.space_id" :max-length="500" />
-						</template>
-
-						<template v-else-if="selected.type === 'section'">
-							<LocalizedTextField v-model="selected.node.title" label="Titre de la section"
-								:locales="locales" :locale="locale" :space-id="form.space_id" :max-length="500" />
-							<div class="form-check mt-2">
-								<input id="form-section-show-title" v-model="selected.node.show_title" class="form-check-input" type="checkbox">
-								<label class="form-check-label" for="form-section-show-title">Afficher le titre</label>
-							</div>
-						</template>
-
-						<template v-else>
-							<div class="mb-2">
-								<span class="badge text-bg-secondary">{{ typeLabel(selected.node.type) }}</span>
-								<span class="small text-body-secondary ms-2">{{ selected.node.id }}</span>
-							</div>
-
-							<template v-if="selected.node.kind === 'static'">
-								<LocalizedTextField v-if="selectedType?.content_key === 'content'" v-model="selected.node.content"
-									label="Contenu" mode="textarea" :locales="locales" :locale="locale"
-									:space-id="form.space_id" :max-length="20000" />
-								<div v-if="selected.node.type === 'form.static.heading'" class="mt-2">
-									<label class="form-label" for="form-heading-level">Niveau</label>
-									<select id="form-heading-level" v-model="selected.node.config.level" class="form-select">
-										<option value="h2">h2</option>
-										<option value="h3">h3</option>
-										<option value="h4">h4</option>
-									</select>
-								</div>
-								<div v-if="selected.node.type === 'form.static.separator'" class="mt-2">
-									<label class="form-label" for="form-separator-spacing">Marge</label>
-									<select id="form-separator-spacing" v-model="selected.node.config.spacing" class="form-select">
-										<option value="small">Petite</option>
-										<option value="medium">Moyenne</option>
-										<option value="large">Grande</option>
-									</select>
-								</div>
-							</template>
-
-							<template v-else-if="selected.node.kind === 'question'">
-								<LocalizedTextField v-model="selected.node.label" label="Intitulé"
-									:locales="locales" :locale="locale" :space-id="form.space_id" :max-length="500" />
-								<LocalizedTextField v-model="selected.node.help" label="Aide" mode="textarea"
-									:locales="locales" :locale="locale" :space-id="form.space_id" :max-length="5000" />
-								<div class="form-check mt-2">
-									<input id="form-question-required" v-model="selected.node.required" class="form-check-input" type="checkbox">
-									<label class="form-check-label" for="form-question-required">Réponse obligatoire</label>
-								</div>
-
-								<div class="row g-2 mt-1">
-									<div v-if="hasConfig('max_length')" class="col-sm-4">
-										<label class="form-label" for="form-max-length">Longueur maximale</label>
-										<input id="form-max-length" v-model.number="selected.node.config.max_length" type="number" min="1" class="form-control">
-									</div>
-									<template v-if="selected.node.type === 'form.question.number'">
-										<div class="col-sm-4">
-											<label class="form-label" for="form-number-integer">Entier</label>
-											<select id="form-number-integer" v-model="selected.node.config.integer" class="form-select">
-												<option :value="false">Non</option>
-												<option :value="true">Oui</option>
-											</select>
-										</div>
-									</template>
-								</div>
-
-								<div v-if="hasOptions" class="mt-3">
-									<h3 class="h6">Options</h3>
-									<div v-if="selected.node.config.options_source?.mode === 'automation'" class="alert alert-info py-2">
-										Options préparées par le scénario « {{ selected.node.config.options_source.scenario_key }} ».
-									</div>
-									<template v-else>
-										<div v-for="(option, optionIndex) in selected.node.config.options_source.options" :key="optionIndex"
-											class="d-flex gap-1 mb-1">
-											<input v-model="option.value" class="form-control form-control-sm" placeholder="valeur" aria-label="Valeur de l’option">
-											<input v-model="option.label" class="form-control form-control-sm" placeholder="libellé" aria-label="Libellé de l’option">
-											<label class="form-check form-check-inline mb-0 align-self-center">
-												<input v-model="option.disabled" class="form-check-input" type="checkbox">
-												<span class="form-check-label small">Désactivée</span>
-											</label>
-											<button type="button" class="btn btn-sm btn-outline-danger" @click="selected.node.config.options_source.options.splice(optionIndex, 1)">×</button>
-										</div>
-										<button type="button" class="btn btn-sm btn-outline-secondary" @click="addOption">+ Option</button>
-									</template>
-								</div>
-							</template>
-
-							<template v-else-if="selected.node.kind === 'technical'">
-								<LocalizedTextField v-model="selected.node.config.label" label="Libellé du bouton"
-									:locales="locales" :locale="locale" :space-id="form.space_id" :max-length="500" />
-								<div class="mt-2">
-									<label class="form-label" for="form-submit-variant">Variante</label>
-									<select id="form-submit-variant" v-model="selected.node.config.variant" class="form-select">
-										<option value="primary">Principale</option>
-										<option value="secondary">Secondaire</option>
-									</select>
-								</div>
-							</template>
-						</template>
-
-						<div v-if="validationErrors.length" class="alert alert-danger mt-3" role="alert">
-							<div v-for="error in validationErrors" :key="error.path + error.code">
-								{{ error.path }} : {{ error.code }}
-							</div>
-						</div>
-					</div>
-				</div>
-			</div>
+			<FormPreviewPane class="form-editor-preview-slot" :content="content" :locale="locale" />
 		</div>
+
 		<div v-else class="py-3"><spinner /></div>
-
-		<div v-if="previewOpen" class="modal d-block" tabindex="-1" role="dialog" aria-modal="true"
-			aria-labelledby="form-preview-title">
-			<div class="modal-dialog modal-lg modal-dialog-scrollable">
-				<div class="modal-content">
-					<div class="modal-header">
-						<h2 id="form-preview-title" class="modal-title h5">
-							Aperçu — {{ form.admin_title }}
-							<span v-if="previewData?.is_draft" class="badge text-bg-primary ms-2">Brouillon</span>
-						</h2>
-						<button type="button" class="btn-close esc" aria-label="Fermer" @click="closePreview"></button>
-					</div>
-					<div class="modal-body">
-						<div v-if="previewData?.available === false" class="alert alert-warning mb-0" role="status">
-							L’aperçu est indisponible ({{ previewData.code }}).
-						</div>
-						<UserFormRenderer v-else-if="previewData?.available" v-model="previewAnswers"
-							:content="previewData.content" mode="preview" />
-					</div>
-					<div class="modal-footer">
-						<button type="button" class="btn btn-outline-secondary esc" @click="closePreview">Fermer</button>
-					</div>
-				</div>
-			</div>
-		</div>
-		<div v-if="previewOpen" class="modal-backdrop show"></div>
 	</section>
 </template>
 
 <script>
-import LocalizedTextField from '../../common/LocalizedTextField.vue'
-import UserFormRenderer from '../../features/form/UserFormRenderer.vue'
-import { selectLocalizedText } from '../../common/localizedText.js'
+import FormStructurePanel from './structure/FormStructurePanel.vue'
+import FormPropertiesPanel from './FormPropertiesPanel.vue'
+import FormSettingsPanel from './settings/FormSettingsPanel.vue'
+import FormConditionsPanel from './FormConditionsPanel.vue'
+import FormEvaluationPanel from './FormEvaluationPanel.vue'
+import FormPreviewPane from './FormPreviewPane.vue'
+import {
+	createElement,
+	createPage,
+	createSection,
+	ensureSubmit,
+	findNode,
+	moveSubmitToLastPage,
+} from './formStructure.js'
+
+const sidebarWidthStorageKey = 'tycms.admin.forms.sidebarWidth'
+
+function loadSidebarWidth() {
+	try {
+		const width = Number(window.localStorage.getItem(sidebarWidthStorageKey))
+		return Number.isInteger(width) && width >= 360 && width <= 900 ? width : 460
+	} catch (_) {
+		return 460
+	}
+}
 
 export default {
-	components: { LocalizedTextField, UserFormRenderer },
+	components: {
+		FormStructurePanel,
+		FormPropertiesPanel,
+		FormSettingsPanel,
+		FormConditionsPanel,
+		FormEvaluationPanel,
+		FormPreviewPane,
+	},
 	data() {
+		const sidebarWidth = loadSidebarWidth()
+
 		return {
 			content: null,
+			adminTitle: '',
 			selected: null,
-			newTypes: {},
+			activeTab: 'structure',
+			tabs: [
+				{ id: 'structure', label: 'Structure', icon: 'fa-solid fa-sitemap' },
+				{ id: 'properties', label: 'Propriétés', icon: 'fa-solid fa-sliders' },
+				{ id: 'settings', label: 'Paramètres', icon: 'fa-solid fa-gear' },
+				{ id: 'conditions', label: 'Conditions', icon: 'fa-solid fa-code-branch' },
+				{ id: 'evaluation', label: 'Évaluation', icon: 'fa-solid fa-chart-simple' },
+			],
 			syncing: false,
 			dirty: false,
 			message: '',
-			previewOpen: false,
-			previewData: null,
-			previewAnswers: {},
+			sidebarWidth,
+			preferredSidebarWidth: sidebarWidth,
+			sidebarMax: 900,
+			resizingSidebar: false,
+			resizeOffset: 0,
 		}
 	},
 	computed: {
@@ -264,14 +148,15 @@ export default {
 		space() { return this.store.spaces.find(space => space.id === this.form.space_id) ?? null },
 		locales() { return this.space?.languages ?? ['fr'] },
 		locale() { return this.space?.default_locale ?? 'fr' },
-		selectedType() { return this.store.types.find(type => type.id === this.selected?.node?.type) ?? null },
-		hasOptions() { return (this.selectedType?.max_options ?? 0) > 0 },
 		validationErrors() { return this.store.validation?.errors ?? [] },
 	},
 	watch: {
 		content: {
 			deep: true,
 			handler() { if (!this.syncing) this.dirty = true },
+		},
+		adminTitle() {
+			if (!this.syncing) this.dirty = true
 		},
 	},
 	created() {
@@ -280,6 +165,11 @@ export default {
 	},
 	mounted() {
 		this.store.loadTypes()
+		window.addEventListener('resize', this.updateSidebarBounds)
+		this.updateSidebarBounds()
+	},
+	beforeUnmount() {
+		window.removeEventListener('resize', this.updateSidebarBounds)
 	},
 	methods: {
 		syncFromStore() {
@@ -290,156 +180,107 @@ export default {
 			const selectedId = this.selected?.node?.id ?? null
 			this.syncing = true
 			this.selected = null
+			this.adminTitle = this.form.admin_title ?? ''
 			this.content = JSON.parse(JSON.stringify(this.draft.content))
 			this.$nextTick(() => {
 				this.syncing = false
 				this.dirty = false
-				if (selectedId) this.reselect(selectedId)
+				if (selectedId) this.selected = findNode(this.content, selectedId)
 			})
 		},
-		/** Retrouve le nœud sélectionné après un rechargement du brouillon. */
-		reselect(nodeId) {
-			for (const [pageIndex, page] of this.content.pages.entries()) {
-				if (page.id === nodeId) {
-					this.selected = { type: 'page', node: page, pageIndex }
-					return
-				}
-				for (const [sectionIndex, section] of page.sections.entries()) {
-					if (section.id === nodeId) {
-						this.selected = { type: 'section', node: section, pageIndex, sectionIndex }
-						return
-					}
-					const elementIndex = section.elements.findIndex(element => element.id === nodeId)
-					if (elementIndex >= 0) {
-						this.selected = { type: 'element', node: section.elements[elementIndex], pageIndex, sectionIndex, elementIndex }
-						return
-					}
-				}
-			}
-			this.selected = null
+		updateSidebarBounds() {
+			const width = this.$refs.workspaceBody?.clientWidth ?? 0
+			if (width <= 900) return
+			this.sidebarMax = Math.max(360, Math.min(900, width - 332))
+			this.sidebarWidth = Math.min(this.preferredSidebarWidth, this.sidebarMax)
 		},
-		text(value) { return selectLocalizedText(value, this.locale) },
-		typeLabel(typeId) {
-			return this.store.types.find(type => type.id === typeId)?.label ?? typeId
+		saveSidebarWidth() {
+			try { window.localStorage.setItem(sidebarWidthStorageKey, String(this.preferredSidebarWidth)) }
+			catch (_) { /* La largeur reste utilisable pendant cette session. */ }
 		},
-		hasConfig(key) {
-			return Object.prototype.hasOwnProperty.call(this.selected?.node?.config ?? {}, key)
+		startSidebarResize(event) {
+			if (event.button !== 0) return
+			this.updateSidebarBounds()
+			this.resizeOffset = event.clientX - this.$refs.workspaceBody.getBoundingClientRect().left - this.sidebarWidth
+			this.resizingSidebar = true
+			event.currentTarget.setPointerCapture(event.pointerId)
+			event.preventDefault()
 		},
-		select(target) { this.selected = target },
+		moveSidebarResize(event) {
+			if (!this.resizingSidebar) return
+			const width = event.clientX - this.$refs.workspaceBody.getBoundingClientRect().left - this.resizeOffset
+			this.sidebarWidth = Math.max(360, Math.min(this.sidebarMax, Math.round(width)))
+			this.preferredSidebarWidth = this.sidebarWidth
+		},
+		stopSidebarResize(event) {
+			if (this.resizingSidebar) this.saveSidebarWidth()
+			this.resizingSidebar = false
+			if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId)
+		},
+		resizeSidebarWithKeyboard(event) {
+			const steps = { ArrowLeft: -20, ArrowRight: 20 }
+			if (!(event.key in steps) && event.key !== 'Home' && event.key !== 'End') return
+			event.preventDefault()
+			this.updateSidebarBounds()
+			const width = event.key === 'Home' ? 360 : event.key === 'End' ? this.sidebarMax : this.sidebarWidth + steps[event.key]
+			this.sidebarWidth = Math.max(360, Math.min(this.sidebarMax, width))
+			this.preferredSidebarWidth = this.sidebarWidth
+			this.saveSidebarWidth()
+		},
+		selectNode(target) {
+			this.selected = target
+			if (target) this.activeTab = 'properties'
+		},
 		addPage() {
-			const page = this.newPage()
+			const page = createPage()
 			this.content.pages.push(page)
-			this.moveSubmitToLastPage()
-			this.select({ type: 'page', node: page, pageIndex: this.content.pages.length - 1 })
+			moveSubmitToLastPage(this.content)
+			this.selectNode({ type: 'page', node: page, pageIndex: this.content.pages.length - 1 })
 		},
 		removePage(index) {
 			this.content.pages.splice(index, 1)
-			this.moveSubmitToLastPage()
+			moveSubmitToLastPage(this.content)
 			this.selected = null
 		},
-		/** Le bouton de soumission vit toujours sur la dernière page. */
-		moveSubmitToLastPage() {
-			const lastPage = this.content.pages[this.content.pages.length - 1]
-			if (!lastPage) return
-			const lastSection = lastPage.sections[lastPage.sections.length - 1]
-			if (!lastSection) return
-
-			let submit = null
-
-			for (const page of this.content.pages) {
-				for (const section of page.sections) {
-					const index = section.elements.findIndex(element => element.type === 'form.technical.submit')
-					if (index < 0) continue
-					if (section === lastSection) return
-					submit = section.elements.splice(index, 1)[0]
-					break
-				}
-				if (submit) break
-			}
-
-			if (submit) lastSection.elements.push(submit)
-		},
 		addSection(page) {
-			const section = this.newSection()
+			const section = createSection()
 			page.sections.push(section)
-			this.select({ type: 'section', node: section, pageIndex: this.content.pages.indexOf(page), sectionIndex: page.sections.length - 1 })
+			this.selectNode({
+				type: 'section',
+				node: section,
+				pageIndex: this.content.pages.indexOf(page),
+				sectionIndex: page.sections.length - 1,
+			})
 		},
 		removeSection(page, index) {
 			page.sections.splice(index, 1)
-			this.ensureSubmit()
+			ensureSubmit(this.content, this.submitType())
 			this.selected = null
 		},
-		/** Recrée un bouton si la section supprimée portait le seul existant. */
-		ensureSubmit() {
-			const exists = this.content.pages.some(page => page.sections.some(section =>
-				section.elements.some(element => element.type === 'form.technical.submit')))
-
-			if (exists) {
-				this.moveSubmitToLastPage()
-				return
-			}
-
-			const lastPage = this.content.pages[this.content.pages.length - 1]
-			const lastSection = lastPage?.sections[lastPage.sections.length - 1]
-			const type = this.store.types.find(candidate => candidate.id === 'form.technical.submit')
-
-			if (lastSection && type) lastSection.elements.push(this.newElement(type))
-		},
-		addElement(section) {
-			const typeId = this.newTypes[section.id]
+		addElement({ section, typeId }) {
 			const type = this.store.types.find(candidate => candidate.id === typeId)
 			if (!type) return
-			const element = this.newElement(type)
+			const element = createElement(type)
 			section.elements.push(element)
-			delete this.newTypes[section.id]
-			this.select({ type: 'element', node: element, sectionIndex: section.elements.length - 1 })
+			this.selectNode({ type: 'element', node: element, sectionIndex: section.elements.length - 1 })
 		},
-		removeElement(section, index) {
+		removeElement({ section, index }) {
 			section.elements.splice(index, 1)
 			this.selected = null
 		},
-		moveElement(section, index, delta) {
+		moveElement({ section, index, delta }) {
 			const target = index + delta
 			if (target < 0 || target >= section.elements.length) return
 			const [element] = section.elements.splice(index, 1)
 			section.elements.splice(target, 0, element)
 		},
-		addOption() {
-			const source = this.selected.node.config.options_source
-			if (!source || source.mode !== 'static') return
-			source.options.push({ value: '', label: '', disabled: false })
-		},
-		newPage() {
-			return { id: crypto.randomUUID(), kind: 'page', title: '', sections: [this.newSection()] }
-		},
-		newSection() {
-			return { id: crypto.randomUUID(), kind: 'section', title: '', show_title: false, elements: [] }
-		},
-		newElement(type) {
-			const element = {
-				id: crypto.randomUUID(),
-				kind: type.kind,
-				type: type.id,
-				config: JSON.parse(JSON.stringify(type.default_config ?? {})),
-				ui: [],
-			}
-			if (type.kind === 'static') {
-				if (type.content_key === 'content') element.content = ''
-				element.help = ''
-			}
-			if (type.kind === 'question') {
-				element.label = ''
-				element.help = ''
-				element.required = false
-				element.default = null
-				element.validation = []
-			}
-			return element
+		submitType() {
+			return this.store.types.find(type => type.id === 'form.technical.submit') ?? null
 		},
 		async save() {
 			if (!this.content) return false
 			this.message = ''
-			if (await this.store.saveDraft(this.content)) {
+			if (await this.store.saveDraft(this.content, this.adminTitle)) {
 				this.message = 'Brouillon enregistré.'
 				this.syncFromStore()
 				return true
@@ -473,17 +314,6 @@ export default {
 				FORM_CONTENT_INVALID: 'Le contenu est invalide.',
 			}[code] ?? (this.store.error || 'La publication n’a pas abouti.')
 		},
-		async openPreview() {
-			// L'aperçu projette le brouillon stocké : enregistrer d'abord évite
-			// de montrer une version antérieure à la saisie en cours.
-			if (this.dirty && !await this.save()) return
-			const data = await this.store.preview()
-			if (!data) return
-			this.previewData = data
-			this.previewAnswers = JSON.parse(JSON.stringify(data.initial_answers ?? {}))
-			this.previewOpen = true
-		},
-		closePreview() { this.previewOpen = false },
 		async close() {
 			if (this.dirty && !await this.askYesNoAsync('Fermer sans enregistrer les modifications ?')) return
 			this.store.close()
@@ -493,5 +323,113 @@ export default {
 </script>
 
 <style scoped>
-.form-editor :deep(.form-check-input) { margin-top: .2rem; }
+.form-editor-workspace {
+	display: grid;
+	grid-template-columns: min(var(--form-sidebar-width, 460px), calc(100% - 332px)) 12px minmax(0, 1fr);
+	min-height: calc(100vh - 130px);
+	overflow: hidden;
+	background: var(--bs-body-bg, #fff);
+	border: 1px solid var(--bs-border-color, #d9e0e8);
+	border-radius: .65rem;
+}
+
+.form-editor-workspace--resizing { cursor: col-resize; user-select: none; }
+
+.form-editor-sidebar {
+	display: flex;
+	min-width: 0;
+	min-height: 0;
+	border-right: 1px solid var(--bs-border-color, #d9e0e8);
+}
+
+.form-editor-rail {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	align-items: center;
+	gap: .25rem;
+	width: 56px;
+	padding: .5rem .25rem;
+	background: var(--bs-tertiary-bg, #f4f6f8);
+	border-right: 1px solid var(--bs-border-color, #d9e0e8);
+}
+
+.form-editor-tab {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 2.5rem;
+	height: 2.5rem;
+	padding: 0;
+	border: 0;
+	border-radius: .4rem;
+	background: transparent;
+	color: var(--bs-secondary-color, #48566b);
+	font-size: 1.1rem;
+}
+
+.form-editor-tab:hover,
+.form-editor-tab--active {
+	background: var(--bs-primary-bg-subtle, #dceafc);
+	color: var(--bs-primary, #0a58ca);
+}
+
+.form-editor-tab:focus-visible {
+	outline: 2px solid var(--bs-primary, #0d6efd);
+	outline-offset: 2px;
+}
+
+.form-editor-panel {
+	width: calc(100% - 56px);
+	min-height: 0;
+	max-height: calc(100vh - 175px);
+	overflow: auto;
+}
+
+.form-editor-panel-content { padding: 1rem; }
+
+.form-editor-resizer {
+	position: relative;
+	background: var(--bs-tertiary-bg, #e9eef5);
+	cursor: col-resize;
+	touch-action: none;
+}
+
+.form-editor-resizer::after {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	width: 3px;
+	height: 48px;
+	border-radius: 2px;
+	background: var(--bs-secondary-color, #9ba9ba);
+	content: '';
+	transform: translate(-50%, -50%);
+}
+
+.form-editor-resizer:hover,
+.form-editor-resizer:focus-visible {
+	background: var(--bs-primary-bg-subtle, #dceafc);
+}
+
+.form-editor-resizer:focus-visible {
+	outline: 2px solid var(--bs-primary, #0d6efd);
+	outline-offset: -2px;
+}
+
+.form-editor-preview-slot {
+	min-width: 0;
+	min-height: 0;
+	max-height: calc(100vh - 175px);
+	overflow: auto;
+	background: var(--bs-tertiary-bg, #eef2f6);
+}
+
+@media (max-width: 900px) {
+	.form-editor-workspace { grid-template-columns: 1fr; }
+	.form-editor-resizer { display: none; }
+	.form-editor-sidebar { min-height: 280px; border-right: 0; border-bottom: 1px solid var(--bs-border-color, #d9e0e8); }
+	.form-editor-panel { max-height: 300px; }
+	.form-editor-preview-slot { max-height: none; }
+}
 </style>

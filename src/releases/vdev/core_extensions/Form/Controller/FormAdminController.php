@@ -55,9 +55,10 @@ final class FormAdminController extends BaseController
 
     #[ControllerMethod(name: 'save_draft', path: '{formId}/draft', methods: [RequestMethod::POST], where: ['formId' => '\d+'])]
     #[ControllerParam1(name: 'content', required: true, varType: VarType::STRING)]
-    public function saveDraft(int $formId, string $content): ApiResponse
+    #[ControllerParam2(name: 'title', required: false, varType: VarType::STRING)]
+    public function saveDraft(int $formId, string $content, ?string $title = null): ApiResponse
     {
-        $result = $this->wfFormDefinition->saveDraft($formId, $this->decodeContent($content));
+        $result = $this->wfFormDefinition->saveDraft($formId, $this->decodeContent($content), $title);
 
         return new ApiResponse($result, ($result['saved'] ?? false) === true ? 200 : 422);
     }
@@ -66,12 +67,6 @@ final class FormAdminController extends BaseController
     public function draftFromPublished(int $formId): ApiResponse
     {
         return new ApiResponse($this->wfFormDefinition->createDraftFromPublished($formId));
-    }
-
-    #[ControllerMethod(name: 'preview', path: '{formId}/preview', where: ['formId' => '\d+'])]
-    public function preview(int $formId): ApiResponse
-    {
-        return new ApiResponse($this->wfFormDefinition->preview($formId));
     }
 
     #[ControllerMethod(name: 'preflight', path: '{formId}/publish/preflight', methods: [RequestMethod::POST], where: ['formId' => '\d+'])]

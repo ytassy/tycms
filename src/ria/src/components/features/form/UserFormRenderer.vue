@@ -44,7 +44,6 @@
 				</button>
 			</div>
 
-			<p v-if="preview" class="form-text mt-2">Aperçu : aucune réponse n’est enregistrée.</p>
 		</form>
 	</div>
 </template>

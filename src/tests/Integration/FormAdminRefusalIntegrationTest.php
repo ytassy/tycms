@@ -87,25 +87,6 @@ final class FormAdminRefusalIntegrationTest extends TestCase
     }
 
     #[Test]
-    public function thePreviewProjectsTheDraftWithoutWriting(): void
-    {
-        [$formId, $content] = $this->createPublishableForm();
-        $questionId = $content['pages'][0]['sections'][0]['elements'][0]['id'];
-
-        $preview = $this->api($formId . '/preview', RequestMethod::GET);
-
-        self::assertTrue($preview['available'], json_encode($preview));
-        self::assertTrue($preview['is_draft']);
-        self::assertSame('Votre nom', $preview['content']['pages'][0]['sections'][0]['elements'][0]['label']);
-        self::assertArrayHasKey($questionId, $preview['initial_answers']);
-
-        // L'aperçu ne crée aucune réponse ni version supplémentaire.
-        self::assertSame(0, (int) $this->database->connection()->query(
-            'SELECT COUNT(*) AS total FROM form_responses WHERE form_id = ' . $formId
-        )->fetch_assoc()['total']);
-    }
-
-    #[Test]
     public function aDraftModifiedAfterPreflightCannotBePublished(): void
     {
         [$formId, $content] = $this->createPublishableForm();

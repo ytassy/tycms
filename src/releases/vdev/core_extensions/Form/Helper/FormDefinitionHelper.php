@@ -96,6 +96,15 @@ final class FormDefinitionHelper extends BaseHelper
         );
     }
 
+    /** Renomme la définition sans toucher aux versions ni aux pointeurs. */
+    public function updateAdminTitle(int $definitionId, string $adminTitle, ?int $actorId): void
+    {
+        $this->db->execute(
+            'UPDATE form_definitions SET admin_title = %, updated = now(), updated_by = % WHERE id = %',
+            [$adminTitle, $actorId, $definitionId],
+        );
+    }
+
     /** Met à jour les deux pointeurs de version d'un seul tenant. */
     public function setPointers(
         int $definitionId,
