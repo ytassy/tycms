@@ -42,6 +42,18 @@ final class FormResponseHelper extends BaseHelper
         );
     }
 
+    /** Réponse soumise d'un compte pour un formulaire, si la cardinalité l'interdit. */
+    public function findSubmittedByRespondent(int $formId, int $respondentUserId): ?FormResponse
+    {
+        return $this->db->selectOrmOneOrNull(
+            FormResponse::class,
+            "SELECT * FROM form_responses
+             WHERE form_id = % AND respondent_user_id = % AND status = 'submitted'
+             LIMIT 1",
+            [$formId, $respondentUserId],
+        );
+    }
+
     public function insert(FormResponse $response): int
     {
         $this->db->execute(

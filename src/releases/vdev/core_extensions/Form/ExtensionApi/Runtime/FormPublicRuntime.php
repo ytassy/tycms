@@ -22,6 +22,26 @@ final class FormPublicRuntime
     }
 
     /**
+     * Refuse une version qui dépend d'un lot non livré.
+     *
+     * @param array<string, mixed> $content
+     *
+     * @throws FormRuntimeException
+     */
+    public function assertAvailable(array $content): void
+    {
+        if (($content['rules'] ?? []) !== []) {
+            throw new FormRuntimeException('conditions_unavailable');
+        }
+
+        foreach ($this->questions($content) as $question) {
+            if (($question['config']['options_source']['mode'] ?? null) === 'automation') {
+                throw new FormRuntimeException('dynamic_options_unavailable');
+            }
+        }
+    }
+
+    /**
      * @param array<string, mixed> $content Contenu validé d'une version.
      * @param array<string, mixed> $existingAnswers Valeurs d'une réponse autorisée.
      * @return array{content: array<string, mixed>, initial_answers: array<string, mixed>}
@@ -34,15 +54,7 @@ final class FormPublicRuntime
         int $spaceId,
         array $existingAnswers = [],
     ): array {
-        if (($content['rules'] ?? []) !== []) {
-            throw new FormRuntimeException('conditions_unavailable');
-        }
-
-        foreach ($this->questions($content) as $question) {
-            if (($question['config']['options_source']['mode'] ?? null) === 'automation') {
-                throw new FormRuntimeException('dynamic_options_unavailable');
-            }
-        }
+        $this->assertAvailable($content);
 
         // Le contenu décodé porte des maps localisées sous forme de tableaux ;
         // le helper Core attend un objet pour sélectionner la variante.

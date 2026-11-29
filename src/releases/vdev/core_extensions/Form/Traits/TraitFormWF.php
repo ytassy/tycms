@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace YTassy\Tycms\CoreExts\Form\Traits;
 
 use YTassy\Tycms\CoreExts\Form\WF\WFFormDefinition;
+use YTassy\Tycms\CoreExts\Form\WF\WFFormSubmission;
 
 /**
  * Accès typé aux workflows de `plg_form`.
@@ -15,5 +16,9 @@ trait TraitFormWF
 {
     protected WFFormDefinition $wfFormDefinition {
         get => $this->getSharedExtensionsClass(WFFormDefinition::class);
+    }
+
+    protected WFFormSubmission $wfFormSubmission {
+        get => $this->getSharedExtensionsClass(WFFormSubmission::class);
     }
 }

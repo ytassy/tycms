@@ -7,6 +7,7 @@ namespace YTassy\Tycms\CoreExts\Form;
 use Override;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\BasePermissions;
 use YTassy\Tycms\CoreExts\Form\Controller\FormAdminController;
+use YTassy\Tycms\CoreExts\Form\Controller\FormSubmissionController;
 use YTassy\Tycms\CoreExts\Form\Definition\FormVersionContentDefaults;
 use YTassy\Tycms\CoreExts\Form\Definition\FormVersionContentProjector;
 use YTassy\Tycms\CoreExts\Form\Definition\FormVersionContentValidator;
@@ -15,6 +16,7 @@ use YTassy\Tycms\CoreExts\Form\ExtensionApi\Runtime\FormPublicRuntime;
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\Runtime\FormResponseService;
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\Runtime\FormRuntimeEngine;
 use YTassy\Tycms\CoreExts\Form\Migration\Mig_1_0_0;
+use YTassy\Tycms\CoreExts\Form\Migration\Mig_1_0_1;
 use YTassy\Tycms\CoreExts\Form\Question\FormQuestionCatalog;
 use YTassy\Tycms\CoreExts\Form\Question\FormQuestionTypeRegistry;
 use YTassy\Tycms\Extensions\BasePlugin;
@@ -61,6 +63,7 @@ final class Plugin extends BasePlugin
     {
         return [
             '1.0.0' => [Mig_1_0_0::class],
+            '1.0.1' => [Mig_1_0_1::class],
         ];
     }
 
@@ -96,7 +99,10 @@ final class Plugin extends BasePlugin
 
     public function getControllers(): array
     {
-        return [new FormAdminController($this)];
+        return [
+            new FormAdminController($this),
+            new FormSubmissionController($this),
+        ];
     }
 
     /**

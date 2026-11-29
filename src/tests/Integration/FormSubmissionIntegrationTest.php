@@ -1,0 +1,259 @@
+<?php
+
+declare(strict_types=1);
+
+namespace YTassy\Tycms\Tests\Integration;
+
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\TestCase;
+use ReflectionProperty;
+use YTassy\Tycms\Application;
+use YTassy\Tycms\CoreExts\Form\Helper\FormRateLimiter;
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\Runtime\FormSubmissionToken;
+use YTassy\Tycms\DB\Database;
+use YTassy\Tycms\Request\Request;
+use YTassy\Tycms\Request\RequestMethod;
+use YTassy\Tycms\Tests\Support\Integration\TestDatabase;
+use YTassy\Tycms\Tests\Support\Integration\TestEnvironment;
+use YTassy\Tycms\Tests\Support\Integration\TestFixtures;
+
+/**
+ * Soumission publique de bout en bout : jeton, validation, persistance et rejeu.
+ */
+final class FormSubmissionIntegrationTest extends TestCase
+{
+    private TestEnvironment $environment;
+    private TestDatabase $database;
+    private array $rootSession;
+    private ?int $formId = null;
+    private ?int $versionId = null;
+    private ?string $questionId = null;
+    private string $secret;
+
+    protected function setUp(): void
+    {
+        $this->environment = TestEnvironment::load();
+        $this->database = new TestDatabase($this->environment);
+        TestFixtures::assertPrepared($this->database);
+        $this->secret = (string) $this->environment->configuration()->secret;
+        $this->rootSession = $this->session(1);
+    }
+
+    protected function tearDown(): void
+    {
+        $db = $this->database->connection();
+
+        if ($this->formId !== null) {
+            $formId = (int) $this->formId;
+            $db->query('DELETE FROM form_response_bindings WHERE response_id IN '
+                . '(SELECT id FROM form_responses WHERE form_id = ' . $formId . ')');
+            $db->query('DELETE FROM form_responses WHERE form_id = ' . $formId);
+            $db->query('DELETE FROM form_versions WHERE form_id = ' . $formId);
+            $db->query('DELETE FROM form_definitions WHERE id = ' . $formId);
+        }
+
+        $db->query('DELETE FROM form_rate_limits');
+
+        $statement = $db->prepare('DELETE FROM sessions WHERE `key` = ?');
+        $statement->bind_param('s', $this->rootSession[0]);
+        $statement->execute();
+    }
+
+    #[Test]
+    public function aValidSubmissionCreatesOneResponseAndReplayIsIdempotent(): void
+    {
+        $this->publishForm();
+        $token = $this->token();
+
+        $first = $this->submit($token, [$this->questionId => 'Jean']);
+        self::assertSame(200, $first['code'], json_encode($first['body']));
+        self::assertTrue($first['body']['submitted']);
+        self::assertStringContainsString('Merci', $first['body']['message']);
+
+        $rows = $this->db()->select(
+            'SELECT * FROM form_responses WHERE form_id = %',
+            [$this->formId],
+        );
+        self::assertCount(1, $rows);
+        self::assertSame('submitted', $rows[0]->status);
+        self::assertSame(['Jean'], array_values(json_decode($rows[0]->answers, true)));
+        self::assertSame(hash('sha256', $token), $rows[0]->submission_token_hash);
+        self::assertNotNull($rows[0]->submitted_at);
+
+        $binding = $this->db()->selectOneOrNull(
+            'SELECT * FROM form_response_bindings WHERE response_id = %',
+            [(int) $rows[0]->id],
+        );
+        self::assertNotNull($binding);
+        self::assertSame('plg_form', $binding->owner_extension);
+        self::assertSame('page:1;node:test', $binding->owner_id);
+
+        // Le même jeton renvoie le même succès sans créer de seconde ligne.
+        $replay = $this->submit($token, [$this->questionId => 'Jean']);
+        self::assertSame(200, $replay['code'], json_encode($replay['body']));
+        self::assertTrue($replay['body']['submitted']);
+        self::assertSame(1, (int) $this->db()->selectOneOrNull(
+            'SELECT COUNT(*) AS total FROM form_responses WHERE form_id = %',
+            [$this->formId],
+        )->total);
+    }
+
+    #[Test]
+    public function anInvalidAnswerReturns422AndWritesNothing(): void
+    {
+        $this->publishForm();
+
+        $refused = $this->submit($this->token(), []);
+
+        self::assertSame(422, $refused['code'], json_encode($refused['body']));
+        self::assertFalse($refused['body']['submitted']);
+        self::assertContains('required', $refused['body']['errors'][$this->questionId]);
+        self::assertSame(0, (int) $this->db()->selectOneOrNull(
+            'SELECT COUNT(*) AS total FROM form_responses WHERE form_id = %',
+            [$this->formId],
+        )->total);
+    }
+
+    #[Test]
+    public function aForgedTokenIsRefused(): void
+    {
+        $this->publishForm();
+        $token = $this->token();
+        $last = substr($token, -1);
+        $token = substr($token, 0, -1) . ($last === 'A' ? 'B' : 'A');
+
+        $refused = $this->submit($token, [$this->questionId => 'Jean']);
+
+        self::assertSame(400, $refused['code'], json_encode($refused['body']));
+        self::assertSame('invalid_token', $refused['body']['code']);
+        self::assertSame(0, (int) $this->db()->selectOneOrNull(
+            'SELECT COUNT(*) AS total FROM form_responses WHERE form_id = %',
+            [$this->formId],
+        )->total);
+    }
+
+    #[Test]
+    public function theRateLimiterStopsAfterTheConfiguredLimit(): void
+    {
+        $application = new Application($this->environment->configuration());
+        (new ReflectionProperty(Application::class, 'database'))->setValue($application, new Database($application));
+        $limiter = $application->getOrAddSharedExtensionsClass(FormRateLimiter::class);
+        self::assertInstanceOf(FormRateLimiter::class, $limiter);
+
+        $bucket = $limiter->fingerprint($this->secret, 999, 600);
+
+        self::assertTrue($limiter->hit($bucket, 'submission', 600, 2));
+        self::assertTrue($limiter->hit($bucket, 'submission', 600, 2));
+        self::assertFalse($limiter->hit($bucket, 'submission', 600, 2));
+    }
+
+    private function publishForm(): void
+    {
+        $created = $this->admin(RequestMethod::POST, '', ['spaceId' => 2, 'title' => 'Soumission publique']);
+        self::assertFalse($created['error'], json_encode($created));
+
+        $this->formId = (int) $created['form']['id'];
+        $content = $created['draft']['content'];
+        $question = &$content['pages'][0]['sections'][0]['elements'][0];
+        $question['label'] = 'Votre nom';
+        $question['required'] = true;
+        $this->questionId = $question['id'];
+        unset($question);
+        $content['pages'][0]['sections'][0]['elements'][1]['config']['label'] = 'Envoyer';
+
+        $saved = $this->admin(RequestMethod::POST, $this->formId . '/draft', ['content' => json_encode($content)]);
+        self::assertTrue($saved['saved'], json_encode($saved));
+
+        $preflight = $this->admin(RequestMethod::POST, $this->formId . '/publish/preflight');
+        self::assertTrue($preflight['valid'], json_encode($preflight));
+
+        $published = $this->admin(RequestMethod::POST, $this->formId . '/publish', [
+            'contentHash' => $preflight['content_hash'],
+        ]);
+        self::assertSame('FORM_PUBLISHED', $published['code'] ?? null, json_encode($published));
+        $this->versionId = (int) $published['published']['id'];
+    }
+
+    private function token(): string
+    {
+        $service = new FormSubmissionToken($this->secret);
+
+        return $service->issue([
+            'form_id' => (int) $this->formId,
+            'version_id' => (int) $this->versionId,
+            'owner_extension' => 'plg_form',
+            'owner_type' => 'page-component',
+            'owner_id' => 'page:1;node:test',
+            'session_fingerprint' => $service->sessionFingerprint($this->rootSession[1]),
+        ]);
+    }
+
+    /**
+     * @param array<string, mixed> $answers
+     * @return array{code: int, body: array<string, mixed>}
+     */
+    private function submit(string $token, array $answers): array
+    {
+        [$key, $csrf] = $this->rootSession;
+
+        $request = new Request(
+            method: RequestMethod::POST,
+            uri: '/form/api/submissions',
+            body: ['token' => $token, 'answers' => json_encode($answers)],
+            headers: ['X-CSRF-Token' => $csrf],
+            cookies: ['session_key' => $key],
+            host: TestFixtures::SITE_HOST,
+        );
+        $application = new Application($this->environment->configuration());
+        $application->initialiseOrThrow($request);
+        $response = $application->executeAndGetResponse();
+
+        return [
+            'code' => $response->code,
+            'body' => json_decode($response->body ?? '', true) ?? [],
+        ];
+    }
+
+    /** @param array<string, mixed> $body @return array<string, mixed> */
+    private function admin(RequestMethod $method, string $path, array $body = []): array
+    {
+        [$key, $csrf] = $this->rootSession;
+
+        $request = new Request(
+            method: $method,
+            uri: '/administrator/api/forms' . ($path === '' ? '' : '/' . $path),
+            body: $body,
+            headers: ['X-CSRF-Token' => $csrf],
+            cookies: ['session_key' => $key],
+            host: TestFixtures::SITE_HOST,
+        );
+        $application = new Application($this->environment->configuration());
+        $application->initialiseOrThrow($request);
+
+        return json_decode($application->executeAndGetResponse()->body ?? '', true, flags: JSON_THROW_ON_ERROR);
+    }
+
+    /** @return array{0: string, 1: string} */
+    private function session(int $userId): array
+    {
+        $key = bin2hex(random_bytes(24));
+        $csrf = bin2hex(random_bytes(32));
+        $data = serialize(['user_id' => $userId, 'current_space_id' => 2, 'csrf_token' => $csrf]);
+        $statement = $this->database->connection()->prepare(
+            'INSERT INTO sessions (`key`, `user_id`, `data`) VALUES (?, ?, ?)'
+        );
+        $statement->bind_param('sis', $key, $userId, $data);
+        $statement->execute();
+
+        return [$key, $csrf];
+    }
+
+    private function db(): Database
+    {
+        $application = new Application($this->environment->configuration());
+        $db = new Database($application);
+        (new ReflectionProperty(Application::class, 'database'))->setValue($application, $db);
+
+        return $db;
+    }
+}

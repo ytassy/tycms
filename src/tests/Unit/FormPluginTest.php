@@ -22,11 +22,12 @@ final class FormPluginTest extends FrameworkTestCase
         self::assertNull($plugin->getFrontendEntry());
         self::assertNotSame('', $plugin->getIconClass());
 
-        // Le socle déclare l'API d'administration ; la soumission publique et
-        // les autres points d'entrée arrivent avec leur lot.
+        // L'API d'administration et la soumission publique sont branchées.
         $controllers = $plugin->getControllers();
-        self::assertCount(1, $controllers);
+        self::assertCount(2, $controllers);
         self::assertInstanceOf(\YTassy\Tycms\CoreExts\Form\Controller\FormAdminController::class, $controllers[0]);
+        self::assertInstanceOf(\YTassy\Tycms\CoreExts\Form\Controller\FormSubmissionController::class, $controllers[1]);
+        self::assertSame(['1.0.0', '1.0.1'], $plugin->getMigrations());
     }
 
     #[Test]
