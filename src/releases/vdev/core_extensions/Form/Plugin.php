@@ -6,6 +6,8 @@ namespace YTassy\Tycms\CoreExts\Form;
 
 use Override;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\BasePermissions;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\IPageComponentProvider;
+use YTassy\Tycms\CoreExts\Core\Helper\Page\PageComponentRegistry;
 use YTassy\Tycms\CoreExts\Form\Controller\FormAdminController;
 use YTassy\Tycms\CoreExts\Form\Controller\FormSubmissionController;
 use YTassy\Tycms\CoreExts\Form\Definition\FormVersionContentDefaults;
@@ -17,6 +19,7 @@ use YTassy\Tycms\CoreExts\Form\ExtensionApi\Runtime\FormResponseService;
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\Runtime\FormRuntimeEngine;
 use YTassy\Tycms\CoreExts\Form\Migration\Mig_1_0_0;
 use YTassy\Tycms\CoreExts\Form\Migration\Mig_1_0_1;
+use YTassy\Tycms\CoreExts\Form\PageComponents\UserForm;
 use YTassy\Tycms\CoreExts\Form\Question\FormQuestionCatalog;
 use YTassy\Tycms\CoreExts\Form\Question\FormQuestionTypeRegistry;
 use YTassy\Tycms\Extensions\BasePlugin;
@@ -28,7 +31,7 @@ use YTassy\Tycms\Extensions\BasePlugin;
  * seules les identités, les états, les relations et les ACL vivent en SQL, le
  * reste du formulaire étant un contenu JSON versionné.
  */
-final class Plugin extends BasePlugin
+final class Plugin extends BasePlugin implements IPageComponentProvider
 {
     private ?FormQuestionTypeRegistry $questionTypeRegistry = null;
     private ?FormVersionContentValidator $contentValidator = null;
@@ -103,6 +106,19 @@ final class Plugin extends BasePlugin
             new FormAdminController($this),
             new FormSubmissionController($this),
         ];
+    }
+
+    /**
+     * Déclare le composant de page public auprès du registre Core.
+     *
+     * Le registre associe le propriétaire réel et refuse les identifiants
+     * invalides ou répétés, comme pour tout composant de page.
+     */
+    public function coreOnRegisterPageComponents(PageComponentRegistry $registry): void
+    {
+        $registry->withOwner('plg_form', static function () use ($registry): void {
+            $registry->register(UserForm::class);
+        });
     }
 
     /**

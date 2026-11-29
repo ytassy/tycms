@@ -68,6 +68,12 @@ final class FormAdminController extends BaseController
         return new ApiResponse($this->wfFormDefinition->createDraftFromPublished($formId));
     }
 
+    #[ControllerMethod(name: 'preview', path: '{formId}/preview', where: ['formId' => '\d+'])]
+    public function preview(int $formId): ApiResponse
+    {
+        return new ApiResponse($this->wfFormDefinition->preview($formId));
+    }
+
     #[ControllerMethod(name: 'preflight', path: '{formId}/publish/preflight', methods: [RequestMethod::POST], where: ['formId' => '\d+'])]
     public function preflight(int $formId): ApiResponse
     {

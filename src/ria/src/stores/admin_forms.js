@@ -110,8 +110,22 @@ export const useAdminFormsStore = {
 						return false
 					} finally { this.busy = false }
 				},
-				async runPreflight() {
+				async preview() {
 					if (!this.current?.form) return null
+					this.busy = true
+					this.error = ''
+					try {
+						const response = await application.api.get(`/administrator/api/forms/${this.current.form.id}/preview`)
+						if (!response || typeof response.available !== 'boolean') {
+							throw new Error('Le serveur n’a pas renvoyé d’aperçu.')
+						}
+						return response
+					} catch (error) {
+						this.error = error.response?.data?.message || error.message || 'Impossible de préparer l’aperçu.'
+						return null
+					} finally { this.busy = false }
+				},
+				async runPreflight() {					if (!this.current?.form) return null
 					this.busy = true
 					this.error = ''
 					try {

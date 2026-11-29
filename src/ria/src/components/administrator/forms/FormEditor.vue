@@ -10,6 +10,8 @@
 				</div>
 			</div>
 			<button type="button" class="btn btn-outline-secondary esc" @click="close">Fermer</button>
+			<button type="button" class="btn btn-outline-secondary" :disabled="store.busy || !content"
+				@click="openPreview">Aperçu</button>
 			<button type="button" class="btn btn-outline-primary" :disabled="store.busy || !draft" @click="publish">Publier</button>
 			<button type="button" class="btn btn-primary ctrl-s" :disabled="store.busy || !draft" @click="save">Enregistrer</button>
 		</header>
@@ -205,15 +207,42 @@
 			</div>
 		</div>
 		<div v-else class="py-3"><spinner /></div>
+
+		<div v-if="previewOpen" class="modal d-block" tabindex="-1" role="dialog" aria-modal="true"
+			aria-labelledby="form-preview-title">
+			<div class="modal-dialog modal-lg modal-dialog-scrollable">
+				<div class="modal-content">
+					<div class="modal-header">
+						<h2 id="form-preview-title" class="modal-title h5">
+							Aperçu — {{ form.admin_title }}
+							<span v-if="previewData?.is_draft" class="badge text-bg-primary ms-2">Brouillon</span>
+						</h2>
+						<button type="button" class="btn-close esc" aria-label="Fermer" @click="closePreview"></button>
+					</div>
+					<div class="modal-body">
+						<div v-if="previewData?.available === false" class="alert alert-warning mb-0" role="status">
+							L’aperçu est indisponible ({{ previewData.code }}).
+						</div>
+						<UserFormRenderer v-else-if="previewData?.available" v-model="previewAnswers"
+							:content="previewData.content" mode="preview" />
+					</div>
+					<div class="modal-footer">
+						<button type="button" class="btn btn-outline-secondary esc" @click="closePreview">Fermer</button>
+					</div>
+				</div>
+			</div>
+		</div>
+		<div v-if="previewOpen" class="modal-backdrop show"></div>
 	</section>
 </template>
 
 <script>
 import LocalizedTextField from '../../common/LocalizedTextField.vue'
+import UserFormRenderer from '../../features/form/UserFormRenderer.vue'
 import { selectLocalizedText } from '../../common/localizedText.js'
 
 export default {
-	components: { LocalizedTextField },
+	components: { LocalizedTextField, UserFormRenderer },
 	data() {
 		return {
 			content: null,
@@ -222,6 +251,9 @@ export default {
 			syncing: false,
 			dirty: false,
 			message: '',
+			previewOpen: false,
+			previewData: null,
+			previewAnswers: {},
 		}
 	},
 	computed: {
@@ -441,6 +473,17 @@ export default {
 				FORM_CONTENT_INVALID: 'Le contenu est invalide.',
 			}[code] ?? (this.store.error || 'La publication n’a pas abouti.')
 		},
+		async openPreview() {
+			// L'aperçu projette le brouillon stocké : enregistrer d'abord évite
+			// de montrer une version antérieure à la saisie en cours.
+			if (this.dirty && !await this.save()) return
+			const data = await this.store.preview()
+			if (!data) return
+			this.previewData = data
+			this.previewAnswers = JSON.parse(JSON.stringify(data.initial_answers ?? {}))
+			this.previewOpen = true
+		},
+		closePreview() { this.previewOpen = false },
 		async close() {
 			if (this.dirty && !await this.askYesNoAsync('Fermer sans enregistrer les modifications ?')) return
 			this.store.close()

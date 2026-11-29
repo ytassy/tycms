@@ -127,6 +127,7 @@ registerPublicPageComponent('core/audio', defineAsyncComponent(() => import('./c
 registerPublicPageComponent('core/automation-button', defineAsyncComponent(() => import('./components/page/AutomationButton.vue')))
 registerPublicPageComponent('core/notification-bell', defineAsyncComponent(() => import('./components/page/NotificationBell.vue')))
 registerPublicPageComponent('core/notification-preferences', defineAsyncComponent(() => import('./components/page/NotificationPreferences.vue')))
+registerPublicPageComponent('form/user-form', defineAsyncComponent(() => import('./components/page/UserForm.vue')))
 mountPublicPageComponents()
 mountMermaidComponents()
 installPageImageLightbox()

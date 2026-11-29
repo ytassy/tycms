@@ -9,7 +9,11 @@ use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
 use YTassy\Tycms\Application;
 use YTassy\Tycms\CoreExts\Form\Helper\FormRateLimiter;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageRenderContext;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageRenderMode;
+use YTassy\Tycms\CoreExts\Core\Models\Page;
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\Runtime\FormSubmissionToken;
+use YTassy\Tycms\CoreExts\Form\PageComponents\UserForm;
 use YTassy\Tycms\DB\Database;
 use YTassy\Tycms\Request\Request;
 use YTassy\Tycms\Request\RequestMethod;
@@ -130,6 +134,42 @@ final class FormSubmissionIntegrationTest extends TestCase
             'SELECT COUNT(*) AS total FROM form_responses WHERE form_id = %',
             [$this->formId],
         )->total);
+    }
+
+    #[Test]
+    public function thePageComponentExposesProjectedContentAndToken(): void
+    {
+        $this->publishForm();
+
+        $application = new Application($this->environment->configuration());
+        $application->initialiseOrThrow(new Request(host: TestFixtures::SITE_HOST));
+
+        $page = new Page($application);
+        $page->id = 1;
+        $page->space_id = 2;
+
+        $context = new PageRenderContext(
+            page: $page,
+            locale: 'fr',
+            mode: PageRenderMode::PUBLIC,
+            renderChildren: static fn (): string => '',
+            visibility: static fn (): bool => true,
+            classes: static fn (): string => '',
+            projectText: static fn (mixed $value): string => is_string($value) ? $value : '',
+        );
+
+        $component = new UserForm($application);
+        $props = $component->getPublicProps((object) [
+            'id' => 'node-1',
+            'props' => (object) ['form_id' => $this->formId],
+        ], $context);
+
+        self::assertFalse($props->unavailable ?? false);
+        self::assertNotSame('', $props->token);
+        self::assertSame('create', $props->mode);
+        self::assertArrayHasKey($this->questionId, $props->initial_answers);
+        self::assertSame('Votre nom', $props->content['pages'][0]['sections'][0]['elements'][0]['label']);
+        self::assertSame('Envoyer', $props->content['pages'][0]['sections'][0]['elements'][1]['config']['label']);
     }
 
     #[Test]

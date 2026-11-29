@@ -8,6 +8,7 @@ use YTassy\Tycms\CoreExts\Core\ExtensionApi\Traits\TraitCoreSharedHelpers;
 use YTassy\Tycms\CoreExts\Form\Definition\FormVersionContentCanonicalizer;
 use YTassy\Tycms\CoreExts\Form\Definition\FormVersionContentDefaults;
 use YTassy\Tycms\CoreExts\Form\Definition\FormVersionContentValidator;
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\Runtime\FormRuntimeException;
 use YTassy\Tycms\CoreExts\Form\Models\FormDefinition;
 use YTassy\Tycms\CoreExts\Form\Models\FormVersion;
 use YTassy\Tycms\CoreExts\Form\Permissions;
@@ -103,6 +104,62 @@ final class WFFormDefinition extends BaseWF
         }
 
         return ['types' => $types];
+    }
+
+    /**
+     * Projette le brouillon courant, ou la version publiée à défaut.
+     *
+     * L'aperçu ne crée aucune réponse, ne consomme aucun jeton et ne soumet
+     * rien ; il réutilise exactement la projection du renderer public.
+     *
+     * @return array<string, mixed>
+     */
+    public function preview(int $formId): array
+    {
+        $definition = $this->formDefinitionHelper->findById($formId);
+
+        if ($definition === null) {
+            ExceptionResponse::throwWarning('Formulaire introuvable.');
+        }
+
+        $this->assertCanSee($definition->space_id);
+
+        $version = $this->draftOf($definition);
+
+        if ($version === null && $definition->published_version_id !== null) {
+            $version = $this->formVersionHelper->findById($definition->published_version_id);
+        }
+
+        if ($version === null) {
+            return ['available' => false, 'code' => 'no_version'];
+        }
+
+        $plugin = $this->formPlugin();
+
+        if ($plugin === null) {
+            return ['available' => false, 'code' => 'extension_unavailable'];
+        }
+
+        $content = $this->formVersionHelper->decode($version->content);
+
+        try {
+            $prepared = $plugin->getPublicRuntime()->prepare(
+                $content,
+                $this->defaultLocale($definition->space_id),
+                $definition->space_id,
+            );
+        } catch (FormRuntimeException $exception) {
+            return ['available' => false, 'code' => $exception->errorCode];
+        }
+
+        return [
+            'available' => true,
+            'content' => $prepared['content'],
+            'initial_answers' => $prepared['initial_answers'],
+            'version_id' => $version->id,
+            'version_number' => $version->version_number,
+            'is_draft' => $version->status === 'draft',
+        ];
     }
 
     /**

@@ -1,0 +1,206 @@
+<?php
+
+declare(strict_types=1);
+
+namespace YTassy\Tycms\CoreExts\Form\PageComponents;
+
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageComponent;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageEditContext;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageNormalizationContext;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageRenderContext;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageRenderMode;
+use YTassy\Tycms\CoreExts\Form\Definition\LocalizedText;
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\Runtime\FormRuntimeException;
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\Runtime\FormSubmissionToken;
+use YTassy\Tycms\CoreExts\Form\Plugin;
+use YTassy\Tycms\CoreExts\Form\Traits\TraitFormHelpers;
+use YTassy\Tycms\Lib\Forms\Form;
+
+/**
+ * Composant de page « Formulaire utilisateur ».
+ *
+ * La page ne copie jamais les questions : elle référence un formulaire publié
+ * du même Space. Le rendu public relit la version publiée actuelle et émet un
+ * jeton signé ; les modes aperçu et canevas restent inertes.
+ */
+final class UserForm extends PageComponent
+{
+    use TraitFormHelpers;
+
+    public static function getId(): string
+    {
+        return 'form.user-form';
+    }
+
+    public static function getLabel(): string
+    {
+        return 'Formulaire utilisateur';
+    }
+
+    public static function getCategory(): string
+    {
+        return 'Formulaires';
+    }
+
+    public static function getDefaultData(): array
+    {
+        return ['form_id' => null];
+    }
+
+    public static function getPropsSchema(): array
+    {
+        return [
+            'type' => 'object',
+            'additionalProperties' => false,
+            'properties' => [
+                'form_id' => ['type' => ['integer', 'null']],
+            ],
+        ];
+    }
+
+    public static function getPublicVueComponentName(): ?string
+    {
+        return 'form/user-form';
+    }
+
+    public function getGeneralForm(PageEditContext $context): ?Form
+    {
+        $choices = $this->publishedChoices($context->spaceId);
+
+        return new Form($this, [
+            'id' => 'page.component.form.user-form',
+            'version' => 1,
+            'sections' => [[
+                'id' => 'general',
+                'label' => 'Formulaire utilisateur',
+                'fields' => [[
+                    'name' => 'form_id',
+                    'type' => 'core.select',
+                    'label' => 'Formulaire publié',
+                    'required' => true,
+                    'options' => $choices,
+                ]],
+            ]],
+        ]);
+    }
+
+    public function getEditContext(PageEditContext $context): array
+    {
+        return ['plg_form_published_forms' => $this->publishedChoices($context->spaceId)];
+    }
+
+    public function validateData(object $data, PageNormalizationContext $context): void
+    {
+        $definition = $this->formDefinitionHelper->findById((int) ($data->form_id ?? 0));
+
+        // La référence doit rester un formulaire publié du Space de la page.
+        $this->assert(
+            $definition !== null
+                && $definition->status === 'active'
+                && $definition->space_id === $context->spaceId
+                && $definition->published_version_id !== null,
+            'Le formulaire choisi doit être publié dans cet espace.',
+        );
+    }
+
+    public function getPublicProps(object $node, PageRenderContext $context): object
+    {
+        $definition = $this->formDefinitionHelper->findById((int) ($node->props->form_id ?? 0));
+
+        if ($definition === null || $definition->status !== 'active'
+            || $definition->space_id !== $context->spaceId
+            || $definition->published_version_id === null) {
+            return (object) ['unavailable' => true];
+        }
+
+        $version = $this->formVersionHelper->findById($definition->published_version_id);
+
+        if ($version === null || $version->status !== 'published' || $version->form_id !== $definition->id) {
+            return (object) ['unavailable' => true];
+        }
+
+        $plugin = $this->formPlugin();
+
+        if ($plugin === null) {
+            return (object) ['unavailable' => true];
+        }
+
+        $content = $this->formVersionHelper->decode($version->content);
+
+        try {
+            $prepared = $plugin->getPublicRuntime()->prepare($content, $context->locale, $context->spaceId);
+        } catch (FormRuntimeException) {
+            // Conditions ou options dynamiques non livrées : version indisponible.
+            return (object) ['unavailable' => true];
+        }
+
+        $public = $context->mode === PageRenderMode::PUBLIC;
+        $token = '';
+
+        if ($public) {
+            $service = new FormSubmissionToken((string) ($this->app->getConf()->secret ?? ''));
+            $token = $service->issue([
+                'form_id' => $definition->id,
+                'version_id' => $version->id,
+                'owner_extension' => 'plg_form',
+                'owner_type' => 'page-component',
+                'owner_id' => 'page:' . $context->page->id . ';node:' . $node->id,
+                'session_fingerprint' => $service->sessionFingerprint($this->session->getCsrfToken()),
+            ]);
+        }
+
+        return (object) [
+            'content' => $prepared['content'],
+            'initial_answers' => $prepared['initial_answers'],
+            'token' => $token,
+            'mode' => $public ? 'create' : 'preview',
+            'success_message' => $this->localizedSetting($content, 'success_message', $context),
+            'previous_label' => $this->localizedSetting($content, 'previous_label', $context),
+            'next_label' => $this->localizedSetting($content, 'next_label', $context),
+        ];
+    }
+
+    public function render(object $node, PageRenderContext $context): string
+    {
+        if ($context->mode === PageRenderMode::PUBLIC) {
+            return '<p class="user-form-loading" role="status">Chargement du formulaire…</p>';
+        }
+
+        return '<p class="text-body-secondary mb-0">Formulaire utilisateur</p>';
+    }
+
+    /** @return list<array{value: int, label: string}> */
+    private function publishedChoices(int $spaceId): array
+    {
+        $choices = [];
+
+        foreach ($this->formDefinitionHelper->listBySpaceIds([$spaceId]) as $definition) {
+            if ($definition->status !== 'active' || $definition->published_version_id === null) {
+                continue;
+            }
+
+            $choices[] = ['value' => $definition->id, 'label' => $definition->admin_title];
+        }
+
+        return $choices;
+    }
+
+    /** @param array<string, mixed> $content */
+    private function localizedSetting(array $content, string $key, PageRenderContext $context): string
+    {
+        $selected = LocalizedText::resolve($content['settings'][$key] ?? '', $context->locale);
+
+        return $this->coreLanguageProjectionHelper->projectLocalizedTextValue(
+            $selected,
+            $context->locale,
+            $context->spaceId,
+        );
+    }
+
+    private function formPlugin(): ?Plugin
+    {
+        $plugin = $this->app->getExtensions()['plg_form'] ?? null;
+
+        return $plugin instanceof Plugin ? $plugin : null;
+    }
+}

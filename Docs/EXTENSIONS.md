@@ -628,12 +628,24 @@ de charger la classe du fournisseur.
 L'API d'administration est livrée sous `/administrator/api/forms` : lecture,
 création, brouillon, brouillon depuis la version publiée, preflight, publication
 `keep` et archivage. Le WF contrôle le Space réel, verrouille la définition et
-refuse une publication identique par `FORM_VERSION_UNCHANGED`. L'écran
-**Formulaires** expose la liste et un éditeur Structure ; l'aperçu rendu, le
-renderer public et la soumission restent à construire : ne pas présenter la
-fonctionnalité comme un formulaire public disponible. Le contrat complet, les
-lots et les exclusions sont décrits dans le
-[chantier des formulaires](IA/CurrentWorks/FORM.md).
+refuse une publication identique par `FORM_VERSION_UNCHANGED`.
+
+Le composant de page `form.user-form` insère un formulaire publié du même Space
+sur une page publique. Il ne copie jamais les questions : la page référence un
+`form_id`, le rendu relit la version publiée actuelle et émet un jeton signé
+expirant à deux heures. La soumission passe par `POST /form/api/submissions`,
+avec CSRF, validation serveur et limitation de débit. Le composant est en
+création seule ; la modification d'une réponse appartient au contrat de l'hôte.
+L'éditeur d'administration propose un aperçu du brouillon, rendu par le même
+renderer en mode `preview`, sans jeton ni soumission.
+
+Les extensions déclarent leurs types de question via
+`Form\ExtensionApi\Question\IFormQuestionTypeProvider` et leurs composants Vue
+via `registerUserFormQuestionComponents`, `resolveUserFormQuestionComponent` et
+`registerUserFormRuntimeComponent` de `@tycms/api`. Ces registres sont distincts
+de `registerFormFieldComponent`. Les conditions et les options dynamiques ne
+sont pas encore livrées : une version qui en dépend est déclarée indisponible
+plutôt que rendue dans un état faux.
 
 ## Périmètre restant
 

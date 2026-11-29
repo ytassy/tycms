@@ -5,3 +5,9 @@ export { registerExtensionConfigView } from './application/configViewRegistry.js
 export { registerPageForm, registerPageCanvas } from './components/administrator/pages/componentRegistry.js';
 export { registerFormFieldComponent } from './components/common/forms/fieldRegistry.js';
 export { registerPublicPageComponent } from './application/publicPageRegistry.js';
+export {
+	registerUserFormQuestionComponents,
+	resolveUserFormQuestionComponent,
+	registerUserFormRuntimeComponent,
+	resolveUserFormRuntimeComponent,
+} from './application/userFormRegistry.js';

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace YTassy\Tycms\Tests\Unit;
 
 use PHPUnit\Framework\Attributes\Test;
+use YTassy\Tycms\CoreExts\Core\Helper\Page\PageComponentRegistry;
+use YTassy\Tycms\CoreExts\Form\PageComponents\UserForm;
 use YTassy\Tycms\CoreExts\Form\Permissions;
 use YTassy\Tycms\CoreExts\Form\Plugin;
 use YTassy\Tycms\Tests\Support\FrameworkTestCase;
@@ -28,6 +30,18 @@ final class FormPluginTest extends FrameworkTestCase
         self::assertInstanceOf(\YTassy\Tycms\CoreExts\Form\Controller\FormAdminController::class, $controllers[0]);
         self::assertInstanceOf(\YTassy\Tycms\CoreExts\Form\Controller\FormSubmissionController::class, $controllers[1]);
         self::assertSame(['1.0.0', '1.0.1'], $plugin->getMigrations());
+    }
+
+    #[Test]
+    public function thePageComponentIsDeclaredUnderItsOwner(): void
+    {
+        $app = $this->createApplication();
+        $plugin = new Plugin($app);
+        $registry = new PageComponentRegistry($app);
+
+        $plugin->coreOnRegisterPageComponents($registry);
+
+        self::assertSame(UserForm::class, $registry->get('form.user-form'));
     }
 
     #[Test]

@@ -420,6 +420,29 @@ chaîne dans `spaces.params.description`, éditée par `core.rich_text` et purif
 par `WFSpace` avant persistance. Le sélecteur purifie également les descriptions
 historiques avant de les rendre ; aucun changement de schéma SQL n'est requis.
 
+## Composant Formulaire utilisateur
+
+`form.user-form` figure dans **Formulaires**. Le nœud référence un `form_id`
+publié du même Space et ne copie jamais les questions dans le document de page ;
+la version affichée est toujours la version publiée courante, et les réponses
+antérieures restent sur leur propre version.
+
+Le rendu public monte `form/user-form` en création seule. `getPublicProps()`
+relit la définition et la version publiée, vérifie le Space, prépare la
+projection localisée et les valeurs initiales via `FormPublicRuntime`, puis émet
+un jeton signé expirant à deux heures, lié à la session et au contexte de page.
+La soumission passe par `POST /form/api/submissions` avec CSRF : le serveur
+revalide le jeton, l'état du formulaire, l'authentification demandée, la
+cardinalité et la limitation de débit, normalise les réponses et enregistre la
+réponse avec sa liaison d'hôte. La réponse HTTP ne renvoie ni identifiant
+séquentiel ni valeur saisie.
+
+Les modes aperçu et canevas sont inertes : aucun jeton n'est émis et aucun appel
+de soumission n'est effectué. L'éditeur d'administration affiche un aperçu du
+brouillon avec le même renderer Vue, en mode `preview`. Les conditions et les options dynamiques ne sont
+pas encore livrées ; une version qui en dépend est déclarée indisponible plutôt
+que rendue avec une visibilité ou une liste fausse.
+
 ## Aperçus API dans le canevas
 
 `POST /administrator/api/pages/canvas` reçoit le brouillon complet, `page_id`,
