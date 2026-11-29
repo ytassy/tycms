@@ -105,7 +105,7 @@ final class ConfigurationTest extends TestCase
         $configuration->normalize();
 
         self::assertSame(
-            ['plg_tools' => false, 'plg_matrix' => true, 'plg_automation' => true],
+            ['plg_tools' => false, 'plg_matrix' => true, 'plg_automation' => true, 'plg_form' => true],
             $configuration->core_extensions_enabled,
         );
     }
@@ -115,6 +115,21 @@ final class ConfigurationTest extends TestCase
         $configuration = new ConfigurationBase();
 
         self::assertTrue($configuration->core_extensions_enabled['plg_automation']);
+    }
+
+    public function testFormIsEnabledByDefaultAndAcceptsExplicitFalse(): void
+    {
+        // Les formulaires utilisateur suivent le même régime que l'automatisation :
+        // actifs par défaut, désactivables explicitement par site.
+        $configuration = new ConfigurationBase();
+        self::assertTrue($configuration->core_extensions_enabled['plg_form']);
+
+        $disabled = new class extends ConfigurationBase {
+            public array $core_extensions_enabled = ['plg_form' => false];
+        };
+        $disabled->normalize();
+
+        self::assertFalse($disabled->core_extensions_enabled['plg_form']);
     }
 
     public function testAutomationExplicitFalseIsPreserved(): void
@@ -129,6 +144,7 @@ final class ConfigurationTest extends TestCase
             'plg_automation' => false,
             'plg_tools' => true,
             'plg_matrix' => true,
+            'plg_form' => true,
         ], $configuration->core_extensions_enabled);
     }
 

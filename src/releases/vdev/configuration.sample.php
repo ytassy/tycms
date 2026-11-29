@@ -59,14 +59,15 @@ class Configuration extends ConfigurationBase
     // public bool $log_errors = true;
     // public int $error_reporting_level = E_ALL & ~E_DEPRECATED;
 
-    // Extensions Core facultatives : Tools, Matrix et Automation sont actives
-    // par défaut. TyCatalog suit dev si sa clé est omise : actif en DEV, inactif
-    // en production.
+    // Extensions Core facultatives : Tools, Matrix, Automation et Form sont
+    // actives par défaut. TyCatalog suit dev si sa clé est omise : actif en DEV,
+    // inactif en production.
     // Une valeur explicite true/false prime sur ce défaut ; booléens PHP uniquement.
     // public array $core_extensions_enabled = [
     //     'plg_tools' => true,
     //     'plg_matrix' => true,
     //     'plg_automation' => true, // Passer à false pour la désactiver.
+    //     'plg_form' => true, // Passer à false pour retirer ses routes et migrations.
     //     // 'plg_ty_catalog' => true, // Activation explicite, même en production.
     // ];
 

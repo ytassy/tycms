@@ -12,9 +12,10 @@ class ConfigurationBase
         'plg_tools' => true,
         'plg_matrix' => true,
         'plg_automation' => true,
+        'plg_form' => true,
     ];
 
-    /** @var array<string, bool> Tools, Matrix et Automation sont actifs par défaut ; TyCatalog omis suit le mode DEV. */
+    /** @var array<string, bool> Tools, Matrix, Automation et Form sont actifs par défaut ; TyCatalog omis suit le mode DEV. */
     public array $core_extensions_enabled = self::OPTIONAL_CORE_EXTENSIONS;
 
 	public $debug = false;
@@ -191,17 +192,18 @@ class ConfigurationBase
         }
 
         // Valider les seuls interrupteurs autorisés sans assouplir les extensions indispensables.
+        // TyCatalog reste hors du const car son activation par défaut dépend du mode DEV.
         foreach ($this->core_extensions_enabled as $identifier => $enabled) {
             if ((!array_key_exists($identifier, self::OPTIONAL_CORE_EXTENSIONS)
-                    && !in_array($identifier, ['plg_ty_catalog', 'plg_automation'], true))
+                    && $identifier !== 'plg_ty_catalog')
                 || !is_bool($enabled)) {
                 throw new UnexpectedValueException(
-                    'core_extensions_enabled accepte seulement plg_tools, plg_matrix, plg_ty_catalog et plg_automation avec des booléens.'
+                    'core_extensions_enabled accepte seulement plg_tools, plg_matrix, plg_automation, plg_form et plg_ty_catalog avec des booléens.'
                 );
             }
         }
 
-        // Tools, Matrix et Automation restent actives par défaut ; TyCatalog omis suit dev.
+        // Tools, Matrix, Automation et Form restent actives par défaut ; TyCatalog omis suit dev.
         $this->core_extensions_enabled += self::OPTIONAL_CORE_EXTENSIONS;
 
         // Ajouter ici les conversions successives lors d'une évolution du contrat.

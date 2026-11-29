@@ -14,6 +14,7 @@ use YTassy\Tycms\CoreExts\Tools\Plugin as PluginTools;
 use YTassy\Tycms\CoreExts\Matrix\Plugin as PluginMatrix;
 use YTassy\Tycms\CoreExts\TyCatalog\Plugin as PluginTyCatalog;
 use YTassy\Tycms\CoreExts\Automation\Plugin as PluginAutomation;
+use YTassy\Tycms\CoreExts\Form\Plugin as PluginForm;
 use YTassy\Tycms\CoreExts\Test\Plugin as PluginTest;
 
 use YTassy\Tycms\DB\Database;
@@ -309,6 +310,15 @@ class Application
         // Un choix explicite prime ; sinon l'automatisation est active par défaut.
         if ($this->conf->core_extensions_enabled['plg_automation'] ?? true) {
             $this->loadExtention('plg_automation', PluginAutomation::class, $migration, true);
+        }
+
+        // Les formulaires utilisent l'automatisation quand elle est active : le
+        // chargement après elle garantit que ses registres sont initialisés quand
+        // les hooks de `plg_form` s'exécutent. Un formulaire reste actif sans
+        // automatisation ; seule la préparation d'options ou le post-traitement
+        // d'une soumission devient alors indisponible.
+        if ($this->conf->core_extensions_enabled['plg_form'] ?? true) {
+            $this->loadExtention('plg_form', PluginForm::class, $migration, true);
         }
 
         $this->loadExtention('tpl_main', TemplateMain::class, $migration, true);

@@ -593,6 +593,25 @@ restaurés. Les changements SQL déjà exécutés par le hook ne sont pas annul�
 La confirmation de l’interface rappelle que tables, données, configuration et
 ACL peuvent être supprimés définitivement.
 
+## Formulaires utilisateurs (`plg_form`)
+
+`plg_form` est une extension Core distincte du moteur de formulaires techniques
+`Lib\Forms\Form`. Son dossier est `src/releases/vdev/core_extensions/Form`, son
+namespace `YTassy\Tycms\CoreExts\Form` et sa version suit `APP_VERSION`.
+
+Elle est active par défaut. Une valeur explicite
+`core_extensions_enabled['plg_form'] = false` la retire du chargement : elle ne
+déclare alors ni route, ni migration, ni registre, comme les autres extensions
+Core facultatives. Une extension tierce qui dépend réellement d'elle vérifie sa
+présence avant de charger ses propres intégrations.
+
+La migration `1.0.0` crée `form_definitions`, `form_versions`, `form_responses`
+et `form_response_bindings`, puis accorde au rôle ROOT les six permissions
+`plg_form__*`. Aucun écran, aucune route et aucun composant de page n'est publié
+tant que le lot correspondant n'est pas livré : ne pas présenter la
+fonctionnalité comme disponible. Le contrat complet, les lots et les exclusions
+sont décrits dans le [chantier des formulaires](IA/CurrentWorks/FORM.md).
+
 ## Périmètre restant
 
 TyCatalog fournit le catalogue fonctionnel : administration, publication,

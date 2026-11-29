@@ -4,8 +4,9 @@
 
 Ce document fixe la conception de la nouvelle extension Core `plg_form`. Il est
 rédigé comme un **contrat d’implémentation** pour les agents qui reprendront le
-chantier. Il ne décrit pas du code livré : au moment de sa rédaction, aucune
-implémentation de `plg_form` n’existe.
+chantier. Le socle livré couvre l’extension, sa migration, ses tables et ses
+permissions ; le reste du document décrit le comportement attendu de ce qui
+n’est pas encore construit.
 
 Les décisions marquées « retenu » ou « obligatoire » ne doivent pas être
 remplacées par une interprétation locale. Une difficulté technique ne justifie

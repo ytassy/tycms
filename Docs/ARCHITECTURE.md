@@ -267,11 +267,12 @@ chargement des extensions système, dans cet ordre :
 | `plg_matrix` | `Matrix\Plugin` | `Configuration.core_extensions_enabled['plg_matrix']` vaut `true` (défaut). |
 | `plg_ty_catalog` | `TyCatalog\Plugin` | Valeur explicite de `core_extensions_enabled['plg_ty_catalog']`, sinon `Configuration.dev` : actif en DEV, inactif en production. |
 | `plg_automation` | `Automation\Plugin` | `Configuration.core_extensions_enabled['plg_automation']` vaut `true` (défaut) ; un `false` explicite la désactive. |
+| `plg_form` | `Form\Plugin` | `Configuration.core_extensions_enabled['plg_form']` vaut `true` (défaut) ; un `false` explicite la désactive. |
 | `tpl_main` | `MainTemplate\Template` | Toujours. |
 | `plg_test` | `Test\Plugin` | Seulement si `Configuration.dev` vaut `true`. |
 
-Le fichier local peut activer ou désactiver Tools, Matrix, TyCatalog et
-Automation :
+Le fichier local peut activer ou désactiver Tools, Matrix, TyCatalog, Automation
+et Form :
 
 ```php
 public array $core_extensions_enabled = [
@@ -279,19 +280,20 @@ public array $core_extensions_enabled = [
     'plg_matrix' => false,
     'plg_ty_catalog' => true, // Activation explicite, y compris en production.
     'plg_automation' => true, // Actif par défaut ; false pour le désactiver.
+    'plg_form' => true, // Actif par défaut ; false pour retirer routes et migrations.
 ];
 ```
 
-La base conserve Tools, Matrix et Automation à `true` pour préserver les
+La base conserve Tools, Matrix, Automation et Form à `true` pour préserver les
 installations existantes. Leurs clés omises restent actives, y compris avec un
 tableau vide. TyCatalog omis suit `Configuration.dev` au chargement ; sa clé
 n'est pas ajoutée par la normalisation pour ne pas figer ce défaut lors d'un
 appel antérieur. Un booléen explicite prime dans les deux environnements.
-La normalisation accepte seulement `plg_tools`, `plg_matrix`, `plg_ty_catalog`
-et `plg_automation` avec des booléens : Core, Security et MainTemplate restent
-indispensables ; Test conserve sa condition `Configuration.dev`. Le chargeur
-revalide ces options avant toute instanciation d'extension système, même si
-elles ont changé après le constructeur de configuration.
+La normalisation accepte seulement `plg_tools`, `plg_matrix`, `plg_ty_catalog`,
+`plg_automation` et `plg_form` avec des booléens : Core, Security et MainTemplate
+restent indispensables ; Test conserve sa condition `Configuration.dev`. Le
+chargeur revalide ces options avant toute instanciation d'extension système,
+même si elles ont changé après le constructeur de configuration.
 
 Le socle `plg_automation` fournit le langage, l'interpréteur, les tables de
 persistance, les permissions, les registres d'actions et de déclencheurs, une
@@ -312,6 +314,14 @@ le jeton `cron_token`, et appelle les hooks `onCronMinute`, `onCron15Min` et
 reprise/nettoyage restent à livrer. La conception et les lots de
 l'automatisation sont dans
 [le chantier Automatisation](IA/CurrentWorks/AUTOMATION.md).
+
+Le socle `plg_form` est une extension distincte du moteur technique
+`Lib\Forms\Form`. Il porte les formulaires destinés aux visiteurs et aux
+utilisateurs : sa migration `1.0.0` crée les définitions, versions, réponses et
+liaisons d'hôte, puis six permissions `plg_form__*`. Seules les identités, les
+états, les relations et les ACL vivent en SQL ; le contenu d'un formulaire reste
+un document JSON versionné. Le contrat, les lots et les exclusions sont dans
+[le chantier Formulaires](IA/CurrentWorks/FORM.md).
 
 Une extension désactivée n'est pas instanciée, n'est pas enregistrée et ne
 participe ni aux événements, ni au routage, ni aux migrations. La désactivation
