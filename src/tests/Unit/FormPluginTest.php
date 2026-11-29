@@ -62,7 +62,7 @@ final class FormPluginTest extends FrameworkTestCase
         $registry = $plugin->getQuestionTypeRegistry();
 
         self::assertNotNull($registry);
-        self::assertCount(11, $registry->definitions());
+        self::assertCount(12, $registry->definitions());
         self::assertSame('plg_form', $registry->ownerOf('form.question.text'));
         self::assertSame('plg_form', $registry->ownerOf('form.technical.submit'));
     }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Form\Question;
 
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\FormContentFormat;
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\FormNodeKind;
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\FormQuestionTypeDefinition;
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\IFormQuestionTypeProvider;
@@ -13,6 +14,7 @@ use YTassy\Tycms\CoreExts\Form\Question\Native\NumberQuestionType;
 use YTassy\Tycms\CoreExts\Form\Question\Native\RadioQuestionType;
 use YTassy\Tycms\CoreExts\Form\Question\Native\SelectQuestionType;
 use YTassy\Tycms\CoreExts\Form\Question\Native\StaticHeadingType;
+use YTassy\Tycms\CoreExts\Form\Question\Native\StaticHtmlType;
 use YTassy\Tycms\CoreExts\Form\Question\Native\StaticSeparatorType;
 use YTassy\Tycms\CoreExts\Form\Question\Native\StaticTextType;
 use YTassy\Tycms\CoreExts\Form\Question\Native\SubmitTechnicalType;
@@ -81,6 +83,18 @@ final class FormQuestionCatalog implements IFormQuestionTypeProvider
                 uiKeys: ['cols', 'css_class'],
                 contentKey: 'content',
                 hasAnswer: false,
+            ),
+            new FormQuestionTypeDefinition(
+                id: 'form.static.html',
+                icon: 'fa-solid fa-code',
+                label: 'Texte riche',
+                category: 'Mise en page',
+                handlerClass: StaticHtmlType::class,
+                nodeKind: $static,
+                contentKey: 'content',
+                contentFormat: FormContentFormat::HTML,
+                hasAnswer: false,
+                uiKeys: ['cols', 'css_class'],
             ),
             new FormQuestionTypeDefinition(
                 id: 'form.static.separator',

@@ -118,6 +118,43 @@ final class FormVersionContentTest extends FrameworkTestCase
     }
 
     #[Test]
+    public function richTextIsSanitizedOnNormalizationAndProjection(): void
+    {
+        $content = $this->publishableContent();
+        $content['pages'][0]['sections'][0]['elements'] = array_values(array_merge(
+            [$content['pages'][0]['sections'][0]['elements'][0]],
+            [[
+                'id' => $this->uuid(),
+                'kind' => 'static',
+                'type' => 'form.static.html',
+                'content' => [
+                    'fr' => '<p>Bonjour <strong>vous</strong></p><script>alert(1)</script>',
+                    'en' => '<p>Hello</p>',
+                ],
+                'help' => '',
+                'ui' => [],
+            ]],
+            [$content['pages'][0]['sections'][0]['elements'][1]],
+        ));
+
+        $normalized = $this->validator()->normalize($content);
+        $stored = $normalized['pages'][0]['sections'][0]['elements'][1]['content']['fr'];
+
+        self::assertStringContainsString('<strong>vous</strong>', $stored);
+        self::assertStringNotContainsString('<script', $stored);
+
+        $localize = static fn (mixed $value, string $locale): string => is_array($value)
+            ? (string) ($value[$locale] ?? '')
+            : (string) $value;
+
+        $projected = $this->projector()->project($normalized, 'fr', $localize);
+        $rendered = $projected['pages'][0]['sections'][0]['elements'][1]['content'];
+
+        self::assertStringContainsString('<strong>vous</strong>', $rendered);
+        self::assertStringNotContainsString('<script', $rendered);
+    }
+
+    #[Test]
     public function envelopeRejectsUnknownPropertiesAndWrongSchema(): void
     {
         $content = $this->publishableContent();

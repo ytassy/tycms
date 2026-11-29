@@ -19,7 +19,7 @@ final class FormQuestionTypeRegistryTest extends FrameworkTestCase
     {
         $registry = $this->registry();
 
-        self::assertCount(11, $registry->definitions());
+        self::assertCount(12, $registry->definitions());
         self::assertTrue($registry->has('form.question.text'));
         self::assertTrue($registry->has('form.technical.submit'));
         self::assertSame('plg_form', $registry->ownerOf('form.question.text'));

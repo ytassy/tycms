@@ -30,6 +30,7 @@ final readonly class FormQuestionTypeDefinition
         public ?string $icon = null,
         public FormNodeKind $nodeKind = FormNodeKind::QUESTION,
         public ?string $contentKey = 'label',
+        public FormContentFormat $contentFormat = FormContentFormat::PLAIN,
         public bool $hasAnswer = true,
         public int $maxOptions = 0,
         public bool $supportsEvaluation = false,

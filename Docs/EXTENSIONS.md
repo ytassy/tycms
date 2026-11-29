@@ -644,7 +644,10 @@ panneau à onglets, avec un aperçu temps réel rendu par le même renderer en m
 `preview`, sans jeton ni soumission. Les onglets Conditions et Évaluation
 annoncent leur lot.
 
-Chaque question porte un `technical_name` stable, obligatoire à la publication
+Le type `form.static.html` rend un HTML éditorial purifié par le sanitizer
+Core à l'enregistrement du brouillon et à nouveau avant projection ; le
+renderer ne reçoit jamais de HTML brut. Chaque question porte un
+`technical_name` stable, obligatoire à la publication
 et unique dans la version : il servira aux automatisations, tandis que les
 réponses restent indexées par UUID. Les options de présentation sont déclarées
 par type (`ui_keys`, `localized_ui_paths`) : largeur de colonne, taille

@@ -6,10 +6,12 @@ namespace YTassy\Tycms\CoreExts\Form\Definition;
 
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\FormNodeKind;
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\FormQuestionContext;
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\FormContentFormat;
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\FormQuestionTypeDefinition;
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\FormQuestionTypeException;
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\FormRendererMode;
 use YTassy\Tycms\CoreExts\Form\Question\FormQuestionTypeRegistry;
+use YTassy\Tycms\Lib\HtmlSanitizer\HtmlSanitizer;
 use YTassy\Tycms\CoreExts\Form\Runtime\FormValidationResult;
 
 /**
@@ -118,11 +120,39 @@ final class FormVersionContentValidator
 
                     $content['pages'][$pageIndex]['sections'][$sectionIndex]['elements'][$elementIndex]['config']
                         = $handler->normalizeConfig($element['config'] ?? []);
+
+                    // Le texte riche est purifié avant le hash et l'écriture :
+                    // deux saisies équivalentes produisent la même version.
+                    if ($definition->contentKey === 'content'
+                        && $definition->contentFormat === FormContentFormat::HTML) {
+                        $content['pages'][$pageIndex]['sections'][$sectionIndex]['elements'][$elementIndex]['content']
+                            = $this->sanitizeLocalized($element['content'] ?? '');
+                    }
                 }
             }
         }
 
         return $content;
+    }
+
+    /** Purifie chaque variante d'un texte localisé, sans changer sa forme. */
+    private function sanitizeLocalized(mixed $value): mixed
+    {
+        if (is_string($value)) {
+            return HtmlSanitizer::sanitize($value);
+        }
+
+        if (!is_array($value)) {
+            return $value;
+        }
+
+        foreach ($value as $locale => $variant) {
+            if (is_string($variant)) {
+                $value[$locale] = HtmlSanitizer::sanitize($variant);
+            }
+        }
+
+        return $value;
     }
 
     /** @param array<string, mixed> $content */

@@ -1,8 +1,8 @@
 <template>
 	<div>
 		<LocalizedTextField v-if="type?.content_key === 'content'" v-model="question.content"
-			label="Contenu" mode="textarea" :locales="locales" :locale="locale"
-			:space-id="spaceId" :max-length="20000" />
+			label="Contenu" :mode="type.id === 'form.static.html' ? 'rich' : 'textarea'"
+			:locales="locales" :locale="locale" :space-id="spaceId" :max-length="20000" />
 
 		<div v-if="question.type === 'form.static.heading'" class="mt-2">
 			<label class="form-label" for="form-heading-level">Niveau</label>

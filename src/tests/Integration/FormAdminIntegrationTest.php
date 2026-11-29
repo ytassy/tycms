@@ -58,7 +58,7 @@ final class FormAdminIntegrationTest extends TestCase
     {
         // Le catalogue alimente l'éditeur : kinds, capacités et config par défaut.
         $catalogue = $this->api('types', RequestMethod::GET);
-        self::assertCount(11, $catalogue['types']);
+        self::assertCount(12, $catalogue['types']);
         $byId = array_column($catalogue['types'], null, 'id');
         self::assertSame('question', $byId['form.question.text']['kind']);
         self::assertSame('static', $byId['form.static.heading']['kind']);

@@ -9,8 +9,9 @@ permissions, le catalogue natif du premier lot, le validateur du contenu, les
 valeurs initiales de réponse, la projection localisée, le cycle administratif
 (helpers, WF, API `/administrator/api/forms`), le renderer public, le composant
 de page `form.user-form` et la soumission `POST /form/api/submissions`. Les
-options d’élément (`ui`), le nom technique obligatoire à la publication et le
-bouton de soumission facultatif sont également livrés. Le reste du document
+options d’élément (`ui`), le nom technique obligatoire à la publication, le
+bouton de soumission facultatif et le texte riche (`form.static.html`) sont
+également livrés. Le reste du document
 décrit le comportement attendu de ce qui n’est pas encore construit, notamment
 les conditions exécutées, l’évaluation, les automatisations et le captcha.
 
@@ -621,7 +622,7 @@ médias autorisés après purification, pas sur la seule présence de balises vi
 | --- | --- |
 | `form.static.heading` | Texte localisé, niveau `h2`, `h3` ou `h4`. Pas de `h1` imposé dans la page hôte. |
 | `form.static.text` | Texte localisé brut, rendu avec échappement et gestion des retours à la ligne. |
-| `form.static.html` | HTML localisé purifié à chaque sauvegarde du brouillon avec le profil éditorial retenu. |
+| `form.static.html` | HTML localisé purifié à chaque sauvegarde du brouillon et à nouveau avant projection, avec le profil éditorial retenu. |
 | `form.static.video` | Média du Space ou flux pris en charge par le contrat vidéo existant. Aucun iframe ou code d’intégration libre dans les premiers lots. |
 | `form.static.separator` | Séparateur horizontal avec marges bornées. |
 | `form.static.spacer` | Espace vertical de 4 à 200 px, sans CSS libre. |
@@ -2123,7 +2124,7 @@ Le serveur recharge les ressources et recalcule toutes les décisions.
 
 ### 19.2 HTML et rendu
 
-- HTML statique purifié à l’enregistrement du brouillon ;
+- HTML statique purifié à l’enregistrement du brouillon et avant projection ;
 - texte riche de réponse purifié avant persistance ;
 - libellés et aides ordinaires rendus comme texte ;
 - aucun `v-html` sur une option, un message d’erreur ou une réponse brute ;

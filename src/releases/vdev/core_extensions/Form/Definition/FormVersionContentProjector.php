@@ -6,7 +6,9 @@ namespace YTassy\Tycms\CoreExts\Form\Definition;
 
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\FormQuestionContext;
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\FormRendererMode;
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\FormContentFormat;
 use YTassy\Tycms\CoreExts\Form\Question\FormQuestionTypeRegistry;
+use YTassy\Tycms\Lib\HtmlSanitizer\HtmlSanitizer;
 
 /**
  * Projette le contenu validé d'une version vers une donnée de présentation.
@@ -122,7 +124,13 @@ final class FormVersionContentProjector
 
         if ($kind === 'static') {
             if ($definition->contentKey === 'content') {
-                $projected['content'] = $localize($element['content'] ?? '', $locale);
+                $staticContent = $localize($element['content'] ?? '', $locale);
+
+                // Défense en profondeur : le stockage est déjà purifié, mais une
+                // version importée ou ancienne ne doit jamais atteindre le DOM.
+                $projected['content'] = $definition->contentFormat === FormContentFormat::HTML
+                    ? HtmlSanitizer::sanitize($staticContent)
+                    : $staticContent;
             }
 
             if (array_key_exists('help', $element)) {
