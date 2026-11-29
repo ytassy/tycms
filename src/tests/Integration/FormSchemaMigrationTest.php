@@ -43,8 +43,8 @@ final class FormSchemaMigrationTest extends TestCase
             $tableNames,
         );
 
-        // Le document, les réponses et l'instantané d'évaluation sont des textes
-        // larges ; le hash du document et du jeton public restent des SHA-256.
+        // Le contenu, les réponses et l'instantané d'évaluation sont des textes
+        // larges ; le hash du contenu et du jeton public restent des SHA-256.
         $columns = $db->select(
             'SELECT TABLE_NAME, COLUMN_NAME, DATA_TYPE, CHARACTER_MAXIMUM_LENGTH
              FROM information_schema.COLUMNS
@@ -56,9 +56,11 @@ final class FormSchemaMigrationTest extends TestCase
             $byColumn[$column->TABLE_NAME . '.' . $column->COLUMN_NAME] = $column;
         }
 
-        self::assertSame('mediumtext', strtolower($byColumn['form_versions.document']->DATA_TYPE));
+        self::assertSame('mediumtext', strtolower($byColumn['form_versions.content']->DATA_TYPE));
         self::assertSame('mediumtext', strtolower($byColumn['form_responses.answers']->DATA_TYPE));
         self::assertSame('mediumtext', strtolower($byColumn['form_responses.evaluation']->DATA_TYPE));
+        self::assertSame('char', strtolower($byColumn['form_versions.content_hash']->DATA_TYPE));
+        self::assertSame(64, (int) $byColumn['form_versions.content_hash']->CHARACTER_MAXIMUM_LENGTH);
         self::assertSame('char', strtolower($byColumn['form_responses.submission_token_hash']->DATA_TYPE));
         self::assertSame(64, (int) $byColumn['form_responses.submission_token_hash']->CHARACTER_MAXIMUM_LENGTH);
 

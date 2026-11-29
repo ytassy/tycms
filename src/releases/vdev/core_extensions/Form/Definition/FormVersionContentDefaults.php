@@ -1,0 +1,140 @@
+<?php
+
+declare(strict_types=1);
+
+namespace YTassy\Tycms\CoreExts\Form\Definition;
+
+use YTassy\Tycms\CoreExts\Form\Question\FormQuestionTypeRegistry;
+
+/**
+ * Construit le contenu initial d'une version et les valeurs de départ d'une saisie.
+ *
+ * Le contenu créé est un brouillon minimal publiable après avoir renseigné ses
+ * libellés : une page, une section, une question texte et le bouton technique.
+ */
+final class FormVersionContentDefaults
+{
+    public function __construct(private readonly FormQuestionTypeRegistry $types)
+    {
+    }
+
+    /** @return array<string, mixed> */
+    public function createContent(): array
+    {
+        $question = $this->questionDefault('form.question.text');
+        $submit = $this->technicalDefault('form.technical.submit');
+
+        return [
+            'schema_version' => FormVersionContentValidator::SCHEMA_VERSION,
+            'pages' => [
+                [
+                    'id' => $this->uuid(),
+                    'kind' => 'page',
+                    'title' => '',
+                    'sections' => [
+                        [
+                            'id' => $this->uuid(),
+                            'kind' => 'section',
+                            'title' => '',
+                            'show_title' => false,
+                            'elements' => [$question, $submit],
+                        ],
+                    ],
+                ],
+            ],
+            'rules' => [],
+            'evaluation' => null,
+            'automations' => ['submission_scenarios' => []],
+            'settings' => [
+                'require_authentication' => false,
+                'one_response_per_user' => false,
+                'success_message' => '',
+                'previous_label' => '',
+                'next_label' => '',
+            ],
+        ];
+    }
+
+    /**
+     * Valeurs initiales d'une saisie : défaut déclaré ou défaut du type.
+     *
+     * Une question facultative sans réponse vaut `null`, sauf une
+     * multi-sélection qui vaut `[]`. Une question obligatoire sans défaut reste
+     * nulle : le brouillon peut être incomplet, la soumission non.
+     *
+     * @param array<string, mixed> $content
+     * @return array<string, mixed>
+     */
+    public function initialAnswers(array $content): array
+    {
+        $answers = [];
+
+        foreach ($content['pages'] ?? [] as $page) {
+            foreach ($page['sections'] ?? [] as $section) {
+                foreach ($section['elements'] ?? [] as $element) {
+                    if (($element['kind'] ?? null) !== 'question') {
+                        continue;
+                    }
+
+                    $definition = $this->types->find((string) ($element['type'] ?? ''));
+                    $handler = $this->types->handler((string) ($element['type'] ?? ''));
+
+                    if ($definition === null || $handler === null || !$definition->hasAnswer) {
+                        continue;
+                    }
+
+                    $answers[$element['id']] = array_key_exists('default', $element) && $element['default'] !== null
+                        ? $element['default']
+                        : $handler->getDefaultAnswer($element);
+                }
+            }
+        }
+
+        return $answers;
+    }
+
+    /** @return array<string, mixed> */
+    private function questionDefault(string $type): array
+    {
+        $definition = $this->types->find($type);
+        $handler = $this->types->handler($type);
+
+        return [
+            'id' => $this->uuid(),
+            'kind' => 'question',
+            'type' => $type,
+            'label' => '',
+            'help' => '',
+            'required' => false,
+            'default' => null,
+            'validation' => [],
+            'config' => $definition !== null && $handler !== null ? $handler->getDefaultConfig() : [],
+            'ui' => [],
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function technicalDefault(string $type): array
+    {
+        $definition = $this->types->find($type);
+        $handler = $this->types->handler($type);
+
+        return [
+            'id' => $this->uuid(),
+            'kind' => 'technical',
+            'type' => $type,
+            'config' => $definition !== null && $handler !== null ? $handler->getDefaultConfig() : [],
+            'ui' => [],
+        ];
+    }
+
+    /** UUID v4 en minuscules, forme acceptée par le validateur. */
+    private function uuid(): string
+    {
+        $bytes = random_bytes(16);
+        $bytes[6] = chr((ord($bytes[6]) & 0x0f) | 0x40);
+        $bytes[8] = chr((ord($bytes[8]) & 0x3f) | 0x80);
+
+        return vsprintf('%s%s-%s-%s-%s-%s%s%s', str_split(bin2hex($bytes), 4));
+    }
+}

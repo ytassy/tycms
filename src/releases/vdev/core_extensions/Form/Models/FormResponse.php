@@ -38,12 +38,14 @@ final class FormResponse extends BaseOrmObject
     #[Field('status')]
     public string $status = 'draft';
 
+    // Réponses brutes, masquées à la sérialisation. `STRING` et non `TEXT` :
+    // ces JSON ne sont jamais des champs traduisibles automatiquement.
     #[Hidden]
-    #[Field('answers', FieldType::TEXT)]
+    #[Field('answers', FieldType::STRING)]
     public string $answers = '{}';
 
     #[Hidden]
-    #[Field('evaluation', FieldType::TEXT, nullable: true)]
+    #[Field('evaluation', FieldType::STRING, nullable: true)]
     public ?string $evaluation = null;
 
     #[Field('evaluation_algorithm_version', FieldType::INT, nullable: true)]

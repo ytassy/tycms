@@ -4,9 +4,10 @@
 
 Ce document fixe la conception de la nouvelle extension Core `plg_form`. Il est
 rédigé comme un **contrat d’implémentation** pour les agents qui reprendront le
-chantier. Le socle livré couvre l’extension, sa migration, ses tables et ses
-permissions ; le reste du document décrit le comportement attendu de ce qui
-n’est pas encore construit.
+chantier. Le socle livré couvre l’extension, sa migration, ses tables, ses
+permissions, le catalogue natif du premier lot, le validateur du contenu, les
+valeurs initiales de réponse et la projection localisée ; le reste du document
+décrit le comportement attendu de ce qui n’est pas encore construit.
 
 Les décisions marquées « retenu » ou « obligatoire » ne doivent pas être
 remplacées par une interprétation locale. Une difficulté technique ne justifie
@@ -127,7 +128,8 @@ action.
 | Terme métier | Nom technique | Définition |
 | --- | --- | --- |
 | Formulaire | `FormDefinition` | Identité administrative, Space, état et pointeurs de versions. |
-| Version de formulaire | `FormVersion` | Document complet et versionné des pages, règles, évaluations et automatisations. |
+| Version de formulaire | `FormVersion` | Contenu complet et versionné des pages, règles, évaluations et automatisations. |
+| Contenu de version | `FormVersionContent` | Contenu JSON d’une version, validé avant enregistrement et projeté pour le rendu. |
 | Réponse au formulaire | `FormResponse` | Ensemble des valeurs saisies par un utilisateur, brouillon ou soumises. |
 | Réponse à une question | `FormAnswer` | Valeur individuelle associée à l’ID stable d’une question. |
 | Soumission | action `submit` | Transition d’une `FormResponse` vers `submitted`, ou création directe d’une réponse soumise. |
@@ -140,6 +142,12 @@ action.
 Dans l’interface française, employer « Réponses » pour la liste des
 `FormResponse`. Ne pas afficher le terme « record ». Réserver « réponse à une
 question » à une `FormAnswer` et « soumission » à l’action.
+
+Le mot « document » seul est réservé à la ressource métier d’une extension
+hôte, par exemple un document de groupe de travail. Le contenu d’une version de
+formulaire est appelé **contenu de version** dans le code
+(`FormVersionContent*`) ; la colonne `form_versions.content` stocke ce contenu
+JSON.
 
 ---
 
@@ -199,9 +207,9 @@ core_extensions/Form/
   Migration/
     Mig_1_0_0.php
   Definition/
-    FormDocumentValidator.php
-    FormDocumentProjector.php
-    FormDocumentDefaults.php
+    FormVersionContentValidator.php
+    FormVersionContentProjector.php
+    FormVersionContentDefaults.php
   Question/
     FormQuestionTypeRegistry.php
     FormQuestionCatalog.php
@@ -271,7 +279,7 @@ Core.
 
 ### 4.1 Principes
 
-- Le contenu structuré d’une version est un document JSON validé.
+- Le contenu structuré d’une version est un contenu JSON validé.
 - Les réponses sont un objet JSON indexé par les IDs stables des questions.
 - Les tables SQL portent les identités, états, relations, recherches et ACL.
 - Les versions publiées utilisées par des réponses ne sont jamais supprimées.
@@ -314,8 +322,8 @@ Contraintes :
 | `form_id` | Définition propriétaire. |
 | `version_number` | Entier positif strictement croissant par formulaire. |
 | `status` | `draft`, `published` ou `archived`. |
-| `document` | MEDIUMTEXT contenant le document JSON complet. |
-| `document_hash` | SHA-256 du document canonique enregistré, pour détecter une modification immuable. |
+| `content` | MEDIUMTEXT contenant le contenu JSON complet. |
+| `content_hash` | SHA-256 du contenu canonique enregistré, pour détecter une modification immuable. |
 | `schema_version` | Version du format JSON, initialement `1`. |
 | `created_by`, `created`, `updated` | Suivi du brouillon. |
 | `published_by`, `published_at` | Publication, null tant que jamais publiée. |
@@ -326,14 +334,14 @@ Contraintes :
 - index `(form_id, status)` ;
 - FK `form_id` avec suppression restreinte ;
 - un brouillon est modifiable ; une ligne `published` ou `archived` ne change
-  jamais de `document`, `document_hash` ou `schema_version` ;
+  jamais de `content`, `content_hash` ou `schema_version` ;
 - une ancienne publiée devient `archived` uniquement par transition de statut ;
 - le `version_number` n’est jamais réutilisé.
 
 Le hash n’est pas une signature de sécurité. Il sert à vérifier l’immutabilité et
 à comparer les contenus ; il ne remplace ni ACL ni validation.
 
-Le document canonique est obtenu après normalisation complète : clés des objets
+Le contenu canonique est obtenu après normalisation complète : clés des objets
 triées récursivement, ordre des listes conservé, aucun espace superflu et encodage
 `JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES`. Les nombres sont normalisés par
 le validateur avant cette sérialisation. Le hash porte sur les octets UTF-8 de
@@ -424,7 +432,7 @@ doit pas transformer une visite ordinaire en traitement lourd.
 
 ### 4.7 Ce qui n’est pas stocké
 
-- aucune classe PHP, closure, callback ou chemin d’import Vue dans un document ;
+- aucune classe PHP, closure, callback ou chemin d’import Vue dans un contenu ;
 - aucune réponse secrète ou mot de passe ;
 - aucun secret de scénario, compte Google ou captcha ;
 - aucun libellé d’option comme identifiant de réponse ;
@@ -433,11 +441,11 @@ doit pas transformer une visite ordinaire en traitement lourd.
 
 ---
 
-## 5. Document JSON d’une version
+## 5. Contenu JSON d’une version
 
 ### 5.1 Enveloppe
 
-Le document stocké dans `form_versions.document` possèce cette forme :
+Le contenu stocké dans `form_versions.content` possède cette forme :
 
 ```json
 {
@@ -486,7 +494,7 @@ ou :
 
 Une clé `LG_...` reste une chaîne brute jusqu’à la projection. Les champs
 localisés sont déclarés explicitement par le validateur/projeteur ; il ne faut pas
-traduire indistinctement toutes les chaînes du document. Les IDs, types, valeurs
+traduire indistinctement toutes les chaînes du contenu. Les IDs, types, valeurs
 d’options, clés de scénario, nombres et booléens restent bruts.
 
 Une variante absente suit le comportement du CMS et produit une chaîne vide. À la
@@ -557,7 +565,7 @@ Règles structurelles :
 - `ui` contient uniquement des préférences de présentation validées, jamais du
   CSS ou HTML libre.
 
-Bornes initiales du document :
+Bornes initiales du contenu :
 
 - 1 Mio de JSON sérialisé ;
 - 50 pages ;
@@ -785,7 +793,7 @@ publié.
 Dans la transaction du WF, avec verrouillage de la définition :
 
 1. relire le brouillon et la permission `plg_form__PUBLISH` sur son Space réel ;
-2. revalider le document serveur ;
+2. revalider le contenu serveur ;
 3. calculer son hash canonique ;
 4. si le contenu est identique à la version déjà publiée, retourner le conflit
    `FORM_VERSION_UNCHANGED` sans changer les pointeurs, créer une version ou lancer
@@ -853,7 +861,7 @@ Le rapport de précontrôle distingue :
 - évaluations recalculées ;
 - nombre de brouillons et de réponses soumises concernés.
 
-Le preflight renvoie le `document_hash` contrôlé et les IDs des pertes confirmables.
+Le preflight renvoie le `content_hash` contrôlé et les IDs des pertes confirmables.
 La requête de publication renvoie ce hash et les confirmations. Après verrouillage,
 le serveur compare le hash du brouillon courant et recalcule le rapport : un
 brouillon modifié ou une confirmation manquante est refusé. Le rapport client ne
@@ -1500,7 +1508,7 @@ Il ne faut pas créer un endpoint public générique
 | `FormResponseService` | Crée/lit/modifie les réponses et bindings après autorisation du WF appelant. | N’accorde aucun droit par lui-même. |
 | `EvaluationCalculator` | Produit le snapshot d’évaluation sous forme `EvaluationPublicResult`. | Ne connaît ni HTTP ni ORM. |
 
-`FormDocumentProjector` reste un service interne utilisé par `FormPublicRuntime`.
+`FormVersionContentProjector` reste un service interne utilisé par `FormPublicRuntime`.
 Les helpers de persistence restent internes tant qu’un contrat public n’est pas
 nécessaire. Ne pas exposer les modèles ORM complets aux extensions : les services
 publics reçoivent et retournent des DTO ou tableaux validés, pas un modèle ORM.
@@ -1573,7 +1581,7 @@ getPublicConfig(object $question, FormQuestionContext $context): array
 
 Les signatures exactes peuvent être adaptées aux types PHP du projet, mais les
 responsabilités doivent rester séparées. `validateAnswer` retourne des codes
-stables et ne lève pas une ACL. Le contexte contient la question et le document de
+stables et ne lève pas une ACL. Le contexte contient la question et le contenu de
 version normalisés — pas les modèles ORM —, le mode
 `create/edit/preview/readonly`, la locale et les données serveur explicitement
 autorisées.
@@ -1584,7 +1592,7 @@ Le registre :
 - associe le propriétaire réel comme `PageComponentRegistry` ;
 - n’exécute aucune requête métier pendant l’enregistrement ;
 - n’accepte jamais une classe fournie dans le JSON ou par HTTP ;
-- préserve les documents dont un type devient indisponible.
+- préserve les contenus dont un type devient indisponible.
 
 ### 12.2 Registres Vue dédiés
 
@@ -2180,7 +2188,7 @@ publication.
 
 ### 21.1 Tests purs PHP
 
-- validateur de document : formes valides, propriétés inconnues, doublons, bornes ;
+- validateur de contenu : formes valides, propriétés inconnues, doublons, bornes ;
 - chaque type natif : défaut, normalisation, succès, refus, taille ;
 - champ caché : impossibilité de choisir une valeur cliente ;
 - conditions : opérateurs, vide, ordre, ancêtres, actions, dépendances interdites ;
@@ -2245,7 +2253,7 @@ Contenu :
 
 - chargement `plg_form`, migration, tables et permissions ;
 - définition, versions brouillon/publiées et réponses ;
-- validateur de document et projection localisée ;
+- validateur de contenu et projection localisée ;
 - registres PHP/Vue des types et du renderer ;
 - types statiques texte/titre/séparateur ;
 - questions text, textarea, email, number, select, radio, checkbox ;

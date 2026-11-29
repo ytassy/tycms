@@ -1,0 +1,355 @@
+<?php
+
+declare(strict_types=1);
+
+namespace YTassy\Tycms\Tests\Unit\Plugins\Core\Form;
+
+use PHPUnit\Framework\Attributes\Test;
+use YTassy\Tycms\CoreExts\Form\Definition\FormVersionContentCanonicalizer;
+use YTassy\Tycms\CoreExts\Form\Definition\FormVersionContentDefaults;
+use YTassy\Tycms\CoreExts\Form\Definition\FormVersionContentProjector;
+use YTassy\Tycms\CoreExts\Form\Definition\FormVersionContentValidator;
+use YTassy\Tycms\CoreExts\Form\Question\FormQuestionCatalog;
+use YTassy\Tycms\CoreExts\Form\Question\FormQuestionTypeRegistry;
+use YTassy\Tycms\Tests\Support\FrameworkTestCase;
+
+final class FormVersionContentTest extends FrameworkTestCase
+{
+    #[Test]
+    public function aNewContentIsAValidDraftWithOneButtonOnItsLastPage(): void
+    {
+        $content = $this->defaults()->createContent();
+        $result = $this->validator()->validate($content, 'fr');
+
+        self::assertTrue($result->isValid(), json_encode($result->errors()));
+        self::assertSame([], $result->errors());
+        self::assertCount(1, $content['pages']);
+        self::assertSame('form.technical.submit', $content['pages'][0]['sections'][0]['elements'][1]['type']);
+    }
+
+    #[Test]
+    public function publicationRequiresQuestionAndButtonLabels(): void
+    {
+        $content = $this->defaults()->createContent();
+        $result = $this->validator()->validate($content, 'fr', forPublication: true);
+
+        self::assertFalse($result->isValid());
+        self::assertCount(2, $this->errorsWith($result->errors(), 'label_required'));
+    }
+
+    #[Test]
+    public function aCompletedContentIsPublishable(): void
+    {
+        $result = $this->validator()->validate($this->publishableContent(), 'fr', forPublication: true);
+
+        self::assertTrue($result->isValid(), json_encode($result->errors()));
+    }
+
+    #[Test]
+    public function envelopeRejectsUnknownPropertiesAndWrongSchema(): void
+    {
+        $content = $this->publishableContent();
+        $content['extra'] = true;
+        $content['schema_version'] = 2;
+
+        $codes = $this->validator()->validate($content, 'fr')->errorCodes();
+
+        self::assertContains('unknown_property', $codes);
+        self::assertContains('invalid_schema_version', $codes);
+    }
+
+    #[Test]
+    public function identifiersAreUniqueAndWellFormed(): void
+    {
+        $content = $this->publishableContent();
+        $page = &$content['pages'][0];
+        $page['sections'][0]['elements'][1]['id'] = $page['sections'][0]['elements'][0]['id'];
+        $page['sections'][0]['id'] = 'not-a-uuid';
+        unset($page);
+
+        $codes = $this->validator()->validate($content, 'fr')->errorCodes();
+
+        self::assertContains('duplicate_id', $codes);
+        self::assertContains('invalid_id', $codes);
+    }
+
+    #[Test]
+    public function aTypeMustMatchTheNodeKind(): void
+    {
+        $content = $this->publishableContent();
+        $content['pages'][0]['sections'][0]['elements'][0]['kind'] = 'static';
+
+        self::assertContains(
+            'kind_mismatch',
+            $this->validator()->validate($content, 'fr')->errorCodes(),
+        );
+    }
+
+    #[Test]
+    public function unknownQuestionTypesAreReportedWithoutCrashing(): void
+    {
+        $content = $this->publishableContent();
+        $content['pages'][0]['sections'][0]['elements'][0]['type'] = 'form.question.password';
+
+        self::assertContains(
+            'unknown_question_type',
+            $this->validator()->validate($content, 'fr', forPublication: true)->errorCodes(),
+        );
+    }
+
+    #[Test]
+    public function aStaticQuestionCannotCarryAnAnswer(): void
+    {
+        $content = $this->publishableContent();
+        $content['pages'][0]['sections'][0]['elements'][0]['kind'] = 'static';
+        $content['pages'][0]['sections'][0]['elements'][0]['type'] = 'form.static.text';
+        $content['pages'][0]['sections'][0]['elements'][0]['content'] = 'Bonjour';
+        $content['pages'][0]['sections'][0]['elements'][0]['required'] = false;
+
+        self::assertContains(
+            'unknown_property',
+            $this->validator()->validate($content, 'fr')->errorCodes(),
+        );
+    }
+
+    #[Test]
+    public function optionsAreRequiredOnPublicationOnly(): void
+    {
+        $content = $this->publishableContent();
+        $content['pages'][0]['sections'][0]['elements'][0]['type'] = 'form.question.select';
+        $content['pages'][0]['sections'][0]['elements'][0]['config'] = [
+            'options_source' => ['mode' => 'static', 'options' => []],
+        ];
+
+        $draft = $this->validator()->validate($content, 'fr');
+        self::assertTrue($draft->isValid(), json_encode($draft->errors()));
+
+        self::assertContains(
+            'options_required',
+            $this->validator()->validate($content, 'fr', forPublication: true)->errorCodes(),
+        );
+    }
+
+    #[Test]
+    public function theSubmitButtonMustBeUniqueAndLast(): void
+    {
+        $content = $this->publishableContent();
+        $button = $content['pages'][0]['sections'][0]['elements'][1];
+        $content['pages'][0]['sections'][0]['elements'][] = $button;
+
+        $codes = $this->validator()->validate($content, 'fr', forPublication: true)->errorCodes();
+        self::assertContains('submit_multiple', $codes);
+    }
+
+    #[Test]
+    public function aMissingSubmitButtonBlocksPublicationOnly(): void
+    {
+        $content = $this->publishableContent();
+        array_pop($content['pages'][0]['sections'][0]['elements']);
+
+        self::assertTrue($this->validator()->validate($content, 'fr')->isValid());
+
+        $codes = $this->validator()->validate($content, 'fr', forPublication: true)->errorCodes();
+        self::assertContains('submit_missing', $codes);
+    }
+
+    #[Test]
+    public function aRuleCannotReadAControlledOrHideableQuestion(): void
+    {
+        $content = $this->publishableContent();
+        $page = &$content['pages'][0];
+        $section = &$page['sections'][0];
+        $readId = $section['elements'][0]['id'];
+        $controlledId = $section['elements'][0]['id'];
+        unset($page, $section);
+
+        // La même question est lue et calculée : la publication doit refuser.
+        $content['rules'] = [[
+            'id' => $this->uuid(),
+            'enabled' => true,
+            'when' => ['question' => $readId, 'operator' => 'is_not_empty'],
+            'then' => [['action' => 'set_value', 'target' => $controlledId, 'value' => 'x']],
+        ]];
+
+        $draft = $this->validator()->validate($content, 'fr');
+        self::assertTrue($draft->isValid(), json_encode($draft->errors()));
+
+        self::assertContains(
+            'forbidden_dependency',
+            $this->validator()->validate($content, 'fr', forPublication: true)->errorCodes(),
+        );
+    }
+
+    #[Test]
+    public function aRuleCannotHideTheSubmitButton(): void
+    {
+        $content = $this->publishableContent();
+        $buttonId = $content['pages'][0]['sections'][0]['elements'][1]['id'];
+        $content['rules'] = [[
+            'id' => $this->uuid(),
+            'enabled' => false,
+            'when' => ['question' => $content['pages'][0]['sections'][0]['elements'][0]['id'], 'operator' => 'eq', 'value' => 'cache'],
+            'then' => [['action' => 'hide', 'target' => $buttonId]],
+        ]];
+
+        self::assertContains(
+            'submit_hidden',
+            $this->validator()->validate($content, 'fr', forPublication: true)->errorCodes(),
+        );
+    }
+
+    #[Test]
+    public function ruleOperatorsAndTargetsAreValidated(): void
+    {
+        $content = $this->publishableContent();
+        $questionId = $content['pages'][0]['sections'][0]['elements'][0]['id'];
+        $content['rules'] = [[
+            'id' => $this->uuid(),
+            'enabled' => true,
+            'when' => ['all' => [
+                ['question' => $questionId, 'operator' => 'regex', 'value' => 'x'],
+                ['question' => $this->uuid(), 'operator' => 'eq', 'value' => 'x'],
+                ['question' => $questionId, 'operator' => 'is_empty', 'value' => 'inutile'],
+            ]],
+            'then' => [['action' => 'delete', 'target' => $questionId]],
+        ]];
+
+        $codes = $this->validator()->validate($content, 'fr')->errorCodes();
+
+        self::assertContains('unknown_operator', $codes);
+        self::assertContains('unknown_question', $codes);
+        self::assertContains('unexpected_property', $codes);
+        self::assertContains('unknown_action', $codes);
+    }
+
+    #[Test]
+    public function evaluationCoordinatesAreBounded(): void
+    {
+        $content = $this->publishableContent();
+        $content['evaluation'] = [
+            'axes' => [['id' => 'autonomy', 'label' => 'Autonomie', 'coefficient' => 2]],
+            'options' => [['id' => 'fully', 'label' => 'Tout à fait', 'score' => 1, 'confidence' => 1]],
+        ];
+
+        self::assertTrue($this->validator()->validate($content, 'fr')->isValid());
+
+        $content['evaluation']['options'][0]['score'] = 1.5;
+        $content['evaluation']['axes'][0]['coefficient'] = -1;
+
+        $codes = $this->validator()->validate($content, 'fr')->errorCodes();
+        self::assertContains('invalid_score', $codes);
+        self::assertContains('invalid_coefficient', $codes);
+    }
+
+    #[Test]
+    public function canonicalFormIsOrderIndependentAndStable(): void
+    {
+        $first = ['b' => 1, 'a' => ['d' => 2, 'c' => [3, 1]]];
+        $second = ['a' => ['c' => [3, 1], 'd' => 2], 'b' => 1];
+
+        self::assertSame(
+            FormVersionContentCanonicalizer::encode($first),
+            FormVersionContentCanonicalizer::encode($second),
+        );
+        self::assertSame(
+            FormVersionContentCanonicalizer::hash($first),
+            FormVersionContentCanonicalizer::hash($second),
+        );
+        self::assertSame(64, strlen(FormVersionContentCanonicalizer::hash($first)));
+    }
+
+    #[Test]
+    public function projectionResolvesTextsAndHidesInternalConfiguration(): void
+    {
+        $content = $this->publishableContent();
+        $content['pages'][0]['title'] = ['fr' => 'Coordonnées', 'en' => 'Contact'];
+        $content['pages'][0]['sections'][0]['title'] = ['fr' => 'Vous', 'en' => 'You'];
+        $content['settings']['success_message'] = ['fr' => 'Merci', 'en' => 'Thanks'];
+
+        $projected = (new FormVersionContentProjector($this->registry()))->project(
+            $content,
+            'en',
+            static fn (mixed $value, string $locale): string => is_array($value)
+                ? (string) ($value[$locale] ?? '')
+                : (string) $value,
+        );
+
+        self::assertSame('Contact', $projected['pages'][0]['title']);
+        self::assertSame('You', $projected['pages'][0]['sections'][0]['title']);
+        self::assertSame('Thanks', $projected['settings']['success_message']);
+        self::assertSame('Send', $projected['pages'][0]['sections'][0]['elements'][1]['config']['label']);
+        self::assertArrayNotHasKey('automations', $projected);
+        self::assertArrayNotHasKey('require_authentication', $projected['settings']);
+    }
+
+    #[Test]
+    public function initialAnswersUseDefaultsAndEmptyCheckboxLists(): void
+    {
+        $content = $this->publishableContent();
+        $question = &$content['pages'][0]['sections'][0]['elements'][0];
+        $question['default'] = 'pré-rempli';
+        unset($question);
+
+        $answers = $this->defaults()->initialAnswers($content);
+        $questionId = $content['pages'][0]['sections'][0]['elements'][0]['id'];
+
+        self::assertSame('pré-rempli', $answers[$questionId]);
+        self::assertArrayNotHasKey($content['pages'][0]['sections'][0]['elements'][1]['id'], $answers);
+    }
+
+    #[Test]
+    public function normalizationWritesTheTypeDefaultsIntoTheContent(): void
+    {
+        $content = $this->publishableContent();
+        $content['pages'][0]['sections'][0]['elements'][0]['config'] = [];
+
+        $normalized = $this->validator()->normalize($content);
+
+        self::assertSame(255, $normalized['pages'][0]['sections'][0]['elements'][0]['config']['max_length']);
+        self::assertSame('primary', $normalized['pages'][0]['sections'][0]['elements'][1]['config']['variant']);
+    }
+
+    private function registry(): FormQuestionTypeRegistry
+    {
+        $registry = new FormQuestionTypeRegistry($this->createApplication());
+        $registry->registerProvider('plg_form', new FormQuestionCatalog());
+
+        return $registry;
+    }
+
+    private function validator(): FormVersionContentValidator
+    {
+        return new FormVersionContentValidator($this->registry());
+    }
+
+    private function defaults(): FormVersionContentDefaults
+    {
+        return new FormVersionContentDefaults($this->registry());
+    }
+
+    /** @return array<string, mixed> */
+    private function publishableContent(): array
+    {
+        $content = $this->defaults()->createContent();
+        $content['pages'][0]['sections'][0]['elements'][0]['label'] = 'Votre nom';
+        $content['pages'][0]['sections'][0]['elements'][1]['config']['label'] = ['fr' => 'Envoyer', 'en' => 'Send'];
+        $content['settings']['success_message'] = ['fr' => 'Merci', 'en' => 'Thanks'];
+
+        return $content;
+    }
+
+    /** @param list<array{path: string, code: string, params: array<string, mixed>}> $errors */
+    private function errorsWith(array $errors, string $code): array
+    {
+        return array_values(array_filter($errors, static fn (array $error): bool => $error['code'] === $code));
+    }
+
+    private function uuid(): string
+    {
+        $bytes = random_bytes(16);
+        $bytes[6] = chr((ord($bytes[6]) & 0x0f) | 0x40);
+        $bytes[8] = chr((ord($bytes[8]) & 0x3f) | 0x80);
+
+        return vsprintf('%s%s-%s-%s-%s-%s%s%s', str_split(bin2hex($bytes), 4));
+    }
+}

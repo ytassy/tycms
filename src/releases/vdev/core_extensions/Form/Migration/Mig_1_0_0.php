@@ -12,7 +12,7 @@ use YTassy\Tycms\Extensions\BaseMigrationVersion;
  *
  * Les tables ne portent que les identités, les états, les relations et les
  * recherches. Les pages, sections, éléments, règles et évaluations restent
- * dans le document JSON d'une version ; les valeurs saisies restent dans
+ * dans le contenu JSON d'une version ; les valeurs saisies restent dans
  * l'objet JSON des réponses.
  */
 final class Mig_1_0_0 extends BaseMigrationVersion
@@ -51,8 +51,8 @@ final class Mig_1_0_0 extends BaseMigrationVersion
                 `form_id` bigint unsigned NOT NULL,
                 `version_number` int unsigned NOT NULL,
                 `status` varchar(20) NOT NULL DEFAULT 'draft',
-                `document` mediumtext NOT NULL,
-                `document_hash` char(64) NOT NULL,
+                `content` mediumtext NOT NULL,
+                `content_hash` char(64) NOT NULL,
                 `schema_version` smallint unsigned NOT NULL DEFAULT 1,
                 `created_by` bigint unsigned NULL DEFAULT NULL,
                 `created` datetime NOT NULL DEFAULT current_timestamp(),

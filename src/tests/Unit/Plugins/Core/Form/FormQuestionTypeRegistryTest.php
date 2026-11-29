@@ -1,0 +1,126 @@
+<?php
+
+declare(strict_types=1);
+
+namespace YTassy\Tycms\Tests\Unit\Plugins\Core\Form;
+
+use PHPUnit\Framework\Attributes\Test;
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\FormQuestionTypeDefinition;
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\FormQuestionContext;
+use YTassy\Tycms\CoreExts\Form\Question\FormQuestionCatalog;
+use YTassy\Tycms\CoreExts\Form\Question\FormQuestionTypeRegistry;
+use YTassy\Tycms\CoreExts\Form\Question\Native\TextQuestionType;
+use YTassy\Tycms\Tests\Support\FrameworkTestCase;
+
+final class FormQuestionTypeRegistryTest extends FrameworkTestCase
+{
+    #[Test]
+    public function nativeCatalogueIsRegisteredUnderItsRealOwner(): void
+    {
+        $registry = $this->registry();
+
+        self::assertCount(11, $registry->definitions());
+        self::assertTrue($registry->has('form.question.text'));
+        self::assertTrue($registry->has('form.technical.submit'));
+        self::assertSame('plg_form', $registry->ownerOf('form.question.text'));
+        self::assertSame('plg_form', $registry->ownerOf('form.technical.submit'));
+        self::assertNull($registry->find('form.question.password'));
+    }
+
+    #[Test]
+    public function aTypeCannotBeRegisteredOutsideAProvider(): void
+    {
+        $registry = new FormQuestionTypeRegistry($this->createApplication());
+
+        $this->expectException(\YTassy\Tycms\Exceptions\TechException::class);
+        $registry->register($this->definition('form.question.text', TextQuestionType::class));
+    }
+
+    #[Test]
+    public function duplicateAndInvalidIdentifiersAreRefused(): void
+    {
+        $registry = $this->registry();
+
+        foreach (['form.question.text', 'invalid', 'Form.Question.Text', 'form..text'] as $index => $identifier) {
+            try {
+                $registry->registerProvider('plg_form', new class($identifier) implements \YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\IFormQuestionTypeProvider {
+                    public function __construct(private readonly string $identifier) {}
+
+                    public function formOnRegisterQuestionTypes(FormQuestionTypeRegistry $registry): void
+                    {
+                        $registry->register(new FormQuestionTypeDefinition(
+                            id: $this->identifier,
+                            label: 'Test',
+                            category: 'Test',
+                            handlerClass: TextQuestionType::class,
+                        ));
+                    }
+                });
+                self::fail('Identifiant accepté : ' . $identifier);
+            } catch (\YTassy\Tycms\Exceptions\TechException) {
+                self::assertTrue(true, 'refus ' . $index);
+            }
+        }
+    }
+
+    #[Test]
+    public function handlerMustBeConcreteAndImplementTheContract(): void
+    {
+        $registry = new FormQuestionTypeRegistry($this->createApplication());
+
+        $this->expectException(\YTassy\Tycms\Exceptions\TechException::class);
+        $registry->registerProvider('plg_form', new class implements \YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\IFormQuestionTypeProvider {
+            public function formOnRegisterQuestionTypes(FormQuestionTypeRegistry $registry): void
+            {
+                $registry->register(new FormQuestionTypeDefinition(
+                    id: 'form.question.absent',
+                    label: 'Absent',
+                    category: 'Test',
+                    handlerClass: 'YTassy\\Tycms\\AbsentHandler',
+                ));
+            }
+        });
+    }
+
+    #[Test]
+    public function handlerIsInstantiatedOnceAndDecoratedWithTheRegistry(): void
+    {
+        $registry = $this->registry();
+        $first = $registry->handler('form.question.text');
+
+        self::assertInstanceOf(TextQuestionType::class, $first);
+        self::assertSame($first, $registry->handler('form.question.text'));
+        self::assertNull($registry->handler('form.question.unknown'));
+    }
+
+    #[Test]
+    public function contextRejectsUnknownModeAndEmptyLocale(): void
+    {
+        foreach ([['write', 'fr'], ['create', '']] as [$mode, $locale]) {
+            try {
+                new FormQuestionContext(['id' => 'q'], [], $mode, $locale);
+                self::fail('Contexte accepté : ' . $mode . '/' . $locale);
+            } catch (\InvalidArgumentException) {
+                self::assertTrue(true);
+            }
+        }
+    }
+
+    private function registry(): FormQuestionTypeRegistry
+    {
+        $registry = new FormQuestionTypeRegistry($this->createApplication());
+        $registry->registerProvider('plg_form', new FormQuestionCatalog());
+
+        return $registry;
+    }
+
+    private function definition(string $id, string $handler): FormQuestionTypeDefinition
+    {
+        return new FormQuestionTypeDefinition(
+            id: $id,
+            label: 'Test',
+            category: 'Test',
+            handlerClass: $handler,
+        );
+    }
+}

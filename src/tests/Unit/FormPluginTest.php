@@ -34,4 +34,19 @@ final class FormPluginTest extends FrameworkTestCase
 
         self::assertInstanceOf(Permissions::class, $plugin->coreOnRegisterAclPermissions());
     }
+
+    #[Test]
+    public function loadingRegistersTheNativeQuestionCatalogue(): void
+    {
+        $plugin = new Plugin($this->createApplication());
+        self::assertNull($plugin->getQuestionTypeRegistry());
+
+        $plugin->onAfterLoadExtensions();
+        $registry = $plugin->getQuestionTypeRegistry();
+
+        self::assertNotNull($registry);
+        self::assertCount(11, $registry->definitions());
+        self::assertSame('plg_form', $registry->ownerOf('form.question.text'));
+        self::assertSame('plg_form', $registry->ownerOf('form.technical.submit'));
+    }
 }

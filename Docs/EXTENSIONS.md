@@ -607,10 +607,28 @@ présence avant de charger ses propres intégrations.
 
 La migration `1.0.0` crée `form_definitions`, `form_versions`, `form_responses`
 et `form_response_bindings`, puis accorde au rôle ROOT les six permissions
-`plg_form__*`. Aucun écran, aucune route et aucun composant de page n'est publié
-tant que le lot correspondant n'est pas livré : ne pas présenter la
-fonctionnalité comme disponible. Le contrat complet, les lots et les exclusions
-sont décrits dans le [chantier des formulaires](IA/CurrentWorks/FORM.md).
+`plg_form__*`.
+
+Le contenu d'une version est validé avant enregistrement : enveloppe stricte,
+bornes de taille et de nombre, UUID, propriétés inconnues, textes localisés
+déclarés, invariant du bouton de soumission et dépendances interdites entre
+règles. Un brouillon incomplet reste acceptable ; la publication exige les
+libellés indispensables. La projection localisée ne transporte que les données de
+présentation, jamais une définition de confiance.
+
+Une extension déclare ses types de question en implémentant
+`Form\ExtensionApi\Question\IFormQuestionTypeProvider`. `plg_form` appelle ce
+fournisseur pendant `onAfterLoadExtensions`, avant les routes, et associe chaque
+type à l'identifiant réel de l'extension. Le type décrit un identifiant qualifié,
+son kind, son handler et ses capacités ; le handler implémente
+`Form\ExtensionApi\Question\IFormQuestionType` et ne lit ni la requête HTTP ni une
+ACL. Une extension qui peut fonctionner sans `plg_form` vérifie sa présence avant
+de charger la classe du fournisseur.
+
+Aucun écran, aucune route et aucun composant de page n'est publié tant que le lot
+correspondant n'est pas livré : ne pas présenter la fonctionnalité comme
+disponible. Le contrat complet, les lots et les exclusions sont décrits dans le
+[chantier des formulaires](IA/CurrentWorks/FORM.md).
 
 ## Périmètre restant
 
