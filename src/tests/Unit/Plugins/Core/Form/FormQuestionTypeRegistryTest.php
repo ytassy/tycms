@@ -94,16 +94,20 @@ final class FormQuestionTypeRegistryTest extends FrameworkTestCase
     }
 
     #[Test]
-    public function contextRejectsUnknownModeAndEmptyLocale(): void
+    public function contextRejectsAnEmptyLocale(): void
     {
-        foreach ([['write', 'fr'], ['create', '']] as [$mode, $locale]) {
-            try {
-                new FormQuestionContext(['id' => 'q'], [], $mode, $locale);
-                self::fail('Contexte accepté : ' . $mode . '/' . $locale);
-            } catch (\InvalidArgumentException) {
-                self::assertTrue(true);
-            }
-        }
+        $this->expectException(\InvalidArgumentException::class);
+        new FormQuestionContext(['id' => 'q'], [], \YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\FormRendererMode::CREATE, '');
+    }
+
+    #[Test]
+    public function rendererModeOnlyAcceptsKnownValues(): void
+    {
+        self::assertNull(\YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\FormRendererMode::tryFrom('write'));
+        self::assertSame(
+            \YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\FormRendererMode::PREVIEW,
+            \YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\FormRendererMode::tryFrom('preview'),
+        );
     }
 
     private function registry(): FormQuestionTypeRegistry

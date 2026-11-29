@@ -31,6 +31,11 @@ final class FormVersionContentTest extends FrameworkTestCase
     public function publicationRequiresQuestionAndButtonLabels(): void
     {
         $content = $this->defaults()->createContent();
+
+        // Le bouton reçoit un libellé par défaut ; on le vide pour vérifier que
+        // la publication exige aussi le sien.
+        $content['pages'][0]['sections'][0]['elements'][1]['config']['label'] = '';
+
         $result = $this->validator()->validate($content, 'fr', forPublication: true);
 
         self::assertFalse($result->isValid());

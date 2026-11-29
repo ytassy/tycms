@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Form\Question;
 
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\FormNodeKind;
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\FormQuestionTypeDefinition;
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\IFormQuestionTypeProvider;
 use YTassy\Tycms\CoreExts\Form\Question\Native\CheckboxQuestionType;
@@ -39,9 +40,9 @@ final class FormQuestionCatalog implements IFormQuestionTypeProvider
     /** @return list<FormQuestionTypeDefinition> */
     public static function definitions(): array
     {
-        $question = FormQuestionTypeDefinition::KIND_QUESTION;
-        $static = FormQuestionTypeDefinition::KIND_STATIC;
-        $technical = FormQuestionTypeDefinition::KIND_TECHNICAL;
+        $question = FormNodeKind::QUESTION;
+        $static = FormNodeKind::STATIC;
+        $technical = FormNodeKind::TECHNICAL;
 
         return [
             // Mise en page : contenu non répondant.

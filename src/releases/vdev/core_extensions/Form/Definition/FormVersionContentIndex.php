@@ -4,25 +4,29 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Form\Definition;
 
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\FormNodeKind;
+
 /**
  * Index des nœuds d'un contenu de version pendant sa validation.
  *
  * Il relie chaque identifiant à son kind, sa page et sa section, ce qui permet
  * de vérifier les références des règles et de savoir si une question peut être
  * masquée par un ancêtre.
+ *
+ * @internal Utilitaire de validation, jamais persisté.
  */
 final class FormVersionContentIndex
 {
-    /** @var array<string, array{kind: string, node: array<string, mixed>, page_id: ?string, section_id: ?string}> */
+    /** @var array<string, array{kind: FormNodeKind, node: array<string, mixed>, page_id: ?string, section_id: ?string}> */
     private array $nodes = [];
 
-    /** @var list<array{id: string, kind: string, path: string}> */
+    /** @var list<array{id: string, kind: FormNodeKind, path: string}> */
     private array $duplicates = [];
 
     /** @param array<string, mixed> $node */
     public function register(
         string $id,
-        string $kind,
+        FormNodeKind $kind,
         array $node,
         ?string $pageId = null,
         ?string $sectionId = null,
@@ -47,7 +51,7 @@ final class FormVersionContentIndex
         return array_key_exists($id, $this->nodes);
     }
 
-    public function kindOf(string $id): ?string
+    public function kindOf(string $id): ?FormNodeKind
     {
         return $this->nodes[$id]['kind'] ?? null;
     }
@@ -68,7 +72,7 @@ final class FormVersionContentIndex
         return $this->nodes[$id]['node'] ?? null;
     }
 
-    /** @return list<array{id: string, kind: string, path: string}> */
+    /** @return list<array{id: string, kind: FormNodeKind, path: string}> */
     public function duplicates(): array
     {
         return $this->duplicates;
@@ -80,7 +84,7 @@ final class FormVersionContentIndex
         $questions = [];
 
         foreach ($this->nodes as $id => $node) {
-            if ($node['kind'] === 'question') {
+            if ($node['kind'] === FormNodeKind::QUESTION) {
                 $questions[$id] = $node['node'];
             }
         }

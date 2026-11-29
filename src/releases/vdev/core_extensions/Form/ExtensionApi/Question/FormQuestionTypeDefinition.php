@@ -14,10 +14,6 @@ namespace YTassy\Tycms\CoreExts\Form\ExtensionApi\Question;
  */
 final readonly class FormQuestionTypeDefinition
 {
-    public const KIND_STATIC = 'static';
-    public const KIND_QUESTION = 'question';
-    public const KIND_TECHNICAL = 'technical';
-
     /**
      * @param string $nodeKind Kind du nœud portant ce type.
      * @param 'label'|'content'|null $contentKey Champ localisé portant le texte principal.
@@ -30,7 +26,7 @@ final readonly class FormQuestionTypeDefinition
         public string $label,
         public string $category,
         public string $handlerClass,
-        public string $nodeKind = self::KIND_QUESTION,
+        public FormNodeKind $nodeKind = FormNodeKind::QUESTION,
         public ?string $contentKey = 'label',
         public bool $hasAnswer = true,
         public int $maxOptions = 0,
@@ -43,11 +39,11 @@ final readonly class FormQuestionTypeDefinition
 
     public function isStatic(): bool
     {
-        return $this->nodeKind === self::KIND_STATIC;
+        return $this->nodeKind === FormNodeKind::STATIC;
     }
 
     public function isTechnical(): bool
     {
-        return $this->nodeKind === self::KIND_TECHNICAL;
+        return $this->nodeKind === FormNodeKind::TECHNICAL;
     }
 }

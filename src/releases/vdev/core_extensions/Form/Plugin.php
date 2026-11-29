@@ -6,6 +6,10 @@ namespace YTassy\Tycms\CoreExts\Form;
 
 use Override;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\BasePermissions;
+use YTassy\Tycms\CoreExts\Form\Controller\FormAdminController;
+use YTassy\Tycms\CoreExts\Form\Definition\FormVersionContentDefaults;
+use YTassy\Tycms\CoreExts\Form\Definition\FormVersionContentProjector;
+use YTassy\Tycms\CoreExts\Form\Definition\FormVersionContentValidator;
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\IFormQuestionTypeProvider;
 use YTassy\Tycms\CoreExts\Form\Migration\Mig_1_0_0;
 use YTassy\Tycms\CoreExts\Form\Question\FormQuestionCatalog;
@@ -22,6 +26,9 @@ use YTassy\Tycms\Extensions\BasePlugin;
 final class Plugin extends BasePlugin
 {
     private ?FormQuestionTypeRegistry $questionTypeRegistry = null;
+    private ?FormVersionContentValidator $contentValidator = null;
+    private ?FormVersionContentProjector $contentProjector = null;
+    private ?FormVersionContentDefaults $contentDefaults = null;
 
     public function getName(): string
     {
@@ -79,6 +86,41 @@ final class Plugin extends BasePlugin
 
     public function getQuestionTypeRegistry(): ?FormQuestionTypeRegistry
     {
+        return $this->questionTypeRegistry;
+    }
+
+    public function getControllers(): array
+    {
+        return [new FormAdminController($this)];
+    }
+
+    /**
+     * Services de contenu construits avec le registre déjà collecté.
+     *
+     * Ils restent internes à `plg_form` ; une extension hôte passe par les
+     * services publics de `ExtensionApi` et par son propre WF.
+     */
+    public function getContentValidator(): FormVersionContentValidator
+    {
+        return $this->contentValidator ??= new FormVersionContentValidator($this->requireQuestionTypeRegistry());
+    }
+
+    public function getContentProjector(): FormVersionContentProjector
+    {
+        return $this->contentProjector ??= new FormVersionContentProjector($this->requireQuestionTypeRegistry());
+    }
+
+    public function getContentDefaults(): FormVersionContentDefaults
+    {
+        return $this->contentDefaults ??= new FormVersionContentDefaults($this->requireQuestionTypeRegistry());
+    }
+
+    private function requireQuestionTypeRegistry(): FormQuestionTypeRegistry
+    {
+        if ($this->questionTypeRegistry === null) {
+            throw new \LogicException('Le registre des types de question n’est pas initialisé.');
+        }
+
         return $this->questionTypeRegistry;
     }
 }

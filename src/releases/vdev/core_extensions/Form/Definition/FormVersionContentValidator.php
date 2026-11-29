@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Form\Definition;
 
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\FormNodeKind;
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\FormQuestionContext;
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\FormQuestionTypeDefinition;
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\FormQuestionTypeException;
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\FormRendererMode;
 use YTassy\Tycms\CoreExts\Form\Question\FormQuestionTypeRegistry;
 use YTassy\Tycms\CoreExts\Form\Runtime\FormValidationResult;
 
@@ -80,7 +82,7 @@ final class FormVersionContentValidator
         $this->validatePages($content, $index, $submit, $defaultLocale, $forPublication, $result);
 
         foreach ($index->duplicates() as $duplicate) {
-            $result->addError($duplicate['path'], 'duplicate_id', ['kind' => $duplicate['kind']]);
+            $result->addError($duplicate['path'], 'duplicate_id', ['kind' => $duplicate['kind']->value]);
         }
 
         $this->validateRules($content['rules'], $index, $result);
@@ -200,7 +202,7 @@ final class FormVersionContentValidator
         }
 
         foreach (['success_message', 'previous_label', 'next_label'] as $key) {
-            $this->assertLocalized($settings[$key] ?? null, 'settings.' . $key, 2_000, $result);
+            $this->assertLocalized($settings[$key] ?? null, 'settings.' . $key, FormTextLimits::MESSAGE, $result);
         }
 
         if ($forPublication) {
@@ -255,10 +257,10 @@ final class FormVersionContentValidator
                 $result->addError($pagePath . '.kind', 'invalid_kind', ['expected' => 'page']);
             }
 
-            $this->assertLocalized($page['title'] ?? null, $pagePath . '.title', 10_000, $result);
+            $this->assertLocalized($page['title'] ?? null, $pagePath . '.title', FormTextLimits::TITLE, $result);
 
             if ($pageId !== null) {
-                $index->register($pageId, 'page', $page, $pageId, null, $pagePath);
+                $index->register($pageId, FormNodeKind::PAGE, $page, $pageId, null, $pagePath);
             }
 
             $sections = $page['sections'] ?? null;
@@ -287,14 +289,14 @@ final class FormVersionContentValidator
                     $result->addError($sectionPath . '.kind', 'invalid_kind', ['expected' => 'section']);
                 }
 
-                $this->assertLocalized($section['title'] ?? null, $sectionPath . '.title', 10_000, $result);
+                $this->assertLocalized($section['title'] ?? null, $sectionPath . '.title', FormTextLimits::TITLE, $result);
 
                 if (!array_key_exists('show_title', $section) || !is_bool($section['show_title'])) {
                     $result->addError($sectionPath . '.show_title', 'invalid_type', ['expected' => 'boolean']);
                 }
 
                 if ($sectionId !== null) {
-                    $index->register($sectionId, 'section', $section, $pageId, $sectionId, $sectionPath);
+                    $index->register($sectionId, FormNodeKind::SECTION, $section, $pageId, $sectionId, $sectionPath);
                 }
 
                 $elements = $section['elements'] ?? null;
@@ -363,10 +365,14 @@ final class FormVersionContentValidator
             return;
         }
 
-        $kind = $element['kind'] ?? null;
+        $kindValue = $element['kind'] ?? null;
         $type = $element['type'] ?? null;
 
-        if (!in_array($kind, ['static', 'question', 'technical'], true)) {
+        $kind = is_string($kindValue) ? FormNodeKind::tryFrom($kindValue) : null;
+
+        // Seuls les kinds d'élément sont admis ici : page et section vivent
+        // un niveau au-dessus et ne portent ni type ni réponse.
+        if ($kind === null || !$kind->isElement()) {
             $result->addError($path . '.kind', 'invalid_kind');
 
             return;
@@ -403,10 +409,10 @@ final class FormVersionContentValidator
         // réponse, et une question n'a pas de content.
         $allowed = ['id', 'kind', 'type', 'config', 'ui'];
 
-        if ($kind === FormQuestionTypeDefinition::KIND_STATIC) {
+        if ($kind === FormNodeKind::STATIC) {
             $allowed[] = 'content';
             $allowed[] = 'help';
-        } elseif ($kind === FormQuestionTypeDefinition::KIND_QUESTION) {
+        } elseif ($kind === FormNodeKind::QUESTION) {
             $allowed[] = 'label';
             $allowed[] = 'help';
             $allowed[] = 'required';
@@ -442,24 +448,24 @@ final class FormVersionContentValidator
         // Texte principal : content pour un statique, label pour une question,
         // libellé de config pour le bouton technique.
         if ($definition->contentKey === 'content') {
-            $this->assertLocalized($element['content'] ?? null, $path . '.content', 20_000, $result);
+            $this->assertLocalized($element['content'] ?? null, $path . '.content', FormTextLimits::CONTENT, $result);
 
             if ($forPublication && LocalizedText::isBlank($element['content'] ?? null, $defaultLocale)) {
                 $result->addWarning($path . '.content', 'empty_static_content');
             }
         }
 
-        if ($definition->contentKey === 'content' || $kind === FormQuestionTypeDefinition::KIND_QUESTION) {
+        if ($definition->contentKey === 'content' || $kind === FormNodeKind::QUESTION) {
             if (array_key_exists('help', $element)) {
-                $this->assertLocalized($element['help'], $path . '.help', 5_000, $result);
+                $this->assertLocalized($element['help'], $path . '.help', FormTextLimits::HELP, $result);
             }
         }
 
-        if ($kind !== FormQuestionTypeDefinition::KIND_QUESTION) {
+        if ($kind !== FormNodeKind::QUESTION) {
             return;
         }
 
-        $this->assertLocalized($element['label'] ?? null, $path . '.label', 5_000, $result);
+        $this->assertLocalized($element['label'] ?? null, $path . '.label', FormTextLimits::LABEL, $result);
 
         if ($forPublication && LocalizedText::isBlank($element['label'] ?? null, $defaultLocale)) {
             $result->addError($path . '.label', 'label_required');
@@ -484,7 +490,7 @@ final class FormVersionContentValidator
         // Une valeur par défaut doit être acceptable pour le type et ses bornes.
         if (array_key_exists('default', $element) && $element['default'] !== null) {
             $question = $this->normalizedQuestion($element, $normalizedConfig, $type);
-            $context = new FormQuestionContext($question, $content, 'preview', $defaultLocale);
+            $context = new FormQuestionContext($question, $content, FormRendererMode::PREVIEW, $defaultLocale);
 
             try {
                 $normalizedDefault = $handler->normalizeAnswer($element['default'], $context);
@@ -648,7 +654,7 @@ final class FormVersionContentValidator
 
         $questionId = $leaf['question'] ?? null;
 
-        if (!is_string($questionId) || !$index->has($questionId) || $index->kindOf($questionId) !== 'question') {
+        if (!is_string($questionId) || !$index->has($questionId) || $index->kindOf($questionId) !== FormNodeKind::QUESTION) {
             $result->addError($path . '.question', 'unknown_question', ['question' => $questionId]);
         }
 
@@ -769,7 +775,7 @@ final class FormVersionContentValidator
         if ($kind === 'copy_value') {
             $source = $action['source'] ?? null;
 
-            if (!is_string($source) || !$index->has($source) || $index->kindOf($source) !== 'question') {
+            if (!is_string($source) || !$index->has($source) || $index->kindOf($source) !== FormNodeKind::QUESTION) {
                 $result->addError($path . '.source', 'unknown_source', ['source' => $source]);
             }
         }
@@ -993,7 +999,7 @@ final class FormVersionContentValidator
                     $axisIds[$axisId] = true;
                 }
 
-                $this->assertLocalized($axis['label'] ?? null, $path . '.label', 500, $result);
+                $this->assertLocalized($axis['label'] ?? null, $path . '.label', FormTextLimits::LABEL, $result);
                 $coefficient = $axis['coefficient'] ?? null;
 
                 if (!$this->isUnitInterval($coefficient, 100_000.0)) {
@@ -1031,7 +1037,7 @@ final class FormVersionContentValidator
                     $optionIds[$optionId] = true;
                 }
 
-                $this->assertLocalized($option['label'] ?? null, $path . '.label', 500, $result);
+                $this->assertLocalized($option['label'] ?? null, $path . '.label', FormTextLimits::LABEL, $result);
 
                 if (!$this->isUnitInterval($option['score'] ?? null, 1.0)) {
                     $result->addError($path . '.score', 'invalid_score');

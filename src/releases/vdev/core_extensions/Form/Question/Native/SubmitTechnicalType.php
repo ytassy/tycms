@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Form\Question\Native;
 
+use YTassy\Tycms\CoreExts\Form\Definition\FormTextLimits;
 use YTassy\Tycms\CoreExts\Form\Definition\LocalizedText;
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\FormQuestionTypeException;
 
@@ -31,7 +32,7 @@ final class SubmitTechnicalType extends AbstractQuestionType
         // soit non vide dans la langue par défaut du Space.
         $label = $config['label'] ?? null;
 
-        LocalizedText::assertLocalized($label, 'config.label', 500);
+        LocalizedText::assertLocalized($label, 'config.label', FormTextLimits::LABEL);
 
         $variant = $config['variant'] ?? 'primary';
 

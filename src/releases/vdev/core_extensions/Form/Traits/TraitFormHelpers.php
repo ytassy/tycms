@@ -1,0 +1,26 @@
+<?php
+
+declare(strict_types=1);
+
+namespace YTassy\Tycms\CoreExts\Form\Traits;
+
+use YTassy\Tycms\CoreExts\Form\Helper\FormDefinitionHelper;
+use YTassy\Tycms\CoreExts\Form\Helper\FormVersionHelper;
+
+/**
+ * Accès typés aux helpers internes de `plg_form`.
+ *
+ * Un WF compose ce trait et appelle `$this->formDefinitionHelper` ou
+ * `$this->formVersionHelper` ; il ne passe jamais par `getSharedExtensionsClass`
+ * directement.
+ */
+trait TraitFormHelpers
+{
+    protected FormDefinitionHelper $formDefinitionHelper {
+        get => $this->getSharedExtensionsClass(FormDefinitionHelper::class);
+    }
+
+    protected FormVersionHelper $formVersionHelper {
+        get => $this->getSharedExtensionsClass(FormVersionHelper::class);
+    }
+}

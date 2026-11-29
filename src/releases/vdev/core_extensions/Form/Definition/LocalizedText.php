@@ -12,6 +12,8 @@ use YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\FormQuestionTypeException;
  * Une valeur est soit une chaîne brute — y compris une clé `LG_...` — soit un
  * objet de variantes par locale. La résolution ne choisit jamais une langue de
  * repli : une variante absente produit une chaîne vide, comme le reste du CMS.
+ *
+ * @internal Utilitaire interne, pas un contrat extensible.
  */
 final class LocalizedText
 {

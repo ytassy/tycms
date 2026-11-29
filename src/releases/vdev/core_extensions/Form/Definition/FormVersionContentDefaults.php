@@ -14,6 +14,27 @@ use YTassy\Tycms\CoreExts\Form\Question\FormQuestionTypeRegistry;
  */
 final class FormVersionContentDefaults
 {
+    /** Libellés standardisés, modifiables par l'auteur du formulaire. */
+    private const DEFAULT_SUCCESS_MESSAGE = [
+        'fr' => 'Merci, votre réponse a été enregistrée.',
+        'en' => 'Thank you, your answer has been saved.',
+    ];
+
+    private const DEFAULT_PREVIOUS_LABEL = [
+        'fr' => 'Précédent',
+        'en' => 'Previous',
+    ];
+
+    private const DEFAULT_NEXT_LABEL = [
+        'fr' => 'Suivant',
+        'en' => 'Next',
+    ];
+
+    private const DEFAULT_SUBMIT_LABEL = [
+        'fr' => 'Envoyer',
+        'en' => 'Submit',
+    ];
+
     public function __construct(private readonly FormQuestionTypeRegistry $types)
     {
     }
@@ -48,9 +69,9 @@ final class FormVersionContentDefaults
             'settings' => [
                 'require_authentication' => false,
                 'one_response_per_user' => false,
-                'success_message' => '',
-                'previous_label' => '',
-                'next_label' => '',
+                'success_message' => self::DEFAULT_SUCCESS_MESSAGE,
+                'previous_label' => self::DEFAULT_PREVIOUS_LABEL,
+                'next_label' => self::DEFAULT_NEXT_LABEL,
             ],
         ];
     }
@@ -118,12 +139,19 @@ final class FormVersionContentDefaults
     {
         $definition = $this->types->find($type);
         $handler = $this->types->handler($type);
+        $config = $definition !== null && $handler !== null ? $handler->getDefaultConfig() : [];
+
+        // Le bouton reçoit un libellé exploitable tout de suite : l'auteur le
+        // modifie dans l'éditeur, la publication exige qu'il reste non vide.
+        if ($type === 'form.technical.submit') {
+            $config['label'] = self::DEFAULT_SUBMIT_LABEL;
+        }
 
         return [
             'id' => $this->uuid(),
             'kind' => 'technical',
             'type' => $type,
-            'config' => $definition !== null && $handler !== null ? $handler->getDefaultConfig() : [],
+            'config' => $config,
             'ui' => [],
         ];
     }

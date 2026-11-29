@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace YTassy\Tycms\CoreExts\Form\Definition;
 
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\FormQuestionContext;
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\FormRendererMode;
 use YTassy\Tycms\CoreExts\Form\Question\FormQuestionTypeRegistry;
 
 /**
@@ -132,7 +133,7 @@ final class FormVersionContentProjector
         $context = new FormQuestionContext(
             question: $element,
             content: $content,
-            mode: 'create',
+            mode: FormRendererMode::CREATE,
             locale: $locale,
         );
 

@@ -625,9 +625,13 @@ son kind, son handler et ses capacités ; le handler implémente
 ACL. Une extension qui peut fonctionner sans `plg_form` vérifie sa présence avant
 de charger la classe du fournisseur.
 
-Aucun écran, aucune route et aucun composant de page n'est publié tant que le lot
-correspondant n'est pas livré : ne pas présenter la fonctionnalité comme
-disponible. Le contrat complet, les lots et les exclusions sont décrits dans le
+L'API d'administration est livrée sous `/administrator/api/forms` : lecture,
+création, brouillon, brouillon depuis la version publiée, preflight, publication
+`keep` et archivage. Le WF contrôle le Space réel, verrouille la définition et
+refuse une publication identique par `FORM_VERSION_UNCHANGED`. L'éditeur Vue,
+le renderer public et la soumission restent à construire : ne pas présenter la
+fonctionnalité comme disponible pour les visiteurs. Le contrat complet, les lots
+et les exclusions sont décrits dans le
 [chantier des formulaires](IA/CurrentWorks/FORM.md).
 
 ## Périmètre restant

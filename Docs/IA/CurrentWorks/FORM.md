@@ -6,8 +6,10 @@ Ce document fixe la conception de la nouvelle extension Core `plg_form`. Il est
 rédigé comme un **contrat d’implémentation** pour les agents qui reprendront le
 chantier. Le socle livré couvre l’extension, sa migration, ses tables, ses
 permissions, le catalogue natif du premier lot, le validateur du contenu, les
-valeurs initiales de réponse et la projection localisée ; le reste du document
-décrit le comportement attendu de ce qui n’est pas encore construit.
+valeurs initiales de réponse, la projection localisée et le cycle administratif
+(helpers, WF, API `/administrator/api/forms`) ; le reste du document décrit le
+comportement attendu de ce qui n’est pas encore construit, notamment l’éditeur
+Vue, le renderer public et la soumission.
 
 Les décisions marquées « retenu » ou « obligatoire » ne doivent pas être
 remplacées par une interprétation locale. Une difficulté technique ne justifie

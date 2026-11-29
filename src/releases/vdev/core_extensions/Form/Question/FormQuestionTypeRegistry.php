@@ -69,14 +69,6 @@ final class FormQuestionTypeRegistry extends BaseApplicationItem
             throw new TechException('Type de question déjà enregistré : ' . $definition->id);
         }
 
-        if (!in_array($definition->nodeKind, [
-            FormQuestionTypeDefinition::KIND_STATIC,
-            FormQuestionTypeDefinition::KIND_QUESTION,
-            FormQuestionTypeDefinition::KIND_TECHNICAL,
-        ], true)) {
-            throw new TechException('Kind invalide pour le type : ' . $definition->id);
-        }
-
         // La classe doit exister, être concrète et implémenter le contrat.
         if (!class_exists($definition->handlerClass)) {
             throw new TechException('Handler de type de question introuvable : ' . $definition->id);

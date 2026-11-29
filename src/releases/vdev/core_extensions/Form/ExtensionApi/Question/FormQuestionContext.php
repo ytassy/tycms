@@ -14,9 +14,6 @@ namespace YTassy\Tycms\CoreExts\Form\ExtensionApi\Question;
  */
 final readonly class FormQuestionContext
 {
-    /** Modes acceptés par le renderer public et l'administration. */
-    public const MODES = ['create', 'edit', 'preview', 'readonly'];
-
     /**
      * @param array<string, mixed> $question Nœud de question normalisé.
      * @param array<string, mixed> $content Contenu de version normalisé.
@@ -28,16 +25,12 @@ final readonly class FormQuestionContext
     public function __construct(
         public array $question,
         public array $content,
-        public string $mode,
+        public FormRendererMode $mode,
         public string $locale,
         public array $options = [],
         public ?int $spaceId = null,
         public array $serverData = [],
     ) {
-        if (!in_array($mode, self::MODES, true)) {
-            throw new \InvalidArgumentException('Mode de renderer inconnu : ' . $mode);
-        }
-
         if ($locale === '') {
             throw new \InvalidArgumentException('La locale du contexte est obligatoire.');
         }
@@ -46,12 +39,12 @@ final readonly class FormQuestionContext
     /** Le mode autorise-t-il une saisie utilisateur ? */
     public function isEditable(): bool
     {
-        return $this->mode === 'create' || $this->mode === 'edit';
+        return $this->mode->isEditable();
     }
 
     /** Le mode est-il un aperçu sans soumission réelle ? */
     public function isPreview(): bool
     {
-        return $this->mode === 'preview';
+        return $this->mode->isPreview();
     }
 }

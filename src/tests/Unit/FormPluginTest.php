@@ -22,9 +22,11 @@ final class FormPluginTest extends FrameworkTestCase
         self::assertNull($plugin->getFrontendEntry());
         self::assertNotSame('', $plugin->getIconClass());
 
-        // Le socle ne publie encore aucune route métier : les contrôleurs
-        // arrivent avec le cycle administratif et la soumission publique.
-        self::assertSame([], $plugin->getControllers());
+        // Le socle déclare l'API d'administration ; la soumission publique et
+        // les autres points d'entrée arrivent avec leur lot.
+        $controllers = $plugin->getControllers();
+        self::assertCount(1, $controllers);
+        self::assertInstanceOf(\YTassy\Tycms\CoreExts\Form\Controller\FormAdminController::class, $controllers[0]);
     }
 
     #[Test]

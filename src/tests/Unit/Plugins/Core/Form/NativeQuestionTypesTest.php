@@ -7,6 +7,7 @@ namespace YTassy\Tycms\Tests\Unit\Plugins\Core\Form;
 use PHPUnit\Framework\Attributes\Test;
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\FormQuestionContext;
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\FormQuestionTypeException;
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\FormRendererMode;
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\IFormQuestionType;
 use YTassy\Tycms\CoreExts\Form\Question\FormQuestionCatalog;
 use YTassy\Tycms\CoreExts\Form\Question\FormQuestionTypeRegistry;
@@ -211,7 +212,7 @@ final class NativeQuestionTypesTest extends FrameworkTestCase
         bool $required = false,
         array $config = [],
         array $options = [],
-        string $mode = 'create',
+        FormRendererMode $mode = FormRendererMode::CREATE,
     ): FormQuestionContext {
         $questionConfig = array_merge([
             'max_length' => 255,

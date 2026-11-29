@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Form\Question\Native;
 
+use YTassy\Tycms\CoreExts\Form\Definition\FormTextLimits;
 use YTassy\Tycms\CoreExts\Form\Definition\LocalizedText;
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\FormQuestionContext;
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\FormQuestionTypeException;
@@ -20,7 +21,6 @@ abstract class AbstractOptionsQuestionType extends AbstractQuestionType
 {
     public const MAX_OPTIONS = 500;
     public const MAX_OPTION_VALUE_LENGTH = 255;
-    public const MAX_OPTION_LABEL_LENGTH = 500;
 
     public function getDefaultConfig(): array
     {
@@ -161,7 +161,7 @@ abstract class AbstractOptionsQuestionType extends AbstractQuestionType
 
             $seen[$value] = true;
 
-            LocalizedText::assertLocalized($option['label'] ?? null, $path . '.label', self::MAX_OPTION_LABEL_LENGTH);
+            LocalizedText::assertLocalized($option['label'] ?? null, $path . '.label', FormTextLimits::LABEL);
 
             $disabled = $option['disabled'] ?? false;
 

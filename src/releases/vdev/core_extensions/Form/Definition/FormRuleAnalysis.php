@@ -10,6 +10,8 @@ namespace YTassy\Tycms\CoreExts\Form\Definition;
  * Cette analyse sert aux contrôles croisés de publication : une question lue
  * par une condition ne doit être ni contrôlée ni masquable, et la source d'une
  * copie doit rester visible et non calculée.
+ *
+ * @internal Utilitaire de validation, jamais persisté.
  */
 final class FormRuleAnalysis
 {
