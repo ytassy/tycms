@@ -1,5 +1,11 @@
 <template>
 	<div>
+		<div class="mb-2">
+			<label class="form-label" for="form-technical-name">Nom</label>
+			<input id="form-technical-name" v-model.trim="question.technical_name" class="form-control"
+				maxlength="64" placeholder="question_1">
+		</div>
+
 		<LocalizedTextField v-model="question.label" label="Intitulé"
 			:locales="locales" :locale="locale" :space-id="spaceId" :max-length="500" />
 		<LocalizedTextField v-model="question.help" label="Aide" mode="textarea"
@@ -28,15 +34,19 @@
 			<h3 class="h6">Options</h3>
 			<FormOptionsEditor :source="question.config.options_source" />
 		</div>
+
+		<FormElementOptionsInspector :question="question" :type="type" :locales="locales" :locale="locale"
+			:space-id="spaceId" />
 	</div>
 </template>
 
 <script>
 import LocalizedTextField from '../../../common/LocalizedTextField.vue'
+import FormElementOptionsInspector from './FormElementOptionsInspector.vue'
 import FormOptionsEditor from './FormOptionsEditor.vue'
 
 export default {
-	components: { LocalizedTextField, FormOptionsEditor },
+	components: { LocalizedTextField, FormElementOptionsInspector, FormOptionsEditor },
 	props: {
 		question: { type: Object, required: true },
 		type: { type: Object, default: null },

@@ -242,6 +242,10 @@ final class FormVersionContentValidator
 
         $elementCount = 0;
 
+        // Les noms techniques servent aux automatisations : ils restent
+        // uniques dans toute la version, même en brouillon.
+        $technicalNames = [];
+
         foreach ($pages as $pageIndex => $page) {
             $pagePath = 'pages.' . $pageIndex;
 
@@ -326,6 +330,7 @@ final class FormVersionContentValidator
                         $sectionId,
                         $defaultLocale,
                         $forPublication,
+                        $technicalNames,
                         $result,
                     );
 
@@ -357,6 +362,7 @@ final class FormVersionContentValidator
         ?string $sectionId,
         string $defaultLocale,
         bool $forPublication,
+        array &$technicalNames,
         FormValidationResult $result,
     ): void {
         if (!$this->isMap($element)) {
@@ -418,6 +424,7 @@ final class FormVersionContentValidator
             $allowed[] = 'required';
             $allowed[] = 'default';
             $allowed[] = 'validation';
+            $allowed[] = 'technical_name';
         }
 
         $this->assertKnownKeys($element, $allowed, $path, $result);
@@ -469,6 +476,20 @@ final class FormVersionContentValidator
 
         if ($forPublication && LocalizedText::isBlank($element['label'] ?? null, $defaultLocale)) {
             $result->addError($path . '.label', 'label_required');
+        }
+
+        $technicalName = $element['technical_name'] ?? null;
+
+        if ($technicalName !== null) {
+            if (!is_string($technicalName) || preg_match('/\A[a-z][a-z0-9_]{0,63}\z/', $technicalName) !== 1) {
+                $result->addError($path . '.technical_name', 'invalid_technical_name');
+            } elseif (isset($technicalNames[$technicalName])) {
+                $result->addError($path . '.technical_name', 'duplicate_technical_name');
+            } else {
+                $technicalNames[$technicalName] = $path;
+            }
+        } elseif ($forPublication) {
+            $result->addError($path . '.technical_name', 'technical_name_required');
         }
 
         if (!array_key_exists('required', $element) || !is_bool($element['required'])) {
@@ -524,9 +545,38 @@ final class FormVersionContentValidator
             return;
         }
 
-        foreach (array_keys($ui) as $key) {
+        foreach ($ui as $key => $value) {
             if (!in_array($key, $definition->uiKeys, true)) {
                 $result->addError($path . '.' . $key, 'unknown_property');
+                continue;
+            }
+
+            if ($key === 'cols' && (!is_int($value) || $value < 1 || $value > 12)) {
+                $result->addError($path . '.' . $key, 'invalid_option');
+            }
+
+            if ($key === 'size' && !in_array($value, ['sm', 'normal', 'lg'], true)) {
+                $result->addError($path . '.' . $key, 'invalid_option');
+            }
+
+            if ($key === 'rows' && (!is_int($value) || $value < 2 || $value > 20)) {
+                $result->addError($path . '.' . $key, 'invalid_option');
+            }
+
+            if ($key === 'layout' && !in_array($value, ['stacked', 'inline', 'columns_2', 'columns_3'], true)) {
+                $result->addError($path . '.' . $key, 'invalid_option');
+            }
+
+            if ($key === 'css_class' && (!is_string($value)
+                || ($value !== '' && preg_match('/\A[a-z][a-z0-9_-]{0,63}\z/', $value) !== 1))) {
+                $result->addError($path . '.' . $key, 'invalid_css_class');
+            }
+        }
+
+        // Les textes d'invite suivent les règles des autres textes localisés.
+        foreach ($definition->localizedUiPaths as $localizedPath) {
+            if (array_key_exists($localizedPath, $ui)) {
+                $this->assertLocalized($ui[$localizedPath], $path . '.' . $localizedPath, FormTextLimits::PLACEHOLDER, $result);
             }
         }
     }
@@ -921,8 +971,8 @@ final class FormVersionContentValidator
         bool $forPublication,
         FormValidationResult $result,
     ): void {
-        // L'invariant garantit qu'une combinaison de conditions ne rend jamais
-        // le formulaire impossible à soumettre ; il bloque la publication.
+        // Le bouton est facultatif : une autre extension peut fournir sa
+        // propre soumission. S'il existe, il reste unique et sur la dernière page.
         $report = static function (string $path, string $code) use ($forPublication, $result): void {
             if ($forPublication) {
                 $result->addError($path, $code);
@@ -932,8 +982,6 @@ final class FormVersionContentValidator
         };
 
         if ($submit === []) {
-            $report('pages', 'submit_missing');
-
             return;
         }
 

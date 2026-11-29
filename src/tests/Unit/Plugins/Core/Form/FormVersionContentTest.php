@@ -51,6 +51,73 @@ final class FormVersionContentTest extends FrameworkTestCase
     }
 
     #[Test]
+    public function publicationRequiresATechnicalNamePerQuestion(): void
+    {
+        $content = $this->publishableContent();
+        unset($content['pages'][0]['sections'][0]['elements'][0]['technical_name']);
+
+        $result = $this->validator()->validate($content, 'fr', forPublication: true);
+
+        self::assertFalse($result->isValid());
+        self::assertCount(1, $this->errorsWith($result->errors(), 'technical_name_required'));
+    }
+
+    #[Test]
+    public function technicalNamesAreUniqueAndWellFormed(): void
+    {
+        $content = $this->publishableContent();
+        $content['pages'][0]['sections'][0]['elements'][0]['technical_name'] = 'Nom invalide';
+
+        $result = $this->validator()->validate($content, 'fr');
+
+        self::assertCount(1, $this->errorsWith($result->errors(), 'invalid_technical_name'));
+
+        $content = $this->publishableContent();
+        $question = $content['pages'][0]['sections'][0]['elements'][0];
+        $question['id'] = $this->uuid();
+        $content['pages'][0]['sections'][0]['elements'][] = $question;
+
+        $result = $this->validator()->validate($content, 'fr');
+
+        self::assertCount(1, $this->errorsWith($result->errors(), 'duplicate_technical_name'));
+    }
+
+    #[Test]
+    public function uiOptionsAreValidated(): void
+    {
+        $content = $this->publishableContent();
+        $content['pages'][0]['sections'][0]['elements'][0]['ui'] = [
+            'cols' => 0,
+            'size' => 'huge',
+            'css_class' => 'deux classes',
+            'placeholder' => 123,
+        ];
+
+        $result = $this->validator()->validate($content, 'fr');
+
+        self::assertCount(2, $this->errorsWith($result->errors(), 'invalid_option'));
+        self::assertCount(1, $this->errorsWith($result->errors(), 'invalid_css_class'));
+        self::assertCount(1, $this->errorsWith($result->errors(), 'localized_invalid'));
+    }
+
+    #[Test]
+    public function projectionResolvesTheLocalizedPlaceholder(): void
+    {
+        $content = $this->publishableContent();
+        $content['pages'][0]['sections'][0]['elements'][0]['ui'] = [
+            'placeholder' => ['fr' => 'Votre nom', 'en' => 'Your name'],
+        ];
+
+        $localize = static fn (mixed $value, string $locale): string => is_array($value)
+            ? (string) ($value[$locale] ?? $value['fr'] ?? '')
+            : (string) $value;
+
+        $projected = $this->projector()->project($content, 'en', $localize);
+
+        self::assertSame('Your name', $projected['pages'][0]['sections'][0]['elements'][0]['ui']['placeholder']);
+    }
+
+    #[Test]
     public function envelopeRejectsUnknownPropertiesAndWrongSchema(): void
     {
         $content = $this->publishableContent();
@@ -147,15 +214,17 @@ final class FormVersionContentTest extends FrameworkTestCase
     }
 
     #[Test]
-    public function aMissingSubmitButtonBlocksPublicationOnly(): void
+    public function aContentWithoutSubmitButtonIsPublishable(): void
     {
         $content = $this->publishableContent();
-        array_pop($content['pages'][0]['sections'][0]['elements']);
+        $content['pages'][0]['sections'][0]['elements'] = array_values(array_filter(
+            $content['pages'][0]['sections'][0]['elements'],
+            static fn (array $element): bool => $element['type'] !== 'form.technical.submit',
+        ));
 
-        self::assertTrue($this->validator()->validate($content, 'fr')->isValid());
+        $result = $this->validator()->validate($content, 'fr', forPublication: true);
 
-        $codes = $this->validator()->validate($content, 'fr', forPublication: true)->errorCodes();
-        self::assertContains('submit_missing', $codes);
+        self::assertTrue($result->isValid(), json_encode($result->errors()));
     }
 
     #[Test]
@@ -330,6 +399,11 @@ final class FormVersionContentTest extends FrameworkTestCase
     private function defaults(): FormVersionContentDefaults
     {
         return new FormVersionContentDefaults($this->registry());
+    }
+
+    private function projector(): FormVersionContentProjector
+    {
+        return new FormVersionContentProjector($this->registry());
     }
 
     /** @return array<string, mixed> */

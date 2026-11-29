@@ -39,7 +39,6 @@
 							:disabled="elementIndex === section.elements.length - 1"
 							@click.stop="$emit('move-element', { section, index: elementIndex, delta: 1 })">↓</button>
 						<button type="button" class="btn btn-sm btn-outline-danger"
-							:disabled="element.type === 'form.technical.submit'"
 							@click.stop="$emit('remove-element', { section, index: elementIndex })">×</button>
 					</li>
 				</ul>
@@ -53,9 +52,9 @@
 		</div>
 
 		<b-popover v-model:show="adding.open" :target="adding.target" placement="bottom-start">
-			<div style="min-width: 260px; max-height: 60vh; overflow: auto">
+			<div style="min-width: 240px; max-height: 60vh; overflow: auto">
 				<div v-for="group in typeGroups" :key="group.label" class="mb-2">
-					<div class="text-uppercase small text-body-secondary fw-semibold px-1 mb-1">
+					<div class="text-uppercase small text-body-secondary fw-semibold mb-1 form-type-group-title">
 						<i :class="groupIcon(group)" class="me-1" aria-hidden="true"></i>{{ group.label }}
 					</div>
 					<button v-for="type in group.types" :key="type.id" type="button"
@@ -119,6 +118,12 @@ export default {
 
 <style scoped>
 .form-add-element-trigger { border-style: dashed; }
+
+.form-type-group-title {
+	padding: .2rem .4rem;
+	background:  #eeeff1;
+	border-radius: .25rem;
+}
 
 .form-tree-row {
 	display: flex;

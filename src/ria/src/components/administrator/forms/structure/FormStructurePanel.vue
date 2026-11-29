@@ -4,7 +4,7 @@
 		@add-page="$emit('add-page')"
 		@remove-page="$emit('remove-page', $event)"
 		@add-section="$emit('add-section', $event)"
-		@remove-section="$emit('remove-section', $event)"
+		@remove-section="onRemoveSection"
 		@add-element="$emit('add-element', $event)"
 		@remove-element="$emit('remove-element', $event)"
 		@move-element="$emit('move-element', $event)" />
@@ -22,5 +22,11 @@ export default {
 		locale: { type: String, default: 'fr' },
 	},
 	emits: ['select', 'add-page', 'remove-page', 'add-section', 'remove-section', 'add-element', 'remove-element', 'move-element'],
+	methods: {
+		// `remove-section` porte deux arguments : la page et l'index.
+		onRemoveSection(page, index) {
+			this.$emit('remove-section', page, index)
+		},
+	},
 }
 </script>

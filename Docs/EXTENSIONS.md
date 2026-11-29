@@ -634,12 +634,22 @@ Le composant de page `form.user-form` insère un formulaire publié du même Spa
 sur une page publique. Il ne copie jamais les questions : la page référence un
 `form_id`, le rendu relit la version publiée actuelle et émet un jeton signé
 expirant à deux heures. La soumission passe par `POST /form/api/submissions`,
-avec CSRF, validation serveur et limitation de débit. Le composant est en
-création seule ; la modification d'une réponse appartient au contrat de l'hôte.
+avec CSRF, validation serveur et limitation de débit. Le bouton de soumission de
+la version est facultatif : sans lui, le composant public n'affiche aucun
+déclencheur et une autre extension peut appeler l'API avec le sien. Le composant
+est en création seule ; la modification d'une réponse appartient au contrat de
+l'hôte.
 L'éditeur d'administration organise la structure et les paramètres dans un
 panneau à onglets, avec un aperçu temps réel rendu par le même renderer en mode
 `preview`, sans jeton ni soumission. Les onglets Conditions et Évaluation
 annoncent leur lot.
+
+Chaque question porte un `technical_name` stable, obligatoire à la publication
+et unique dans la version : il servira aux automatisations, tandis que les
+réponses restent indexées par UUID. Les options de présentation sont déclarées
+par type (`ui_keys`, `localized_ui_paths`) : largeur de colonne, taille
+Bootstrap, texte d’invite localisé, lignes, disposition des choix et classe CSS
+unique.
 
 Les extensions déclarent leurs types de question via
 `Form\ExtensionApi\Question\IFormQuestionTypeProvider` et leurs composants Vue

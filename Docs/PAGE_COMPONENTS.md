@@ -437,8 +437,10 @@ cardinalité et la limitation de débit, normalise les réponses et enregistre l
 réponse avec sa liaison d'hôte. La réponse HTTP ne renvoie ni identifiant
 séquentiel ni valeur saisie.
 
-Les modes aperçu et canevas sont inertes : aucun jeton n'est émis et aucun appel
-de soumission n'est effectué. L'éditeur d'administration affiche un aperçu du
+Le bouton de soumission de la version est facultatif. Sans lui, le composant
+n'affiche aucun déclencheur ; l'hôte fournit sa propre soumission et appelle
+l'API avec son jeton. Les modes aperçu et canevas sont inertes : aucun jeton
+n'est émis et aucun appel de soumission n'est effectué. L'éditeur d'administration affiche un aperçu du
 brouillon avec le même renderer Vue, en mode `preview`. Les conditions et les options dynamiques ne sont
 pas encore livrées ; une version qui en dépend est déclarée indisponible plutôt
 que rendue avec une visibilité ou une liste fausse.

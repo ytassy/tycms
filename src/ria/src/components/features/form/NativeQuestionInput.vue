@@ -1,29 +1,31 @@
 <template>
 	<div class="user-form-input">
-		<input v-if="isText" :id="question.id" :type="inputType" class="form-control"
-			:value="modelValue ?? ''" :disabled="disabled" :maxlength="maxLength"
+		<input v-if="isText" :id="question.id" :type="inputType" class="form-control" :class="inputClass"
+			:value="modelValue ?? ''" :disabled="disabled" :maxlength="maxLength" :placeholder="placeholder"
 			:aria-invalid="errors.length > 0" :aria-describedby="describedBy" @input="emitText">
 
 		<textarea v-else-if="question.type === 'form.question.textarea'" :id="question.id" class="form-control"
-			:rows="4" :value="modelValue ?? ''" :disabled="disabled" :maxlength="maxLength"
+			:class="inputClass" :rows="rows" :value="modelValue ?? ''" :disabled="disabled"
+			:maxlength="maxLength" :placeholder="placeholder"
 			:aria-invalid="errors.length > 0" :aria-describedby="describedBy" @input="emitText" />
 
-		<input v-else-if="question.type === 'form.question.number'" :id="question.id" type="number" class="form-control"
-			:value="modelValue ?? ''" :disabled="disabled" :step="step"
+		<input v-else-if="question.type === 'form.question.number'" :id="question.id" type="number"
+			class="form-control" :class="inputClass" :value="modelValue ?? ''" :disabled="disabled"
+			:step="step" :placeholder="placeholder"
 			:aria-invalid="errors.length > 0" :aria-describedby="describedBy" @input="emitNumber">
 
 		<select v-else-if="question.type === 'form.question.select'" :id="question.id" class="form-select"
-			:value="modelValue ?? ''" :disabled="disabled" :aria-invalid="errors.length > 0"
+			:class="selectClass" :value="modelValue ?? ''" :disabled="disabled" :aria-invalid="errors.length > 0"
 			:aria-describedby="describedBy" @change="emitSelect">
-			<option value="">—</option>
+			<option value="">{{ placeholder || '—' }}</option>
 			<option v-for="option in options" :key="option.value" :value="option.value" :disabled="option.disabled">
 				{{ option.label }}
 			</option>
 		</select>
 
-		<div v-else-if="question.type === 'form.question.radio'" role="radiogroup"
+		<div v-else-if="question.type === 'form.question.radio'" role="radiogroup" :class="layoutContainerClass"
 			:aria-invalid="errors.length > 0" :aria-describedby="describedBy">
-			<div v-for="option in options" :key="option.value" class="form-check">
+			<div v-for="option in options" :key="option.value" :class="optionClass">
 				<input :id="`${question.id}-${option.value}`" class="form-check-input" type="radio"
 					:name="question.id" :value="option.value" :checked="modelValue === option.value"
 					:disabled="disabled || option.disabled" @change="emit(option.value)">
@@ -31,9 +33,9 @@
 			</div>
 		</div>
 
-		<div v-else-if="question.type === 'form.question.checkbox'"
+		<div v-else-if="question.type === 'form.question.checkbox'" :class="layoutContainerClass"
 			:aria-invalid="errors.length > 0" :aria-describedby="describedBy">
-			<div v-for="option in options" :key="option.value" class="form-check">
+			<div v-for="option in options" :key="option.value" :class="optionClass">
 				<input :id="`${question.id}-${option.value}`" class="form-check-input" type="checkbox"
 					:value="option.value" :checked="isChecked(option.value)"
 					:disabled="disabled || option.disabled" @change="toggle(option.value)">
@@ -67,6 +69,30 @@ export default {
 		},
 		maxLength() {
 			return Number(this.question.config?.max_length) || null
+		},
+		ui() { return this.question.ui ?? {} },
+		placeholder() { return this.ui.placeholder || '' },
+		rows() { return Math.min(20, Math.max(2, Number(this.ui.rows) || 4)) },
+		inputClass() {
+			return {
+				'form-control-sm': this.ui.size === 'sm',
+				'form-control-lg': this.ui.size === 'lg',
+			}
+		},
+		selectClass() {
+			return {
+				'form-select-sm': this.ui.size === 'sm',
+				'form-select-lg': this.ui.size === 'lg',
+			}
+		},
+		layoutContainerClass() {
+			return this.ui.layout === 'inline' ? '' : 'row'
+		},
+		optionClass() {
+			if (this.ui.layout === 'inline') return 'form-check form-check-inline'
+			if (this.ui.layout === 'columns_2') return 'form-check col-12 col-sm-6'
+			if (this.ui.layout === 'columns_3') return 'form-check col-12 col-sm-4'
+			return 'form-check col-12'
 		},
 		step() {
 			const step = this.question.config?.step

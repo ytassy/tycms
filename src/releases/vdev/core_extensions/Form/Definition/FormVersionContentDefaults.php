@@ -128,6 +128,8 @@ final class FormVersionContentDefaults
             'help' => '',
             'required' => false,
             'default' => null,
+            // Nom stable pour l'automatisation, modifiable dans l'éditeur.
+            'technical_name' => 'question_1',
             'validation' => [],
             'config' => $definition !== null && $handler !== null ? $handler->getDefaultConfig() : [],
             'ui' => [],

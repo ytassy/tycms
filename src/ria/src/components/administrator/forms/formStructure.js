@@ -20,7 +20,7 @@ export function createElement(type) {
 		kind: type.kind,
 		type: type.id,
 		config: clone(type.default_config ?? {}),
-		ui: [],
+		ui: {},
 	}
 
 	if (type.kind === 'static') {
@@ -34,6 +34,8 @@ export function createElement(type) {
 		element.required = false
 		element.default = null
 		element.validation = []
+		// Nom stable pour l'automatisation ; l'auteur peut le renommer.
+		element.technical_name = 'question_' + crypto.randomUUID().replace(/-/g, '').slice(0, 8)
 	}
 
 	return element
@@ -61,22 +63,6 @@ export function moveSubmitToLastPage(content) {
 	}
 
 	if (submit) lastSection.elements.push(submit)
-}
-
-/** Recrée un bouton si la structure n'en contient plus. */
-export function ensureSubmit(content, submitType) {
-	const exists = content.pages.some(page => page.sections.some(section =>
-		section.elements.some(element => element.type === 'form.technical.submit')))
-
-	if (exists) {
-		moveSubmitToLastPage(content)
-		return
-	}
-
-	const lastPage = content.pages[content.pages.length - 1]
-	const lastSection = lastPage?.sections[lastPage.sections.length - 1]
-
-	if (lastSection && submitType) lastSection.elements.push(createElement(submitType))
 }
 
 /**

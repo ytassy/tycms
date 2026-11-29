@@ -91,7 +91,6 @@ import {
 	createElement,
 	createPage,
 	createSection,
-	ensureSubmit,
 	findNode,
 	moveSubmitToLastPage,
 } from './formStructure.js'
@@ -259,7 +258,6 @@ export default {
 		},
 		removeSection(page, index) {
 			page.sections.splice(index, 1)
-			ensureSubmit(this.content, this.submitType())
 			this.selected = null
 		},
 		addElement({ section, typeId }) {
@@ -278,9 +276,6 @@ export default {
 			if (target < 0 || target >= section.elements.length) return
 			const [element] = section.elements.splice(index, 1)
 			section.elements.splice(target, 0, element)
-		},
-		submitType() {
-			return this.store.types.find(type => type.id === 'form.technical.submit') ?? null
 		},
 		async save() {
 			if (!this.content) return false

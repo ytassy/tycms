@@ -28,6 +28,10 @@ export function projectPreviewContent(content, locale) {
 						option.label = selectLocalizedText(option.label, locale)
 					}
 				}
+
+				if (element.ui && element.ui.placeholder !== undefined) {
+					element.ui.placeholder = selectLocalizedText(element.ui.placeholder, locale)
+				}
 			}
 		}
 	}

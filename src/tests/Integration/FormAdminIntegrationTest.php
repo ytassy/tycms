@@ -68,6 +68,9 @@ final class FormAdminIntegrationTest extends TestCase
         self::assertSame('fa-solid fa-caret-down', $byId['form.question.select']['icon']);
         self::assertSame('fa-solid fa-list', $byId['form.question.select']['category_icon']);
         self::assertSame('fa-solid fa-bolt', $byId['form.technical.submit']['category_icon']);
+        self::assertContains('placeholder', $byId['form.question.select']['ui_keys']);
+        self::assertSame(['placeholder'], $byId['form.question.select']['localized_ui_paths']);
+        self::assertSame([], $byId['form.technical.submit']['ui_keys']);
 
         $created = $this->api('', RequestMethod::POST, ['spaceId' => 2, 'title' => 'Inscription atelier']);
         self::assertFalse($created['error'], json_encode($created));

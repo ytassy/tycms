@@ -8,10 +8,11 @@ chantier. Le socle livré couvre l’extension, sa migration, ses tables, ses
 permissions, le catalogue natif du premier lot, le validateur du contenu, les
 valeurs initiales de réponse, la projection localisée, le cycle administratif
 (helpers, WF, API `/administrator/api/forms`), le renderer public, le composant
-de page `form.user-form` et la soumission `POST /form/api/submissions`. Le reste
-du document décrit le comportement attendu de ce qui n’est pas encore construit,
-notamment les conditions exécutées, l’évaluation, les automatisations et le
-captcha.
+de page `form.user-form` et la soumission `POST /form/api/submissions`. Les
+options d’élément (`ui`), le nom technique obligatoire à la publication et le
+bouton de soumission facultatif sont également livrés. Le reste du document
+décrit le comportement attendu de ce qui n’est pas encore construit, notamment
+les conditions exécutées, l’évaluation, les automatisations et le captcha.
 
 Les décisions marquées « retenu » ou « obligatoire » ne doivent pas être
 remplacées par une interprétation locale. Une difficulté technique ne justifie
@@ -566,8 +567,9 @@ Règles structurelles :
 - seuls les éléments `kind=question` alimentent `answers` ;
 - `kind` appartient à `static`, `question`, `technical` ;
 - le `type` détermine le contrat précis de `validation`, `config` et `ui` ;
-- `ui` contient uniquement des préférences de présentation validées, jamais du
-  CSS ou HTML libre.
+- `ui` contient uniquement des préférences de présentation validées : largeur
+  de colonne, taille Bootstrap, texte d’invite localisé, lignes, disposition des
+  choix et une classe CSS unique du thème. Jamais de style inline ni de HTML.
 
 Bornes initiales du contenu :
 
@@ -593,9 +595,14 @@ Toute question possède :
 - `help` localisé facultatif ;
 - `required` booléen, sauf règle spéciale de l’évaluation ;
 - `default` compatible avec le type, ou `null` ;
+- `technical_name` : identifiant stable pour l’automatisation, obligatoire à
+  la publication, unique dans la version et au format `[a-z][a-z0-9_]{0,63}` ;
 - `validation` limité aux clés déclarées par le type ;
 - `config` limité au schéma du type ;
-- `ui` limité aux options de présentation connues.
+- `ui` limité aux options de présentation connues : `cols` (1 à 12), `size`
+  (`sm`, `normal`, `lg`), `placeholder` localisé, `rows` (2 à 20), `layout`
+  (`stacked`, `inline`, `columns_2`, `columns_3`) et `css_class` (une seule
+  classe, sans point ni espace).
 
 Les valeurs `default` sont appliquées côté serveur. Les valeurs reçues du
 navigateur sont normalisées puis validées contre la version serveur, jamais contre
@@ -732,22 +739,24 @@ librement la valeur.
 | Type | Contrat |
 | --- | --- |
 | `form.technical.captcha` | `config.provider = pow`, aucune `FormAnswer`. La difficulté reste centralisée dans Core ; la preuve est vérifiée séparément et n’est pas stockée dans `answers`. |
-| `form.technical.submit` | `config.label` localisé et variante visuelle limitée au catalogue du renderer, aucune `FormAnswer`. Ce libellé est l’unique source du texte du bouton. |
+| `form.technical.submit` | `config.label` localisé et variante visuelle limitée au catalogue du renderer, aucune `FormAnswer`. Ce libellé est l’unique source du texte du bouton. Le bouton est facultatif. |
 
 Contraintes de navigation :
 
-- exactement un bouton de soumission ;
-- il se trouve sur la dernière page structurelle ;
-- cette dernière page ne peut pas être masquée par une règle ;
-- le bouton de soumission et le captcha requis ne peuvent pas être masqués, ni
-  directement ni par une action visant leur section ou un autre ancêtre ;
-- ils sont placés dans une section non conditionnelle de la dernière page ;
+- zéro ou un bouton de soumission ;
+- s’il est présent, il se trouve sur la dernière page structurelle, dans une
+  section non conditionnelle ;
+- s’il est présent, cette dernière page ne peut pas être masquée par une règle ;
+- le bouton et le captcha requis ne peuvent pas être masqués, ni directement ni
+  par une action visant leur section ou un autre ancêtre ;
 - les autres pages, sections et éléments peuvent avoir des conditions ;
 - le captcha est facultatif, avec zéro ou un élément par version ; lorsqu’il est
-  présent, il est requis et placé avec le bouton.
+  présent, il est requis et placé avec le bouton ;
+- sans bouton, la version reste publiable : l’hôte fournit sa propre soumission
+  et appelle l’API de soumission avec son propre déclencheur.
 
-Cet invariant garantit qu’une combinaison de conditions ne rende jamais le
-formulaire impossible à soumettre.
+Cet invariant garantit qu’une combinaison de conditions ne rende jamais un
+formulaire avec bouton impossible à soumettre.
 
 ### 6.9 Mot de passe : exclusion ferme
 
@@ -781,7 +790,8 @@ La publication est refusée si au moins une condition n’est pas remplie :
 - structure, bornes et schéma JSON valides ;
 - IDs uniques et références internes résolues ;
 - types de question disponibles et configurations valides ;
-- un bouton de soumission valide sur la dernière page non conditionnelle ;
+- s’il existe, un bouton de soumission valide sur la dernière page non
+  conditionnelle ;
 - règles valides, bornées et sans dépendance interdite ;
 - axes, options et politiques d’évaluation valides ;
 - scénarios référencés existants, publiés, du même Space et du bon trigger ;
@@ -1375,8 +1385,9 @@ améliorent l’UI ; le WF refait tous les contrôles.
 - Les pages masquées sont ignorées.
 - Si la page courante devient masquée, le renderer choisit la page visible
   précédente la plus proche, sinon la première page visible.
-- La dernière page structurelle et le bouton de soumission respectent l’invariant
-  de la section 6.8 : il existe toujours une page finale visible.
+- La dernière page structurelle et, s’il existe, le bouton de soumission
+  respectent l’invariant de la section 6.8 : une page finale visible est
+  toujours déterminée.
 - La soumission valide toutes les questions visibles de toutes les pages, pas
   seulement la page courante.
 - Le serveur recalcule intégralement la navigation logique et les obligations.
@@ -2117,7 +2128,8 @@ Le serveur recharge les ressources et recalcule toutes les décisions.
 - libellés et aides ordinaires rendus comme texte ;
 - aucun `v-html` sur une option, un message d’erreur ou une réponse brute ;
 - URLs validées par type et échappées ;
-- aucun CSS libre dans `ui` ;
+- aucun style inline dans `ui` ; une seule classe CSS validée, appliquée au
+  conteneur de l’élément ;
 - aucun iframe vidéo arbitraire.
 
 ### 19.3 CSRF, transactions et rejouement

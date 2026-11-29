@@ -21,6 +21,9 @@ final class FormTextLimits
     /** Aide contextuelle d'une question. */
     public const HELP = 5_000;
 
+    /** Texte d'invite d'un champ. */
+    public const PLACEHOLDER = 255;
+
     /** Texte statique d'un titre ou d'un paragraphe. */
     public const CONTENT = 20_000;
 

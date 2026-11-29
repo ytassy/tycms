@@ -18,6 +18,7 @@ final readonly class FormQuestionTypeDefinition
      * @param string $nodeKind Kind du nœud portant ce type.
      * @param 'label'|'content'|null $contentKey Champ localisé portant le texte principal.
      * @param list<string> $localizedConfigPaths Chemins localisés de `config`, séparés par des points.
+     * @param list<string> $localizedUiPaths Chemins localisés de `ui`, séparés par des points.
      * @param list<string> $validationKeys Clés admises dans `validation`.
      * @param list<string> $uiKeys Clés admises dans `ui`.
      */
@@ -33,6 +34,7 @@ final readonly class FormQuestionTypeDefinition
         public int $maxOptions = 0,
         public bool $supportsEvaluation = false,
         public array $localizedConfigPaths = [],
+        public array $localizedUiPaths = [],
         public array $validationKeys = [],
         public array $uiKeys = [],
     ) {

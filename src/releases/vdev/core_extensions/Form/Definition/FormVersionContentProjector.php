@@ -105,11 +105,19 @@ final class FormVersionContentProjector
             ];
         }
 
+        // Les options de présentation peuvent porter un texte localisé,
+        // comme le texte d'invite d'un champ.
+        $ui = is_array($element['ui'] ?? null) ? $element['ui'] : [];
+
+        foreach ($definition->localizedUiPaths as $localizedPath) {
+            $this->resolvePath($ui, explode('.', $localizedPath), $localize, $locale);
+        }
+
         $projected = [
             'id' => $element['id'],
             'kind' => $kind,
             'type' => $type,
-            'ui' => $element['ui'] ?? [],
+            'ui' => $ui,
         ];
 
         if ($kind === 'static') {

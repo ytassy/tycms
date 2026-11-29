@@ -67,6 +67,7 @@ final class FormQuestionCatalog implements IFormQuestionTypeProvider
                 category: 'Mise en page',
                 handlerClass: StaticHeadingType::class,
                 nodeKind: $static,
+                uiKeys: ['cols', 'css_class'],
                 contentKey: 'content',
                 hasAnswer: false,
             ),
@@ -77,6 +78,7 @@ final class FormQuestionCatalog implements IFormQuestionTypeProvider
                 category: 'Mise en page',
                 handlerClass: StaticTextType::class,
                 nodeKind: $static,
+                uiKeys: ['cols', 'css_class'],
                 contentKey: 'content',
                 hasAnswer: false,
             ),
@@ -87,6 +89,7 @@ final class FormQuestionCatalog implements IFormQuestionTypeProvider
                 category: 'Mise en page',
                 handlerClass: StaticSeparatorType::class,
                 nodeKind: $static,
+                uiKeys: ['cols', 'css_class'],
                 contentKey: null,
                 hasAnswer: false,
             ),
@@ -99,6 +102,8 @@ final class FormQuestionCatalog implements IFormQuestionTypeProvider
                 category: 'Texte',
                 handlerClass: TextQuestionType::class,
                 nodeKind: $question,
+                uiKeys: ['cols', 'size', 'css_class', 'placeholder'],
+                localizedUiPaths: ['placeholder'],
             ),
             new FormQuestionTypeDefinition(
                 id: 'form.question.textarea',
@@ -107,6 +112,8 @@ final class FormQuestionCatalog implements IFormQuestionTypeProvider
                 category: 'Texte',
                 handlerClass: TextareaQuestionType::class,
                 nodeKind: $question,
+                uiKeys: ['cols', 'size', 'css_class', 'placeholder', 'rows'],
+                localizedUiPaths: ['placeholder'],
             ),
             new FormQuestionTypeDefinition(
                 id: 'form.question.email',
@@ -115,6 +122,8 @@ final class FormQuestionCatalog implements IFormQuestionTypeProvider
                 category: 'Texte',
                 handlerClass: EmailQuestionType::class,
                 nodeKind: $question,
+                uiKeys: ['cols', 'size', 'css_class', 'placeholder'],
+                localizedUiPaths: ['placeholder'],
             ),
             new FormQuestionTypeDefinition(
                 id: 'form.question.number',
@@ -123,6 +132,8 @@ final class FormQuestionCatalog implements IFormQuestionTypeProvider
                 category: 'Texte',
                 handlerClass: NumberQuestionType::class,
                 nodeKind: $question,
+                uiKeys: ['cols', 'size', 'css_class', 'placeholder'],
+                localizedUiPaths: ['placeholder'],
             ),
 
             // Choix unique ou multiple.
@@ -134,6 +145,8 @@ final class FormQuestionCatalog implements IFormQuestionTypeProvider
                 handlerClass: SelectQuestionType::class,
                 nodeKind: $question,
                 maxOptions: 500,
+                uiKeys: ['cols', 'size', 'css_class', 'placeholder'],
+                localizedUiPaths: ['placeholder'],
             ),
             new FormQuestionTypeDefinition(
                 id: 'form.question.radio',
@@ -143,6 +156,7 @@ final class FormQuestionCatalog implements IFormQuestionTypeProvider
                 handlerClass: RadioQuestionType::class,
                 nodeKind: $question,
                 maxOptions: 500,
+                uiKeys: ['cols', 'size', 'css_class', 'layout'],
             ),
             new FormQuestionTypeDefinition(
                 id: 'form.question.checkbox',
@@ -152,6 +166,7 @@ final class FormQuestionCatalog implements IFormQuestionTypeProvider
                 handlerClass: CheckboxQuestionType::class,
                 nodeKind: $question,
                 maxOptions: 500,
+                uiKeys: ['cols', 'size', 'css_class', 'layout'],
             ),
 
             // Action technique : un seul bouton de soumission par version.

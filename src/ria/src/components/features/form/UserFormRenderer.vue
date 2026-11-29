@@ -9,44 +9,48 @@
 				<div class="user-form-page"
 					:class="{ 'user-form-target-selected': previewSelectedId === currentPage.id }"
 					@click="selectTarget(currentPage.id)">
-				<div v-for="section in currentPage.sections" :key="section.id" class="user-form-section mb-4"
+				<div v-for="section in currentPage.sections" :key="section.id" class="user-form-section"
 					:class="{ 'user-form-target-selected': previewSelectedId === section.id }"
 					@click.stop="selectTarget(section.id)">
 					<h2 v-if="section.show_title && section.title" class="h5">{{ section.title }}</h2>
 
-					<div v-for="element in section.elements" :key="element.id" class="mb-3 user-form-element"
-						:class="{ 'user-form-target-selected': previewSelectedId === element.id }"
-						@click.stop="selectTarget(element.id)">
-						<NativeStaticElement v-if="element.kind === 'static'" :question="element" />
+					<div class="row">
+						<div v-for="element in section.elements" :key="element.id" class="mb-3 user-form-element"
+							:class="[elementColumnClass(element), element.ui?.css_class, { 'user-form-target-selected': previewSelectedId === element.id }]"
+							@click.stop="selectTarget(element.id)">
+							<NativeStaticElement v-if="element.kind === 'static'" :question="element" />
 
-						<template v-else-if="element.kind === 'question'">
-							<label :for="element.id" class="form-label">
-								{{ element.label }}
-								<span v-if="element.required" class="text-danger" aria-hidden="true">*</span>
-							</label>
-							<p v-if="element.help" class="form-text mt-0">{{ element.help }}</p>
+							<template v-else-if="element.kind === 'question'">
+								<label :for="element.id" class="form-label">
+									{{ element.label }}
+									<span v-if="element.required" class="user-form-required" aria-hidden="true">*</span>
+								</label>
 
-							<component :is="questionComponent(element.type)" :question="element"
-								:model-value="modelValue[element.id] ?? null" :errors="errorsFor(element.id)"
-								:disabled="readonly || busy"
-								@update:model-value="value => update(element.id, value)" />
+								<component :is="questionComponent(element.type)" :question="element"
+									:model-value="modelValue[element.id] ?? null" :errors="errorsFor(element.id)"
+									:disabled="readonly || busy"
+									@update:model-value="value => update(element.id, value)" />
 
-							<div v-if="errorsFor(element.id).length" :id="`${element.id}-errors`"
-								class="text-danger small mt-1" role="alert">
-								<div v-for="code in errorsFor(element.id)" :key="code">{{ message(code) }}</div>
-							</div>
-						</template>
+								<p v-if="element.help" class="form-text mt-1">{{ element.help }}</p>
+
+								<div v-if="errorsFor(element.id).length" :id="`${element.id}-errors`"
+									class="text-danger small mt-1" role="alert">
+									<div v-for="code in errorsFor(element.id)" :key="code">{{ message(code) }}</div>
+								</div>
+							</template>
+						</div>
 					</div>
 				</div>
 				</div>
 			</fieldset>
 
-			<div v-if="!readonly" class="d-flex flex-wrap gap-2 align-items-center mt-3">
+			<div v-if="!readonly && (pageIndex > 0 || !isLastPage || hasSubmit)"
+				class="d-flex flex-wrap gap-2 align-items-center mt-3">
 				<button v-if="pageIndex > 0" type="button" class="btn btn-outline-secondary" :disabled="busy"
 					@click="previous">{{ previousLabel }}</button>
 				<button v-if="!isLastPage" type="button" class="btn btn-primary" :disabled="busy"
 					@click="next">{{ nextLabel }}</button>
-				<button v-else :type="preview ? 'button' : 'submit'" class="btn btn-primary user-form-submit"
+				<button v-else-if="hasSubmit" :type="preview ? 'button' : 'submit'" class="btn btn-primary user-form-submit"
 					:class="{ 'user-form-submit-preview': preview }" :disabled="!preview && busy"
 					:aria-disabled="preview ? 'true' : null"
 					:title="preview ? 'Aperçu : la soumission est désactivée' : null">
@@ -85,6 +89,10 @@ export default {
 		pages() { return this.content?.pages ?? [] },
 		currentPage() { return this.pages[this.pageIndex] ?? this.pages[0] ?? null },
 		isLastPage() { return this.pageIndex >= this.pages.length - 1 },
+		hasSubmit() {
+			return this.pages.some(page => (page.sections ?? []).some(section =>
+				(section.elements ?? []).some(element => element.type === 'form.technical.submit')))
+		},
 		readonly() { return this.mode === 'readonly' },
 		preview() { return this.mode === 'preview' },
 		submitLabel() {
@@ -142,6 +150,10 @@ export default {
 			if (this.pageIndex > 0) this.pageIndex -= 1
 			this.focusPage()
 		},
+		elementColumnClass(element) {
+			const cols = Math.min(12, Math.max(1, Number(element.ui?.cols) || 12))
+			return ['col-12', `col-md-${cols}`]
+		},
 		selectTarget(nodeId) {
 			if (this.preview) this.$emit('select', nodeId)
 		},
@@ -186,4 +198,15 @@ export default {
 }
 
 .user-form-submit-preview { cursor: not-allowed; }
+
+/* L'espace sépare deux sections, sans alourdir l'espace avant les boutons. */
+.user-form-section + .user-form-section {
+	margin-top: 2rem;
+}
+
+.user-form-required {
+	margin-left: .1rem;
+	color: var(--bs-danger, #dc3545);
+	opacity: .65;
+}
 </style>

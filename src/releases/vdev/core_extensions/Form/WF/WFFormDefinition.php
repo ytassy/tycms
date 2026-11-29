@@ -98,6 +98,8 @@ final class WFFormDefinition extends BaseWF
                 'category' => $definition->category,
                 'icon' => $definition->icon,
                 'category_icon' => FormQuestionCatalog::categoryIcon($definition->category),
+                'ui_keys' => $definition->uiKeys,
+                'localized_ui_paths' => $definition->localizedUiPaths,
                 'kind' => $definition->nodeKind->value,
                 'content_key' => $definition->contentKey,
                 'has_answer' => $definition->hasAnswer,
