@@ -102,7 +102,7 @@ class FormTypesHelper extends BaseHelper
             valueSchema: static fn (array $field): array => [
                 'type' => ($field['required'] ?? false)
                     ? 'integer' : ['integer', 'null'],
-                'enum' => array_keys($menuItemOptions)
+                'enum' => ($field['required'] ?? false) ? array_keys($menuItemOptions) : [...array_keys($menuItemOptions), null],
             ],
         ));
 
