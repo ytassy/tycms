@@ -1,0 +1,93 @@
+<?php
+
+declare(strict_types=1);
+
+namespace YTassy\Tycms\CoreExts\Form\ExtensionApi\Runtime;
+
+use YTassy\Tycms\CoreExts\Core\Helper\Language\LanguageProjectionHelper;
+use YTassy\Tycms\CoreExts\Form\Plugin;
+
+/**
+ * Prépare une version pour un affichage public.
+ *
+ * Le service produit une projection de présentation et les valeurs initiales ;
+ * il ne décide d'aucune ACL et ne persiste rien. Les conditions et les options
+ * dynamiques ne sont pas encore livrées : une version qui en dépend est
+ * déclarée indisponible plutôt que rendue dans un état faux.
+ */
+final class FormPublicRuntime
+{
+    public function __construct(private readonly Plugin $plugin)
+    {
+    }
+
+    /**
+     * @param array<string, mixed> $content Contenu validé d'une version.
+     * @param array<string, mixed> $existingAnswers Valeurs d'une réponse autorisée.
+     * @return array{content: array<string, mixed>, initial_answers: array<string, mixed>}
+     *
+     * @throws FormRuntimeException quand la version dépend d'un lot non livré
+     */
+    public function prepare(
+        array $content,
+        string $locale,
+        int $spaceId,
+        array $existingAnswers = [],
+    ): array {
+        if (($content['rules'] ?? []) !== []) {
+            throw new FormRuntimeException('conditions_unavailable');
+        }
+
+        foreach ($this->questions($content) as $question) {
+            if (($question['config']['options_source']['mode'] ?? null) === 'automation') {
+                throw new FormRuntimeException('dynamic_options_unavailable');
+            }
+        }
+
+        // Le contenu décodé porte des maps localisées sous forme de tableaux ;
+        // le helper Core attend un objet pour sélectionner la variante.
+        $localize = fn (mixed $value, string $target): string => $this->languageHelper()
+            ->projectLocalizedTextValue(is_array($value) ? (object) $value : $value, $target, $spaceId);
+
+        $answers = $this->plugin->getContentDefaults()->initialAnswers($content);
+
+        // Les valeurs d'une réponse existante remplacent les défauts, sans
+        // ajouter de clé absente de la version.
+        foreach ($existingAnswers as $questionId => $value) {
+            if (array_key_exists($questionId, $answers)) {
+                $answers[$questionId] = $value;
+            }
+        }
+
+        return [
+            'content' => $this->plugin->getContentProjector()->project($content, $locale, $localize),
+            'initial_answers' => $answers,
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $content
+     * @return list<array<string, mixed>>
+     */
+    private function questions(array $content): array
+    {
+        $questions = [];
+
+        foreach ($content['pages'] ?? [] as $page) {
+            foreach ($page['sections'] ?? [] as $section) {
+                foreach ($section['elements'] ?? [] as $element) {
+                    if (($element['kind'] ?? null) === 'question') {
+                        $questions[] = $element;
+                    }
+                }
+            }
+        }
+
+        return $questions;
+    }
+
+    private function languageHelper(): LanguageProjectionHelper
+    {
+        return $this->plugin->getApp()->getOrAddSharedExtensionsClass(LanguageProjectionHelper::class);
+    }
+}

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace YTassy\Tycms\CoreExts\Form\Traits;
 
 use YTassy\Tycms\CoreExts\Form\Helper\FormDefinitionHelper;
+use YTassy\Tycms\CoreExts\Form\Helper\FormResponseBindingHelper;
+use YTassy\Tycms\CoreExts\Form\Helper\FormResponseHelper;
 use YTassy\Tycms\CoreExts\Form\Helper\FormVersionHelper;
 
 /**
@@ -22,5 +24,13 @@ trait TraitFormHelpers
 
     protected FormVersionHelper $formVersionHelper {
         get => $this->getSharedExtensionsClass(FormVersionHelper::class);
+    }
+
+    protected FormResponseHelper $formResponseHelper {
+        get => $this->getSharedExtensionsClass(FormResponseHelper::class);
+    }
+
+    protected FormResponseBindingHelper $formResponseBindingHelper {
+        get => $this->getSharedExtensionsClass(FormResponseBindingHelper::class);
     }
 }

@@ -11,6 +11,9 @@ use YTassy\Tycms\CoreExts\Form\Definition\FormVersionContentDefaults;
 use YTassy\Tycms\CoreExts\Form\Definition\FormVersionContentProjector;
 use YTassy\Tycms\CoreExts\Form\Definition\FormVersionContentValidator;
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\IFormQuestionTypeProvider;
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\Runtime\FormPublicRuntime;
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\Runtime\FormResponseService;
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\Runtime\FormRuntimeEngine;
 use YTassy\Tycms\CoreExts\Form\Migration\Mig_1_0_0;
 use YTassy\Tycms\CoreExts\Form\Question\FormQuestionCatalog;
 use YTassy\Tycms\CoreExts\Form\Question\FormQuestionTypeRegistry;
@@ -29,6 +32,8 @@ final class Plugin extends BasePlugin
     private ?FormVersionContentValidator $contentValidator = null;
     private ?FormVersionContentProjector $contentProjector = null;
     private ?FormVersionContentDefaults $contentDefaults = null;
+    private ?FormRuntimeEngine $runtimeEngine = null;
+    private ?FormPublicRuntime $publicRuntime = null;
 
     public function getName(): string
     {
@@ -113,6 +118,23 @@ final class Plugin extends BasePlugin
     public function getContentDefaults(): FormVersionContentDefaults
     {
         return $this->contentDefaults ??= new FormVersionContentDefaults($this->requireQuestionTypeRegistry());
+    }
+
+    public function getRuntimeEngine(): FormRuntimeEngine
+    {
+        return $this->runtimeEngine ??= new FormRuntimeEngine($this->requireQuestionTypeRegistry());
+    }
+
+    public function getPublicRuntime(): FormPublicRuntime
+    {
+        return $this->publicRuntime ??= new FormPublicRuntime($this);
+    }
+
+    public function getResponseService(): FormResponseService
+    {
+        $this->requireQuestionTypeRegistry();
+
+        return $this->app->getOrAddSharedExtensionsClass(FormResponseService::class);
     }
 
     private function requireQuestionTypeRegistry(): FormQuestionTypeRegistry

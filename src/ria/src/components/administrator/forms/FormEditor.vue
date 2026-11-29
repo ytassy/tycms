@@ -24,7 +24,7 @@
 			</button>
 		</div>
 
-		<div v-else class="row g-3">
+		<div v-else-if="content" class="row g-3">
 			<div class="col-lg-5">
 				<div class="card">
 					<div class="card-body">
@@ -204,6 +204,7 @@
 				</div>
 			</div>
 		</div>
+		<div v-else class="py-3"><spinner /></div>
 	</section>
 </template>
 
@@ -241,9 +242,12 @@ export default {
 			handler() { if (!this.syncing) this.dirty = true },
 		},
 	},
+	created() {
+		// Initialiser avant le premier rendu : le template lit content.pages.
+		this.syncFromStore()
+	},
 	mounted() {
 		this.store.loadTypes()
-		this.syncFromStore()
 	},
 	methods: {
 		syncFromStore() {
@@ -251,10 +255,36 @@ export default {
 				this.content = null
 				return
 			}
+			const selectedId = this.selected?.node?.id ?? null
 			this.syncing = true
 			this.selected = null
 			this.content = JSON.parse(JSON.stringify(this.draft.content))
-			this.$nextTick(() => { this.syncing = false; this.dirty = false })
+			this.$nextTick(() => {
+				this.syncing = false
+				this.dirty = false
+				if (selectedId) this.reselect(selectedId)
+			})
+		},
+		/** Retrouve le nœud sélectionné après un rechargement du brouillon. */
+		reselect(nodeId) {
+			for (const [pageIndex, page] of this.content.pages.entries()) {
+				if (page.id === nodeId) {
+					this.selected = { type: 'page', node: page, pageIndex }
+					return
+				}
+				for (const [sectionIndex, section] of page.sections.entries()) {
+					if (section.id === nodeId) {
+						this.selected = { type: 'section', node: section, pageIndex, sectionIndex }
+						return
+					}
+					const elementIndex = section.elements.findIndex(element => element.id === nodeId)
+					if (elementIndex >= 0) {
+						this.selected = { type: 'element', node: section.elements[elementIndex], pageIndex, sectionIndex, elementIndex }
+						return
+					}
+				}
+			}
+			this.selected = null
 		},
 		text(value) { return selectLocalizedText(value, this.locale) },
 		typeLabel(typeId) {
@@ -267,11 +297,35 @@ export default {
 		addPage() {
 			const page = this.newPage()
 			this.content.pages.push(page)
+			this.moveSubmitToLastPage()
 			this.select({ type: 'page', node: page, pageIndex: this.content.pages.length - 1 })
 		},
 		removePage(index) {
 			this.content.pages.splice(index, 1)
+			this.moveSubmitToLastPage()
 			this.selected = null
+		},
+		/** Le bouton de soumission vit toujours sur la dernière page. */
+		moveSubmitToLastPage() {
+			const lastPage = this.content.pages[this.content.pages.length - 1]
+			if (!lastPage) return
+			const lastSection = lastPage.sections[lastPage.sections.length - 1]
+			if (!lastSection) return
+
+			let submit = null
+
+			for (const page of this.content.pages) {
+				for (const section of page.sections) {
+					const index = section.elements.findIndex(element => element.type === 'form.technical.submit')
+					if (index < 0) continue
+					if (section === lastSection) return
+					submit = section.elements.splice(index, 1)[0]
+					break
+				}
+				if (submit) break
+			}
+
+			if (submit) lastSection.elements.push(submit)
 		},
 		addSection(page) {
 			const section = this.newSection()
@@ -280,7 +334,24 @@ export default {
 		},
 		removeSection(page, index) {
 			page.sections.splice(index, 1)
+			this.ensureSubmit()
 			this.selected = null
+		},
+		/** Recrée un bouton si la section supprimée portait le seul existant. */
+		ensureSubmit() {
+			const exists = this.content.pages.some(page => page.sections.some(section =>
+				section.elements.some(element => element.type === 'form.technical.submit')))
+
+			if (exists) {
+				this.moveSubmitToLastPage()
+				return
+			}
+
+			const lastPage = this.content.pages[this.content.pages.length - 1]
+			const lastSection = lastPage?.sections[lastPage.sections.length - 1]
+			const type = this.store.types.find(candidate => candidate.id === 'form.technical.submit')
+
+			if (lastSection && type) lastSection.elements.push(this.newElement(type))
 		},
 		addElement(section) {
 			const typeId = this.newTypes[section.id]
