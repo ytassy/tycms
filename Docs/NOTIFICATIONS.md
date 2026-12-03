@@ -98,6 +98,20 @@ hors de la racine Vue de la page, sous `src/ria/src` :
 `stores/admin_journal.js` et
 `components/administrator/journal/index.vue` portent la page « Journal ».
 
+## Événements des formulaires
+
+`plg_form` déclare `form.definition.created`, `form.definition.published`,
+`form.definition.archived`, `form.response.submitted`, `form.response.updated`
+et `form.response.deleted`. Le cycle de vie vise les comptes ayant
+`plg_form__VIEW` sur le Space ; les réponses visent `plg_form__RESPONSE_READ`.
+L’auteur de l’action n’est pas notifié de sa propre action (`notifyActor=false`).
+
+La charge utile ne contient que le Space, les identifiants du formulaire, de la
+version et de la réponse, ainsi que le titre d’administration du formulaire.
+Aucune réponse, adresse, valeur de champ ou donnée personnelle n’est copiée
+dans l’événement ou la notification. Les notifications suivent les préférences
+du compte et apparaissent dans le groupe **Formulaires**.
+
 ## Branchement dans Core
 
 `Core\Plugin` implémente `IEventProvider` et `IEventListenerProvider`. À

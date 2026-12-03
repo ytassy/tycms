@@ -73,7 +73,8 @@ Les messages passés aux méthodes simples sont des libellés contrôlés par le
 code. Ne pas concaténer une entrée utilisateur, un jeton, une adresse, une URL
 ou un message externe : utiliser `logException()` pour une exception.
 Le contexte n'accepte que les IDs entiers positifs `space_id`, `user_id`,
-`provider_id`, `policy_space_id` et des valeurs techniques courtes pour
+`provider_id`, `policy_space_id`, `form_id`, `version_id`, `response_id` et des
+valeurs techniques courtes pour
 `route`, `method`, `mode`, `kind`, `source`, `pattern`, `auth_method`,
 `google_error`, `google_reason`, `google_operation`, `event_type`, `channel`,
 `listener`, `extension`, `hook`. Les autres champs sont écartés ; aucun objet
@@ -204,6 +205,7 @@ avec ses seules métadonnées techniques.
 | `space` | Création/réservation du dossier média impossible : `SPACE_MEDIA_DIRECTORY_CREATE_FAILED` / `SPACE_MEDIA_DESTINATION_FAILED` en WARNING. Renommage/restauration impossible : `SPACE_MEDIA_RENAME_FAILED` / `SPACE_MEDIA_RESTORE_FAILED` en ERROR. `SPACE_MEDIA_RENAMED` en INFO est émis uniquement après le commit explicite du WF. |
 | `registration` | `ENROLLMENT_MEMBER_REQUIRED` en WARNING si les attributions après inscription/création n'accordent pas MEMBER ; règle commune aux parcours local, SSO et administratif. Aucun ID de compte cible non encore validé n'est ajouté. |
 | `extensions` | `EXTENSION_CONFIG_PREPARATION_FAILED` en WARNING conserve les causes du hook de préparation, le Space et l'identifiant d'extension dans `source`, sans configuration soumise. |
+| `form` | Cycle de vie et réponses : `FORM_DEFINITION_CREATED`, `FORM_PUBLISHED`, `FORM_ARCHIVED`, `FORM_RESPONSE_SUBMITTED`, `FORM_RESPONSE_UPDATED`, `FORM_RESPONSE_DELETED` en INFO, `FORM_MIGRATION_REFUSED`, `FORM_RESPONSE_EDIT_REFUSED`, `FORM_CAPTCHA_UNAVAILABLE` et `FORM_AUTOMATION_UNAVAILABLE` en WARNING. Contexte limité aux IDs `space_id`, `form_id`, `version_id`, `response_id`, au `mode` et au `kind` technique ; jamais une réponse, un titre saisi ou une adresse. |
 
 Les erreurs de formulaire attendues restent silencieuses. Ces traces ciblées
 ne constituent pas un audit exhaustif des modifications administratives.

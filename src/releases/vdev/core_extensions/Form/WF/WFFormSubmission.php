@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Form\WF;
 
+use YTassy\Tycms\CoreExts\Core\Event\EventActorType;
+use YTassy\Tycms\CoreExts\Core\Event\EventAudience;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Traits\TraitCoreSharedHelpers;
 use YTassy\Tycms\CoreExts\Core\Captcha\PowCaptchaProvider;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Captcha\CaptchaException;
@@ -14,6 +16,7 @@ use YTassy\Tycms\CoreExts\Form\ExtensionApi\Runtime\FormCaptchaContext;
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\Runtime\FormRuntimeContext;
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\Runtime\FormRuntimeException;
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\Runtime\FormSubmissionToken;
+use YTassy\Tycms\CoreExts\Form\Permissions;
 use YTassy\Tycms\CoreExts\Form\Plugin;
 use YTassy\Tycms\CoreExts\Form\Traits\TraitFormHelpers;
 use YTassy\Tycms\WF\BaseWF;
@@ -150,8 +153,10 @@ final class WFFormSubmission extends BaseWF
             'owner_id' => (string) ($claims['owner_id'] ?? ''),
         ];
 
+        $responseId = null;
+
         try {
-            $plugin->getResponseService()->createSubmitted(
+            $responseId = $plugin->getResponseService()->createSubmitted(
                 $definition,
                 $version,
                 $result->answers(),
@@ -160,10 +165,35 @@ final class WFFormSubmission extends BaseWF
                 $binding,
             );
         } catch (FormRuntimeException $exception) {
-            // Un rejeu du même jeton renvoie le même succès sans doublon.
+            // Un rejeu du même jeton renvoie le même succès sans doublon et
+            // sans réémettre d'événement ni de notification.
             if ($exception->errorCode !== 'duplicate_submission') {
                 throw $exception;
             }
+        }
+
+        if ($responseId !== null) {
+            $this->coreEventEmitter->emit(
+                type: 'form.response.submitted',
+                spaceId: $definition->space_id,
+                data: [
+                    'form' => ['id' => $definition->id, 'title' => $definition->admin_title],
+                    'version' => ['id' => $version->id, 'number' => $version->version_number],
+                    'response' => ['id' => $responseId, 'status' => 'submitted'],
+                ],
+                audience: EventAudience::globalPermission(Permissions::RESPONSE_READ, $definition->space_id),
+                actorId: $userId,
+                actorType: $userId === null ? EventActorType::ANONYMOUS : EventActorType::USER,
+                subjectType: 'form_response',
+                subjectId: $responseId,
+            );
+
+            $this->logInfo('Réponse soumise.', [
+                'space_id' => $definition->space_id,
+                'form_id' => $definition->id,
+                'version_id' => $version->id,
+                'response_id' => $responseId,
+            ], 'FORM_RESPONSE_SUBMITTED', 'form');
         }
 
         $scenarios = $content['automations']['submission_scenarios'] ?? [];

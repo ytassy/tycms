@@ -27,6 +27,8 @@ final class FormResponseAdminIntegrationTest extends TestCase
     private ?int $formId = null;
     private ?int $versionId = null;
     private string $secret;
+    /** @var list<int> */
+    private array $responseIds = [];
 
     protected function setUp(): void
     {
@@ -43,6 +45,11 @@ final class FormResponseAdminIntegrationTest extends TestCase
 
         if ($this->formId !== null) {
             $formId = (int) $this->formId;
+            $db->query("DELETE FROM event_log WHERE subject_type = 'form' AND subject_id = " . $formId);
+            if ($this->responseIds !== []) {
+                $db->query("DELETE FROM event_log WHERE subject_type = 'form_response' AND subject_id IN ("
+                    . implode(',', $this->responseIds) . ')');
+            }
             $db->query('DELETE FROM form_response_bindings WHERE response_id IN '
                 . '(SELECT id FROM form_responses WHERE form_id = ' . $formId . ')');
             $db->query('DELETE FROM form_responses WHERE form_id = ' . $formId);
@@ -64,6 +71,7 @@ final class FormResponseAdminIntegrationTest extends TestCase
         $submitted = $this->submit([$textId => 'Jean']);
         self::assertSame(200, $submitted['code'], json_encode($submitted['body']));
         $responseId = (int) $this->responseRow()->id;
+        $this->responseIds[] = $responseId;
         $submittedAt = $this->responseRow()->submitted_at;
 
         $list = $this->api(RequestMethod::GET, $this->formId . '/responses?status=submitted&page=1&perPage=20');
@@ -87,6 +95,9 @@ final class FormResponseAdminIntegrationTest extends TestCase
         self::assertTrue($updated['saved'], json_encode($updated));
         self::assertSame('Marie', $updated['response']['answers'][0]['display']);
         self::assertSame($submittedAt, $this->responseRow()->submitted_at);
+        self::assertNotNull($this->database->connection()->query(
+            "SELECT id FROM event_log WHERE event_type = 'form.response.updated' AND subject_id = " . $responseId
+        )->fetch_object());
 
         $refused = $this->api(RequestMethod::POST, (string) $responseId, [
             'answers' => json_encode([$textId => '']),
@@ -103,6 +114,9 @@ final class FormResponseAdminIntegrationTest extends TestCase
         self::assertNull($this->database->connection()->query(
             'SELECT id FROM form_response_bindings WHERE response_id = ' . $responseId
         )->fetch_object());
+        self::assertNotNull($this->database->connection()->query(
+            "SELECT id FROM event_log WHERE event_type = 'form.response.deleted' AND subject_id = " . $responseId
+        )->fetch_object());
     }
 
     #[Test]
@@ -111,6 +125,7 @@ final class FormResponseAdminIntegrationTest extends TestCase
         $textId = $this->publishForm();
         $this->insertDraftResponse([]);
         $responseId = (int) $this->responseRow()->id;
+        $this->responseIds[] = $responseId;
 
         $updated = $this->api(RequestMethod::POST, (string) $responseId, [
             'answers' => json_encode([$textId => null]),

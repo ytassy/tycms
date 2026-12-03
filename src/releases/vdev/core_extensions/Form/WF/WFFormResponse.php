@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Form\WF;
 
+use YTassy\Tycms\CoreExts\Core\Event\EventAudience;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Traits\TraitCoreSharedHelpers;
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\FormRendererMode;
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\Runtime\FormRuntimeContext;
@@ -175,6 +176,13 @@ final class WFFormResponse extends BaseWF
         $this->assertEdit($response->space_id);
 
         if ($response->evaluation !== null || $response->evaluation_algorithm_version !== null) {
+            $this->logWarning('Modification de réponse refusée.', [
+                'space_id' => $response->space_id,
+                'form_id' => $response->form_id,
+                'response_id' => $response->id,
+                'kind' => 'FORM_RESPONSE_EVALUATION_UNAVAILABLE',
+            ], 'FORM_RESPONSE_EDIT_REFUSED', 'form');
+
             return [
                 'saved' => false,
                 'code' => 'FORM_RESPONSE_EVALUATION_UNAVAILABLE',
@@ -199,6 +207,13 @@ final class WFFormResponse extends BaseWF
         $content = $this->formVersionHelper->decode($version->content);
 
         if (($content['evaluation'] ?? null) !== null) {
+            $this->logWarning('Modification de réponse refusée.', [
+                'space_id' => $response->space_id,
+                'form_id' => $response->form_id,
+                'response_id' => $response->id,
+                'kind' => 'FORM_RESPONSE_EVALUATION_UNAVAILABLE',
+            ], 'FORM_RESPONSE_EDIT_REFUSED', 'form');
+
             return [
                 'saved' => false,
                 'code' => 'FORM_RESPONSE_EVALUATION_UNAVAILABLE',
@@ -209,6 +224,13 @@ final class WFFormResponse extends BaseWF
         try {
             $plugin->getPublicRuntime()->assertAvailable($content);
         } catch (FormRuntimeException $exception) {
+            $this->logWarning('Modification de réponse refusée.', [
+                'space_id' => $response->space_id,
+                'form_id' => $response->form_id,
+                'response_id' => $response->id,
+                'kind' => 'FORM_RESPONSE_CONTEXT_UNAVAILABLE',
+            ], 'FORM_RESPONSE_EDIT_REFUSED', 'form');
+
             return [
                 'saved' => false,
                 'code' => 'FORM_RESPONSE_CONTEXT_UNAVAILABLE',
@@ -254,9 +276,24 @@ final class WFFormResponse extends BaseWF
         $actorId = $this->session->getUserId();
         $plugin->getResponseService()->updateAnswers($response, $result->answers(), $actorId);
 
+        $this->coreEventEmitter->emit(
+            type: 'form.response.updated',
+            spaceId: $response->space_id,
+            data: [
+                'form' => ['id' => $definition->id, 'title' => $definition->admin_title],
+                'version' => ['id' => $version->id, 'number' => $version->version_number],
+                'response' => ['id' => $response->id, 'status' => $response->status],
+            ],
+            audience: EventAudience::globalPermission(Permissions::RESPONSE_READ, $response->space_id),
+            actorId: $actorId,
+            subjectType: 'form_response',
+            subjectId: $response->id,
+        );
+
         $this->logInfo('Réponse modifiée.', [
             'space_id' => $response->space_id,
             'form_id' => $response->form_id,
+            'version_id' => $response->version_id,
             'response_id' => $response->id,
         ], 'FORM_RESPONSE_UPDATED', 'form');
 
@@ -273,12 +310,34 @@ final class WFFormResponse extends BaseWF
         }
 
         $this->assertDelete($response->space_id);
+        $definition = $this->formDefinitionHelper->findById($response->form_id);
+        $version = $this->formVersionHelper->findById($response->version_id);
         $this->formResponseBindingHelper->deleteForResponse($response->id);
         $this->formResponseHelper->delete($response->id);
+
+        if ($definition !== null) {
+            $this->coreEventEmitter->emit(
+                type: 'form.response.deleted',
+                spaceId: $response->space_id,
+                data: [
+                    'form' => ['id' => $definition->id, 'title' => $definition->admin_title],
+                    'version' => [
+                        'id' => $response->version_id,
+                        'number' => $version?->version_number ?? 0,
+                    ],
+                    'response' => ['id' => $response->id, 'status' => $response->status],
+                ],
+                audience: EventAudience::globalPermission(Permissions::RESPONSE_READ, $response->space_id),
+                actorId: $this->session->getUserId(),
+                subjectType: 'form_response',
+                subjectId: $response->id,
+            );
+        }
 
         $this->logInfo('Réponse supprimée.', [
             'space_id' => $response->space_id,
             'form_id' => $response->form_id,
+            'version_id' => $response->version_id,
             'response_id' => $response->id,
         ], 'FORM_RESPONSE_DELETED', 'form');
 

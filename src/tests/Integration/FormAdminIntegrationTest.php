@@ -41,6 +41,7 @@ final class FormAdminIntegrationTest extends TestCase
 
         if ($this->createdFormId !== null) {
             $formId = (int) $this->createdFormId;
+            $db->query("DELETE FROM event_log WHERE subject_type = 'form' AND subject_id = " . $formId);
             $db->query('DELETE FROM form_response_bindings WHERE response_id IN '
                 . '(SELECT id FROM form_responses WHERE form_id = ' . $formId . ')');
             $db->query('DELETE FROM form_responses WHERE form_id = ' . $formId);
@@ -139,6 +140,16 @@ final class FormAdminIntegrationTest extends TestCase
             'SELECT status FROM form_versions WHERE form_id = ' . $this->createdFormId . ' AND version_number = 1'
         )->fetch_assoc();
         self::assertSame('archived', $archived['status']);
+
+        $events = $this->database->connection()->query(
+            "SELECT event_type FROM event_log WHERE subject_type = 'form' AND subject_id = "
+            . (int) $this->createdFormId . ' ORDER BY id'
+        );
+        $types = [];
+        while ($event = $events->fetch_object()) $types[] = $event->event_type;
+
+        self::assertContains('form.definition.created', $types);
+        self::assertSame(2, count(array_keys($types, 'form.definition.published', true)));
     }
 
     /** @return array{0: string, 1: string} */

@@ -660,7 +660,11 @@ panneau à onglets, avec un aperçu temps réel rendu par le même renderer en m
 voir toute la structure. L'onglet Conditions est livré ; l'onglet Évaluation est retiré et le lot
 correspondant est en standby. L'écran **Réponses** (routes `/forms/{id}/edit` et
 `/forms/{id}/responses`) liste, filtre, détaille, modifie et supprime les
-réponses selon `RESPONSE_READ`, `RESPONSE_EDIT` et `RESPONSE_DELETE`.
+réponses selon `RESPONSE_READ`, `RESPONSE_EDIT` et `RESPONSE_DELETE`. Les
+actions significatives émettent aussi des événements métier : cycle de vie du
+formulaire vers les comptes `VIEW`, réponses vers les comptes `RESPONSE_READ`.
+La charge utile ne contient que des IDs et le titre d'administration, jamais une
+réponse.
 
 Le type `form.static.html` rend un HTML éditorial purifié par le sanitizer
 Core à l'enregistrement du brouillon et à nouveau avant projection ; le

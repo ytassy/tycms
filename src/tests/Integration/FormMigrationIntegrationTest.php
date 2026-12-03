@@ -43,6 +43,9 @@ final class FormMigrationIntegrationTest extends TestCase
 
         if ($this->formId !== null) {
             $formId = (int) $this->formId;
+            $db->query("DELETE FROM event_log WHERE subject_type = 'form' AND subject_id = " . $formId);
+            $db->query("DELETE FROM event_log WHERE subject_type = 'form_response' AND subject_id IN "
+                . '(SELECT id FROM form_responses WHERE form_id = ' . $formId . ')');
             $db->query('DELETE FROM form_response_bindings WHERE response_id IN '
                 . '(SELECT id FROM form_responses WHERE form_id = ' . $formId . ')');
             $db->query('DELETE FROM form_responses WHERE form_id = ' . $formId);

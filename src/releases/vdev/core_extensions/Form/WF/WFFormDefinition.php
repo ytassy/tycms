@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace YTassy\Tycms\CoreExts\Form\WF;
 
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Traits\TraitCoreSharedHelpers;
+use YTassy\Tycms\CoreExts\Core\Event\EventAudience;
 use YTassy\Tycms\CoreExts\Form\Definition\FormVersionContentCanonicalizer;
 use YTassy\Tycms\CoreExts\Form\Definition\FormVersionContentDefaults;
 use YTassy\Tycms\CoreExts\Form\Definition\FormVersionContentValidator;
@@ -169,6 +170,19 @@ final class WFFormDefinition extends BaseWF
 
         $created = $this->formDefinitionHelper->findById($definitionId);
         $this->assertNotNull($created);
+
+        $this->coreEventEmitter->emit(
+            type: 'form.definition.created',
+            spaceId: $spaceId,
+            data: [
+                'form' => ['id' => $definitionId, 'title' => $title],
+                'version' => ['id' => $versionId, 'number' => 1],
+            ],
+            audience: EventAudience::globalPermission(Permissions::VIEW, $spaceId),
+            actorId: $userId,
+            subjectType: 'form',
+            subjectId: $definitionId,
+        );
 
         $this->logInfo('Formulaire créé.', [
             'space_id' => $spaceId,
@@ -460,6 +474,14 @@ final class WFFormDefinition extends BaseWF
             );
 
             if (($result['code'] ?? null) !== 'FORM_MIGRATION_DONE') {
+                $this->logWarning('Migration de formulaire refusée.', [
+                    'space_id' => $definition->space_id,
+                    'form_id' => $formId,
+                    'version_id' => $draft->id,
+                    'mode' => 'migrate',
+                    'kind' => (string) ($result['code'] ?? 'FORM_MIGRATION_INCOMPATIBLE'),
+                ], 'FORM_MIGRATION_REFUSED', 'form');
+
                 return [
                     'code' => $result['code'] ?? 'FORM_MIGRATION_INCOMPATIBLE',
                     'validation' => $validation->toArray(),
@@ -478,12 +500,25 @@ final class WFFormDefinition extends BaseWF
         $this->formVersionHelper->publish($draft->id, $userId);
         $this->formDefinitionHelper->setPointers($formId, $draft->id, null, $userId);
 
+        $this->coreEventEmitter->emit(
+            type: 'form.definition.published',
+            spaceId: $definition->space_id,
+            data: [
+                'form' => ['id' => $formId, 'title' => $definition->admin_title],
+                'version' => ['id' => $draft->id, 'number' => $draft->version_number],
+            ],
+            audience: EventAudience::globalPermission(Permissions::VIEW, $definition->space_id),
+            actorId: $userId,
+            subjectType: 'form',
+            subjectId: $formId,
+        );
+
         $this->logInfo('Formulaire publié.', [
             'space_id' => $definition->space_id,
             'form_id' => $formId,
             'version_id' => $draft->id,
             'mode' => $mode,
-            'responses_migrated' => (int) ($migration['migrated'] ?? 0),
+            'kind' => (string) ($migration['migrated'] ?? 0) . '_migrated',
         ], 'FORM_PUBLISHED', 'form');
 
         $updated = $this->formDefinitionHelper->findById($formId);
@@ -517,6 +552,18 @@ final class WFFormDefinition extends BaseWF
         if ($definition->status === 'active') {
             $userId = $this->currentUserId();
             $this->formDefinitionHelper->archive($formId, $userId);
+
+            $this->coreEventEmitter->emit(
+                type: 'form.definition.archived',
+                spaceId: $definition->space_id,
+                data: [
+                    'form' => ['id' => $formId, 'title' => $definition->admin_title],
+                ],
+                audience: EventAudience::globalPermission(Permissions::VIEW, $definition->space_id),
+                actorId: $userId,
+                subjectType: 'form',
+                subjectId: $formId,
+            );
 
             $this->logInfo('Formulaire archivé.', [
                 'space_id' => $definition->space_id,

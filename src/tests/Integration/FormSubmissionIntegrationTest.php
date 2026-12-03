@@ -51,6 +51,9 @@ final class FormSubmissionIntegrationTest extends TestCase
 
         if ($this->formId !== null) {
             $formId = (int) $this->formId;
+            $db->query("DELETE FROM event_log WHERE subject_type = 'form' AND subject_id = " . $formId);
+            $db->query("DELETE FROM event_log WHERE subject_type = 'form_response' AND subject_id IN "
+                . '(SELECT id FROM form_responses WHERE form_id = ' . $formId . ')');
             $db->query('DELETE FROM form_response_bindings WHERE response_id IN '
                 . '(SELECT id FROM form_responses WHERE form_id = ' . $formId . ')');
             $db->query('DELETE FROM form_responses WHERE form_id = ' . $formId);
@@ -86,6 +89,15 @@ final class FormSubmissionIntegrationTest extends TestCase
         self::assertSame(hash('sha256', $token), $rows[0]->submission_token_hash);
         self::assertNotNull($rows[0]->submitted_at);
 
+        $event = $this->db()->selectOneOrNull(
+            "SELECT * FROM event_log WHERE event_type = 'form.response.submitted' AND subject_id = %",
+            [(int) $rows[0]->id],
+        );
+        self::assertNotNull($event);
+        $eventData = json_decode((string) $event->data, true);
+        self::assertSame($this->formId, $eventData['form']['id']);
+        self::assertArrayNotHasKey('answers', $eventData);
+
         $binding = $this->db()->selectOneOrNull(
             'SELECT * FROM form_response_bindings WHERE response_id = %',
             [(int) $rows[0]->id],
@@ -101,6 +113,10 @@ final class FormSubmissionIntegrationTest extends TestCase
         self::assertSame(1, (int) $this->db()->selectOneOrNull(
             'SELECT COUNT(*) AS total FROM form_responses WHERE form_id = %',
             [$this->formId],
+        )->total);
+        self::assertSame(1, (int) $this->db()->selectOneOrNull(
+            "SELECT COUNT(*) AS total FROM event_log WHERE event_type = 'form.response.submitted' AND subject_id = %",
+            [(int) $rows[0]->id],
         )->total);
     }
 

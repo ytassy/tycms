@@ -1902,6 +1902,14 @@ Le drain a lieu après commit selon le contrat réel de `plg_automation`. Ce n�
 pas un worker asynchrone garanti : ne pas promettre une exécution différée ou une
 reprise qui n’existe pas.
 
+Les actions de cycle de vie et de réponse émettent aussi des événements métier
+`form.definition.created`, `form.definition.published`,
+`form.definition.archived`, `form.response.submitted`, `form.response.updated`
+et `form.response.deleted`. Le cycle de vie vise `plg_form__VIEW` ; les réponses
+visent `plg_form__RESPONSE_READ`. L’auteur de l’action n’est pas auto-notifié.
+La charge utile ne contient que le Space, le titre d’administration et les IDs
+techniques, jamais une valeur de réponse ou une donnée personnelle.
+
 ### 16.2 Payload minimal
 
 ```json

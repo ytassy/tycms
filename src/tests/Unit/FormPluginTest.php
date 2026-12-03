@@ -8,6 +8,8 @@ use PHPUnit\Framework\Attributes\Test;
 use YTassy\Tycms\CoreExts\Core\Helper\Page\PageComponentRegistry;
 use YTassy\Tycms\CoreExts\Form\PageComponents\UserForm;
 use YTassy\Tycms\CoreExts\Form\Permissions;
+use YTassy\Tycms\CoreExts\Core\Event\EventDefinitionRegistry;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\Event\IEventProvider;
 use YTassy\Tycms\CoreExts\Form\Plugin;
 use YTassy\Tycms\Tests\Support\FrameworkTestCase;
 
@@ -31,6 +33,33 @@ final class FormPluginTest extends FrameworkTestCase
         self::assertInstanceOf(\YTassy\Tycms\CoreExts\Form\Controller\FormResponseAdminController::class, $controllers[1]);
         self::assertInstanceOf(\YTassy\Tycms\CoreExts\Form\Controller\FormSubmissionController::class, $controllers[2]);
         self::assertSame(['1.0.0', '1.0.1'], $plugin->getMigrations());
+    }
+
+    #[Test]
+    public function formBusinessEventsAreDeclared(): void
+    {
+        $app = $this->createApplication();
+        $plugin = new Plugin($app);
+        self::assertInstanceOf(IEventProvider::class, $plugin);
+
+        $registry = new EventDefinitionRegistry($app);
+        $plugin->coreOnRegisterEventTypes($registry);
+
+        foreach ([
+            'form.definition.created',
+            'form.definition.published',
+            'form.definition.archived',
+            'form.response.submitted',
+            'form.response.updated',
+            'form.response.deleted',
+        ] as $id) {
+            self::assertNotNull($registry->get($id), $id);
+        }
+
+        $event = $registry->get('form.response.submitted');
+        self::assertTrue($event->notifiable);
+        self::assertFalse($event->notifyActor);
+        self::assertSame('Formulaires', $event->uiPreferencesGroup);
     }
 
     #[Test]

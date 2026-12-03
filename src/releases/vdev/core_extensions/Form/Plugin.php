@@ -8,6 +8,9 @@ use Override;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\BasePermissions;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\IPageComponentProvider;
 use YTassy\Tycms\CoreExts\Core\Helper\Page\PageComponentRegistry;
+use YTassy\Tycms\CoreExts\Core\Event\EventDefinitionRegistry;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\Event\IEventProvider;
+use YTassy\Tycms\CoreExts\Form\Event\FormEventDefinitions;
 use YTassy\Tycms\CoreExts\Form\Controller\FormAdminController;
 use YTassy\Tycms\CoreExts\Form\Controller\FormResponseAdminController;
 use YTassy\Tycms\CoreExts\Form\Controller\FormSubmissionController;
@@ -32,7 +35,7 @@ use YTassy\Tycms\Extensions\BasePlugin;
  * seules les identités, les états, les relations et les ACL vivent en SQL, le
  * reste du formulaire étant un contenu JSON versionné.
  */
-final class Plugin extends BasePlugin implements IPageComponentProvider
+final class Plugin extends BasePlugin implements IPageComponentProvider, IEventProvider
 {
     private ?FormQuestionTypeRegistry $questionTypeRegistry = null;
     private ?FormVersionContentValidator $contentValidator = null;
@@ -69,6 +72,34 @@ final class Plugin extends BasePlugin implements IPageComponentProvider
             '1.0.0' => [Mig_1_0_0::class],
             '1.0.1' => [Mig_1_0_1::class],
         ];
+    }
+
+    public function coreOnRegisterEventTypes(EventDefinitionRegistry $registry): void
+    {
+        foreach (FormEventDefinitions::all(
+            fn (int $formId, ?string $view): ?string => $this->administratorFormPath($formId, $view),
+        ) as $definition) {
+            $registry->register($definition);
+        }
+    }
+
+    /**
+     * Chemin interne d'un formulaire, ou null sans routeur.
+     *
+     * Un run d'automatisation initialise l'application sans routes : le lien
+     * reste facultatif et ne doit pas faire échouer le métier.
+     */
+    private function administratorFormPath(int $formId, ?string $view): ?string
+    {
+        if (!array_key_exists('AdministratorHome', $this->router->getAllRoutes())) {
+            return null;
+        }
+
+        $suffix = $view === null
+            ? '#/forms'
+            : '#/forms/' . $formId . '/' . $view;
+
+        return $this->url('AdministratorHome') . $suffix;
     }
 
     public function coreOnRegisterAclPermissions(): ?BasePermissions

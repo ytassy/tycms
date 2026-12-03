@@ -15,7 +15,7 @@ final class LogRecord
     public static function context(array $values): array
     {
         $result = [];
-        foreach (['space_id', 'user_id', 'provider_id', 'policy_space_id'] as $key) {
+        foreach (['space_id', 'user_id', 'provider_id', 'policy_space_id', 'form_id', 'version_id', 'response_id'] as $key) {
             if (is_int($values[$key] ?? null) && $values[$key] > 0) $result[$key] = $values[$key];
         }
         foreach ([
