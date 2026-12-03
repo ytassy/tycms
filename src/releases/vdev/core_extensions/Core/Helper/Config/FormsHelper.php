@@ -15,10 +15,11 @@ class FormsHelper extends BaseHelper
         ];
 
         // Centraliser ici les sections du formulaire du plugin Core.
-        // Version 3 : jeton du bot Telegram de site (Space racine) et rétention du journal et des
-        // notifications. Les valeurs absentes gardent le défaut `0`, qui ne
+        // Version 4 : difficulté du captcha PoW, jeton du bot Telegram de site et
+        // rétention du journal et des notifications. Une valeur absente reprend le
+        // défaut du champ ; pour les rétentions, ce défaut est `0`, qui ne
         // supprime rien : une installation existante ne perd aucun historique.
-        return new Form($this, ['id' => 'plugin.core.config', 'version' => 3, 'sections' => [
+        return new Form($this, ['id' => 'plugin.core.config', 'version' => 4, 'sections' => [
             ['id' => 'mermaid', 'label' => 'Shortcodes : diagrammes Mermaid', 'fields' => [
                 ['type' => 'core.note', 'description' => 'Syntaxe : [[DIAGRAM,width=600px,theme=forest]] puis le code Mermaid, puis [[/DIAGRAM]]. Les options du diagramme remplacent les valeurs par défaut.'],
                 ['name' => 'mermaid_default_width', 'type' => 'core.text', 'label' => 'Largeur', 'default' => '95%', 'validation' => ['pattern' => '^((?:10000|[1-9][0-9]{0,3})px|100%|[1-9][0-9]?%)$']],
@@ -27,6 +28,12 @@ class FormsHelper extends BaseHelper
                 $select('mermaid_default_theme', 'Thème', 'auto', ['auto', 'default', 'base', 'dark', 'forest', 'neutral', 'neo', 'neo-dark', 'redux', 'redux-dark', 'redux-color', 'redux-dark-color']),
                 $select('mermaid_default_sketch', 'Effet croquis (distinct du rendu handDrawn)', '1', ['0', '1']),
                 ['name' => 'mermaid_default_wrapwidth', 'type' => 'core.number', 'label' => 'Retour à la ligne flowchart (px)', 'default' => 120, 'validation' => ['type' => 'integer', 'minimum' => 40, 'maximum' => 1000]],
+            ]],
+            ['id' => 'captcha', 'label' => 'Captcha de preuve de travail', 'fields' => [
+                ['type' => 'core.note', 'description' => 'La difficulté est exprimée en bits de tête à zéro. Chaque bit supplémentaire double le travail moyen : 18 bits demandent environ 262 000 essais, 20 bits environ un million. 18 bits est la valeur recommandée ; en dessous de 16, la preuve est très rapide mais peu dissuasive. Au-delà de 20, le calcul peut devenir pénible sur un téléphone et consommer la batterie.'],
+                ['name' => 'captcha_pow_difficulty', 'type' => 'core.number', 'label' => 'Difficulté (bits)', 'default' => 18,
+                    'validation' => ['type' => 'integer', 'minimum' => 12, 'maximum' => 24],
+                    'description' => 'Bornée entre 12 et 24 bits. Réglage unique pour le site, visible seulement dans la configuration du Space racine ; une valeur absente utilise 18 bits.'],
             ]],
             ['id' => 'hls', 'label' => 'Vidéos HLS sécurisées', 'fields' => [
                 ['type' => 'core.note', 'description' => 'Sans mot de passe, video.key reste en clair. Dans les médias publics, toute personne connaissant son URL peut la télécharger. Changer le mot de passe rend les fichiers .crypt existants illisibles avant rechiffrement.'],

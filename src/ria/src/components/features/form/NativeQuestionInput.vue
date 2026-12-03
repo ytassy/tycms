@@ -52,11 +52,14 @@
 			:readonly="false" :disabled="disabled" :invalid="errors.length > 0"
 			@update:model-value="emit" />
 
-		<input v-else-if="question.type === 'form.question.country'" :id="question.id" type="text"
-			class="form-control text-uppercase" :class="inputClass" :value="modelValue ?? ''"
-			:disabled="disabled" maxlength="2" pattern="[A-Za-z]{2}" placeholder="FR"
-			:aria-invalid="errors.length > 0" :aria-describedby="describedBy"
-			@input="emitText">
+		<select v-else-if="question.type === 'form.question.country'" :id="question.id" class="form-select"
+			:class="selectClass" :value="countryValue" :disabled="disabled"
+			:aria-invalid="errors.length > 0" :aria-describedby="describedBy" @change="emitCountry">
+			<option value="">{{ placeholder || '—' }}</option>
+			<option v-for="country in countryChoices" :key="country.code" :value="country.code">
+				{{ country.label }}
+			</option>
+		</select>
 
 		<input v-else-if="dateMode === 'date'" :id="question.id" type="date" class="form-control"
 			:class="inputClass" :value="modelValue ?? ''" :disabled="disabled"
@@ -111,6 +114,8 @@
 </template>
 
 <script>
+import { countryOptions } from './countryCodes.js'
+
 export default {
 	props: {
 		question: { type: Object, required: true },
@@ -177,6 +182,21 @@ export default {
 			return Array.isArray(this.question.config?.options) ? this.question.config.options : []
 		},
 		allowAlpha() { return this.question.config?.allowAlpha === true },
+		countryValue() {
+			return String(this.modelValue ?? '').toUpperCase()
+		},
+		countryChoices() {
+			const options = countryOptions(this.locale)
+			const current = this.countryValue
+
+			// Un code ancien absent de la liste reste sélectionnable pour ne pas
+			// effacer silencieusement une réponse existante.
+			if (current !== '' && !options.some(option => option.code === current)) {
+				return [...options, { code: current, label: current }]
+			}
+
+			return options
+		},
 		dateMode() {
 			return this.question.type === 'form.question.datetime' ? (this.question.config?.mode ?? 'date') : ''
 		},
@@ -211,6 +231,9 @@ export default {
 		},
 		emitSelect(event) {
 			this.emit(event.target.value === '' ? null : event.target.value)
+		},
+		emitCountry(event) {
+			this.emit(event.target.value === '' ? null : event.target.value.toUpperCase())
 		},
 		isChecked(value) {
 			return Array.isArray(this.modelValue) && this.modelValue.includes(value)

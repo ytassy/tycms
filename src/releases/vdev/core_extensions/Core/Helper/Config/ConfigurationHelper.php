@@ -15,6 +15,9 @@ final class ConfigurationHelper extends BaseHelper
 
     private const HLS_FIELDS = ['video_hls_libraries', 'video_hls_password', 'video_hls_password_encrypted'];
 
+    /** Réglage d'installation du captcha, réservé au Space racine. */
+    private const CAPTCHA_FIELDS = ['captcha_pow_difficulty'];
+
     /** Champs du bot Telegram de site, réservés au Space racine. */
     private const TELEGRAM_FIELDS = [
         NotificationSiteSettingsHelper::TELEGRAM_FIELD,
@@ -28,6 +31,7 @@ final class ConfigurationHelper extends BaseHelper
         // Le jeton du bot de site est un réglage d'installation : il n'apparaît
         // que dans la configuration du Space racine, jamais dans un descendant.
         if (!$this->canManageHls($spaceId)) $hidden[] = 'hls';
+        if (!$this->canManageCaptcha($spaceId)) $hidden[] = 'captcha';
         if (!$this->canManageSiteNotifications($spaceId)) $hidden[] = 'notifications_telegram';
 
         return $hidden;
@@ -47,10 +51,20 @@ final class ConfigurationHelper extends BaseHelper
                 if (property_exists($params, $field)) throw new AccessDeniedException();
             }
         }
+
+        if (!$this->canManageCaptcha($spaceId)) {
+            foreach (self::CAPTCHA_FIELDS as $field) {
+                if (property_exists($params, $field)) throw new AccessDeniedException();
+            }
+        }
     }
 
     public function prepareForStorage(int $spaceId, array $params): array
     {
+        if (!$this->canManageCaptcha($spaceId)) {
+            foreach (self::CAPTCHA_FIELDS as $field) unset($params[$field]);
+        }
+
         $params = $this->coreShortCodeHelper->prepareConfiguration($spaceId, $params);
 
         if ($this->canManageHls($spaceId)) {
@@ -77,6 +91,10 @@ final class ConfigurationHelper extends BaseHelper
 
     public function prepareForEditor(int $spaceId, array $params): array
     {
+        if (!$this->canManageCaptcha($spaceId)) {
+            foreach (self::CAPTCHA_FIELDS as $field) unset($params[$field]);
+        }
+
         $params = $this->coreShortCodeHelper->configurationForEditor($spaceId, $params);
 
         if ($this->canManageHls($spaceId)) {
@@ -92,6 +110,11 @@ final class ConfigurationHelper extends BaseHelper
         foreach (self::TELEGRAM_FIELDS as $field) unset($params[$field]);
 
         return $params;
+    }
+
+    private function canManageCaptcha(int $spaceId): bool
+    {
+        return $spaceId === 1;
     }
 
     private function canManageHls(int $spaceId): bool

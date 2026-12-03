@@ -9,6 +9,7 @@ use YTassy\Tycms\CoreExts\Core\ExtensionApi\Captcha\CaptchaChallenge;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Captcha\CaptchaException;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Captcha\CaptchaVerificationResult;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Captcha\ICaptchaProvider;
+use YTassy\Tycms\CoreExts\Core\Helper\TraitCoreAdditionalHelpers;
 
 /**
  * Fournisseur PoW de type Hashcash.
@@ -19,6 +20,8 @@ use YTassy\Tycms\CoreExts\Core\ExtensionApi\Captcha\ICaptchaProvider;
  */
 final class PowCaptchaProvider extends BaseHelper implements ICaptchaProvider
 {
+    use TraitCoreAdditionalHelpers;
+
     public const DEFAULT_DIFFICULTY = 18;
     public const MIN_DIFFICULTY = 12;
     public const MAX_DIFFICULTY = 24;
@@ -156,9 +159,35 @@ final class PowCaptchaProvider extends BaseHelper implements ICaptchaProvider
 
     private function difficulty(): int
     {
-        $value = (int) ($this->app->getConf()->captcha_pow_difficulty ?? self::DEFAULT_DIFFICULTY);
+        // La configuration du plugin Core, par Space, prime sur la valeur
+        // éventuelle du fichier de configuration. Une valeur absente garde 18.
+        $configured = $this->extensionConfigValue('captcha_pow_difficulty');
+        $value = $configured !== null
+            ? (int) $configured
+            : (int) ($this->app->getConf()->captcha_pow_difficulty ?? self::DEFAULT_DIFFICULTY);
 
         return max(self::MIN_DIFFICULTY, min(self::MAX_DIFFICULTY, $value));
+    }
+
+    /**
+     * Lit un paramètre de la configuration du plugin Core pour le Space courant.
+     */
+    private function extensionConfigValue(string $key): mixed
+    {
+        // La difficulté est un réglage d'installation, porté par le Space racine.
+        $spaceId = 1;
+        $entries = $this->coreExtensionsHelper->getExtensionsConfForSpaces([$spaceId]);
+        $params = $entries['plg_core'][$spaceId]->params ?? null;
+
+        if (is_object($params)) {
+            return $params->{$key} ?? null;
+        }
+
+        if (is_array($params)) {
+            return $params[$key] ?? null;
+        }
+
+        return null;
     }
 
     private function maxChallenges(): int

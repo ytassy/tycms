@@ -675,6 +675,9 @@ immédiatement avant l'insertion de la réponse. Le contexte est calculé depuis
 le jeton de soumission, jamais depuis le corps de la requête. Le Worker du
 navigateur ne dépend d'aucune bibliothèque et ne reçoit que le challenge et la
 difficulté. Les erreurs de validation ordinaires ne consomment pas la preuve.
+La difficulté est réglable dans la configuration du plugin Core, section
+**Captcha de preuve de travail**, réservée au Space racine : 18 bits par défaut,
+bornée entre 12 et 24. Chaque bit supplémentaire double le travail moyen.
 
 Les extensions déclarent leurs types de question via
 `Form\ExtensionApi\Question\IFormQuestionTypeProvider` et leurs composants Vue

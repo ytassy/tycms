@@ -119,6 +119,39 @@ final class FormCaptchaIntegrationTest extends TestCase
     }
 
     #[Test]
+    public function difficultyComesFromTheCorePluginConfigurationForTheSpace(): void
+    {
+        $db = $this->database->connection();
+        $previous = $db->query(
+            "SELECT params FROM config WHERE space_id = 1 AND extension = 'plg_core' LIMIT 1"
+        )->fetch_assoc();
+
+        $db->query(
+            "INSERT INTO config (space_id, extension, params) VALUES (1, 'plg_core', "
+            . "'{\"captcha_pow_difficulty\":12}') "
+            . "ON DUPLICATE KEY UPDATE params = VALUES(params)"
+        );
+
+        try {
+            $challenge = $this->provider()->createChallenge('form-submission', ['form_id' => 12]);
+            $this->challengeIds[] = $challenge->id;
+
+            self::assertSame(12, $challenge->difficulty);
+        } finally {
+            if ($previous !== null && is_string($previous['params'] ?? null)) {
+                $statement = $db->prepare(
+                    "INSERT INTO config (space_id, extension, params) VALUES (1, 'plg_core', ?) "
+                    . 'ON DUPLICATE KEY UPDATE params = VALUES(params)'
+                );
+                $statement->bind_param('s', $previous['params']);
+                $statement->execute();
+            } else {
+                $db->query("DELETE FROM config WHERE space_id = 1 AND extension = 'plg_core'");
+            }
+        }
+    }
+
+    #[Test]
     public function theChallengeRouteCreatesAUsableChallenge(): void
     {
         $response = $this->api('/core/api/captcha/pow/challenge', [

@@ -24,6 +24,13 @@
 </template>
 
 <script>
+// Worker inline en build. En DEV, Vite sert encore le Worker depuis son propre
+// origin (localhost:3000) : le navigateur le refuse depuis la page PHP. Un
+// repli synchrone, lancé après peinture de l'interface, garde le captcha
+// utilisable dans cet environnement de développement uniquement.
+import PowWorker from './pow.worker.js?worker&inline'
+import { findNonce } from './powProof.js'
+
 export default {
 	props: {
 		purpose: { type: String, default: '' },
@@ -105,37 +112,67 @@ export default {
 		solve(challenge, requestId) {
 			this.status = 'working'
 
-			const worker = new Worker(new URL('./pow.worker.js', import.meta.url), { type: 'module' })
-			this.worker = worker
+			let fallbackStarted = false
 
-			worker.onmessage = event => {
+			const complete = nonce => {
 				if (requestId !== this.requestId) return
-
-				if (!event.data?.nonce) {
-					this.status = 'error'
-					this.errorMessage = 'La vérification anti-robot a échoué.'
-					return
-				}
-
 				this.stopWorker()
 				this.status = 'solved'
 				this.$emit('update:modelValue', {
 					challenge_id: challenge.id,
-					nonce: event.data.nonce,
+					nonce,
 				})
 			}
 
-			worker.onerror = () => {
+			const fail = () => {
 				if (requestId !== this.requestId) return
 				this.stopWorker()
 				this.status = 'error'
 				this.errorMessage = 'La vérification anti-robot a échoué.'
 			}
 
-			worker.postMessage({
-				challenge: challenge.challenge,
-				difficulty: challenge.difficulty,
-			})
+			// Mode dégradé : si le Worker ne peut pas être créé (origine Vite
+			// différente en DEV) ou échoue au chargement, le calcul se fait
+			// après un tour de boucle pour laisser l'interface se peindre.
+			const fallback = () => {
+				if (fallbackStarted || requestId !== this.requestId) return
+				fallbackStarted = true
+
+				setTimeout(() => {
+					if (requestId !== this.requestId) return
+
+					try {
+						complete(findNonce(challenge.challenge, challenge.difficulty))
+					} catch {
+						fail()
+					}
+				}, 0)
+			}
+
+			try {
+				const worker = new PowWorker()
+				this.worker = worker
+
+				worker.onmessage = event => {
+					if (requestId !== this.requestId) return
+
+					if (!event.data?.nonce) {
+						fallback()
+						return
+					}
+
+					complete(event.data.nonce)
+				}
+
+				worker.onerror = fallback
+
+				worker.postMessage({
+					challenge: challenge.challenge,
+					difficulty: challenge.difficulty,
+				})
+			} catch {
+				fallback()
+			}
 		},
 	},
 }
