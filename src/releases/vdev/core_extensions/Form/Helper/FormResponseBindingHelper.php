@@ -33,6 +33,11 @@ final class FormResponseBindingHelper extends BaseHelper
         return $this->db->getLastInsertId();
     }
 
+    public function deleteForResponse(int $responseId): void
+    {
+        $this->db->execute('DELETE FROM form_response_bindings WHERE response_id = %', [$responseId]);
+    }
+
     public function findForResponse(int $responseId): ?FormResponseBinding
     {
         return $this->db->selectOrmOneOrNull(

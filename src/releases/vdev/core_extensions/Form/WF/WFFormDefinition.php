@@ -565,6 +565,7 @@ final class WFFormDefinition extends BaseWF
             'space_id' => $spaceId,
             'admin_title' => $definition->admin_title,
             'status' => $definition->status,
+            'default_locale' => $this->defaultLocale($spaceId),
             'draft_version_id' => $definition->draft_version_id,
             'published_version_id' => $definition->published_version_id,
             'created' => $definition->created->format('Y-m-d H:i:s'),
@@ -573,6 +574,8 @@ final class WFFormDefinition extends BaseWF
             'can_edit' => $this->can(Permissions::EDIT, $spaceId),
             'can_publish' => $this->can(Permissions::PUBLISH, $spaceId),
             'can_read_responses' => $this->can(Permissions::RESPONSE_READ, $spaceId),
+            'can_edit_responses' => $this->can(Permissions::RESPONSE_EDIT, $spaceId),
+            'can_delete_responses' => $this->can(Permissions::RESPONSE_DELETE, $spaceId),
         ];
     }
 

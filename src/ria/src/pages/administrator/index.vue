@@ -81,7 +81,8 @@ export default {
 
 	computed: {
 		page() {
-			const page = this.$route.name === 'admin-page' ? this.$route.params.page : ''
+			const page = this.$route.meta?.page
+				?? (this.$route.name === 'admin-page' ? this.$route.params.page : '')
 			return this.availablePages.includes(page) ? page : ''
 		},
 		menus() {
@@ -214,7 +215,7 @@ export default {
 	created() {
 		// Les retours du navigateur passent par les mêmes confirmations que le menu.
 		this.removeAdminGuard = this.$router.beforeEach(async (to, from) => {
-			const target = to.name === 'admin-page' ? to.params.page : ''
+			const target = to.meta?.page ?? (to.name === 'admin-page' ? to.params.page : '')
 
 			// Conserver les anciens liens vers l'écran de mise à jour, désormais
 			// fusionné dans l'onglet Mises à jour de l'écran Système.

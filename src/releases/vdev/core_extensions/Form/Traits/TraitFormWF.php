@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace YTassy\Tycms\CoreExts\Form\Traits;
 
 use YTassy\Tycms\CoreExts\Form\WF\WFFormDefinition;
+use YTassy\Tycms\CoreExts\Form\WF\WFFormResponse;
 use YTassy\Tycms\CoreExts\Form\WF\WFFormSubmission;
 
 /**
@@ -20,5 +21,9 @@ trait TraitFormWF
 
     protected WFFormSubmission $wfFormSubmission {
         get => $this->getSharedExtensionsClass(WFFormSubmission::class);
+    }
+
+    protected WFFormResponse $wfFormResponse {
+        get => $this->getSharedExtensionsClass(WFFormResponse::class);
     }
 }

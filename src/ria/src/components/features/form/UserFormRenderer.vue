@@ -43,7 +43,7 @@
 								</div>
 							</template>
 
-							<PowCaptcha v-else-if="element.type === 'form.technical.captcha'"
+							<PowCaptcha v-else-if="element.type === 'form.technical.captcha' && showCaptcha"
 								:model-value="captchaProof" :purpose="captcha?.purpose" :context="captcha?.context"
 								:preview="preview" :disabled="readonly || busy" :reset-key="captchaResetKey"
 								@update:model-value="$emit('update:captcha', $event)" />
@@ -92,6 +92,9 @@ export default {
 		captchaProof: { type: Object, default: null },
 		captchaResetKey: { type: Number, default: 0 },
 		conditionsEnabled: { type: Boolean, default: true },
+		submitOverrideLabel: { type: String, default: null },
+		validateRequired: { type: Boolean, default: true },
+		showCaptcha: { type: Boolean, default: true },
 		mode: { type: String, default: 'create' },
 		busy: { type: Boolean, default: false },
 		locale: { type: String, default: 'fr' },
@@ -122,6 +125,8 @@ export default {
 		currentPage() { return this.visiblePages[this.pageIndex] ?? this.visiblePages[0] ?? null },
 		isLastPage() { return this.pageIndex >= this.visiblePages.length - 1 },
 		hasSubmit() {
+			if (this.submitOverrideLabel !== null) return true
+
 			return this.visiblePages.some(page => (page.sections ?? []).some(section =>
 				this.conditions.isVisible(section.id)
 				&& (section.elements ?? []).some(element => this.conditions.isVisible(element.id)
@@ -130,6 +135,8 @@ export default {
 		readonly() { return this.mode === 'readonly' },
 		preview() { return this.mode === 'preview' },
 		submitLabel() {
+			if (this.submitOverrideLabel !== null) return this.submitOverrideLabel
+
 			const last = this.visiblePages[this.visiblePages.length - 1]
 			const button = last?.sections
 				?.filter(section => this.conditions.isVisible(section.id))
@@ -139,6 +146,8 @@ export default {
 			return button?.config?.label || 'Envoyer'
 		},
 		submitVariantClass() {
+			if (this.submitOverrideLabel !== null) return 'btn-primary'
+
 			const last = this.visiblePages[this.visiblePages.length - 1]
 			const button = last?.sections
 				?.filter(section => this.conditions.isVisible(section.id))
@@ -205,6 +214,10 @@ export default {
 		},
 		validatePage(page) {
 			const errors = {}
+
+			// Un brouillon relu par l'administration peut rester incomplet ; le
+			// serveur filtre déjà les erreurs `required` dans ce cas.
+			if (!this.validateRequired) return errors
 
 			for (const section of this.visibleSections(page)) {
 				for (const element of this.visibleElements(section)) {

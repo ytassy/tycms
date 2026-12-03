@@ -658,7 +658,9 @@ L'éditeur d'administration organise la structure et les paramètres dans un
 panneau à onglets, avec un aperçu temps réel rendu par le même renderer en mode
 `preview`, sans jeton ni soumission. L'aperçu ignore les conditions pour laisser
 voir toute la structure. L'onglet Conditions est livré ; l'onglet Évaluation est retiré et le lot
-correspondant est en standby.
+correspondant est en standby. L'écran **Réponses** (routes `/forms/{id}/edit` et
+`/forms/{id}/responses`) liste, filtre, détaille, modifie et supprime les
+réponses selon `RESPONSE_READ`, `RESPONSE_EDIT` et `RESPONSE_DELETE`.
 
 Le type `form.static.html` rend un HTML éditorial purifié par le sanitizer
 Core à l'enregistrement du brouillon et à nouveau avant projection ; le

@@ -45,6 +45,16 @@ final class FormVersionHelper extends BaseHelper
         );
     }
 
+    /** @return list<FormVersion> */
+    public function listByFormId(int $formId): array
+    {
+        return $this->db->selectOrm(
+            FormVersion::class,
+            'SELECT * FROM form_versions WHERE form_id = % ORDER BY version_number DESC',
+            [$formId],
+        );
+    }
+
     /** Numéro suivant ; le WF le calcule sous verrou de la définition. */
     public function nextVersionNumber(int $formId): int
     {

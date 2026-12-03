@@ -124,6 +124,85 @@ final class FormResponseHelper extends BaseHelper
         );
     }
 
+    /**
+     * Liste paginée pour l'administration, avec filtres bornés.
+     *
+     * @param array{status?: ?string, respondent_id?: ?int, date_from?: ?string, date_to?: ?string} $filters
+     * @return list<FormResponse>
+     */
+    public function listForAdmin(int $formId, array $filters, int $limit, int $offset): array
+    {
+        [$where, $params] = $this->adminWhere($formId, $filters);
+        $params[] = $limit;
+        $params[] = $offset;
+
+        return $this->db->selectOrm(
+            FormResponse::class,
+            'SELECT * FROM form_responses WHERE ' . $where
+                . ' ORDER BY COALESCE(submitted_at, created) DESC, id DESC LIMIT % OFFSET %',
+            $params,
+        );
+    }
+
+    /**
+     * @param array{status?: ?string, respondent_id?: ?int, date_from?: ?string, date_to?: ?string} $filters
+     */
+    public function countForAdmin(int $formId, array $filters): int
+    {
+        [$where, $params] = $this->adminWhere($formId, $filters);
+        $row = $this->db->selectOneOrNull(
+            'SELECT COUNT(*) AS total FROM form_responses WHERE ' . $where,
+            $params,
+        );
+
+        return $row === null ? 0 : (int) $row->total;
+    }
+
+    /** Supprime une réponse déjà autorisée par le WF. */
+    public function delete(int $responseId): void
+    {
+        $this->db->execute('DELETE FROM form_responses WHERE id = %', [$responseId]);
+    }
+
+    /**
+     * @param array{status?: ?string, respondent_id?: ?int, date_from?: ?string, date_to?: ?string} $filters
+     * @return array{0: string, 1: list<mixed>}
+     */
+    private function adminWhere(int $formId, array $filters): array
+    {
+        $where = ['form_id = %'];
+        $params = [$formId];
+        $status = $filters['status'] ?? null;
+
+        if ($status === 'draft' || $status === 'submitted') {
+            $where[] = 'status = %';
+            $params[] = $status;
+        }
+
+        $respondentId = $filters['respondent_id'] ?? null;
+
+        if (is_int($respondentId) && $respondentId > 0) {
+            $where[] = 'respondent_user_id = %';
+            $params[] = $respondentId;
+        }
+
+        $dateFrom = $filters['date_from'] ?? null;
+
+        if (is_string($dateFrom) && $dateFrom !== '') {
+            $where[] = 'COALESCE(submitted_at, created) >= %';
+            $params[] = $dateFrom . ' 00:00:00';
+        }
+
+        $dateTo = $filters['date_to'] ?? null;
+
+        if (is_string($dateTo) && $dateTo !== '') {
+            $where[] = 'COALESCE(submitted_at, created) <= %';
+            $params[] = $dateTo . ' 23:59:59';
+        }
+
+        return [implode(' AND ', $where), $params];
+    }
+
     public function insert(FormResponse $response): int
     {
         $this->db->execute(

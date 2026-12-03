@@ -15,6 +15,8 @@ use YTassy\Tycms\Routing\Annotation\Doc\ControllerParam1;
 use YTassy\Tycms\Routing\Annotation\Doc\ControllerParam2;
 use YTassy\Tycms\Routing\Annotation\Doc\ControllerParam3;
 use YTassy\Tycms\Routing\Annotation\Doc\ControllerParam4;
+use YTassy\Tycms\Routing\Annotation\Doc\ControllerParam5;
+use YTassy\Tycms\Routing\Annotation\Doc\ControllerParam6;
 use YTassy\Tycms\Routing\Annotation\Doc\VarType;
 
 /**
@@ -143,6 +145,35 @@ final class FormAdminController extends BaseController
         }
 
         return array_values($confirmations);
+    }
+
+    #[ControllerMethod(name: 'responses', path: '{formId}/responses', where: ['formId' => '\d+'])]
+    #[ControllerParam1(name: 'status', required: false, varType: VarType::STRING)]
+    #[ControllerParam2(name: 'respondentId', required: false, varType: VarType::INT)]
+    #[ControllerParam3(name: 'dateFrom', required: false, varType: VarType::STRING)]
+    #[ControllerParam4(name: 'dateTo', required: false, varType: VarType::STRING)]
+    #[ControllerParam5(name: 'page', required: false, varType: VarType::INT)]
+    #[ControllerParam6(name: 'perPage', required: false, varType: VarType::INT)]
+    public function responses(
+        int $formId,
+        ?string $status = null,
+        ?int $respondentId = null,
+        ?string $dateFrom = null,
+        ?string $dateTo = null,
+        ?int $page = null,
+        ?int $perPage = null,
+    ): ApiResponse {
+        return new ApiResponse($this->wfFormResponse->list(
+            $formId,
+            [
+                'status' => $status,
+                'respondent_id' => $respondentId,
+                'date_from' => $dateFrom,
+                'date_to' => $dateTo,
+            ],
+            $page ?? 1,
+            $perPage ?? 20,
+        ));
     }
 
     #[ControllerMethod(name: 'archive', path: '{formId}/archive', methods: [RequestMethod::POST], where: ['formId' => '\d+'])]

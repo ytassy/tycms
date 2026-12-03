@@ -1,12 +1,16 @@
 <template>
 	<section>
-		<form-editor v-if="store.current" />
+		<form-editor v-if="isEditorRoute && store.current" ref="formEditor"
+			@open-responses="openCurrentResponses" @close="backToForms" />
+		<div v-else-if="isEditorRoute" class="py-3"><spinner /></div>
+		<form-responses-view v-else-if="isResponsesRoute && routeFormId" ref="formResponsesView"
+			:form-id="routeFormId" @close="backToForms" />
 
 		<template v-else>
 			<h1>Formulaires</h1>
 			<p>
 				Un formulaire est un contenu versionné : le brouillon se modifie, la version publiée est
-				immuable et les réponses restent rattachées à la version exacte qui les a reçues.
+				immuable et la publication migre les réponses vers la nouvelle version.
 			</p>
 
 			<div v-if="store.error" class="alert alert-danger" role="alert">{{ store.error }}</div>
@@ -55,6 +59,10 @@
 				</template>
 				<template #cell_actions="{ item }">
 					<div class="d-flex justify-content-end gap-2">
+						<button v-if="item.can_read_responses" type="button"
+							class="btn btn-outline-secondary btn-sm text-nowrap" @click="openResponses(item)">
+							Réponses
+						</button>
 						<button type="button" class="btn btn-outline-primary btn-sm text-nowrap" @click="open(item)">Ouvrir</button>
 						<button v-if="item.status === 'active' && item.can_publish" type="button"
 							class="btn btn-outline-danger btn-sm text-nowrap" :disabled="store.busy" @click="archive(item)">
@@ -74,14 +82,21 @@
 
 <script>
 import FormEditor from './FormEditor.vue'
+import FormResponsesView from './FormResponsesView.vue'
 
 export default {
-	components: { FormEditor },
+	components: { FormEditor, FormResponsesView },
 	data() {
-		return { spaceId: null, title: '', creating: false }
+		return { spaceId: null, title: '', creating: false, routeSyncId: 0 }
 	},
 	computed: {
 		store() { return this.stores.useAdminFormsStore() },
+		routeFormId() {
+			const value = Number(this.$route.params.formId)
+			return Number.isInteger(value) && value > 0 ? value : null
+		},
+		isEditorRoute() { return this.$route.name === 'admin-form-edit' },
+		isResponsesRoute() { return this.$route.name === 'admin-form-responses' },
 		canCreateSpaces() { return this.store.spaces.filter(space => space.can_create) },
 		fields() {
 			return [
@@ -107,8 +122,28 @@ export default {
 				if (!this.spaceId && spaces.length) this.spaceId = spaces[0].id
 			},
 		},
+		'$route'() { this.syncRoute() },
 	},
-	mounted() { this.store.load() },
+	async mounted() {
+		await this.store.load()
+		this.syncRoute()
+		this.removeFormsGuard = this.$router.beforeEach(async (to, from) => {
+			if (from.name === 'admin-form-edit') {
+				const editor = this.$refs.formEditor
+				if (editor?.canLeave && !await editor.canLeave()) return false
+			}
+
+			if (from.name === 'admin-form-responses') {
+				const view = this.$refs.formResponsesView
+				if (view?.canLeave && !await view.canLeave()) return false
+			}
+
+			return true
+		})
+	},
+	beforeUnmount() {
+		this.removeFormsGuard?.()
+	},
 	methods: {
 		spaceTitle(spaceId) {
 			return this.store.spaces.find(space => space.id === spaceId)?.title ?? `Space ${spaceId}`
@@ -118,14 +153,68 @@ export default {
 			if (form.draft_version_id) return form.published_version_id ? 'Brouillon et publié' : 'Brouillon'
 			return form.published_version_id ? 'Publié' : 'Vide'
 		},
+		async syncRoute() {
+			const token = ++this.routeSyncId
+			const name = this.$route.name
+
+			if (name === 'admin-form-edit') {
+				const formId = this.routeFormId
+
+				if (!formId) {
+					this.backToForms()
+					return
+				}
+
+				if (this.store.current?.form?.id !== formId) {
+					const opened = await this.store.open(formId)
+
+					if (token !== this.routeSyncId) return
+					if (!opened) {
+						this.backToForms()
+						return
+					}
+				}
+
+				this.store.loadTypes()
+				return
+			}
+
+			if (name === 'admin-form-responses') {
+				if (!this.routeFormId) {
+					this.backToForms()
+					return
+				}
+
+				this.store.close()
+				return
+			}
+
+			this.store.close()
+		},
 		async create() {
 			if (!this.title.trim() || !this.spaceId) return
 			this.creating = true
-			if (await this.store.create(this.spaceId, this.title)) this.title = ''
+			const created = await this.store.create(this.spaceId, this.title)
 			this.creating = false
+			if (!created) return
+
+			this.title = ''
+			const formId = this.store.current?.form?.id
+			if (formId) this.$router.push({ name: 'admin-form-edit', params: { formId } })
 		},
-		async open(form) {
-			await this.store.open(form.id)
+		open(form) {
+			this.$router.push({ name: 'admin-form-edit', params: { formId: form.id } })
+		},
+		openResponses(form) {
+			this.$router.push({ name: 'admin-form-responses', params: { formId: form.id } })
+		},
+		openCurrentResponses() {
+			const formId = this.store.current?.form?.id
+			if (formId) this.openResponses({ id: formId })
+		},
+		backToForms() {
+			if (this.$route.name === 'admin-page' && this.$route.params.page === 'forms') return
+			this.$router.push({ name: 'admin-page', params: { page: 'forms' } })
 		},
 		async archive(form) {
 			if (!await this.askYesNoAsync(`Archiver « ${form.admin_title} » ? Les versions, réponses et liaisons sont conservées.`)) return

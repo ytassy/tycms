@@ -98,6 +98,8 @@ if (roots.length > 0) {
 			app.use(createRouter({
 				history: createWebHashHistory(),
 				routes: [
+					{ path: '/forms/:formId(\\d+)/edit', name: 'admin-form-edit', component: routePlaceholder, meta: { page: 'forms' } },
+					{ path: '/forms/:formId(\\d+)/responses', name: 'admin-form-responses', component: routePlaceholder, meta: { page: 'forms' } },
 					{ path: '/:page?', name: 'admin-page', component: routePlaceholder },
 					{ path: '/:pathMatch(.*)*', name: 'admin-unknown', component: routePlaceholder },
 				],

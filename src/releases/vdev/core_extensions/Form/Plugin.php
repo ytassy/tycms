@@ -9,6 +9,7 @@ use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\BasePermissions;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\IPageComponentProvider;
 use YTassy\Tycms\CoreExts\Core\Helper\Page\PageComponentRegistry;
 use YTassy\Tycms\CoreExts\Form\Controller\FormAdminController;
+use YTassy\Tycms\CoreExts\Form\Controller\FormResponseAdminController;
 use YTassy\Tycms\CoreExts\Form\Controller\FormSubmissionController;
 use YTassy\Tycms\CoreExts\Form\Definition\FormVersionContentDefaults;
 use YTassy\Tycms\CoreExts\Form\Definition\FormVersionContentProjector;
@@ -104,6 +105,7 @@ final class Plugin extends BasePlugin implements IPageComponentProvider
     {
         return [
             new FormAdminController($this),
+            new FormResponseAdminController($this),
             new FormSubmissionController($this),
         ];
     }

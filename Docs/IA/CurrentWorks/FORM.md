@@ -1782,6 +1782,10 @@ brouillon, avec nouveaux IDs de définition/version. Elle ne copie jamais les
 réponses. Les UUID internes peuvent être conservés dans la copie indépendante,
 mais les références de scénarios sont revalidées pour le Space cible.
 
+L’administration utilise les routes hash `/forms`, `/forms/{id}/edit` et
+`/forms/{id}/responses`. Le garde-fou de navigation demande confirmation avant de
+quitter un brouillon ou une modification de réponse non enregistrés.
+
 ### 14.2 Éditeur
 
 Zones recommandées :
@@ -1821,7 +1825,25 @@ enregistrées. Il réutilise :
 - étoiles et slider restent utilisables au clavier ;
 - les sections visibles ont une délimitation et un titre optionnel accessible.
 
-### 14.4 Publication depuis l’UI
+### 14.4 Réponses
+
+L’écran **Réponses** est accessible depuis la liste ou l’éditeur selon
+`plg_form__RESPONSE_READ`. Il fournit :
+
+- une liste paginée par formulaire, filtrée par statut et période ;
+- le détail des valeurs, des libellés localisés et de la liaison d’hôte ;
+- la modification selon `plg_form__RESPONSE_EDIT`, avec validation contre la
+  version liée et conservation de `submitted_at` ;
+- la suppression selon `plg_form__RESPONSE_DELETE`, avec suppression de la
+  liaison dans la même transaction ;
+- le refus de modifier une réponse ou une version évaluée tant que le lot
+  Évaluation est en standby.
+
+Le détail ne renvoie jamais les réponses par un endpoint public ni par un
+identifiant numérique non autorisé. Les valeurs de texte riche sont purifiées
+avant affichage.
+
+### 14.5 Publication depuis l’UI
 
 La boîte de publication présente le résultat de validation et force la migration
 des réponses vers la nouvelle version. Elle affiche le rapport de précontrôle, les
@@ -2238,6 +2260,7 @@ responsabilités et contrôles restent obligatoires.
 | `GET /administrator/api/forms/{id}/responses` | Liste avec `RESPONSE_READ`. |
 | `GET /administrator/api/form-responses/{id}` | Lecture avec `RESPONSE_READ` et Space réel. |
 | `POST /administrator/api/form-responses/{id}` | Modification avec `RESPONSE_EDIT` et validation de la version liée. |
+| `POST /administrator/api/form-responses/{id}/delete` | Suppression avec `RESPONSE_DELETE`, liaison comprise. |
 
 Un endpoint de preflight annoncé « sans écriture métier » ne doit pas préempter un
 jeton, consommer un captcha ou écrire une migration. Les lectures de verrouillage

@@ -9,6 +9,8 @@
 					<span v-if="published">Publié v{{ published.version_number }}</span>
 				</div>
 			</div>
+			<button v-if="form.can_read_responses" type="button" class="btn btn-outline-secondary"
+				@click="$emit('open-responses')">Réponses</button>
 			<button type="button" class="btn btn-outline-secondary esc" @click="close">Fermer</button>
 			<button type="button" class="btn btn-outline-primary" :disabled="store.busy || !draft" @click="publish">Publier</button>
 			<button type="button" class="btn btn-primary ctrl-s" :disabled="store.busy || !draft" @click="save">Enregistrer</button>
@@ -109,6 +111,7 @@ function loadSidebarWidth() {
 }
 
 export default {
+	emits: ['open-responses', 'close'],
 	components: {
 		FormStructurePanel,
 		FormPropertiesPanel,
@@ -486,8 +489,10 @@ export default {
 			}[code] ?? (this.store.error || 'La publication n’a pas abouti.')
 		},
 		async close() {
-			if (this.dirty && !await this.askYesNoAsync('Fermer sans enregistrer les modifications ?')) return
-			this.store.close()
+			this.$emit('close')
+		},
+		async canLeave() {
+			return !this.dirty || await this.askYesNoAsync('Quitter sans enregistrer les modifications ?')
 		},
 	},
 }
