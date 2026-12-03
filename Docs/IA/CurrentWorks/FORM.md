@@ -473,9 +473,11 @@ Le contenu stocké dans `form_versions.content` possède cette forme :
   "rules": [],
   "evaluation": null,
   "automations": {
-    "submission_scenarios": []
+    "submission_scenario": null
   },
   "settings": {
+    "store_responses": true,
+    "show_scenario_result": false,
     "require_authentication": false,
     "one_response_per_user": false,
     "success_message": "Merci, votre réponse a été enregistrée.",
@@ -823,7 +825,7 @@ La publication est refusée si au moins une condition n’est pas remplie :
   conditionnelle ;
 - règles valides, bornées et sans dépendance interdite ;
 - axes, options et politiques d’évaluation valides ;
-- scénarios référencés existants, publiés, du même Space et du bon trigger ;
+- scénario référencé existant, publié, du même Space et du bon trigger ;
 - textes obligatoires présents dans la langue par défaut ;
 - HTML statique purifié ;
 - aucune référence orpheline à une question, un axe, une option ou un parent.
@@ -1892,17 +1894,17 @@ Règles :
 
 ID : `form.response.submitted`.
 
-Le formulaire déclare une liste `submission_scenarios` de clés ciblées. Chaque
-entrée référence un scénario publié du même Space et de ce trigger. L’éditeur
-réutilise l’endpoint `scenario-choices` avec les ACL Automation et Form. Une liste
-vide signifie qu’aucune automatisation n’est configurée et qu’aucun événement n’est
-émis. Avec plusieurs clés, un événement distinct est émis pour chaque scénario ;
-l’échec d’émission d’une clé est journalisé et n’annule pas les autres.
+Le formulaire déclare un seul `submission_scenario`, clé d’un scénario publié du
+même Space et de ce trigger. L’éditeur réutilise l’endpoint `scenario-choices`
+avec les ACL Automation et Form. Une valeur nulle signifie qu’aucune
+automatisation n’est configurée et qu’aucun événement n’est émis.
 
-L’émission utilise `AutomationTrigger::emit()` dans la transaction de la route.
-Le drain a lieu après commit selon le contrat réel de `plg_automation`. Ce n’est
-pas un worker asynchrone garanti : ne pas promettre une exécution différée ou une
-reprise qui n’existe pas.
+L’émission utilise `AutomationTrigger::emit()` puis `drainEvent()` dans la
+transaction de la route. Le scénario s’exécute donc de façon synchrone et son
+résultat peut compléter le message de succès ou signaler une erreur. La réponse
+reste valide si le scénario échoue ; l’erreur est affichée au visiteur. Les effets
+externes déjà partis ne peuvent pas être annulés par un rollback. Ce n’est pas un
+worker asynchrone garanti.
 
 Les actions de cycle de vie et de réponse émettent aussi des événements métier
 `form.definition.created`, `form.definition.published`,
@@ -1927,16 +1929,23 @@ techniques, jamais une valeur de réponse ou une donnée personnelle.
 }
 ```
 
-Le payload ne contient pas les réponses, adresses e-mail, textes riches ou autres
-données personnelles. Les runs et événements sont persistés : cette contrainte est
-non négociable.
+Lorsque le formulaire enregistre les réponses, le payload ne contient aucune
+valeur, adresse ou texte riche. Les runs et événements sont persistés : cette
+contrainte reste la règle par défaut.
+
+Lorsque `settings.store_responses` vaut `false`, le formulaire ne crée aucune
+ligne `form_responses`. Le scénario a besoin des valeurs : le payload porte alors
+`answers`, une map indexée par nom technique stable. Ces valeurs peuvent être
+conservées dans l’événement, le run et les steps d’automatisation. Le formulaire
+ne les stocke pas, mais l’automatisation peut les conserver ; l’éditeur affiche
+cette conséquence avant publication.
 
 Pour lire les valeurs, le scénario utilise des actions dédiées :
 
 - `form::getAnswer(responseId, questionId)` ;
 - `form::getAnswers(responseId, questionIds)`, limité à 50 IDs explicitement
   déclarés par le scénario ;
-- `form::getEvaluation(responseId)`.
+- `form::getEvaluation(responseId)` appartient au lot Évaluation, en standby.
 
 Aucune action `getResponse` retournant indistinctement toutes les valeurs n’est
 fournie dans les premiers lots.
@@ -1958,9 +1967,10 @@ garantie que les runs ne contiendront aucune donnée personnelle.
 
 ### 16.3 Échecs et disponibilité
 
-Une automatisation post-soumission est un post-traitement : son échec après commit
-n’annule pas la réponse. L’interface ne doit pas annoncer que les actions externes
-ont réussi.
+Le scénario est émis puis drainé dans la requête. Son échec n’annule pas la
+réponse : le formulaire affiche l’erreur, mais la réponse et les écritures SQL
+validées restent enregistrées. Les effets externes déjà partis ne peuvent pas être
+annulés. L’interface ne doit pas annoncer que les actions externes ont réussi.
 
 Si `plg_automation` est désactivé ou si aucun événement ne peut être émis, la
 réponse reste valide et un log technique `FORM_AUTOMATION_UNAVAILABLE` est émis
@@ -2427,7 +2437,7 @@ réponse conserve son résultat tant qu’elle n’est pas migrée ou modifiée.
 Contenu :
 
 - trigger `form.response.submitted` et actions de lecture autorisées ;
-- sélection des scénarios dans l’éditeur ;
+- sélection d’un scénario dans l’éditeur ;
 - préparation d’options en lecture seule sans persistance ;
 - allowlist, budgets et validation des sorties ;
 - comportements d’indisponibilité et logs sans contenu.

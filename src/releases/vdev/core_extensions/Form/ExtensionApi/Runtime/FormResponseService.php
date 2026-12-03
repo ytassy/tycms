@@ -94,6 +94,17 @@ final class FormResponseService extends BaseHelper
     }
 
     /**
+     * Consomme une empreinte sans créer de réponse.
+     *
+     * Utilisé par un formulaire qui transmet les valeurs à un scénario mais ne
+     * conserve pas de ligne `form_responses`.
+     */
+    public function consumeToken(string $tokenHash, int $spaceId, int $formId, int $versionId): bool
+    {
+        return $this->formConsumedTokenHelper->consume($tokenHash, $spaceId, $formId, $versionId);
+    }
+
+    /**
      * @param array{owner_extension: string, owner_type: string, owner_id: string} $binding
      */
     public function bind(int $responseId, array $binding): int

@@ -114,6 +114,12 @@ final class FormVersionContentValidator
         $this->validateEvaluation($content['evaluation'], $result);
         $this->validateAutomations($content['automations'], $result);
 
+        if ($forPublication
+            && ($settings['store_responses'] ?? true) === false
+            && !is_string($content['automations']['submission_scenario'] ?? null)) {
+            $result->addError('automations.submission_scenario', 'scenario_required');
+        }
+
         // Les dépendances interdites et l'invariant du bouton utilisent les
         // références rassemblées par les règles : ils passent après elles.
         $analysis = new FormRuleAnalysis();
@@ -249,8 +255,9 @@ final class FormVersionContentValidator
         FormValidationResult $result,
     ): void {
         $allowed = [
-            'require_authentication', 'one_response_per_user', 'success_message',
-            'previous_label', 'next_label', 'max_width', 'background_color', 'background_text', 'after_submit',
+            'store_responses', 'show_scenario_result', 'require_authentication', 'one_response_per_user',
+            'success_message', 'previous_label', 'next_label', 'max_width', 'background_color',
+            'background_text', 'after_submit',
         ];
 
         foreach (array_keys($settings) as $key) {
@@ -259,10 +266,24 @@ final class FormVersionContentValidator
             }
         }
 
-        foreach (['require_authentication', 'one_response_per_user'] as $key) {
+        foreach ([
+            'store_responses', 'show_scenario_result', 'require_authentication', 'one_response_per_user',
+        ] as $key) {
+            // `store_responses` et `show_scenario_result` sont optionnels sur
+            // les contenus antérieurs ; absents, ils prennent leur défaut.
+            if (in_array($key, ['store_responses', 'show_scenario_result'], true)
+                && !array_key_exists($key, $settings)) {
+                continue;
+            }
+
             if (!array_key_exists($key, $settings) || !is_bool($settings[$key])) {
                 $result->addError('settings.' . $key, 'invalid_type', ['expected' => 'boolean']);
             }
+        }
+
+        if (($settings['store_responses'] ?? true) === false
+            && ($settings['one_response_per_user'] ?? false) === true) {
+            $result->addError('settings.one_response_per_user', 'responses_not_stored');
         }
 
         // Une réponse unique par compte suppose une session authentifiée.
@@ -1379,26 +1400,13 @@ final class FormVersionContentValidator
     /** @param array<string, mixed> $automations */
     private function validateAutomations(array $automations, FormValidationResult $result): void
     {
-        $this->assertKnownKeys($automations, ['submission_scenarios'], 'automations', $result);
+        $this->assertKnownKeys($automations, ['submission_scenario'], 'automations', $result);
 
-        $scenarios = $automations['submission_scenarios'] ?? null;
+        $scenario = $automations['submission_scenario'] ?? null;
 
-        if (!is_array($scenarios) || !array_is_list($scenarios)) {
-            $result->addError('automations.submission_scenarios', 'invalid_type', ['expected' => 'list']);
-
-            return;
-        }
-
-        $seen = [];
-
-        foreach ($scenarios as $index => $key) {
-            if (!is_string($key) || preg_match(self::SCENARIO_PATTERN, $key) !== 1 || isset($seen[$key])) {
-                $result->addError('automations.submission_scenarios.' . $index, 'invalid_scenario_key');
-
-                continue;
-            }
-
-            $seen[$key] = true;
+        if ($scenario !== null
+            && (!is_string($scenario) || preg_match(self::SCENARIO_PATTERN, $scenario) !== 1)) {
+            $result->addError('automations.submission_scenario', 'invalid_scenario_key');
         }
     }
 

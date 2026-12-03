@@ -8,6 +8,9 @@ use PHPUnit\Framework\Attributes\Test;
 use YTassy\Tycms\CoreExts\Core\Helper\Page\PageComponentRegistry;
 use YTassy\Tycms\CoreExts\Form\PageComponents\UserForm;
 use YTassy\Tycms\CoreExts\Form\Permissions;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\AutomationActionRegistry;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\AutomationTriggerRegistry;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\IAutomationProvider;
 use YTassy\Tycms\CoreExts\Core\Event\EventDefinitionRegistry;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Event\IEventProvider;
 use YTassy\Tycms\CoreExts\Form\Plugin;
@@ -33,6 +36,23 @@ final class FormPluginTest extends FrameworkTestCase
         self::assertInstanceOf(\YTassy\Tycms\CoreExts\Form\Controller\FormResponseAdminController::class, $controllers[1]);
         self::assertInstanceOf(\YTassy\Tycms\CoreExts\Form\Controller\FormSubmissionController::class, $controllers[2]);
         self::assertSame(['1.0.0', '1.0.1', '1.0.2'], $plugin->getMigrations());
+    }
+
+    #[Test]
+    public function formAutomationTriggerAndActionsAreDeclared(): void
+    {
+        $app = $this->createApplication();
+        $plugin = new Plugin($app);
+        self::assertInstanceOf(IAutomationProvider::class, $plugin);
+
+        $actions = new AutomationActionRegistry($app);
+        $actions->registerProvider('plg_form', $plugin);
+        self::assertNotNull($actions->find('form::getAnswer'));
+        self::assertNotNull($actions->find('form::getAnswers'));
+
+        $triggers = new AutomationTriggerRegistry($app);
+        $triggers->registerProvider('plg_form', $plugin);
+        self::assertNotNull($triggers->find('form.response.submitted'));
     }
 
     #[Test]

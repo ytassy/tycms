@@ -51,6 +51,34 @@ final class FormVersionContentTest extends FrameworkTestCase
     }
 
     #[Test]
+    public function aNonStoringFormRequiresASelectedScenarioAtPublication(): void
+    {
+        $content = $this->publishableContent();
+        $content['settings']['store_responses'] = false;
+
+        $draft = $this->validator()->validate($content, 'fr');
+        self::assertTrue($draft->isValid(), json_encode($draft->errors()));
+
+        $result = $this->validator()->validate($content, 'fr', forPublication: true);
+        self::assertCount(1, $this->errorsWith($result->errors(), 'scenario_required'));
+    }
+
+    #[Test]
+    public function aNonStoringFormCanBePublishedWithAScenarioAndCannotRequireOneResponse(): void
+    {
+        $content = $this->publishableContent();
+        $content['settings']['store_responses'] = false;
+        $content['automations']['submission_scenario'] = 'form_test_key';
+
+        $result = $this->validator()->validate($content, 'fr', forPublication: true);
+        self::assertTrue($result->isValid(), json_encode($result->errors()));
+
+        $content['settings']['one_response_per_user'] = true;
+        $result = $this->validator()->validate($content, 'fr', forPublication: true);
+        self::assertCount(1, $this->errorsWith($result->errors(), 'responses_not_stored'));
+    }
+
+    #[Test]
     public function publicationRequiresATechnicalNamePerQuestion(): void
     {
         $content = $this->publishableContent();

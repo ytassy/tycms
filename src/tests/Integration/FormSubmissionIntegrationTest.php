@@ -34,6 +34,8 @@ final class FormSubmissionIntegrationTest extends TestCase
     private ?string $questionId = null;
     private ?string $controlledId = null;
     private ?string $hiddenId = null;
+    private ?int $scenarioId = null;
+    private ?string $scenarioKey = null;
     private string $secret;
 
     protected function setUp(): void
@@ -48,6 +50,20 @@ final class FormSubmissionIntegrationTest extends TestCase
     protected function tearDown(): void
     {
         $db = $this->database->connection();
+
+        if ($this->scenarioId !== null) {
+            $scenarioId = (int) $this->scenarioId;
+            $db->query('DELETE FROM automation_run_steps WHERE run_id IN '
+                . '(SELECT id FROM automation_runs WHERE scenario_id = ' . $scenarioId . ')');
+            $db->query('DELETE FROM automation_runs WHERE scenario_id = ' . $scenarioId);
+            if ($this->scenarioKey !== null) {
+                $db->query("DELETE FROM automation_events WHERE space_id = 2 AND target_scenario_key = '"
+                    . $db->real_escape_string($this->scenarioKey) . "'");
+            }
+            $db->query('DELETE FROM automation_triggers WHERE scenario_id = ' . $scenarioId);
+            $db->query('DELETE FROM automation_versions WHERE scenario_id = ' . $scenarioId);
+            $db->query('DELETE FROM automation_scenarios WHERE id = ' . $scenarioId);
+        }
 
         if ($this->formId !== null) {
             $formId = (int) $this->formId;
@@ -153,6 +169,59 @@ final class FormSubmissionIntegrationTest extends TestCase
             'SELECT COUNT(*) AS total FROM form_consumed_tokens WHERE form_id = %',
             [$this->formId],
         )->total);
+    }
+
+    #[Test]
+    public function aNonStoringFormRunsAScenarioAndDisplaysItsReturn(): void
+    {
+        $this->createScenario();
+        $this->publishForm(function (array &$content): void {
+            $content['settings']['store_responses'] = false;
+            $content['settings']['show_scenario_result'] = true;
+            $content['settings']['success_message'] = 'Merci.';
+            $content['automations']['submission_scenario'] = $this->scenarioKey;
+        });
+
+        $submitted = $this->submit($this->token(), [$this->questionId => 'Jean']);
+        self::assertSame(200, $submitted['code'], json_encode($submitted['body']));
+        self::assertTrue($submitted['body']['submitted']);
+        self::assertStringContainsString('Message scénario', $submitted['body']['message']);
+        self::assertSame('success', $submitted['body']['automation']['status']);
+        self::assertSame('Message scénario', $submitted['body']['automation']['output']);
+
+        self::assertSame(0, (int) $this->db()->selectOneOrNull(
+            'SELECT COUNT(*) AS total FROM form_responses WHERE form_id = %',
+            [$this->formId],
+        )->total);
+        self::assertSame(1, (int) $this->db()->selectOneOrNull(
+            'SELECT COUNT(*) AS total FROM form_consumed_tokens WHERE form_id = %',
+            [$this->formId],
+        )->total);
+        self::assertSame(1, (int) $this->db()->selectOneOrNull(
+            'SELECT COUNT(*) AS total FROM automation_runs WHERE scenario_id = %',
+            [$this->scenarioId],
+        )->total);
+    }
+
+    #[Test]
+    public function aResponseMapFromTheScenarioIsDisplayedWithItsLevel(): void
+    {
+        $this->createScenario('function main() { return res::warning("Réponse bien prise en compte."); }');
+        $this->publishForm(function (array &$content): void {
+            $content['settings']['store_responses'] = false;
+            $content['settings']['show_scenario_result'] = true;
+            $content['settings']['success_message'] = 'Merci.';
+            $content['automations']['submission_scenario'] = $this->scenarioKey;
+        });
+
+        $submitted = $this->submit($this->token(), [$this->questionId => 'Jean']);
+        self::assertSame(200, $submitted['code'], json_encode($submitted['body']));
+        self::assertTrue($submitted['body']['submitted']);
+        self::assertSame('success', $submitted['body']['automation']['status']);
+        self::assertSame('WARNING', $submitted['body']['automation']['level']);
+        self::assertSame('Réponse bien prise en compte.', $submitted['body']['automation']['message']);
+        self::assertTrue($submitted['body']['automation']['show']);
+        self::assertStringNotContainsString('Réponse bien prise en compte.', $submitted['body']['message']);
     }
 
     #[Test]
@@ -303,6 +372,40 @@ final class FormSubmissionIntegrationTest extends TestCase
         self::assertSame('cache', $answers[$this->questionId]);
         self::assertSame('calculé', $answers[$this->controlledId]);
         self::assertNull($answers[$this->hiddenId]);
+    }
+
+    private function createScenario(string $source = 'function main() { return "Message scénario"; }'): void
+    {
+        $this->scenarioKey = 'form_test_' . bin2hex(random_bytes(4));
+        $db = $this->db();
+
+        $db->execute(
+            "INSERT INTO automation_scenarios
+                (space_id, `key`, name, description, status, principal_mode, execution_user_id, created_by, created)
+             VALUES (2, %, %, '', 'active', 'author', 1, 1, current_timestamp())",
+            [$this->scenarioKey, 'Test formulaire ' . $this->scenarioKey],
+        );
+        $this->scenarioId = $db->getLastInsertId();
+
+        $db->execute(
+            "INSERT INTO automation_versions
+                (scenario_id, version_number, status, compile_status, source, source_hash,
+                 ast, schema_version, grammar_version, diagnostics, created_by, created, published_by, published_at)
+             VALUES (%, 1, 'published', 'ok', %, %, NULL, 1, 1, NULL, 1, current_timestamp(), 1, current_timestamp())",
+            [$this->scenarioId, $source, hash('sha256', $source)],
+        );
+        $versionId = $db->getLastInsertId();
+
+        $db->execute(
+            'UPDATE automation_scenarios SET published_version_id = %, draft_version_id = % WHERE id = %',
+            [$versionId, $versionId, $this->scenarioId],
+        );
+        $db->execute(
+            "INSERT INTO automation_triggers
+                (scenario_id, space_id, trigger_id, entry_function, config, secret_hash, enabled, created)
+             VALUES (%, 2, 'form.response.submitted', 'main', '{}', NULL, 1, current_timestamp())",
+            [$this->scenarioId],
+        );
     }
 
     private function publishForm(?callable $configure = null): void

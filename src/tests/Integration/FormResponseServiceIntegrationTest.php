@@ -62,6 +62,7 @@ final class FormResponseServiceIntegrationTest extends TestCase
         $db = $this->database->connection();
 
         $statements = [
+            'DELETE FROM form_consumed_tokens WHERE form_id = ?',
             'DELETE FROM form_response_bindings WHERE response_id IN '
                 . '(SELECT id FROM form_responses WHERE form_id = ?)',
             'DELETE FROM form_responses WHERE form_id = ?',
@@ -86,7 +87,7 @@ final class FormResponseServiceIntegrationTest extends TestCase
             $this->version(),
             ['q-text' => 'Jean', 'q-checkbox' => []],
             1,
-            hash('sha256', 'jeton-unique'),
+            hash('sha256', 'jeton-unique-' . bin2hex(random_bytes(8))),
             ['owner_extension' => 'plg_form', 'owner_type' => 'page-component', 'owner_id' => 'page:1;node:abc'],
         );
 
@@ -113,7 +114,7 @@ final class FormResponseServiceIntegrationTest extends TestCase
     public function theSameSubmissionTokenCannotCreateTwoResponses(): void
     {
         $service = $this->service();
-        $tokenHash = hash('sha256', 'jeton-rejoue');
+        $tokenHash = hash('sha256', 'jeton-rejoue-' . bin2hex(random_bytes(8)));
 
         $service->createSubmitted($this->definition(), $this->version(), ['q' => 1], null, $tokenHash);
 

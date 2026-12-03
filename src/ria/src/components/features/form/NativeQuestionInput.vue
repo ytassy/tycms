@@ -117,6 +117,7 @@
 import { countryOptions } from './countryCodes.js'
 
 export default {
+	emits: ['update:modelValue'],
 	props: {
 		question: { type: Object, required: true },
 		modelValue: { type: [String, Number, Boolean, Array, null], default: null },

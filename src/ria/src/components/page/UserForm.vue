@@ -10,6 +10,10 @@
 			<div v-if="submitted && safeMessage && afterSubmit.mode !== 'redirect'" class="alert alert-success"
 				role="status" v-html="safeMessage"></div>
 
+			<div v-if="submitted && automationMessage" class="alert" :class="automationAlertClass" role="status">
+				{{ automationMessage }}
+			</div>
+
 			<UserFormRenderer v-if="!submitted || isReset" v-model="answers" :content="content" :errors="errors"
 				:mode="mode" :busy="busy" :previous-label="previous_label" :next-label="next_label"
 				:captcha="captcha" :captcha-proof="captchaProof" :captcha-reset-key="captchaResetKey"
@@ -46,6 +50,14 @@ export default {
 			return this.settings.background_text === 'light' && Boolean(this.settings.background_color)
 		},
 		safeMessage() { return DOMPurify.sanitize(this.message || this.success_message || '') },
+		automationAlertClass() {
+			const level = String(this.automationLevel || '').toUpperCase()
+
+			if (level === 'ERROR' || level === 'DANGER') return 'alert-danger'
+			if (level === 'WARNING') return 'alert-warning'
+			if (level === 'INFO') return 'alert-info'
+			return 'alert-success'
+		},
 		containerStyle() {
 			const style = {}
 
@@ -74,6 +86,8 @@ export default {
 			busy: false,
 			captchaProof: null,
 			captchaResetKey: 0,
+			automationMessage: '',
+			automationLevel: '',
 		}
 	},
 	methods: {
@@ -90,6 +104,8 @@ export default {
 			this.busy = true
 			this.errors = {}
 			this.error = ''
+			this.automationMessage = ''
+			this.automationLevel = ''
 
 			try {
 				const payload = {
@@ -116,6 +132,15 @@ export default {
 				if (this.isReset) this.captchaResetKey += 1
 				this.message = response.message || this.success_message || ''
 				this.submitted = true
+
+				// La réponse reste valide même si le scénario échoue : l'erreur
+				// est affichée à côté de la confirmation.
+				if (response.automation?.status === 'failed') {
+					this.error = response.automation.message || 'Le scénario de soumission a échoué.'
+				} else if (response.automation?.show && response.automation.message) {
+					this.automationMessage = String(response.automation.message)
+					this.automationLevel = String(response.automation.level || 'INFO')
+				}
 
 				if (this.afterSubmit.mode === 'redirect' && this.afterSubmit.redirect_path) {
 					window.location.assign(this.afterSubmit.redirect_path)

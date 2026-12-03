@@ -669,8 +669,13 @@ correspondant est en standby. L'écran **Réponses** (routes `/forms/{id}/edit` 
 réponses selon `RESPONSE_READ`, `RESPONSE_EDIT` et `RESPONSE_DELETE`. Les
 actions significatives émettent aussi des événements métier : cycle de vie du
 formulaire vers les comptes `VIEW`, réponses vers les comptes `RESPONSE_READ`.
-La charge utile ne contient que des IDs et le titre d'administration, jamais une
-réponse.
+La charge utile ne contient que des IDs et le titre d'administration pour un
+formulaire qui enregistre les réponses. Un formulaire peut désactiver
+`store_responses` : aucune ligne de réponse n'est créée, les valeurs sont
+transmises au scénario unique `submission_scenario` et peuvent être conservées
+dans l'historique Automation. Le scénario est exécuté de façon synchrone ; une chaîne de retour complète la
+confirmation, une map `res::info`/`warning`/`danger` est affichée avec son niveau,
+et une erreur est affichée sans annuler la réponse.
 
 ### Document hôte de démonstration
 

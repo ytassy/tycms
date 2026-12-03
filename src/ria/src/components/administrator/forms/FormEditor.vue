@@ -56,7 +56,8 @@
 							:errors="validationErrors" />
 
 						<FormSettingsPanel v-else-if="activeTab === 'settings'" :settings="content.settings"
-							:admin-title="adminTitle" :locales="locales" :locale="locale" :space-id="form.space_id"
+							:automations="content.automations" :admin-title="adminTitle" :locales="locales"
+							:locale="locale" :space-id="form.space_id"
 							@update:admin-title="adminTitle = $event" />
 
 						<FormConditionsPanel v-else-if="activeTab === 'conditions'" :content="content" :locale="locale"

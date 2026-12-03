@@ -41,6 +41,8 @@ final class FormVersionContentProjector
             'evaluation' => null,
             'settings' => [
                 // Le message est du texte riche : le rendu repurifie toujours.
+                'store_responses' => ($settings['store_responses'] ?? true) !== false,
+                'show_scenario_result' => ($settings['show_scenario_result'] ?? false) === true,
                 'success_message' => HtmlSanitizer::sanitize($localize($settings['success_message'] ?? '', $locale)),
                 'previous_label' => $localize($settings['previous_label'] ?? '', $locale),
                 'next_label' => $localize($settings['next_label'] ?? '', $locale),

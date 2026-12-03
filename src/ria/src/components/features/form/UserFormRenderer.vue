@@ -83,7 +83,7 @@ import { resolveUserFormQuestionComponent } from '../../../application/userFormR
 
 export default {
 	components: { NativeQuestionInput, NativeStaticElement, PowCaptcha },
-	emits: ['select', 'update:captcha'],
+	emits: ['select', 'submit', 'update:modelValue', 'update:captcha'],
 	props: {
 		content: { type: Object, required: true },
 		modelValue: { type: Object, default: () => ({}) },

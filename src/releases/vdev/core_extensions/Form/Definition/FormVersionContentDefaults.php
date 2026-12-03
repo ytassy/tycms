@@ -68,8 +68,10 @@ final class FormVersionContentDefaults
             ],
             'rules' => [],
             'evaluation' => null,
-            'automations' => ['submission_scenarios' => []],
+            'automations' => ['submission_scenario' => null],
             'settings' => [
+                'store_responses' => true,
+                'show_scenario_result' => false,
                 'require_authentication' => false,
                 'one_response_per_user' => false,
                 'success_message' => self::DEFAULT_SUCCESS_MESSAGE,

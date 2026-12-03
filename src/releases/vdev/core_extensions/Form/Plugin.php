@@ -8,8 +8,12 @@ use Override;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\BasePermissions;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\IPageComponentProvider;
 use YTassy\Tycms\CoreExts\Core\Helper\Page\PageComponentRegistry;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\AutomationActionRegistry;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\AutomationTriggerRegistry;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\IAutomationProvider;
 use YTassy\Tycms\CoreExts\Core\Event\EventDefinitionRegistry;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Event\IEventProvider;
+use YTassy\Tycms\CoreExts\Form\Automation\FormAutomationDefinitions;
 use YTassy\Tycms\CoreExts\Form\Event\FormEventDefinitions;
 use YTassy\Tycms\CoreExts\Form\Controller\FormAdminController;
 use YTassy\Tycms\CoreExts\Form\Controller\FormResponseAdminController;
@@ -36,7 +40,7 @@ use YTassy\Tycms\Extensions\BasePlugin;
  * seules les identités, les états, les relations et les ACL vivent en SQL, le
  * reste du formulaire étant un contenu JSON versionné.
  */
-final class Plugin extends BasePlugin implements IPageComponentProvider, IEventProvider
+final class Plugin extends BasePlugin implements IPageComponentProvider, IEventProvider, IAutomationProvider
 {
     private ?FormQuestionTypeRegistry $questionTypeRegistry = null;
     private ?FormVersionContentValidator $contentValidator = null;
@@ -74,6 +78,18 @@ final class Plugin extends BasePlugin implements IPageComponentProvider, IEventP
             '1.0.1' => [Mig_1_0_1::class],
             '1.0.2' => [Mig_1_0_2::class],
         ];
+    }
+
+    public function coreOnRegisterAutomationActions(AutomationActionRegistry $registry): void
+    {
+        foreach (FormAutomationDefinitions::actions() as $definition) {
+            $registry->register($definition);
+        }
+    }
+
+    public function coreOnRegisterAutomationTriggers(AutomationTriggerRegistry $registry): void
+    {
+        $registry->register(FormAutomationDefinitions::trigger());
     }
 
     public function coreOnRegisterEventTypes(EventDefinitionRegistry $registry): void

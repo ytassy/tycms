@@ -54,6 +54,19 @@ final class AutomationTrigger extends BaseHelper
     }
 
     /**
+     * Traite immédiatement un événement émis et renvoie les résultats des runs.
+     *
+     * Réservé aux producteurs qui doivent répondre avec le résultat, comme le
+     * webhook en mode `result` ou une soumission de formulaire synchrone.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function drainEvent(string $eventId): array
+    {
+        return $this->automationEventBuffer->drainEvent($eventId);
+    }
+
+    /**
      * Exécute synchroniquement les scénarios publiés du trigger dans la
      * transaction de l'appelant.
      *

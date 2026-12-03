@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Form\WF;
 
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\AutomationPrincipalType;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\AutomationTrigger;
 use YTassy\Tycms\CoreExts\Core\Event\EventActorType;
 use YTassy\Tycms\CoreExts\Core\Event\EventAudience;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Traits\TraitCoreSharedHelpers;
@@ -153,26 +155,32 @@ final class WFFormSubmission extends BaseWF
             'owner_id' => (string) ($claims['owner_id'] ?? ''),
         ];
 
+        $storeResponses = ($content['settings']['store_responses'] ?? true) !== false;
         $responseId = null;
 
-        try {
-            $responseId = $plugin->getResponseService()->createSubmitted(
-                $definition,
-                $version,
-                $result->answers(),
-                $userId,
-                $tokenService->hash($token),
-                $binding,
-            );
-        } catch (FormRuntimeException $exception) {
-            // Un rejeu du même jeton renvoie le même succès sans doublon et
-            // sans réémettre d'événement ni de notification.
-            if ($exception->errorCode !== 'duplicate_submission') {
-                throw $exception;
-            }
-        }
+        if ($storeResponses) {
+            try {
+                $responseId = $plugin->getResponseService()->createSubmitted(
+                    $definition,
+                    $version,
+                    $result->answers(),
+                    $userId,
+                    $tokenService->hash($token),
+                    $binding,
+                );
+            } catch (FormRuntimeException $exception) {
+                // Un rejeu du même jeton renvoie le même succès sans doublon et
+                // sans réémettre d'événement, de notification ni de scénario.
+                if ($exception->errorCode !== 'duplicate_submission') {
+                    throw $exception;
+                }
 
-        if ($responseId !== null) {
+                return [
+                    'submitted' => true,
+                    'message' => $this->successMessage($content, $locale, $definition->space_id),
+                ];
+            }
+
             $this->coreEventEmitter->emit(
                 type: 'form.response.submitted',
                 spaceId: $definition->space_id,
@@ -194,27 +202,234 @@ final class WFFormSubmission extends BaseWF
                 'version_id' => $version->id,
                 'response_id' => $responseId,
             ], 'FORM_RESPONSE_SUBMITTED', 'form');
+        } elseif (!$plugin->getResponseService()->consumeToken(
+            $tokenService->hash($token),
+            $definition->space_id,
+            $definition->id,
+            $version->id,
+        )) {
+            // Le jeton a déjà été consommé, y compris si une réponse a été
+            // supprimée entre-temps.
+            return [
+                'submitted' => true,
+                'message' => $this->successMessage($content, $locale, $definition->space_id),
+            ];
         }
 
-        $scenarios = $content['automations']['submission_scenarios'] ?? [];
+        $automation = $this->runSubmissionScenarios(
+            $content,
+            $definition,
+            $version,
+            $result->answers(),
+            $responseId,
+            $binding,
+            $userId,
+            $locale,
+        );
 
-        if (is_array($scenarios) && $scenarios !== []) {
-            $this->logWarning(
-                'Automatisation de soumission indisponible.',
-                [
-                    'space_id' => $definition->space_id,
-                    'form_id' => $definition->id,
-                    'version_id' => $version->id,
-                ],
-                'FORM_AUTOMATION_UNAVAILABLE',
-                'form',
-            );
+        $message = $this->successMessage($content, $locale, $definition->space_id);
+
+        $showAutomation = ($content['settings']['show_scenario_result'] ?? false) === true
+            || ($automation['status'] ?? 'success') !== 'success';
+        $automation['show'] = $showAutomation;
+
+        if ($showAutomation
+            && is_string($automation['output'] ?? null)
+            && $automation['output'] !== '') {
+            // Une valeur scalaire est ajoutée au message de succès. Une map
+            // `res::*` passe par l'alerte dédiée du composant public.
+            $message .= '<p>' . htmlspecialchars($automation['output'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</p>';
         }
 
         return [
             'submitted' => true,
-            'message' => $this->successMessage($content, $locale, $definition->space_id),
+            'message' => $message,
+            'automation' => $automation,
         ];
+    }
+
+    /**
+     * Exécute les scénarios de soumission et retourne leur résultat commun.
+     *
+     * Le run reste dans la transaction de la route : la réponse est écrite
+     * avant, mais n'est validée qu'au commit. Un échec de scénario ne lève pas
+     * d'exception : la réponse reste valide et le formulaire affiche l'erreur.
+     *
+     * @param array<string, mixed> $content
+     * @param array<string, mixed> $answers
+     * @param array{owner_extension: string, owner_type: string, owner_id: string}|null $binding
+     * @return array{status: string, message: ?string, output: ?string, level: string}
+     */
+    private function runSubmissionScenarios(
+        array $content,
+        \YTassy\Tycms\CoreExts\Form\Models\FormDefinition $definition,
+        \YTassy\Tycms\CoreExts\Form\Models\FormVersion $version,
+        array $answers,
+        ?int $responseId,
+        ?array $binding,
+        ?int $userId,
+        string $locale,
+    ): array {
+        $key = $content['automations']['submission_scenario'] ?? null;
+
+        // Compatibilité transitoire avec le brouillon qui avait une liste.
+        if (!is_string($key) && is_array($content['automations']['submission_scenarios'] ?? null)) {
+            $key = $content['automations']['submission_scenarios'][0] ?? null;
+        }
+
+        if (!is_string($key) || $key === '') {
+            return ['status' => 'success', 'message' => null, 'output' => null, 'level' => 'SUCCESS'];
+        }
+
+        $automationPlugin = $this->app->getExtensions()['plg_automation'] ?? null;
+
+        if ($automationPlugin === null) {
+            $this->logWarning('Automatisation de soumission indisponible.', [
+                'space_id' => $definition->space_id,
+                'form_id' => $definition->id,
+                'version_id' => $version->id,
+            ], 'FORM_AUTOMATION_UNAVAILABLE', 'form');
+
+            return [
+                'status' => 'failed',
+                'message' => 'Le scénario de soumission n’est pas disponible.',
+                'output' => null,
+                'level' => 'ERROR',
+            ];
+        }
+
+        $trigger = $this->getSharedExtensionsClass(AutomationTrigger::class);
+        $payload = [
+            'space_id' => $definition->space_id,
+            'form_id' => $definition->id,
+            'version_id' => $version->id,
+            'response_id' => $responseId,
+            'locale' => $locale,
+            'owner_extension' => $binding['owner_extension'] ?? '',
+            'owner_type' => $binding['owner_type'] ?? '',
+            'owner_id' => $binding['owner_id'] ?? '',
+        ];
+
+        if ($responseId === null) {
+            // Un formulaire sans stockage doit transmettre les valeurs au
+            // scénario. Elles sont indexées par nom technique stable.
+            $payload['answers'] = $this->scenarioAnswers($content, $answers);
+        }
+
+        $principalType = $userId === null ? AutomationPrincipalType::ANONYMOUS : AutomationPrincipalType::USER;
+
+        try {
+            $eventId = $trigger->emit(
+                $definition->space_id,
+                'form.response.submitted',
+                $payload,
+                $principalType,
+                $userId,
+                $key,
+            );
+
+            if ($eventId === null) {
+                $this->logWarning('Émission du scénario de soumission refusée.', [
+                    'space_id' => $definition->space_id,
+                    'form_id' => $definition->id,
+                    'version_id' => $version->id,
+                ], 'FORM_AUTOMATION_UNAVAILABLE', 'form');
+
+                return [
+                    'status' => 'failed',
+                    'message' => 'Le scénario de soumission n’a pas pu être émis.',
+                    'output' => null,
+                    'level' => 'ERROR',
+                ];
+            }
+
+            $results = $trigger->drainEvent($eventId);
+            $result = $results[0] ?? null;
+
+            if (!is_array($result) || ($result['status'] ?? '') !== 'success') {
+                $this->logWarning('Scénario de soumission en échec.', [
+                    'space_id' => $definition->space_id,
+                    'form_id' => $definition->id,
+                    'version_id' => $version->id,
+                ], 'FORM_AUTOMATION_FAILED', 'form');
+
+                return [
+                    'status' => 'failed',
+                    'message' => is_string($result['message'] ?? null) && $result['message'] !== ''
+                        ? $result['message']
+                        : 'Le scénario de soumission a échoué.',
+                    'output' => null,
+                    'level' => 'ERROR',
+                ];
+            }
+
+            $output = $result['output'] ?? null;
+
+            // `res::warning`, `res::info`, etc. retournent une map au format
+            // ApiResponse. Son message est le texte à afficher et son niveau
+            // choisit la couleur de l'alerte.
+            if (is_array($output) && is_string($output['message'] ?? null)) {
+                return [
+                    'status' => 'success',
+                    'message' => $output['message'],
+                    'output' => null,
+                    'level' => is_string($output['message_level'] ?? null)
+                        ? strtoupper($output['message_level'])
+                        : 'INFO',
+                ];
+            }
+
+            return [
+                'status' => 'success',
+                'message' => null,
+                'output' => is_string($output) || is_int($output) || is_float($output) || is_bool($output)
+                    ? (string) $output
+                    : null,
+                'level' => 'SUCCESS',
+            ];
+        } catch (\Throwable $exception) {
+            $this->logWarning('Scénario de soumission en échec.', [
+                'space_id' => $definition->space_id,
+                'form_id' => $definition->id,
+                'version_id' => $version->id,
+            ], 'FORM_AUTOMATION_FAILED', 'form');
+            $this->logException($exception);
+
+            return [
+                'status' => 'failed',
+                'message' => 'Le scénario de soumission a échoué.',
+                'output' => null,
+                'level' => 'ERROR',
+            ];
+        }
+    }
+
+    /**
+     * @param array<string, mixed> $content
+     * @param array<string, mixed> $answers
+     * @return array<string, scalar|array<mixed>|null>
+     */
+    private function scenarioAnswers(array $content, array $answers): array
+    {
+        $result = [];
+
+        foreach ($content['pages'] ?? [] as $page) {
+            foreach ($page['sections'] ?? [] as $section) {
+                foreach ($section['elements'] ?? [] as $element) {
+                    if (($element['kind'] ?? null) !== 'question' || !is_string($element['technical_name'] ?? null)) {
+                        continue;
+                    }
+
+                    $value = $answers[$element['id']] ?? null;
+
+                    if ($value !== null) {
+                        $result[$element['technical_name']] = $value;
+                    }
+                }
+            }
+        }
+
+        return $result;
     }
 
     /**
