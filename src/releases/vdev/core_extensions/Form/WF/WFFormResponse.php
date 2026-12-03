@@ -76,9 +76,19 @@ final class WFFormResponse extends BaseWF
             ($page - 1) * $perPage,
         );
         $versions = [];
+        $respondentNames = [];
 
         foreach ($this->formVersionHelper->listByFormId($formId) as $version) {
             $versions[$version->id] = $version;
+        }
+
+        // Une seule lecture de compte par répondant de la page, pas une requête
+        // par ligne dans le tableau.
+        foreach ($responses as $response) {
+            if ($response->respondent_user_id !== null) {
+                $respondentNames[$response->respondent_user_id] ??=
+                    $this->respondentName($response->respondent_user_id);
+            }
         }
 
         return [
@@ -92,7 +102,7 @@ final class WFFormResponse extends BaseWF
                 'can_publish' => $this->can(Permissions::PUBLISH, $definition->space_id),
             ],
             'items' => array_map(
-                fn (FormResponse $response): array => $this->presentSummary($response, $versions),
+                fn (FormResponse $response): array => $this->presentSummary($response, $versions, $respondentNames),
                 $responses,
             ),
             'total' => $total,
@@ -469,9 +479,10 @@ final class WFFormResponse extends BaseWF
 
     /**
      * @param array<string, FormVersion> $versions
+     * @param array<int, string> $respondentNames
      * @return array<string, mixed>
      */
-    private function presentSummary(FormResponse $response, array $versions): array
+    private function presentSummary(FormResponse $response, array $versions, array $respondentNames = []): array
     {
         $version = $versions[$response->version_id] ?? null;
 
@@ -481,7 +492,9 @@ final class WFFormResponse extends BaseWF
             'version_id' => $response->version_id,
             'version_number' => $version?->version_number,
             'respondent_user_id' => $response->respondent_user_id,
-            'respondent_name' => $this->respondentName($response->respondent_user_id),
+            'respondent_name' => $response->respondent_user_id !== null
+                ? ($respondentNames[$response->respondent_user_id] ?? $this->respondentName($response->respondent_user_id))
+                : 'Anonyme',
             'submitted_at' => $response->submitted_at?->format('Y-m-d H:i:s'),
             'created' => $response->created->format('Y-m-d H:i:s'),
             'updated' => $response->updated?->format('Y-m-d H:i:s'),

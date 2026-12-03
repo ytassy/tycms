@@ -29,17 +29,17 @@ final class FormSchemaMigrationTest extends TestCase
         $app = new Application($environment->configuration());
         $db = new Database($app);
 
-        // Les quatre tables du socle existent avec leurs identités et états.
+        // Les tables du socle et des jetons consommés existent avec leurs identités et états.
         $tables = $db->select(
             'SELECT TABLE_NAME FROM information_schema.TABLES
              WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN (%)
              ORDER BY TABLE_NAME',
-            [FormatIn::get(['form_definitions', 'form_response_bindings', 'form_responses', 'form_versions'])],
+            [FormatIn::get(['form_consumed_tokens', 'form_definitions', 'form_response_bindings', 'form_responses', 'form_versions'])],
         );
         $tableNames = array_map(static fn ($row): string => $row->TABLE_NAME, $tables);
         sort($tableNames);
         self::assertSame(
-            ['form_definitions', 'form_response_bindings', 'form_responses', 'form_versions'],
+            ['form_consumed_tokens', 'form_definitions', 'form_response_bindings', 'form_responses', 'form_versions'],
             $tableNames,
         );
 
@@ -67,6 +67,7 @@ final class FormSchemaMigrationTest extends TestCase
         // Une version ne peut être pointée que par une seule définition, une
         // réponse n'a qu'un hôte principal, et un jeton public ne se rejoue pas.
         foreach ([
+            ['form_consumed_tokens', 'PRIMARY'],
             ['form_definitions', 'idx_form_definitions_published_version'],
             ['form_definitions', 'idx_form_definitions_draft_version'],
             ['form_versions', 'idx_form_versions_number'],

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Form\Traits;
 
+use YTassy\Tycms\CoreExts\Form\Helper\FormConsumedTokenHelper;
 use YTassy\Tycms\CoreExts\Form\Helper\FormDefinitionHelper;
 use YTassy\Tycms\CoreExts\Form\Helper\FormMigrationHelper;
 use YTassy\Tycms\CoreExts\Form\Helper\FormRateLimiter;
@@ -30,6 +31,10 @@ trait TraitFormHelpers
 
     protected FormResponseHelper $formResponseHelper {
         get => $this->getSharedExtensionsClass(FormResponseHelper::class);
+    }
+
+    protected FormConsumedTokenHelper $formConsumedTokenHelper {
+        get => $this->getSharedExtensionsClass(FormConsumedTokenHelper::class);
     }
 
     protected FormResponseBindingHelper $formResponseBindingHelper {

@@ -44,6 +44,19 @@ final class FormResponseService extends BaseHelper
         // pas laisser une réponse orpheline dans la transaction.
         $normalizedBinding = $binding !== null ? $this->normalizeBinding($binding) : null;
 
+        // Consommer l'empreinte avant l'insertion : après la suppression d'une
+        // réponse, le jeton ne doit pas pouvoir en recréer une. L'insertion et
+        // la réponse partagent la transaction du WF appelant.
+        if ($submissionTokenHash !== null
+            && !$this->formConsumedTokenHelper->consume(
+                $submissionTokenHash,
+                $definition->space_id,
+                $definition->id,
+                $version->id,
+            )) {
+            throw new FormRuntimeException('duplicate_submission', 'Cette réponse a déjà été enregistrée.');
+        }
+
         $now = new \DateTimeImmutable();
 
         $response = new FormResponse($this);

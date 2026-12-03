@@ -52,6 +52,7 @@ final class FormSubmissionIntegrationTest extends TestCase
         if ($this->formId !== null) {
             $formId = (int) $this->formId;
             $db->query("DELETE FROM event_log WHERE subject_type = 'form' AND subject_id = " . $formId);
+            $db->query('DELETE FROM form_consumed_tokens WHERE form_id = ' . $formId);
             $db->query("DELETE FROM event_log WHERE subject_type = 'form_response' AND subject_id IN "
                 . '(SELECT id FROM form_responses WHERE form_id = ' . $formId . ')');
             $db->query('DELETE FROM form_response_bindings WHERE response_id IN '
@@ -117,6 +118,40 @@ final class FormSubmissionIntegrationTest extends TestCase
         self::assertSame(1, (int) $this->db()->selectOneOrNull(
             "SELECT COUNT(*) AS total FROM event_log WHERE event_type = 'form.response.submitted' AND subject_id = %",
             [(int) $rows[0]->id],
+        )->total);
+    }
+
+    #[Test]
+    public function aDeletedResponseCannotBeRecreatedWithTheSameToken(): void
+    {
+        $this->publishForm();
+        $token = $this->token();
+        $first = $this->submit($token, [$this->questionId => 'Jean']);
+        self::assertSame(200, $first['code'], json_encode($first['body']));
+
+        $row = $this->db()->selectOneOrNull(
+            'SELECT * FROM form_responses WHERE form_id = % ORDER BY id DESC LIMIT 1',
+            [$this->formId],
+        );
+        self::assertNotNull($row);
+
+        $deleted = $this->deleteResponse((int) $row->id);
+        self::assertTrue($deleted['deleted']);
+        self::assertSame(0, (int) $this->db()->selectOneOrNull(
+            'SELECT COUNT(*) AS total FROM form_responses WHERE form_id = %',
+            [$this->formId],
+        )->total);
+
+        $replay = $this->submit($token, [$this->questionId => 'Jean']);
+        self::assertSame(200, $replay['code'], json_encode($replay['body']));
+        self::assertTrue($replay['body']['submitted']);
+        self::assertSame(0, (int) $this->db()->selectOneOrNull(
+            'SELECT COUNT(*) AS total FROM form_responses WHERE form_id = %',
+            [$this->formId],
+        )->total);
+        self::assertSame(1, (int) $this->db()->selectOneOrNull(
+            'SELECT COUNT(*) AS total FROM form_consumed_tokens WHERE form_id = %',
+            [$this->formId],
         )->total);
     }
 
@@ -348,6 +383,25 @@ final class FormSubmissionIntegrationTest extends TestCase
             method: $method,
             uri: '/administrator/api/forms' . ($path === '' ? '' : '/' . $path),
             body: $body,
+            headers: ['X-CSRF-Token' => $csrf],
+            cookies: ['session_key' => $key],
+            host: TestFixtures::SITE_HOST,
+        );
+        $application = new Application($this->environment->configuration());
+        $application->initialiseOrThrow($request);
+
+        return json_decode($application->executeAndGetResponse()->body ?? '', true, flags: JSON_THROW_ON_ERROR);
+    }
+
+    /** @return array<string, mixed> */
+    private function deleteResponse(int $responseId): array
+    {
+        [$key, $csrf] = $this->rootSession;
+
+        $request = new Request(
+            method: RequestMethod::POST,
+            uri: '/administrator/api/form-responses/' . $responseId . '/delete',
+            body: [],
             headers: ['X-CSRF-Token' => $csrf],
             cookies: ['session_key' => $key],
             host: TestFixtures::SITE_HOST,

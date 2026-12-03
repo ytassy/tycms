@@ -46,6 +46,7 @@ final class FormResponseAdminIntegrationTest extends TestCase
         if ($this->formId !== null) {
             $formId = (int) $this->formId;
             $db->query("DELETE FROM event_log WHERE subject_type = 'form' AND subject_id = " . $formId);
+            $db->query('DELETE FROM form_consumed_tokens WHERE form_id = ' . $formId);
             if ($this->responseIds !== []) {
                 $db->query("DELETE FROM event_log WHERE subject_type = 'form_response' AND subject_id IN ("
                     . implode(',', $this->responseIds) . ')');

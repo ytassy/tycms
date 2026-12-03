@@ -23,6 +23,7 @@ use YTassy\Tycms\CoreExts\Form\ExtensionApi\Runtime\FormResponseService;
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\Runtime\FormRuntimeEngine;
 use YTassy\Tycms\CoreExts\Form\Migration\Mig_1_0_0;
 use YTassy\Tycms\CoreExts\Form\Migration\Mig_1_0_1;
+use YTassy\Tycms\CoreExts\Form\Migration\Mig_1_0_2;
 use YTassy\Tycms\CoreExts\Form\PageComponents\UserForm;
 use YTassy\Tycms\CoreExts\Form\Question\FormQuestionCatalog;
 use YTassy\Tycms\CoreExts\Form\Question\FormQuestionTypeRegistry;
@@ -71,6 +72,7 @@ final class Plugin extends BasePlugin implements IPageComponentProvider, IEventP
         return [
             '1.0.0' => [Mig_1_0_0::class],
             '1.0.1' => [Mig_1_0_1::class],
+            '1.0.2' => [Mig_1_0_2::class],
         ];
     }
 

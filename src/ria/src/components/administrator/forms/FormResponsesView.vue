@@ -52,6 +52,7 @@
 
 						<div v-else class="table-responsive">
 							<table class="table table-sm table-hover align-middle">
+								<caption class="visually-hidden">Réponses du formulaire</caption>
 								<thead>
 									<tr>
 										<th scope="col">#</th>
@@ -64,7 +65,10 @@
 								<tbody>
 									<tr v-for="item in items" :key="item.id"
 										:class="{ 'table-active': selected?.response?.id === item.id }"
-										style="cursor: pointer" @click="openResponse(item)">
+										tabindex="0" :aria-label="`Ouvrir la réponse numéro ${item.id}`"
+										style="cursor: pointer" @click="openResponse(item)"
+										@keydown.enter.prevent="openResponse(item)"
+										@keydown.space.prevent="openResponse(item)">
 										<td>{{ item.id }}</td>
 										<td>
 											<span class="badge" :class="item.status === 'submitted' ? 'text-bg-success' : 'text-bg-secondary'">
@@ -149,6 +153,7 @@
 
 							<div class="table-responsive">
 								<table class="table table-sm align-middle">
+									<caption class="visually-hidden">Détail de la réponse</caption>
 									<thead>
 										<tr>
 											<th scope="col">Question</th>

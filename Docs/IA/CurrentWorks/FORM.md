@@ -1526,7 +1526,9 @@ doublons en cas de double clic ou retry réseau.
 
 Un jeton expiré ou lié à une version qui n’est plus publiée est refusé ; le client
 recharge la version courante. Le jeton ne donne aucun droit de lecture sur une
-réponse.
+réponse. Son empreinte est aussi conservée dans `form_consumed_tokens` : après
+la suppression d’une réponse, un jeton encore valide reste consommé et ne peut
+pas recréer de réponse. Cette table ne contient aucune valeur de formulaire.
 
 ---
 
@@ -2443,8 +2445,16 @@ Contenu :
 - revue confidentialité, volumes, migrations et accessibilité ;
 - documentation utilisateur et guides techniques finaux.
 
+Statut : **livré**. La liste des réponses est paginée et indexée, le détail et
+la modification sont bornés par la version liée, la suppression retire la
+liaison dans la même transaction. `form_consumed_tokens` conserve l’empreinte
+SHA-256 des jetons après suppression d’une réponse : un jeton encore valide ne
+peut pas recréer une réponse effacée. L’écran Réponses est navigable au clavier
+et le document hôte de démonstration est décrit dans `Docs/EXTENSIONS.md`.
+
 Les exports CSV, la rétention automatique et le radar ne sont ajoutés que s’ils
-font l’objet d’un périmètre explicite avec Yann.
+font l’objet d’un périmètre explicite avec Yann. La purge des empreintes de
+jetons expirées suivra la même règle de rétention explicite.
 
 ---
 

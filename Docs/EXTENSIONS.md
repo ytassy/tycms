@@ -607,9 +607,15 @@ présence avant de charger ses propres intégrations.
 
 La migration `1.0.0` crée `form_definitions`, `form_versions`, `form_responses`
 et `form_response_bindings`, puis accorde au rôle ROOT les six permissions
-`plg_form__*`. La migration `1.0.1` ajoute `form_rate_limits`. Le captcha de
-preuve de travail utilise `core_pow_captcha_challenges`, créée par la migration
-Core `1.1.20`.
+`plg_form__*`. La migration `1.0.1` ajoute `form_rate_limits`. La migration
+`1.0.2` ajoute `form_consumed_tokens` et l'index de liste
+`form_responses(form_id, submitted_at, id)`. Le captcha de preuve de travail
+utilise `core_pow_captcha_challenges`, créée par la migration Core `1.1.20`.
+
+`form_consumed_tokens` conserve uniquement l'empreinte SHA-256 du jeton public,
+le Space et les IDs de définition/version. Elle survit à la suppression d'une
+réponse : un jeton encore valide ne peut donc pas recréer une réponse effacée.
+Aucune réponse, adresse ou valeur utilisateur n'y figure.
 
 Le contenu d'une version est validé avant enregistrement : enveloppe stricte,
 bornes de taille et de nombre, UUID, propriétés inconnues, textes localisés
@@ -666,7 +672,25 @@ formulaire vers les comptes `VIEW`, réponses vers les comptes `RESPONSE_READ`.
 La charge utile ne contient que des IDs et le titre d'administration, jamais une
 réponse.
 
+### Document hôte de démonstration
+
+La démonstration minimale est une page publique qui insère `form.user-form` et
+référence un formulaire publié du même Space. À la soumission, la réponse porte
+la liaison `owner_extension = plg_form`, `owner_type = page-component` et
+`owner_id = page:{id};node:{uuid}`. La page hôte reste propriétaire de son
+document et de ses ACL ; elle ne reçoit aucun endpoint public générique.
+
+Un hôte qui préfère son propre WF suit la séquence du contrat : il vérifie ses
+droits, charge la version publiée autorisée, prépare le rendu avec
+`FormPublicRuntime`, normalise le POST avec `FormRuntimeEngine`, puis appelle
+`FormResponseService::createSubmitted()` avec son binding dans sa propre
+transaction. Pour relire, il vérifie d'abord l'accès à son document, puis appelle
+`FormResponseService::findById()` et `readAnswers()`. Il ne laisse jamais le
+navigateur choisir le Space, le propriétaire ou la permission. La démonstration
+ne doit pas être transformée en route générique `/form/responses/{id}`.
+
 Le type `form.static.html` rend un HTML éditorial purifié par le sanitizer
+
 Core à l'enregistrement du brouillon et à nouveau avant projection ; le
 renderer ne reçoit jamais de HTML brut. Les paramètres généraux couvrent la
 largeur maximale, la couleur de fond avec texte clair ou foncé choisi, et le

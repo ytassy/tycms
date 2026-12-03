@@ -139,7 +139,7 @@ final class FormResponseHelper extends BaseHelper
         return $this->db->selectOrm(
             FormResponse::class,
             'SELECT * FROM form_responses WHERE ' . $where
-                . ' ORDER BY COALESCE(submitted_at, created) DESC, id DESC LIMIT % OFFSET %',
+                . ' ORDER BY submitted_at DESC, created DESC, id DESC LIMIT % OFFSET %',
             $params,
         );
     }
