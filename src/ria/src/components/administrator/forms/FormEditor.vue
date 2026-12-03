@@ -59,8 +59,6 @@
 
 						<FormConditionsPanel v-else-if="activeTab === 'conditions'" :content="content" :locale="locale"
 							:errors="validationErrors" />
-
-						<FormEvaluationPanel v-else />
 					</div>
 				</div>
 			</div>
@@ -86,7 +84,6 @@ import FormStructurePanel from './structure/FormStructurePanel.vue'
 import FormPropertiesPanel from './FormPropertiesPanel.vue'
 import FormSettingsPanel from './settings/FormSettingsPanel.vue'
 import FormConditionsPanel from './FormConditionsPanel.vue'
-import FormEvaluationPanel from './FormEvaluationPanel.vue'
 import FormPreviewPane from './FormPreviewPane.vue'
 import {
 	captchaPlacement,
@@ -117,7 +114,6 @@ export default {
 		FormPropertiesPanel,
 		FormSettingsPanel,
 		FormConditionsPanel,
-		FormEvaluationPanel,
 		FormPreviewPane,
 	},
 	data() {
@@ -133,7 +129,6 @@ export default {
 				{ id: 'properties', label: 'Propriétés', icon: 'fa-solid fa-sliders' },
 				{ id: 'settings', label: 'Paramètres', icon: 'fa-solid fa-gear' },
 				{ id: 'conditions', label: 'Conditions', icon: 'fa-solid fa-code-branch' },
-				{ id: 'evaluation', label: 'Évaluation', icon: 'fa-solid fa-chart-simple' },
 			],
 			syncing: false,
 			dirty: false,

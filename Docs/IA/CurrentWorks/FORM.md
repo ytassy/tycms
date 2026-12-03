@@ -23,7 +23,8 @@ effective des pages, sections et éléments, valeurs contrôlées et refus des
 saisies falsifiées. Le lot 3B livre la publication `migrate` : rapport de
 preflight, confirmations de pertes, migration par lots verrouillés et
 tout-ou-rien, limite de 500 réponses, refus des contextes et options dynamiques.
-Le recalcul d’une évaluation reste attaché au lot Évaluation. Le reste du
+Le lot Évaluation est en standby : son onglet est retiré de l’éditeur et la
+migration refuse encore une version qui contient une évaluation. Le reste du
 document décrit le comportement attendu de ce qui n’est pas encore construit,
 notamment l’évaluation et les automatisations.
 
@@ -1794,12 +1795,11 @@ Zones recommandées :
    largeur maximale, couleur de fond, couleur du texte et comportement après
    soumission ;
 4. **Conditions** : écran séparé de règles « SI / ALORS », ordre explicite ;
-5. **Évaluation** : axes, coefficients, options standard, score/confiance ;
-6. **Aperçu** : renderer réutilisable en mode `preview`, reflétant la largeur et
+5. **Aperçu** : renderer réutilisable en mode `preview`, reflétant la largeur et
    les couleurs de la version.
 
-Les onglets Conditions et Évaluation sont présents mais annoncent leurs lots
-respectifs ; les autres onglets sont actifs.
+L’onglet Conditions est actif. L’onglet Évaluation est retiré tant que le lot 4
+est en standby.
 
 L’éditeur affiche clairement brouillon, version publiée et modifications non
 enregistrées. Il réutilise :
@@ -2371,6 +2371,9 @@ Critère d’acceptation : PHP ignore toute visibilité ou valeur contrôlée fa
 et une incompatibilité ne migre aucune réponse.
 
 ### Lot 4 — Évaluation
+
+**Statut : en standby. L’onglet Évaluation est retiré de l’éditeur ; la
+migration d’une version évaluée reste refusée jusqu’à la reprise du lot.**
 
 Contenu :
 
