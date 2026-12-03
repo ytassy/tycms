@@ -679,6 +679,16 @@ La difficulté est réglable dans la configuration du plugin Core, section
 **Captcha de preuve de travail**, réservée au Space racine : 18 bits par défaut,
 bornée entre 12 et 24. Chaque bit supplémentaire double le travail moyen.
 
+Les conditions sont livrées : un arbre JSON borné `all` / `any` / `not`, les
+opérateurs typés et les actions `show`, `hide`, `set_value` et `copy_value` sont
+exécutés par le même contrat PHP et Vue, avec des fixtures partagées. La
+visibilité effective tient compte des pages et sections ancêtres, les valeurs
+contrôlées sont recalculées côté serveur et les questions ordinaires masquées
+sont persistées à `null`. Une condition ne peut lire qu'une question toujours
+visible et non calculée ; les champs cachés et les cibles contrôlées sont
+refusés. L'écran **Conditions** de l'éditeur permet d'écrire les règles
+SI / ALORS et affiche les erreurs du validateur de publication.
+
 Les extensions déclarent leurs types de question via
 `Form\ExtensionApi\Question\IFormQuestionTypeProvider` et leurs composants Vue
 via `registerUserFormQuestionComponents`, `resolveUserFormQuestionComponent` et

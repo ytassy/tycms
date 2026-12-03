@@ -108,9 +108,13 @@ final class HiddenQuestionType extends AbstractQuestionType
             return $required ? ['required'] : [];
         }
 
+        if (!is_string($answer)) {
+            return ['invalid_type'];
+        }
+
         $maxLength = $context->question['config']['max_length'] ?? self::DEFAULT_MAX_LENGTH;
 
-        if (is_string($answer) && mb_strlen($answer) > $maxLength) {
+        if (mb_strlen($answer) > $maxLength) {
             return ['too_long'];
         }
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Form\Definition;
 
+use YTassy\Tycms\CoreExts\Form\Conditions\FormConditionValidator;
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\FormNodeKind;
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\FormQuestionContext;
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\FormContentFormat;
@@ -53,6 +54,27 @@ final class FormVersionContentValidator
     ];
 
     private const NO_VALUE_OPERATORS = ['is_empty', 'is_not_empty'];
+
+    /** Types natifs dont la famille d'opérateurs est connue. */
+    private const NATIVE_QUESTION_TYPES = [
+        'form.question.text',
+        'form.question.textarea',
+        'form.question.number',
+        'form.question.email',
+        'form.question.telephone',
+        'form.question.url',
+        'form.question.color',
+        'form.question.country',
+        'form.question.datetime',
+        'form.question.rich_text',
+        'form.question.rating',
+        'form.question.slider',
+        'form.question.legal',
+        'form.question.hidden',
+        'form.question.select',
+        'form.question.radio',
+        'form.question.checkbox',
+    ];
     private const LIST_OPERATORS = ['in', 'not_in', 'contains_any', 'contains_all', 'excludes'];
     private const TEXT_OPERATORS = [
         'contains', 'not_contains', 'starts_with', 'not_starts_with', 'ends_with', 'not_ends_with',
@@ -96,6 +118,13 @@ final class FormVersionContentValidator
         // références rassemblées par les règles : ils passent après elles.
         $analysis = new FormRuleAnalysis();
         $this->analyseRules($content['rules'], $index, $analysis, $forPublication, $result);
+        (new FormConditionValidator($this->types))->validate(
+            $content,
+            $index,
+            $defaultLocale,
+            $forPublication,
+            $result,
+        );
         $this->validateSubmissionButton($submit, $content, $analysis, $forPublication, $result);
         $this->validateCaptcha($captcha, $submit, $content, $analysis, $forPublication, $result);
 
@@ -843,6 +872,16 @@ final class FormVersionContentValidator
             return;
         }
 
+        // L'opérateur doit être compatible avec le type de la question lue.
+        $questionNode = is_string($questionId) ? $index->node($questionId) : null;
+        $questionType = is_array($questionNode) ? (string) ($questionNode['type'] ?? '') : '';
+
+        if ($questionType !== '' && !$this->operatorSupportsType($operator, $questionType)) {
+            $result->addError($path . '.operator', 'operator_not_supported', ['type' => $questionType]);
+
+            return;
+        }
+
         if (in_array($operator, self::NO_VALUE_OPERATORS, true)) {
             if (array_key_exists('value', $leaf)) {
                 $result->addError($path . '.value', 'unexpected_property');
@@ -915,6 +954,45 @@ final class FormVersionContentValidator
         if (!$this->isScalar($value)) {
             $result->addError($path . '.value', 'invalid_type', ['expected' => 'scalar']);
         }
+    }
+
+    /** L'opérateur est-il admis pour ce type de question ? */
+    private function operatorSupportsType(string $operator, string $type): bool
+    {
+        if (in_array($operator, self::NO_VALUE_OPERATORS, true)) {
+            return true;
+        }
+
+        // Un type fourni par une extension garde son propre contrat : le
+        // validateur natif ne présume pas de sa famille d'opérateurs.
+        if (!in_array($type, self::NATIVE_QUESTION_TYPES, true)) {
+            return true;
+        }
+
+        if ($type === 'form.question.checkbox') {
+            return in_array($operator, ['contains_any', 'contains_all', 'excludes'], true);
+        }
+
+        $numeric = in_array($type, [
+            'form.question.number',
+            'form.question.rating',
+            'form.question.slider',
+            'form.question.datetime',
+        ], true);
+
+        if ($numeric) {
+            return in_array($operator, ['eq', 'neq', 'lt', 'lte', 'gt', 'gte', 'between', 'in', 'not_in'], true);
+        }
+
+        if ($type === 'form.question.legal') {
+            return in_array($operator, ['eq', 'neq', 'in', 'not_in'], true);
+        }
+
+        // Chaînes : texte, choix simples, champ caché et texte riche.
+        return in_array($operator, [
+            'eq', 'neq', 'in', 'not_in',
+            'contains', 'not_contains', 'starts_with', 'not_starts_with', 'ends_with', 'not_ends_with',
+        ], true);
     }
 
     private function walkAction(
@@ -1027,12 +1105,21 @@ final class FormVersionContentValidator
             $pageId = $index->pageOf($questionId);
             $sectionId = $index->sectionOf($questionId);
 
+            $node = $index->node($questionId);
+            $hiddenField = is_array($node) && ($node['type'] ?? null) === 'form.question.hidden';
             $controlled = isset($analysis->valueTargets[$questionId]);
             $hideable = isset($analysis->visibilityTargets[$questionId])
                 || ($pageId !== null && isset($analysis->visibilityTargets[$pageId]))
                 || ($sectionId !== null && isset($analysis->visibilityTargets[$sectionId]));
 
             foreach ($positions as $position) {
+                // Un champ caché n'est jamais visible pour l'utilisateur : une
+                // condition ne peut pas en dépendre, sinon le client et le
+                // serveur n'évalueraient pas les mêmes valeurs initiales.
+                if ($hiddenField) {
+                    $report($position, ['reason' => 'hidden_question']);
+                }
+
                 if ($controlled) {
                     $report($position, ['reason' => 'controlled']);
                 }
@@ -1047,6 +1134,12 @@ final class FormVersionContentValidator
         foreach (array_keys($analysis->copySources) as $sourceId) {
             if (!is_string($sourceId) || !$index->has($sourceId)) {
                 continue;
+            }
+
+            $sourceNode = $index->node($sourceId);
+
+            if (is_array($sourceNode) && ($sourceNode['type'] ?? null) === 'form.question.hidden') {
+                $report('rules', ['reason' => 'hidden_source']);
             }
 
             if (isset($analysis->valueTargets[$sourceId])) {

@@ -2,8 +2,12 @@
 	<div class="form-editor-preview">
 		<div class="form-preview-canvas" :class="{ 'form-preview-canvas--inverted': isLightText }"
 			:style="canvasStyle">
+			<div class="alert alert-info py-1 px-2 small mb-2" role="status">
+				Aperçu : les conditions ne sont pas appliquées.
+			</div>
 			<UserFormRenderer :key="previewKey" :content="projected" v-model="answers" mode="preview"
-				:preview-selected-id="previewSelectedId" @select="$emit('select', $event)" />
+				:conditions-enabled="false" :preview-selected-id="previewSelectedId"
+				@select="$emit('select', $event)" />
 		</div>
 	</div>
 </template>

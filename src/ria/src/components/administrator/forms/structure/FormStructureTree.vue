@@ -33,10 +33,11 @@
 						:class="{ 'form-tree-row--active': selected?.node?.id === element.id }"
 						@click="selectRow({ type: 'element', node: element, pageIndex, sectionIndex, elementIndex })">
 						<button type="button" class="form-tree-row-label">{{ typeLabel(element.type) }}</button>
-						<button type="button" class="btn btn-sm btn-outline-secondary" :disabled="elementIndex === 0"
+						<button type="button" class="btn btn-sm btn-outline-secondary"
+							:disabled="canMoveElementInContent(section, elementIndex, -1)"
 							@click.stop="$emit('move-element', { section, index: elementIndex, delta: -1 })">↑</button>
 						<button type="button" class="btn btn-sm btn-outline-secondary"
-							:disabled="elementIndex === section.elements.length - 1"
+							:disabled="canMoveElementInContent(section, elementIndex, 1)"
 							@click.stop="$emit('move-element', { section, index: elementIndex, delta: 1 })">↓</button>
 						<button type="button" class="btn btn-sm btn-outline-danger"
 							@click.stop="$emit('remove-element', { section, index: elementIndex })">×</button>
@@ -73,6 +74,7 @@
 
 <script>
 import { selectLocalizedText } from '../../../common/localizedText.js'
+import { canMoveElement } from '../formStructure.js'
 
 export default {
 	props: {
@@ -106,6 +108,9 @@ export default {
 		typeIcon(type) { return type.icon || 'fa-solid fa-plus' },
 		groupIcon(group) { return group.types[0]?.category_icon || 'fa-solid fa-plus' },
 		selectRow(target) { this.$emit('select', target) },
+		canMoveElementInContent(section, index, delta) {
+			return canMoveElement(this.content, section, index, delta)
+		},
 		sectionKey(section) { return section.id },
 		isAdding(section) { return this.adding.open && this.adding.sectionId === this.sectionKey(section) },
 		addPanelId(section) { return `form-add-panel-${this.sectionKey(section)}` },

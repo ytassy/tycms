@@ -56,6 +56,10 @@ export function initialPreviewAnswers(content) {
 		for (const section of page.sections ?? []) {
 			for (const element of section.elements ?? []) {
 				if (element.kind !== 'question') continue
+				if (element.type === 'form.question.legal') {
+					answers[element.id] = element.default === true
+					continue
+				}
 				answers[element.id] = element.default !== undefined && element.default !== null
 					? element.default
 					: (element.type === 'form.question.checkbox' ? [] : null)

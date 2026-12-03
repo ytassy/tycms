@@ -57,7 +57,8 @@
 							:admin-title="adminTitle" :locales="locales" :locale="locale" :space-id="form.space_id"
 							@update:admin-title="adminTitle = $event" />
 
-						<FormConditionsPanel v-else-if="activeTab === 'conditions'" />
+						<FormConditionsPanel v-else-if="activeTab === 'conditions'" :content="content" :locale="locale"
+							:errors="validationErrors" />
 
 						<FormEvaluationPanel v-else />
 					</div>
@@ -88,12 +89,14 @@ import FormConditionsPanel from './FormConditionsPanel.vue'
 import FormEvaluationPanel from './FormEvaluationPanel.vue'
 import FormPreviewPane from './FormPreviewPane.vue'
 import {
+	captchaPlacement,
 	createElement,
 	createPage,
 	createSection,
 	ensureCaptchaWithSubmit,
 	ensureQuestionTechnicalNames,
 	findNode,
+	moveElementAcrossSections,
 	moveSubmitToLastPage,
 } from './formStructure.js'
 
@@ -293,25 +296,50 @@ export default {
 
 			const element = createElement(type)
 
-			// Le captcha doit partager la section du bouton de soumission.
+			// Le captcha reste dans la section demandée lorsqu'elle est sur la
+			// dernière page ; sinon, il rejoint la dernière section de la
+			// dernière page avec le bouton pour conserver l'invariant.
 			if (typeId === 'form.technical.captcha') {
-				const submit = this.findElementByType('form.technical.submit')
-				if (submit) {
-					const index = submit.section.elements.indexOf(submit.element)
-					submit.section.elements.splice(index, 0, element)
+				const placement = captchaPlacement(this.content, section)
+
+				if (placement) {
+					const submit = this.findElementByType('form.technical.submit')
+
+					if (submit) {
+						const oldIndex = submit.section.elements.indexOf(submit.element)
+						if (oldIndex >= 0) submit.section.elements.splice(oldIndex, 1)
+					}
+
+					placement.section.elements.push(element)
+					if (submit) placement.section.elements.push(submit.element)
+
+					if (placement.moved) {
+						this.message = 'Le captcha et le bouton de soumission ont été placés sur la dernière page.'
+					}
+
 					this.selectNode({
 						type: 'element',
 						node: element,
-						pageIndex: submit.pageIndex,
-						sectionIndex: submit.sectionIndex,
-						elementIndex: index,
+						pageIndex: placement.pageIndex,
+						sectionIndex: placement.sectionIndex,
+						elementIndex: placement.section.elements.length - (submit ? 2 : 1),
 					})
 					return
 				}
 			}
 
 			section.elements.push(element)
-			this.selectNode({ type: 'element', node: element, sectionIndex: section.elements.length - 1 })
+			const pageIndex = this.content.pages.findIndex(page => page.sections.includes(section))
+			const sectionIndex = pageIndex >= 0
+				? this.content.pages[pageIndex].sections.indexOf(section)
+				: 0
+			this.selectNode({
+				type: 'element',
+				node: element,
+				pageIndex,
+				sectionIndex,
+				elementIndex: section.elements.length - 1,
+			})
 		},
 		findElementByType(type) {
 			for (const [pageIndex, page] of (this.content?.pages ?? []).entries()) {
@@ -329,10 +357,14 @@ export default {
 			this.selected = null
 		},
 		moveElement({ section, index, delta }) {
-			const target = index + delta
-			if (target < 0 || target >= section.elements.length) return
-			const [element] = section.elements.splice(index, 1)
-			section.elements.splice(target, 0, element)
+			const element = section.elements[index]
+			if (!element) return
+
+			const moved = moveElementAcrossSections(this.content, section, index, delta)
+			if (!moved) return
+
+			// La sélection suit l'élément jusque dans sa nouvelle section/page.
+			this.selected = findNode(this.content, element.id)
 		},
 		async save() {
 			if (!this.content) return false

@@ -125,7 +125,110 @@ export function ensureQuestionTechnicalNames(content) {
 	return changed
 }
 
+/**
+ * Sections aplaties dans l'ordre de lecture, avec leur page.
+ *
+ * @param {object} content
+ * @returns {Array<{page: object, pageIndex: number, section: object, sectionIndex: number}>}
+ */
+function flatSections(content) {
+	const result = []
+
+	for (const [pageIndex, page] of (content?.pages ?? []).entries()) {
+		for (const [sectionIndex, section] of (page.sections ?? []).entries()) {
+			result.push({ page, pageIndex, section, sectionIndex })
+		}
+	}
+
+	return result
+}
+
+/** Retrouve une section et ses index dans le contenu. */
+export function findSectionLocation(content, section) {
+	return flatSections(content).find(entry => entry.section === section) ?? null
+}
+
+/**
+ * Calcule la destination d'un déplacement d'élément.
+ *
+ * À l'intérieur d'une section, le déplacement garde le comportement habituel.
+ * En haut de la première position, l'élément rejoint la fin de la section
+ * précédente ; en bas de la dernière, il rejoint le début de la suivante.
+ * La traversée d'une page à l'autre suit l'ordre de lecture.
+ *
+ * @returns {{section: object, index: number}|null}
+ */
+export function findElementMoveTarget(content, section, index, delta) {
+	const entries = flatSections(content)
+	const currentIndex = entries.findIndex(entry => entry.section === section)
+
+	if (currentIndex < 0) return null
+
+	const elements = section.elements ?? []
+	const targetIndex = index + delta
+
+	if (targetIndex >= 0 && targetIndex < elements.length) {
+		return { section, index: targetIndex }
+	}
+
+	const adjacent = entries[currentIndex + delta]
+
+	if (!adjacent) return null
+
+	const adjacentElements = adjacent.section.elements ?? []
+
+	return {
+		section: adjacent.section,
+		index: delta < 0 ? adjacentElements.length : 0,
+	}
+}
+
+/** Indique si une flèche a une destination. */
+export function canMoveElement(content, section, index, delta) {
+	return findElementMoveTarget(content, section, index, delta) !== null
+}
+
+/**
+ * Déplace un élément dans sa section ou vers une section voisine.
+ *
+ * @returns {{section: object, index: number}|null} Nouvelle position, ou null.
+ */
+export function moveElementAcrossSections(content, section, index, delta) {
+	const target = findElementMoveTarget(content, section, index, delta)
+
+	if (!target) return null
+
+	const [element] = section.elements.splice(index, 1)
+	const insertIndex = Math.min(target.index, target.section.elements.length)
+
+	target.section.elements.splice(insertIndex, 0, element)
+
+	return { section: target.section, index: insertIndex }
+}
+
+/**
+ * Section d'accueil du captcha : la section demandée sur la dernière page,
+ * sinon la dernière section de la dernière page pour conserver l'invariant.
+ *
+ * @returns {{page: object, pageIndex: number, section: object, sectionIndex: number, moved: boolean}|null}
+ */
+export function captchaPlacement(content, section) {
+	const location = findSectionLocation(content, section)
+	if (!location) return null
+
+	const lastPageIndex = (content.pages ?? []).length - 1
+	if (location.pageIndex === lastPageIndex) return { ...location, moved: false }
+
+	const lastPage = content.pages[lastPageIndex]
+	const lastSection = lastPage?.sections?.[lastPage.sections.length - 1]
+	const destination = findSectionLocation(content, lastSection)
+
+	return destination ? { ...destination, moved: true } : null
+}
+
 /** Déplace le bouton de soumission vers la dernière section de la dernière page. */
+
+
 export function moveSubmitToLastPage(content) {
 	const lastPage = content.pages[content.pages.length - 1]
 	if (!lastPage) return

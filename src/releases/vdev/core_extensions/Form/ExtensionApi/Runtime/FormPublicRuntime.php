@@ -11,8 +11,8 @@ use YTassy\Tycms\CoreExts\Form\Plugin;
  * Prépare une version pour un affichage public.
  *
  * Le service produit une projection de présentation et les valeurs initiales ;
- * il ne décide d'aucune ACL et ne persiste rien. Les conditions et les options
- * dynamiques ne sont pas encore livrées : une version qui en dépend est
+ * il ne décide d'aucune ACL et ne persiste rien. Les conditions sont livrées ;
+ * les options dynamiques ne le sont pas encore : une version qui en dépend est
  * déclarée indisponible plutôt que rendue dans un état faux.
  */
 final class FormPublicRuntime
@@ -30,10 +30,8 @@ final class FormPublicRuntime
      */
     public function assertAvailable(array $content): void
     {
-        if (($content['rules'] ?? []) !== []) {
-            throw new FormRuntimeException('conditions_unavailable');
-        }
-
+        // Les conditions sont livrées. Les options dynamiques restent refusées
+        // jusqu'au lot des automatisations.
         foreach ($this->questions($content) as $question) {
             if (($question['config']['options_source']['mode'] ?? null) === 'automation') {
                 throw new FormRuntimeException('dynamic_options_unavailable');

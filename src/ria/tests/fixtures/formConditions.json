@@ -1,0 +1,634 @@
+{
+  "cases": [
+    {
+      "name": "defaults",
+      "content": {
+        "pages": [
+          {
+            "id": "page-1",
+            "kind": "page",
+            "sections": [
+              {
+                "id": "section-1",
+                "kind": "section",
+                "elements": [
+                  {
+                    "id": "q-text",
+                    "kind": "question",
+                    "type": "form.question.text"
+                  },
+                  {
+                    "id": "q-email",
+                    "kind": "question",
+                    "type": "form.question.email"
+                  },
+                  {
+                    "id": "q-select",
+                    "kind": "question",
+                    "type": "form.question.select"
+                  },
+                  {
+                    "id": "q-check",
+                    "kind": "question",
+                    "type": "form.question.checkbox"
+                  }
+                ]
+              },
+              {
+                "id": "section-2",
+                "kind": "section",
+                "elements": [
+                  {
+                    "id": "q-other",
+                    "kind": "question",
+                    "type": "form.question.text"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "page-2",
+            "kind": "page",
+            "sections": [
+              {
+                "id": "section-3",
+                "kind": "section",
+                "elements": [
+                  {
+                    "id": "q-last",
+                    "kind": "question",
+                    "type": "form.question.text"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "rules": []
+      },
+      "answers": {
+        "q-text": "Jean",
+        "q-email": "jean@example.test",
+        "q-select": "a",
+        "q-check": [
+          "x"
+        ]
+      },
+      "expected": {
+        "visibility": {
+          "page-1": true,
+          "page-2": true,
+          "section-1": true,
+          "section-2": true,
+          "section-3": true,
+          "q-text": true,
+          "q-email": true,
+          "q-select": true,
+          "q-check": true,
+          "q-other": true,
+          "q-last": true
+        },
+        "controlled": {}
+      }
+    },
+    {
+      "name": "hide_section_and_first_value",
+      "content": {
+        "pages": [
+          {
+            "id": "page-1",
+            "kind": "page",
+            "sections": [
+              {
+                "id": "section-1",
+                "kind": "section",
+                "elements": [
+                  {
+                    "id": "q-text",
+                    "kind": "question",
+                    "type": "form.question.text"
+                  },
+                  {
+                    "id": "q-email",
+                    "kind": "question",
+                    "type": "form.question.email"
+                  },
+                  {
+                    "id": "q-select",
+                    "kind": "question",
+                    "type": "form.question.select"
+                  }
+                ]
+              },
+              {
+                "id": "section-2",
+                "kind": "section",
+                "elements": [
+                  {
+                    "id": "q-other",
+                    "kind": "question",
+                    "type": "form.question.text"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "rules": [
+          {
+            "id": "rule-1",
+            "enabled": true,
+            "when": {
+              "question": "q-text",
+              "operator": "eq",
+              "value": "cache"
+            },
+            "then": [
+              {
+                "action": "hide",
+                "target": "section-2"
+              },
+              {
+                "action": "set_value",
+                "target": "q-email",
+                "value": "cache@example.test"
+              }
+            ]
+          },
+          {
+            "id": "rule-2",
+            "enabled": true,
+            "when": {
+              "question": "q-text",
+              "operator": "eq",
+              "value": "cache"
+            },
+            "then": [
+              {
+                "action": "show",
+                "target": "section-2"
+              },
+              {
+                "action": "set_value",
+                "target": "q-email",
+                "value": "second@example.test"
+              }
+            ]
+          },
+          {
+            "id": "rule-disabled",
+            "enabled": false,
+            "when": {
+              "question": "q-text",
+              "operator": "is_not_empty"
+            },
+            "then": [
+              {
+                "action": "hide",
+                "target": "q-text"
+              }
+            ]
+          }
+        ]
+      },
+      "answers": {
+        "q-text": "cache",
+        "q-email": "saisie@example.test",
+        "q-select": "a"
+      },
+      "expected": {
+        "visibility": {
+          "page-1": true,
+          "section-1": true,
+          "section-2": false,
+          "q-text": true,
+          "q-email": true,
+          "q-select": true,
+          "q-other": false
+        },
+        "controlled": {
+          "q-email": "cache@example.test"
+        }
+      }
+    },
+    {
+      "name": "first_visibility_wins_and_ancestor_masks",
+      "content": {
+        "pages": [
+          {
+            "id": "page-1",
+            "kind": "page",
+            "sections": [
+              {
+                "id": "section-1",
+                "kind": "section",
+                "elements": [
+                  {
+                    "id": "q-text",
+                    "kind": "question",
+                    "type": "form.question.text"
+                  },
+                  {
+                    "id": "q-select",
+                    "kind": "question",
+                    "type": "form.question.select"
+                  }
+                ]
+              },
+              {
+                "id": "section-2",
+                "kind": "section",
+                "elements": [
+                  {
+                    "id": "q-other",
+                    "kind": "question",
+                    "type": "form.question.text"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "page-2",
+            "kind": "page",
+            "sections": [
+              {
+                "id": "section-3",
+                "kind": "section",
+                "elements": [
+                  {
+                    "id": "q-last",
+                    "kind": "question",
+                    "type": "form.question.text"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "rules": [
+          {
+            "id": "rule-1",
+            "enabled": true,
+            "when": {
+              "question": "q-select",
+              "operator": "eq",
+              "value": "b"
+            },
+            "then": [
+              {
+                "action": "hide",
+                "target": "page-2"
+              },
+              {
+                "action": "show",
+                "target": "q-other"
+              }
+            ]
+          },
+          {
+            "id": "rule-2",
+            "enabled": true,
+            "when": {
+              "question": "q-select",
+              "operator": "eq",
+              "value": "b"
+            },
+            "then": [
+              {
+                "action": "show",
+                "target": "page-2"
+              },
+              {
+                "action": "hide",
+                "target": "q-text"
+              }
+            ]
+          }
+        ]
+      },
+      "answers": {
+        "q-text": "Jean",
+        "q-select": "b",
+        "q-other": "autre",
+        "q-last": "dernier"
+      },
+      "expected": {
+        "visibility": {
+          "page-1": true,
+          "page-2": false,
+          "section-1": true,
+          "section-2": true,
+          "section-3": false,
+          "q-text": false,
+          "q-select": true,
+          "q-other": true,
+          "q-last": false
+        },
+        "controlled": {}
+      }
+    },
+    {
+      "name": "copy_and_set_values",
+      "content": {
+        "pages": [
+          {
+            "id": "page-1",
+            "kind": "page",
+            "sections": [
+              {
+                "id": "section-1",
+                "kind": "section",
+                "elements": [
+                  {
+                    "id": "q-text",
+                    "kind": "question",
+                    "type": "form.question.text"
+                  },
+                  {
+                    "id": "q-email",
+                    "kind": "question",
+                    "type": "form.question.email"
+                  }
+                ]
+              },
+              {
+                "id": "section-2",
+                "kind": "section",
+                "elements": [
+                  {
+                    "id": "q-other",
+                    "kind": "question",
+                    "type": "form.question.text"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "rules": [
+          {
+            "id": "rule-1",
+            "enabled": true,
+            "when": {
+              "question": "q-text",
+              "operator": "is_not_empty"
+            },
+            "then": [
+              {
+                "action": "copy_value",
+                "target": "q-other",
+                "source": "q-email"
+              }
+            ]
+          },
+          {
+            "id": "rule-2",
+            "enabled": true,
+            "when": {
+              "question": "q-text",
+              "operator": "is_not_empty"
+            },
+            "then": [
+              {
+                "action": "set_value",
+                "target": "q-other",
+                "value": "second"
+              },
+              {
+                "action": "set_value",
+                "target": "q-email",
+                "value": "calcule@example.test"
+              }
+            ]
+          }
+        ]
+      },
+      "answers": {
+        "q-text": "Jean",
+        "q-email": "jean@example.test",
+        "q-other": "autre"
+      },
+      "expected": {
+        "visibility": {
+          "page-1": true,
+          "section-1": true,
+          "section-2": true,
+          "q-text": true,
+          "q-email": true,
+          "q-other": true
+        },
+        "controlled": {
+          "q-other": "jean@example.test",
+          "q-email": "calcule@example.test"
+        }
+      }
+    },
+    {
+      "name": "groups_operators_and_non_empty_values",
+      "content": {
+        "pages": [
+          {
+            "id": "page-1",
+            "kind": "page",
+            "sections": [
+              {
+                "id": "section-1",
+                "kind": "section",
+                "elements": [
+                  {
+                    "id": "q-text",
+                    "kind": "question",
+                    "type": "form.question.text"
+                  },
+                  {
+                    "id": "q-number",
+                    "kind": "question",
+                    "type": "form.question.number"
+                  },
+                  {
+                    "id": "q-date",
+                    "kind": "question",
+                    "type": "form.question.datetime"
+                  },
+                  {
+                    "id": "q-list",
+                    "kind": "question",
+                    "type": "form.question.checkbox"
+                  },
+                  {
+                    "id": "q-zero",
+                    "kind": "question",
+                    "type": "form.question.number"
+                  },
+                  {
+                    "id": "q-false",
+                    "kind": "question",
+                    "type": "form.question.legal"
+                  },
+                  {
+                    "id": "q-string-zero",
+                    "kind": "question",
+                    "type": "form.question.text"
+                  },
+                  {
+                    "id": "q-target",
+                    "kind": "question",
+                    "type": "form.question.text"
+                  },
+                  {
+                    "id": "q-other",
+                    "kind": "question",
+                    "type": "form.question.text"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "rules": [
+          {
+            "id": "rule-all",
+            "enabled": true,
+            "when": {
+              "all": [
+                {
+                  "question": "q-text",
+                  "operator": "contains",
+                  "value": "ann"
+                },
+                {
+                  "question": "q-number",
+                  "operator": "gte",
+                  "value": 3
+                },
+                {
+                  "question": "q-date",
+                  "operator": "between",
+                  "value": {
+                    "min": "2026-01-01",
+                    "max": "2026-12-31"
+                  }
+                }
+              ]
+            },
+            "then": [
+              {
+                "action": "hide",
+                "target": "q-target"
+              },
+              {
+                "action": "set_value",
+                "target": "q-other",
+                "value": "groupe"
+              }
+            ]
+          },
+          {
+            "id": "rule-not",
+            "enabled": true,
+            "when": {
+              "not": {
+                "question": "q-zero",
+                "operator": "is_empty"
+              }
+            },
+            "then": [
+              {
+                "action": "show",
+                "target": "q-target"
+              }
+            ]
+          },
+          {
+            "id": "rule-any",
+            "enabled": true,
+            "when": {
+              "any": [
+                {
+                  "question": "q-list",
+                  "operator": "contains_any",
+                  "value": [
+                    "x"
+                  ]
+                },
+                {
+                  "question": "q-zero",
+                  "operator": "lt",
+                  "value": 0
+                }
+              ]
+            },
+            "then": [
+              {
+                "action": "set_value",
+                "target": "q-target",
+                "value": "liste"
+              },
+              {
+                "action": "set_value",
+                "target": "q-other",
+                "value": "liste"
+              }
+            ]
+          },
+          {
+            "id": "rule-non-empty",
+            "enabled": true,
+            "when": {
+              "all": [
+                {
+                  "question": "q-false",
+                  "operator": "is_not_empty"
+                },
+                {
+                  "question": "q-string-zero",
+                  "operator": "is_not_empty"
+                }
+              ]
+            },
+            "then": [
+              {
+                "action": "hide",
+                "target": "q-other"
+              }
+            ]
+          }
+        ]
+      },
+      "answers": {
+        "q-text": "Yann",
+        "q-number": 3,
+        "q-date": "2026-06-15",
+        "q-list": [
+          "x"
+        ],
+        "q-zero": 0,
+        "q-false": false,
+        "q-string-zero": "0",
+        "q-target": "initial",
+        "q-other": "initial"
+      },
+      "expected": {
+        "visibility": {
+          "page-1": true,
+          "section-1": true,
+          "q-text": true,
+          "q-number": true,
+          "q-date": true,
+          "q-list": true,
+          "q-zero": true,
+          "q-false": true,
+          "q-string-zero": true,
+          "q-target": false,
+          "q-other": false
+        },
+        "controlled": {
+          "q-other": "groupe",
+          "q-target": "liste"
+        }
+      }
+    }
+  ]
+}

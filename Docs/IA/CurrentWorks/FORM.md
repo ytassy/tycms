@@ -17,8 +17,11 @@ Le lot 2 apporte les éléments statiques vidéo et espaceur, les questions
 téléphone, URL, champ caché, date/heure, consentement légal, texte riche,
 notation, curseur, couleur et pays, ainsi que le captcha de preuve de travail
 Core : table, route de challenge, Worker, vérification et consommation
-atomique à la soumission. Le reste du document décrit le comportement attendu
-de ce qui n’est pas encore construit, notamment les conditions exécutées,
+atomique à la soumission. Le lot 3A livre les conditions exécutées : moteur
+JSON borné PHP/Vue avec fixtures partagées, éditeur SI / ALORS, visibilité
+effective des pages, sections et éléments, valeurs contrôlées et refus des
+saisies falsifiées. Le reste du document décrit le comportement attendu de ce
+qui n’est pas encore construit, notamment la migration `migrate`,
 l’évaluation et les automatisations.
 
 Les décisions marquées « retenu » ou « obligatoire » ne doivent pas être

@@ -51,7 +51,7 @@ final class FormPublicRuntimeTest extends FrameworkTestCase
     }
 
     #[Test]
-    public function conditionsAndDynamicOptionsMakeTheVersionUnavailable(): void
+    public function conditionsArePreparedAndDynamicOptionsMakeTheVersionUnavailable(): void
     {
         $plugin = $this->plugin();
         $content = $plugin->getContentDefaults()->createContent();
@@ -63,12 +63,10 @@ final class FormPublicRuntimeTest extends FrameworkTestCase
             'then' => [],
         ]];
 
-        try {
-            $plugin->getPublicRuntime()->prepare($content, 'fr', 1);
-            self::fail('Une version conditionnelle a été rendue.');
-        } catch (FormRuntimeException $exception) {
-            self::assertSame('conditions_unavailable', $exception->errorCode);
-        }
+        // Les conditions sont livrées : la projection conserve les règles, que
+        // le moteur Vue applique côté navigateur.
+        $prepared = $plugin->getPublicRuntime()->prepare($content, 'fr', 1);
+        self::assertCount(1, $prepared['content']['rules']);
 
         $content = $plugin->getContentDefaults()->createContent();
         $content['pages'][0]['sections'][0]['elements'][0]['type'] = 'form.question.select';

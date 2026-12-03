@@ -124,6 +124,253 @@ final class FormRuntimeEngineTest extends FrameworkTestCase
         self::assertSame(['q-text', 'q-email', 'q-select', 'q-checkbox'], array_keys($result->answers()));
     }
 
+    #[Test]
+    public function hiddenQuestionsArePersistedAsNullWithoutRequiredErrors(): void
+    {
+        $content = $this->content();
+        $content['rules'] = [[
+            'id' => '11111111-1111-4111-8111-111111111111',
+            'enabled' => true,
+            'when' => ['question' => 'q-checkbox', 'operator' => 'is_empty'],
+            'then' => [['action' => 'hide', 'target' => 'q-text']],
+        ]];
+
+        $result = $this->engine()->normalize(
+            ['q-text' => null, 'q-select' => 'a'],
+            $this->context($content),
+        );
+
+        self::assertSame(null, $result->answers()['q-text']);
+        self::assertArrayNotHasKey('q-text', $result->errors());
+    }
+
+    #[Test]
+    public function setValueOverridesAFalsifiedClientValue(): void
+    {
+        $content = $this->content();
+        $content['rules'] = [[
+            'id' => '11111111-1111-4111-8111-111111111111',
+            'enabled' => true,
+            'when' => ['question' => 'q-select', 'operator' => 'eq', 'value' => 'a'],
+            'then' => [['action' => 'set_value', 'target' => 'q-text', 'value' => 'calculé']],
+        ]];
+
+        $result = $this->engine()->normalize(
+            ['q-text' => 'valeur client', 'q-select' => 'a'],
+            $this->context($content),
+        );
+
+        self::assertSame('calculé', $result->answers()['q-text']);
+        self::assertTrue($result->isValid(), json_encode($result->errors()));
+    }
+
+    #[Test]
+    public function copyValueOverridesAFalsifiedClientValueAndItsErrors(): void
+    {
+        $content = $this->content();
+        $content['rules'] = [[
+            'id' => '11111111-1111-4111-8111-111111111111',
+            'enabled' => true,
+            'when' => ['question' => 'q-email', 'operator' => 'is_not_empty'],
+            'then' => [['action' => 'copy_value', 'target' => 'q-text', 'source' => 'q-email']],
+        ]];
+
+        $result = $this->engine()->normalize(
+            ['q-text' => 'valeur client', 'q-email' => 'jean@example.test', 'q-select' => 'a'],
+            $this->context($content),
+        );
+
+        self::assertSame('jean@example.test', $result->answers()['q-text']);
+        self::assertArrayNotHasKey('q-text', $result->errors());
+    }
+
+    #[Test]
+    public function aControlledHiddenFieldNeverUsesTheClientValue(): void
+    {
+        $content = $this->content();
+        array_splice($content['pages'][0]['sections'][0]['elements'], 4, 0, [[
+            'id' => 'q-hidden',
+            'kind' => 'question',
+            'type' => 'form.question.hidden',
+            'label' => 'Contexte',
+            'required' => false,
+            'default' => null,
+            'technical_name' => 'contexte',
+            'config' => ['source' => 'controlled', 'value' => '', 'key' => '', 'max_length' => 2048],
+            'validation' => [],
+        ]]);
+        $content['rules'] = [[
+            'id' => '11111111-1111-4111-8111-111111111111',
+            'enabled' => true,
+            'when' => ['question' => 'q-select', 'operator' => 'eq', 'value' => 'a'],
+            'then' => [['action' => 'set_value', 'target' => 'q-hidden', 'value' => 'calculé']],
+        ]];
+
+        $result = $this->engine()->normalize(
+            ['q-text' => 'Jean', 'q-select' => 'a', 'q-hidden' => 'valeur client'],
+            $this->context($content),
+        );
+
+        self::assertSame('calculé', $result->answers()['q-hidden']);
+    }
+
+    #[Test]
+    public function ancestorVisibilityMasksDescendants(): void
+    {
+        $content = $this->content();
+        $content['rules'] = [[
+            'id' => '11111111-1111-4111-8111-111111111111',
+            'enabled' => true,
+            'when' => ['question' => 'q-select', 'operator' => 'eq', 'value' => 'a'],
+            'then' => [['action' => 'hide', 'target' => 'section-1']],
+        ]];
+
+        $result = $this->engine()->normalize(
+            ['q-text' => 'Jean', 'q-select' => 'a', 'q-email' => 'bad'],
+            $this->context($content),
+        );
+
+        self::assertSame(null, $result->answers()['q-text']);
+        self::assertSame(null, $result->answers()['q-email']);
+        self::assertArrayNotHasKey('q-email', $result->errors());
+    }
+
+    #[Test]
+    public function conditionsReadNormalizedValuesNotRawInput(): void
+    {
+        $content = $this->content();
+        $content['rules'] = [[
+            'id' => '11111111-1111-4111-8111-111111111111',
+            'enabled' => true,
+            'when' => ['question' => 'q-text', 'operator' => 'eq', 'value' => 'Jean'],
+            'then' => [['action' => 'hide', 'target' => 'q-email']],
+        ]];
+
+        $result = $this->engine()->normalize(
+            ['q-text' => '  Jean  ', 'q-select' => 'a', 'q-email' => 'x'],
+            $this->context($content),
+        );
+
+        self::assertSame('Jean', $result->answers()['q-text']);
+        self::assertSame(null, $result->answers()['q-email']);
+    }
+
+    #[Test]
+    public function aConditionFalseKeepsTheClientValue(): void
+    {
+        $content = $this->content();
+        $content['rules'] = [[
+            'id' => '11111111-1111-4111-8111-111111111111',
+            'enabled' => true,
+            'when' => ['question' => 'q-select', 'operator' => 'eq', 'value' => 'non'],
+            'then' => [['action' => 'set_value', 'target' => 'q-text', 'value' => 'auto']],
+        ]];
+
+        $result = $this->engine()->normalize(
+            ['q-text' => 'client', 'q-select' => 'a'],
+            $this->context($content),
+        );
+
+        self::assertSame('client', $result->answers()['q-text']);
+    }
+
+    #[Test]
+    public function aDisabledValueRuleDoesNotControl(): void
+    {
+        $content = $this->content();
+        $content['rules'] = [[
+            'id' => '11111111-1111-4111-8111-111111111111',
+            'enabled' => false,
+            'when' => ['question' => 'q-checkbox', 'operator' => 'is_empty'],
+            'then' => [['action' => 'set_value', 'target' => 'q-text', 'value' => 'auto']],
+        ]];
+
+        $result = $this->engine()->normalize(
+            ['q-text' => 'client', 'q-select' => 'a'],
+            $this->context($content),
+        );
+
+        self::assertSame('client', $result->answers()['q-text']);
+    }
+
+    #[Test]
+    public function aControlledInvalidValueIsReported(): void
+    {
+        $content = $this->content();
+        $content['rules'] = [[
+            'id' => '11111111-1111-4111-8111-111111111111',
+            'enabled' => true,
+            'when' => ['question' => 'q-checkbox', 'operator' => 'is_empty'],
+            'then' => [['action' => 'set_value', 'target' => 'q-email', 'value' => 'pas-un-email']],
+        ]];
+
+        $result = $this->engine()->normalize(
+            ['q-text' => 'Jean', 'q-select' => 'a'],
+            $this->context($content),
+        );
+
+        self::assertSame('pas-un-email', $result->answers()['q-email']);
+        self::assertContains('invalid_email', $result->errors()['q-email']);
+    }
+
+    #[Test]
+    public function aControlledRequiredValueCannotBeNull(): void
+    {
+        $content = $this->content();
+        $content['rules'] = [[
+            'id' => '11111111-1111-4111-8111-111111111111',
+            'enabled' => true,
+            'when' => ['question' => 'q-checkbox', 'operator' => 'is_empty'],
+            'then' => [['action' => 'set_value', 'target' => 'q-text', 'value' => null]],
+        ]];
+
+        $result = $this->engine()->normalize(
+            ['q-select' => 'a'],
+            $this->context($content),
+        );
+
+        self::assertNull($result->answers()['q-text']);
+        self::assertContains('required', $result->errors()['q-text']);
+    }
+
+    #[Test]
+    public function hidingAPageMasksAllItsQuestions(): void
+    {
+        $content = $this->content();
+        $content['pages'][] = [
+            'id' => 'page-2',
+            'kind' => 'page',
+            'sections' => [[
+                'id' => 'section-2',
+                'kind' => 'section',
+                'elements' => [[
+                    'id' => 'q-last',
+                    'kind' => 'question',
+                    'type' => 'form.question.text',
+                    'label' => 'Dernier',
+                    'required' => true,
+                    'default' => null,
+                    'config' => ['max_length' => 255],
+                    'validation' => [],
+                ]],
+            ]],
+        ];
+        $content['rules'] = [[
+            'id' => '11111111-1111-4111-8111-111111111111',
+            'enabled' => true,
+            'when' => ['question' => 'q-select', 'operator' => 'eq', 'value' => 'a'],
+            'then' => [['action' => 'hide', 'target' => 'page-2']],
+        ]];
+
+        $result = $this->engine()->normalize(
+            ['q-text' => 'Jean', 'q-select' => 'a', 'q-last' => 'x'],
+            $this->context($content),
+        );
+
+        self::assertNull($result->answers()['q-last']);
+        self::assertArrayNotHasKey('q-last', $result->errors());
+    }
+
     private function engine(): FormRuntimeEngine
     {
         $registry = new FormQuestionTypeRegistry($this->createApplication());
@@ -146,7 +393,9 @@ final class FormRuntimeEngineTest extends FrameworkTestCase
     {
         return [
             'pages' => [[
+                'id' => 'page-1',
                 'sections' => [[
+                    'id' => 'section-1',
                     'elements' => [
                         [
                             'id' => 'q-text',

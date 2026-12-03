@@ -9,13 +9,13 @@
 				<div class="user-form-page"
 					:class="{ 'user-form-target-selected': previewSelectedId === currentPage.id }"
 					@click="selectTarget(currentPage.id)">
-				<div v-for="section in currentPage.sections" :key="section.id" class="user-form-section"
+				<div v-for="section in visibleSections(currentPage)" :key="section.id" class="user-form-section"
 					:class="{ 'user-form-target-selected': previewSelectedId === section.id }"
 					@click.stop="selectTarget(section.id)">
 					<h2 v-if="section.show_title && section.title" class="h5">{{ section.title }}</h2>
 
 					<div class="row">
-						<div v-for="element in section.elements" :key="element.id" class="mb-3 user-form-element"
+						<div v-for="element in visibleElements(section)" :key="element.id" class="mb-3 user-form-element"
 							:class="[elementColumnClass(element), element.ui?.css_class, { 'user-form-target-selected': previewSelectedId === element.id }]"
 							@click.stop="selectTarget(element.id)">
 							<NativeStaticElement v-if="element.kind === 'static'" :question="element" />
@@ -27,11 +27,15 @@
 								</label>
 
 								<component :is="questionComponent(element.type)" :question="element"
-									:model-value="modelValue[element.id] ?? null" :errors="errorsFor(element.id)"
-									:disabled="readonly || busy" :locale="locale" :space-id="spaceId"
+									:model-value="valueFor(element.id)" :errors="errorsFor(element.id)"
+									:disabled="readonly || busy || isControlled(element.id)" :locale="locale"
+									:space-id="spaceId"
 									@update:model-value="value => update(element.id, value)" />
 
 								<p v-if="element.help" class="form-text mt-1">{{ element.help }}</p>
+								<p v-if="isControlled(element.id)" class="form-text mt-1">
+									Valeur calculée automatiquement.
+								</p>
 
 								<div v-if="errorsFor(element.id).length" :id="`${element.id}-errors`"
 									class="text-danger small mt-1" role="alert">
@@ -73,6 +77,7 @@
 import NativeQuestionInput from './NativeQuestionInput.vue'
 import NativeStaticElement from './NativeStaticElement.vue'
 import PowCaptcha from './PowCaptcha.vue'
+import { evaluateRules } from './formConditions.js'
 import { userFormErrorMessage } from './errorMessages.js'
 import { resolveUserFormQuestionComponent } from '../../../application/userFormRegistry.js'
 
@@ -86,6 +91,7 @@ export default {
 		captcha: { type: Object, default: null },
 		captchaProof: { type: Object, default: null },
 		captchaResetKey: { type: Number, default: 0 },
+		conditionsEnabled: { type: Boolean, default: true },
 		mode: { type: String, default: 'create' },
 		busy: { type: Boolean, default: false },
 		locale: { type: String, default: 'fr' },
@@ -95,37 +101,89 @@ export default {
 		previewSelectedId: { type: String, default: null },
 	},
 	data() {
-		return { pageIndex: 0, localErrors: {} }
+		return { pageIndex: 0, currentPageId: null, localErrors: {} }
 	},
 	computed: {
 		pages() { return this.content?.pages ?? [] },
-		currentPage() { return this.pages[this.pageIndex] ?? this.pages[0] ?? null },
-		isLastPage() { return this.pageIndex >= this.pages.length - 1 },
+		conditions() {
+			if (this.conditionsEnabled) return evaluateRules(this.content, this.modelValue)
+
+			// L'aperçu de l'éditeur montre toute la structure, y compris les
+			// éléments qu'une règle masquerait en public.
+			return {
+				visibility: {},
+				controlled: {},
+				isVisible: () => true,
+				isControlled: () => false,
+				controlledValue: () => null,
+			}
+		},
+		visiblePages() { return this.pages.filter(page => this.conditions.isVisible(page.id)) },
+		currentPage() { return this.visiblePages[this.pageIndex] ?? this.visiblePages[0] ?? null },
+		isLastPage() { return this.pageIndex >= this.visiblePages.length - 1 },
 		hasSubmit() {
-			return this.pages.some(page => (page.sections ?? []).some(section =>
-				(section.elements ?? []).some(element => element.type === 'form.technical.submit')))
+			return this.visiblePages.some(page => (page.sections ?? []).some(section =>
+				this.conditions.isVisible(section.id)
+				&& (section.elements ?? []).some(element => this.conditions.isVisible(element.id)
+					&& element.type === 'form.technical.submit')))
 		},
 		readonly() { return this.mode === 'readonly' },
 		preview() { return this.mode === 'preview' },
 		submitLabel() {
-			const last = this.pages[this.pages.length - 1]
+			const last = this.visiblePages[this.visiblePages.length - 1]
 			const button = last?.sections
-				?.flatMap(section => section.elements ?? [])
+				?.filter(section => this.conditions.isVisible(section.id))
+				.flatMap(section => (section.elements ?? []).filter(element => this.conditions.isVisible(element.id)))
 				.find(element => element.type === 'form.technical.submit')
 
 			return button?.config?.label || 'Envoyer'
 		},
 		submitVariantClass() {
-			const last = this.pages[this.pages.length - 1]
+			const last = this.visiblePages[this.visiblePages.length - 1]
 			const button = last?.sections
-				?.flatMap(section => section.elements ?? [])
+				?.filter(section => this.conditions.isVisible(section.id))
+				.flatMap(section => (section.elements ?? []).filter(element => this.conditions.isVisible(element.id)))
 				.find(element => element.type === 'form.technical.submit')
 
 			return button?.config?.variant === 'secondary' ? 'btn-outline-secondary' : 'btn-primary'
 		},
 	},
+	watch: {
+		currentPage: {
+			immediate: true,
+			handler(page) {
+				if (page) this.currentPageId = page.id
+			},
+		},
+		visiblePages(pages) {
+			if (pages.length === 0) {
+				this.pageIndex = 0
+				return
+			}
+
+			const index = this.currentPageId
+				? pages.findIndex(page => page.id === this.currentPageId)
+				: -1
+
+			this.pageIndex = index >= 0 ? index : Math.min(this.pageIndex, pages.length - 1)
+		},
+	},
 	methods: {
 		message(code) { return userFormErrorMessage(code) },
+		visibleSections(page) {
+			return (page?.sections ?? []).filter(section => this.conditions.isVisible(section.id))
+		},
+		visibleElements(section) {
+			return (section?.elements ?? []).filter(element => this.conditions.isVisible(element.id))
+		},
+		isControlled(questionId) {
+			return this.conditions.isControlled(questionId)
+		},
+		valueFor(questionId) {
+			return this.isControlled(questionId)
+				? this.conditions.controlledValue(questionId)
+				: (this.modelValue[questionId] ?? null)
+		},
 		questionComponent(typeId) {
 			return resolveUserFormQuestionComponent(typeId, 'input') ?? NativeQuestionInput
 		},
@@ -148,10 +206,10 @@ export default {
 		validatePage(page) {
 			const errors = {}
 
-			for (const section of page?.sections ?? []) {
-				for (const element of section.elements ?? []) {
+			for (const section of this.visibleSections(page)) {
+				for (const element of this.visibleElements(section)) {
 					if (element.kind !== 'question' || !element.required) continue
-					if (element.type === 'form.question.hidden') continue
+					if (element.type === 'form.question.hidden' || this.isControlled(element.id)) continue
 					const value = this.modelValue[element.id]
 					const acceptedLegal = element.type !== 'form.question.legal' || value === true
 					if (this.isEmpty(value) || !acceptedLegal) errors[element.id] = ['required']
@@ -161,12 +219,12 @@ export default {
 			return errors
 		},
 		validateAll() {
-			return this.pages.reduce((errors, page) => ({ ...errors, ...this.validatePage(page) }), {})
+			return this.visiblePages.reduce((errors, page) => ({ ...errors, ...this.validatePage(page) }), {})
 		},
 		next() {
 			this.localErrors = this.validatePage(this.currentPage)
 			if (Object.keys(this.localErrors).length) return
-			this.pageIndex += 1
+			if (this.pageIndex < this.visiblePages.length - 1) this.pageIndex += 1
 			this.focusPage()
 		},
 		previous() {
@@ -184,10 +242,9 @@ export default {
 		submit() {
 			this.localErrors = this.validateAll()
 			if (Object.keys(this.localErrors).length) {
-				this.pageIndex = this.pages.findIndex(page => Object.keys(this.validatePage(page)).length >= 0
-					&& page.sections.some(section => section.elements.some(element =>
-						this.localErrors[element.id])))
-				if (this.pageIndex < 0) this.pageIndex = 0
+				const index = this.visiblePages.findIndex(page =>
+					Object.keys(this.validatePage(page)).length > 0)
+				this.pageIndex = index >= 0 ? index : 0
 				this.focusPage()
 				return
 			}

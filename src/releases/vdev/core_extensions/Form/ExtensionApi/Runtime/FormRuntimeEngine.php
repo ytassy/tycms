@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Form\ExtensionApi\Runtime;
 
+use YTassy\Tycms\CoreExts\Form\Conditions\FormRuleActionExecutor;
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\FormQuestionContext;
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\FormQuestionTypeException;
 use YTassy\Tycms\CoreExts\Form\Question\FormQuestionTypeRegistry;
@@ -12,14 +13,18 @@ use YTassy\Tycms\CoreExts\Form\Question\FormQuestionTypeRegistry;
  * Normalise et valide les réponses d'une version.
  *
  * Le moteur ne lit ni la base, ni la requête, ni une ACL : il reçoit un contenu
- * validé et un contexte fiable, puis applique les handlers de type. Les
- * conditions et l'évaluation arrivent avec leurs lots ; tant qu'elles ne sont
- * pas livrées, le WF doit refuser une version qui en contient.
+ * validé et un contexte fiable, puis applique les handlers de type et les
+ * règles de conditions. Les conditions sont évaluées sur les réponses
+ * initiales, puis les valeurs contrôlées et la visibilité sont appliquées en
+ * une seule passe déterministe.
  */
 final class FormRuntimeEngine
 {
+    private readonly FormRuleActionExecutor $conditions;
+
     public function __construct(private readonly FormQuestionTypeRegistry $types)
     {
+        $this->conditions = new FormRuleActionExecutor();
     }
 
     /**
@@ -38,8 +43,48 @@ final class FormRuntimeEngine
             }
         }
 
+        $initialAnswers = [];
+        $initialErrors = [];
+
         foreach ($questions as $questionId => $question) {
-            $this->normalizeQuestion($questionId, $question, $input, $context, $result);
+            [$value, $codes] = $this->normalizeQuestion($question, $input, $context, $questionId);
+            $initialAnswers[$questionId] = $value;
+            $initialErrors[$questionId] = $codes;
+        }
+
+        // Toutes les conditions lisent ces valeurs initiales, jamais les
+        // valeurs calculées : aucune cascade et aucun point fixe.
+        $conditions = $this->conditions->execute($context->content, $initialAnswers);
+
+        foreach ($questions as $questionId => $question) {
+            if (!$conditions->isVisible($questionId)) {
+                // Une question masquée est persistée à null ; ses erreurs de
+                // saisie et ses obligations ne s'appliquent plus.
+                $result->setAnswer($questionId, null);
+                continue;
+            }
+
+            if ($conditions->isControlled($questionId)) {
+                [$value, $codes] = $this->normalizeControlledValue(
+                    $question,
+                    $conditions->controlledValue($questionId),
+                    $context,
+                    $questionId,
+                );
+                $result->setAnswer($questionId, $value);
+
+                foreach ($codes as $code) {
+                    $result->addError($questionId, $code);
+                }
+
+                continue;
+            }
+
+            $result->setAnswer($questionId, $initialAnswers[$questionId]);
+
+            foreach ($initialErrors[$questionId] as $code) {
+                $result->addError($questionId, $code);
+            }
         }
 
         return $result;
@@ -71,37 +116,27 @@ final class FormRuntimeEngine
     }
 
     /**
+     * Normalise la saisie initiale d'une question.
+     *
      * @param array<string, mixed> $question
      * @param array<string, mixed> $input
+     * @return array{0: mixed, 1: list<string>}
      */
     private function normalizeQuestion(
-        string $questionId,
         array $question,
         array $input,
         FormRuntimeContext $context,
-        FormRuntimeResult $result,
-    ): void {
-        $type = (string) ($question['type'] ?? '');
-        $handler = $this->types->handler($type);
-        $definition = $this->types->find($type);
+        string $questionId,
+    ): array {
+        $handler = $this->types->handler((string) ($question['type'] ?? ''));
+        $definition = $this->types->find((string) ($question['type'] ?? ''));
 
         // Un type absent conserve la clé mais ne peut ni normaliser ni valider.
         if ($handler === null || $definition === null) {
-            $result->setAnswer($questionId, null);
-            $result->addError($questionId, 'unavailable_type');
-
-            return;
+            return [null, ['unavailable_type']];
         }
 
-        $questionContext = new FormQuestionContext(
-            question: $question,
-            content: $context->content,
-            mode: $context->mode,
-            locale: $context->locale,
-            options: $context->optionsByQuestion[$questionId] ?? [],
-            spaceId: $context->spaceId,
-            serverData: $context->serverData,
-        );
+        $questionContext = $this->questionContext($question, $context, $questionId);
 
         // Une clé absente prend le défaut de la version ; une clé présente à
         // `null` reste nulle, car l'utilisateur a volontairement effacé.
@@ -112,16 +147,69 @@ final class FormRuntimeEngine
         try {
             $value = $handler->normalizeAnswer($raw, $questionContext);
         } catch (FormQuestionTypeException $exception) {
-            $result->setAnswer($questionId, $handler->getDefaultAnswer($question));
-            $result->addError($questionId, $exception->errorCode);
-
-            return;
+            return [$handler->getDefaultAnswer($question), [$exception->errorCode]];
         }
 
-        $result->setAnswer($questionId, $value);
+        return [$value, $handler->validateAnswer($value, $questionContext)];
+    }
 
-        foreach ($handler->validateAnswer($value, $questionContext) as $code) {
-            $result->addError($questionId, $code);
+    /**
+     * Normalise la valeur calculée par une règle active.
+     *
+     * @param array<string, mixed> $question
+     * @return array{0: mixed, 1: list<string>}
+     */
+    private function normalizeControlledValue(
+        array $question,
+        mixed $raw,
+        FormRuntimeContext $context,
+        string $questionId,
+    ): array {
+        $handler = $this->types->handler((string) ($question['type'] ?? ''));
+        $definition = $this->types->find((string) ($question['type'] ?? ''));
+
+        if ($handler === null || $definition === null) {
+            return [null, ['unavailable_type']];
         }
+
+        $questionContext = $this->questionContext($question, $context, $questionId);
+        $type = (string) ($question['type'] ?? '');
+
+        // `controlled` est le seul mode de champ caché ciblable par une règle.
+        // Sa valeur est une chaîne calculée côté serveur, jamais une saisie.
+        if ($type === 'form.question.hidden' && ($question['config']['source'] ?? null) === 'controlled') {
+            if ($raw !== null && !is_string($raw)) {
+                return [null, ['invalid_type']];
+            }
+
+            return [$raw, $handler->validateAnswer($raw, $questionContext)];
+        }
+
+        try {
+            $value = $handler->normalizeAnswer($raw, $questionContext);
+        } catch (FormQuestionTypeException $exception) {
+            return [$handler->getDefaultAnswer($question), [$exception->errorCode]];
+        }
+
+        return [$value, $handler->validateAnswer($value, $questionContext)];
+    }
+
+    /**
+     * @param array<string, mixed> $question
+     */
+    private function questionContext(
+        array $question,
+        FormRuntimeContext $context,
+        string $questionId,
+    ): FormQuestionContext {
+        return new FormQuestionContext(
+            question: $question,
+            content: $context->content,
+            mode: $context->mode,
+            locale: $context->locale,
+            options: $context->optionsByQuestion[$questionId] ?? [],
+            spaceId: $context->spaceId,
+            serverData: $context->serverData,
+        );
     }
 }

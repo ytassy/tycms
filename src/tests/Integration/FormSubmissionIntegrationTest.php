@@ -32,6 +32,8 @@ final class FormSubmissionIntegrationTest extends TestCase
     private ?int $formId = null;
     private ?int $versionId = null;
     private ?string $questionId = null;
+    private ?string $controlledId = null;
+    private ?string $hiddenId = null;
     private string $secret;
 
     protected function setUp(): void
@@ -187,7 +189,72 @@ final class FormSubmissionIntegrationTest extends TestCase
         self::assertFalse($limiter->hit($bucket, 'submission', 600, 2));
     }
 
-    private function publishForm(): void
+    #[Test]
+    public function conditionsRecomputeControlledValuesAndNullHiddenAnswers(): void
+    {
+        $this->publishForm(function (array &$content): void {
+            $elements = &$content['pages'][0]['sections'][0]['elements'];
+            $controlled = [
+                'id' => $this->uuid(),
+                'kind' => 'question',
+                'type' => 'form.question.text',
+                'label' => 'Valeur calculée',
+                'help' => '',
+                'required' => false,
+                'default' => null,
+                'technical_name' => 'valeur_calculee',
+                'validation' => [],
+                'config' => ['max_length' => 255],
+                'ui' => [],
+            ];
+            $hidden = [
+                'id' => $this->uuid(),
+                'kind' => 'question',
+                'type' => 'form.question.email',
+                'label' => 'E-mail masqué',
+                'help' => '',
+                'required' => true,
+                'default' => null,
+                'technical_name' => 'email_masque',
+                'validation' => [],
+                'config' => ['max_length' => 254],
+                'ui' => [],
+            ];
+            array_splice($elements, 1, 0, [$controlled, $hidden]);
+            $this->controlledId = $controlled['id'];
+            $this->hiddenId = $hidden['id'];
+
+            $content['rules'] = [[
+                'id' => $this->uuid(),
+                'enabled' => true,
+                'when' => ['question' => $this->questionId, 'operator' => 'is_not_empty'],
+                'then' => [
+                    ['action' => 'set_value', 'target' => $this->controlledId, 'value' => 'calculé'],
+                    ['action' => 'hide', 'target' => $this->hiddenId],
+                ],
+            ]];
+        });
+
+        $submitted = $this->submit($this->token(), [
+            $this->questionId => 'cache',
+            $this->controlledId => 'valeur client',
+            $this->hiddenId => 'pas-un-email',
+        ]);
+        self::assertSame(200, $submitted['code'], json_encode($submitted['body']));
+
+        $row = $this->db()->selectOneOrNull(
+            'SELECT answers FROM form_responses WHERE form_id = % AND version_id = %',
+            [$this->formId, $this->versionId],
+        );
+        self::assertNotNull($row);
+        $answers = json_decode($row->answers, true);
+
+        self::assertSame('cache', $answers[$this->questionId]);
+        self::assertSame('calculé', $answers[$this->controlledId]);
+        self::assertNull($answers[$this->hiddenId]);
+    }
+
+    private function publishForm(?callable $configure = null): void
     {
         $created = $this->admin(RequestMethod::POST, '', ['spaceId' => 2, 'title' => 'Soumission publique']);
         self::assertFalse($created['error'], json_encode($created));
@@ -200,6 +267,8 @@ final class FormSubmissionIntegrationTest extends TestCase
         $this->questionId = $question['id'];
         unset($question);
         $content['pages'][0]['sections'][0]['elements'][1]['config']['label'] = 'Envoyer';
+
+        if ($configure !== null) $configure($content);
 
         $saved = $this->admin(RequestMethod::POST, $this->formId . '/draft', ['content' => json_encode($content)]);
         self::assertTrue($saved['saved'], json_encode($saved));
@@ -286,6 +355,15 @@ final class FormSubmissionIntegrationTest extends TestCase
         $statement->execute();
 
         return [$key, $csrf];
+    }
+
+    private function uuid(): string
+    {
+        $bytes = random_bytes(16);
+        $bytes[6] = chr((ord($bytes[6]) & 0x0f) | 0x40);
+        $bytes[8] = chr((ord($bytes[8]) & 0x3f) | 0x80);
+
+        return vsprintf('%s%s-%s-%s-%s-%s%s%s', str_split(bin2hex($bytes), 4));
     }
 
     private function db(): Database

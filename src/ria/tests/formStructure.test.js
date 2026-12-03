@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
+	captchaPlacement,
+	canMoveElement,
 	ensureCaptchaWithSubmit,
 	ensureQuestionTechnicalNames,
+	moveElementAcrossSections,
 	moveSubmitToLastPage,
 } from '../src/components/administrator/forms/formStructure.js'
 
@@ -78,4 +81,88 @@ test('le déplacement du bouton emporte le captcha', () => {
 		['form.technical.captcha', 'form.technical.submit'],
 	)
 	assert.deepEqual(content.pages[0].sections[0].elements, [])
+})
+
+test('une flèche déplace un élément vers la section suivante', () => {
+	const a = element('a', 'form.question.text')
+	const b = element('b', 'form.question.text')
+	const c = element('c', 'form.question.text')
+	const content = {
+		pages: [
+			page(section('s1', a, b), section('s2', c)),
+		],
+	}
+
+	const moved = moveElementAcrossSections(content, content.pages[0].sections[0], 1, 1)
+
+	assert.equal(moved?.section, content.pages[0].sections[1])
+	assert.deepEqual(content.pages[0].sections[0].elements.map(item => item.id), ['a'])
+	assert.deepEqual(content.pages[0].sections[1].elements.map(item => item.id), ['b', 'c'])
+})
+
+test('une flèche déplace un élément vers la section précédente', () => {
+	const a = element('a', 'form.question.text')
+	const b = element('b', 'form.question.text')
+	const c = element('c', 'form.question.text')
+	const content = {
+		pages: [
+			page(section('s1', a, b), section('s2', c)),
+		],
+	}
+
+	moveElementAcrossSections(content, content.pages[0].sections[1], 0, -1)
+
+	assert.deepEqual(content.pages[0].sections[0].elements.map(item => item.id), ['a', 'b', 'c'])
+	assert.deepEqual(content.pages[0].sections[1].elements, [])
+})
+
+test('une flèche traverse une page', () => {
+	const a = element('a', 'form.question.text')
+	const b = element('b', 'form.question.text')
+	const content = {
+		pages: [
+			page(section('s1', a)),
+			page(section('s2', b)),
+		],
+	}
+
+	const moved = moveElementAcrossSections(content, content.pages[0].sections[0], 0, 1)
+
+	assert.equal(moved?.section, content.pages[1].sections[0])
+	assert.deepEqual(content.pages[0].sections[0].elements, [])
+	assert.deepEqual(content.pages[1].sections[0].elements.map(item => item.id), ['a', 'b'])
+})
+
+test('les flèches sont désactivées aux extrémités du formulaire', () => {
+	const a = element('a', 'form.question.text')
+	const b = element('b', 'form.question.text')
+	const content = {
+		pages: [
+			page(section('s1', a)),
+			page(section('s2', b)),
+		],
+	}
+
+	assert.equal(canMoveElement(content, content.pages[0].sections[0], 0, -1), false)
+	assert.equal(canMoveElement(content, content.pages[1].sections[0], 0, 1), false)
+	assert.equal(canMoveElement(content, content.pages[0].sections[0], 0, 1), true)
+})
+
+test('le captcha reste dans la section demandée sur la dernière page', () => {
+	const target = section('s2')
+	const content = { pages: [page(section('s1')), page(target)] }
+	const placement = captchaPlacement(content, target)
+
+	assert.equal(placement?.section, target)
+	assert.equal(placement?.moved, false)
+})
+
+test('un captcha demandé hors dernière page rejoint la fin du formulaire', () => {
+	const first = section('s1')
+	const last = section('s2')
+	const content = { pages: [page(first), page(last)] }
+	const placement = captchaPlacement(content, first)
+
+	assert.equal(placement?.section, last)
+	assert.equal(placement?.moved, true)
 })
