@@ -629,8 +629,21 @@ de charger la classe du fournisseur.
 
 L'API d'administration est livrée sous `/administrator/api/forms` : lecture,
 création, brouillon, brouillon depuis la version publiée, preflight, publication
-`keep` et archivage. Le WF contrôle le Space réel, verrouille la définition et
-refuse une publication identique par `FORM_VERSION_UNCHANGED`.
+`migrate` depuis l’éditeur (`keep` reste une voie technique d’API) et archivage. Le WF contrôle le Space réel, verrouille la
+définition et refuse une publication identique par `FORM_VERSION_UNCHANGED`.
+
+Le preflight renvoie le hash du brouillon et un rapport de migration : volume
+par statut, pertes de questions à confirmer, questions masquées dont les valeurs
+seront effacées, erreurs de compatibilité et raisons de refus. La publication
+`migrate` est tout-ou-rien : elle est refusée avant toute écriture au-delà de
+500 réponses (`FORM_MIGRATION_VOLUME_LIMIT`), avec un champ caché `context` ou
+des options `automation` dans la version cible
+(`FORM_MIGRATION_CONTEXT_UNSUPPORTED`), ou si une réponse est incompatible.
+L’éditeur force `migrate` ; `keep` reste une voie technique d’API. Les identifiants des pertes doivent être confirmés dans la requête. Les réponses
+migrées changent de `version_id`, sont recalculées par les règles et ne modifient
+jamais `submitted_at`. Le recalcul d'une évaluation et la migration d'une version
+évaluée appartiennent au lot Évaluation ; d'ici là, `migrate` est refusé pour une
+version cible qui en contient une.
 
 Le composant de page `form.user-form` insère un formulaire publié du même Space
 sur une page publique. Il ne copie jamais les questions : la page référence un
@@ -643,8 +656,9 @@ est en création seule ; la modification d'une réponse appartient au contrat de
 l'hôte.
 L'éditeur d'administration organise la structure et les paramètres dans un
 panneau à onglets, avec un aperçu temps réel rendu par le même renderer en mode
-`preview`, sans jeton ni soumission. Les onglets Conditions et Évaluation
-annoncent leur lot.
+`preview`, sans jeton ni soumission. L'aperçu ignore les conditions pour laisser
+voir toute la structure. L'onglet Conditions est livré ; l'onglet Évaluation
+annonce son lot.
 
 Le type `form.static.html` rend un HTML éditorial purifié par le sanitizer
 Core à l'enregistrement du brouillon et à nouveau avant projection ; le

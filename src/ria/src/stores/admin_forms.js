@@ -125,14 +125,18 @@ export const useAdminFormsStore = {
 						return null
 					} finally { this.busy = false }
 				},
-				async publish(contentHash) {
+				async publish(contentHash, mode = 'keep', confirmations = []) {
 					if (!this.current?.form) return null
 					this.busy = true
 					this.error = ''
 					try {
 						const response = await application.api.post(
 							`/administrator/api/forms/${this.current.form.id}/publish`,
-							{ contentHash },
+							{
+								contentHash,
+								mode,
+								confirmations: JSON.stringify(confirmations),
+							},
 						)
 						this.apply(response)
 						await this.load()
@@ -140,7 +144,7 @@ export const useAdminFormsStore = {
 					} catch (error) {
 						const data = error.response?.data
 						if (data?.code) {
-							this.apply(data)
+							if (data.form) this.apply(data)
 							return data.code
 						}
 						this.error = data?.message || error.message || 'La publication a échoué.'

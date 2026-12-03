@@ -20,9 +20,12 @@ Core : table, route de challenge, Worker, vérification et consommation
 atomique à la soumission. Le lot 3A livre les conditions exécutées : moteur
 JSON borné PHP/Vue avec fixtures partagées, éditeur SI / ALORS, visibilité
 effective des pages, sections et éléments, valeurs contrôlées et refus des
-saisies falsifiées. Le reste du document décrit le comportement attendu de ce
-qui n’est pas encore construit, notamment la migration `migrate`,
-l’évaluation et les automatisations.
+saisies falsifiées. Le lot 3B livre la publication `migrate` : rapport de
+preflight, confirmations de pertes, migration par lots verrouillés et
+tout-ou-rien, limite de 500 réponses, refus des contextes et options dynamiques.
+Le recalcul d’une évaluation reste attaché au lot Évaluation. Le reste du
+document décrit le comportement attendu de ce qui n’est pas encore construit,
+notamment l’évaluation et les automatisations.
 
 Les décisions marquées « retenu » ou « obligatoire » ne doivent pas être
 remplacées par une interprétation locale. Une difficulté technique ne justifie
@@ -840,21 +843,25 @@ Dans la transaction du WF, avec verrouillage de la définition :
 5. transformer l’ancienne `published` en `archived` ;
 6. transformer le brouillon en `published` et renseigner auteur/date ;
 7. mettre à jour `published_version_id` et vider `draft_version_id` ;
-8. appliquer le choix de gestion des réponses décrit ci-dessous ;
+8. appliquer la migration obligatoire de l’interface (ou la conservation technique
+   via l’API) décrite ci-dessous ;
 9. journaliser uniquement les métadonnées techniques après le résultat approprié,
    jamais le contenu du formulaire ou des réponses.
 
-### 7.4 Choix `keep`
+### 7.4 Conservation technique `keep`
 
-Les réponses existantes restent sur leur `version_id`. Leur affichage, leur
+L’interface de publication force désormais `migrate` : un auteur ne peut pas
+conserver des réponses sur une ancienne version. La conservation reste une voie
+technique d’API, pour les tests et les secours d’exploitation.
+
+Les réponses conservées restent sur leur `version_id`. Leur affichage, leur
 validation en modification et leur évaluation utilisent toujours cette version.
 Leur instantané d’évaluation n’est pas recalculé.
 
-C’est le comportement par défaut de la boîte de publication.
+### 7.5 Migration obligatoire `migrate` : tout ou rien
 
-### 7.5 Choix `migrate` : tout ou rien
-
-La migration concerne les réponses `draft` et `submitted`. Elle est **atomique** :
+La migration est le comportement de la boîte de publication. Elle concerne les
+réponses `draft` et `submitted` et elle est **atomique** :
 si une réponse est incompatible, aucune réponse n’est migrée et la publication
 avec migration est annulée. L’utilisateur peut ensuite corriger le brouillon ou
 publier avec `keep`.
@@ -1816,13 +1823,11 @@ enregistrées. Il réutilise :
 
 ### 14.4 Publication depuis l’UI
 
-La boîte de publication présente :
-
-- le résultat de validation ;
-- `Conserver les réponses sur leur version actuelle` par défaut ;
-- `Migrer toutes les réponses vers la nouvelle version` ;
-- en cas de migration, le rapport de précontrôle et les confirmations de perte ;
-- l’interdiction de poursuivre si une incompatibilité non confirmée existe.
+La boîte de publication présente le résultat de validation et force la migration
+des réponses vers la nouvelle version. Elle affiche le rapport de précontrôle, les
+pertes à confirmer et l’interdiction de poursuivre si une incompatibilité non
+confirmée existe. La conservation n’est pas proposée à l’auteur ; elle reste
+accessible par l’API comme voie technique de secours.
 
 ---
 

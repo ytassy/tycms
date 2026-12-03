@@ -54,6 +54,76 @@ final class FormResponseHelper extends BaseHelper
         );
     }
 
+    /**
+     * Nombre de réponses par statut, pour le rapport de migration.
+     *
+     * @return array{draft: int, submitted: int, total: int}
+     */
+    public function countByFormId(int $formId): array
+    {
+        $rows = $this->db->select(
+            'SELECT status, COUNT(*) AS total FROM form_responses WHERE form_id = % GROUP BY status',
+            [$formId],
+        );
+
+        $counts = ['draft' => 0, 'submitted' => 0, 'total' => 0];
+
+        foreach ($rows as $row) {
+            $status = (string) $row->status;
+
+            if (array_key_exists($status, $counts)) {
+                $counts[$status] = (int) $row->total;
+                $counts['total'] += (int) $row->total;
+            }
+        }
+
+        return $counts;
+    }
+
+    /**
+     * Réponses d'un formulaire pour l'analyse de migration, sans verrou.
+     *
+     * @return list<FormResponse>
+     */
+    public function listByFormId(int $formId, int $limit, int $offset): array
+    {
+        return $this->db->selectOrm(
+            FormResponse::class,
+            'SELECT * FROM form_responses WHERE form_id = % ORDER BY id ASC LIMIT % OFFSET %',
+            [$formId, $limit, $offset],
+        );
+    }
+
+    /**
+     * Réponses verrouillées pour l'écriture de migration.
+     *
+     * @return list<FormResponse>
+     */
+    public function listByFormIdForUpdate(int $formId, int $limit, int $offset): array
+    {
+        return $this->db->selectOrm(
+            FormResponse::class,
+            'SELECT * FROM form_responses WHERE form_id = % ORDER BY id ASC LIMIT % OFFSET % FOR UPDATE',
+            [$formId, $limit, $offset],
+        );
+    }
+
+    /** Change la version d'une réponse sans toucher à sa date de soumission. */
+    public function migrate(
+        int $responseId,
+        int $versionId,
+        string $answers,
+        ?int $actorId,
+    ): void {
+        $this->db->execute(
+            'UPDATE form_responses
+             SET version_id = %, answers = %, evaluation = NULL,
+                 evaluation_algorithm_version = NULL, updated = now(), updated_by = %
+             WHERE id = %',
+            [$versionId, $answers, $actorId, $responseId],
+        );
+    }
+
     public function insert(FormResponse $response): int
     {
         $this->db->execute(

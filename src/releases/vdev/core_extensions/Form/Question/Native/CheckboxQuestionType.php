@@ -55,7 +55,7 @@ final class CheckboxQuestionType extends AbstractOptionsQuestionType
         $options = $this->effectiveOptions($context->question, $context);
 
         foreach ($answer as $value) {
-            if (!$this->isSelectable($value, $options)) {
+            if (!$this->isSelectable($value, $options, $context->allowDisabledOptions)) {
                 return ['invalid_option'];
             }
         }

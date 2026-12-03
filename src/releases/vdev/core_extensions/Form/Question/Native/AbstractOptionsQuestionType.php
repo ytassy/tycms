@@ -81,7 +81,7 @@ abstract class AbstractOptionsQuestionType extends AbstractQuestionType
      *
      * @param list<array{value: string, label: string, disabled: bool}> $options
      */
-    protected function isSelectable(mixed $value, array $options): bool
+    protected function isSelectable(mixed $value, array $options, bool $allowDisabled = false): bool
     {
         if (!is_string($value)) {
             return false;
@@ -89,7 +89,7 @@ abstract class AbstractOptionsQuestionType extends AbstractQuestionType
 
         foreach ($options as $option) {
             if ($option['value'] === $value) {
-                return !$option['disabled'];
+                return $allowDisabled || !$option['disabled'];
             }
         }
 

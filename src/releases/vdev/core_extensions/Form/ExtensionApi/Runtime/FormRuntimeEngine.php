@@ -210,6 +210,7 @@ final class FormRuntimeEngine
             options: $context->optionsByQuestion[$questionId] ?? [],
             spaceId: $context->spaceId,
             serverData: $context->serverData,
+            allowDisabledOptions: $context->allowDisabledOptions,
         );
     }
 }

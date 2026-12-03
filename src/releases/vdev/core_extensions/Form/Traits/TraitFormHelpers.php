@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace YTassy\Tycms\CoreExts\Form\Traits;
 
 use YTassy\Tycms\CoreExts\Form\Helper\FormDefinitionHelper;
+use YTassy\Tycms\CoreExts\Form\Helper\FormMigrationHelper;
 use YTassy\Tycms\CoreExts\Form\Helper\FormRateLimiter;
 use YTassy\Tycms\CoreExts\Form\Helper\FormResponseBindingHelper;
 use YTassy\Tycms\CoreExts\Form\Helper\FormResponseHelper;
@@ -37,5 +38,9 @@ trait TraitFormHelpers
 
     protected FormRateLimiter $formRateLimiter {
         get => $this->getSharedExtensionsClass(FormRateLimiter::class);
+    }
+
+    protected FormMigrationHelper $formMigrationHelper {
+        get => $this->getSharedExtensionsClass(FormMigrationHelper::class);
     }
 }

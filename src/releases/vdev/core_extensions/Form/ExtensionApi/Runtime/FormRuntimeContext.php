@@ -30,6 +30,7 @@ final readonly class FormRuntimeContext
         public ?int $spaceId = null,
         public ?int $userId = null,
         public array $serverData = [],
+        public bool $allowDisabledOptions = false,
     ) {
         if ($locale === '') {
             throw new \InvalidArgumentException('La locale du contexte est obligatoire.');

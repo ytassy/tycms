@@ -390,10 +390,89 @@ export default {
 				this.message = 'Le formulaire contient des erreurs : corrigez-les avant de publier.'
 				return
 			}
-			if (!await this.askYesNoAsync('Publier cette version ? Les réponses existantes resteront sur leur version actuelle.')) return
-			const code = await this.store.publish(preflight.content_hash)
+			if (preflight.unchanged) {
+				this.message = this.publicationMessage('FORM_VERSION_UNCHANGED')
+				return
+			}
+
+			const migration = preflight.migration
+
+			if (!migration?.available) {
+				const lines = [
+					`Publier la version ${this.draft?.version_number ?? ''} ?`,
+					'',
+					'La migration des réponses est obligatoire, mais elle est indisponible :',
+					...this.migrationReasons(migration),
+					'',
+					'Corrigez le formulaire ou les réponses concernées avant de publier.',
+				]
+				await this.askQuestion(lines.join('\n'), { close: 'Fermer' })
+				return
+			}
+
+			if (!await this.confirmPublishMigration(preflight)) return
+
+			const confirmations = migration.required_confirmations ?? []
+			const code = await this.store.publish(preflight.content_hash, 'migrate', confirmations)
 			this.message = this.publicationMessage(code)
 			this.syncFromStore()
+		},
+		askQuestion(text, options) {
+			return new Promise(resolve => this.showModaleQuestion(text, options, resolve))
+		},
+		migrationReasons(migration) {
+			if (!migration) return ['- Aucun rapport de migration disponible.']
+
+			const messages = {
+				FORM_MIGRATION_VOLUME_LIMIT: '- Plus de 500 réponses : la migration synchrone est refusée.',
+				FORM_MIGRATION_CONTEXT_UNSUPPORTED: '- La nouvelle version contient un champ de contexte ou des options dynamiques.',
+				FORM_MIGRATION_EVALUATION_UNSUPPORTED: '- La version cible contient une évaluation ; sa migration sera livrée avec le lot Évaluation.',
+				FORM_MIGRATION_REQUIRED_DEFAULT: '- Une nouvelle question obligatoire n’a pas de valeur par défaut valide.',
+				FORM_MIGRATION_INCOMPATIBLE: '- Une ou plusieurs réponses sont incompatibles avec la nouvelle version.',
+				FORM_MIGRATION_VERSION_UNAVAILABLE: '- Une version de réponse est introuvable.',
+			}
+
+			return (migration.reasons ?? []).map(reason => messages[reason] ?? `- ${reason}`)
+		},
+		async confirmPublishMigration(preflight) {
+			const migration = preflight.migration
+			const counts = migration.counts ?? { draft: 0, submitted: 0, total: 0 }
+			const lines = [
+				`Publier la version ${this.draft?.version_number ?? ''} et migrer les réponses ?`,
+				'',
+				`Brouillons : ${counts.draft}. Réponses soumises : ${counts.submitted}.`,
+				'',
+				'Les réponses seront rattachées à la nouvelle version.',
+			]
+
+			if ((migration.losses ?? []).length) {
+				lines.push('', 'Questions supprimées dont les valeurs seront perdues :', ...this.lossLines(migration.losses))
+			}
+
+			if ((migration.hidden_cleared ?? []).length) {
+				lines.push('', 'Les valeurs des questions devenues masquées seront effacées.')
+			}
+
+			lines.push('', 'Confirmer la publication et la migration ?')
+
+			return await this.askQuestion(lines.join('\n'), {
+				confirm: 'Publier et migrer',
+				cancel: 'Annuler',
+			}) === 'confirm'
+		},
+		lossLines(losses) {
+			if (!losses.length) return ['- Aucune perte de question.']
+
+			return losses.map(loss => {
+				const label = this.localizedConditionLabel(loss.label) || loss.question_id
+				const technical = loss.technical_name ? ` (${loss.technical_name})` : ''
+				return `- ${label}${technical}`
+			})
+		},
+		localizedConditionLabel(label) {
+			if (typeof label === 'string') return label
+			if (!label || typeof label !== 'object') return ''
+			return typeof label[this.locale] === 'string' ? label[this.locale] : ''
 		},
 		publicationMessage(code) {
 			return {
@@ -401,6 +480,14 @@ export default {
 				FORM_VERSION_UNCHANGED: 'Aucune modification depuis la version publiée.',
 				FORM_PREFLIGHT_STALE: 'Le brouillon a changé ; relancez le contrôle de publication.',
 				FORM_CONTENT_INVALID: 'Le contenu est invalide.',
+				FORM_PUBLISH_OPTIONS_INVALID: 'Le mode de publication est invalide.',
+				FORM_MIGRATION_VOLUME_LIMIT: 'Plus de 500 réponses : la migration est refusée. Publiez en conservant les réponses.',
+				FORM_MIGRATION_CONTEXT_UNSUPPORTED: 'La migration est impossible avec un champ de contexte ou des options dynamiques.',
+				FORM_MIGRATION_EVALUATION_UNSUPPORTED: 'La migration d’une version évaluée sera livrée avec le lot Évaluation.',
+				FORM_MIGRATION_REQUIRED_DEFAULT: 'Une nouvelle question obligatoire n’a pas de valeur par défaut valide.',
+				FORM_MIGRATION_INCOMPATIBLE: 'Des réponses sont incompatibles avec la nouvelle version.',
+				FORM_MIGRATION_VERSION_UNAVAILABLE: 'Une version de réponse est introuvable.',
+				FORM_MIGRATION_CONFIRMATION_REQUIRED: 'Les pertes de questions doivent être confirmées pour migrer.',
 			}[code] ?? (this.store.error || 'La publication n’a pas abouti.')
 		},
 		async close() {

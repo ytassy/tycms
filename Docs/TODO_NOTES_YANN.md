@@ -7,8 +7,6 @@
 - Template: mettre en place un système de classe custom CSS pouvant être listé dans l'éditeur de page
 - Editeur de pages: composant Preview PDF.
 - Captcha POW
-
-- Editeur de config d'Extension coté Vue => Refactoring de Code
 - Extention de Redirections
 
 
@@ -17,9 +15,6 @@
 - Mon Compte: réauhtentification avec modifications
 - MFA
 
-
-# API
-- User de type API
 
 # Log et notification
 Call back PHP pour click sur notification

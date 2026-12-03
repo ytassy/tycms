@@ -348,12 +348,19 @@ final class WFFormDefinition extends BaseWF
             ? $this->formVersionHelper->findById($definition->published_version_id)
             : null;
 
+        // Le rapport de migration est calculé sur le brouillon stocké. Un
+        // contenu invalide n'est pas analysé : la publication est déjà refusée.
+        $migration = $validation->isValid()
+            ? $this->formMigrationHelper->analyze($definition, $draft, $content)
+            : null;
+
         return [
             'valid' => $validation->isValid(),
             'validation' => $validation->toArray(),
             'content_hash' => $hash,
             'unchanged' => $published !== null && hash_equals($published->content_hash, $hash),
             'published_version_id' => $published?->id,
+            'migration' => $migration,
         ];
     }
 
@@ -365,8 +372,12 @@ final class WFFormDefinition extends BaseWF
      *
      * @return array<string, mixed>
      */
-    public function publish(int $formId, string $contentHash): array
-    {
+    public function publish(
+        int $formId,
+        string $contentHash,
+        string $mode = 'keep',
+        array $confirmations = [],
+    ): array {
         $definition = $this->formDefinitionHelper->findByIdForUpdate($formId);
 
         if ($definition === null) {
@@ -427,7 +438,38 @@ final class WFFormDefinition extends BaseWF
             }
         }
 
+        if ($mode !== 'keep' && $mode !== 'migrate') {
+            return [
+                'code' => 'FORM_PUBLISH_OPTIONS_INVALID',
+                'validation' => $validation->toArray(),
+            ];
+        }
+
+        $migration = null;
         $userId = $this->currentUserId();
+
+        if ($mode === 'migrate') {
+            // La migration réanalyse sous le verrou de la définition et
+            // n'écrit qu'après avoir validé toutes les réponses.
+            $result = $this->formMigrationHelper->migrate(
+                $definition,
+                $draft,
+                $content,
+                $confirmations,
+                $userId,
+            );
+
+            if (($result['code'] ?? null) !== 'FORM_MIGRATION_DONE') {
+                return [
+                    'code' => $result['code'] ?? 'FORM_MIGRATION_INCOMPATIBLE',
+                    'validation' => $validation->toArray(),
+                    'migration' => $result['report'] ?? null,
+                    'missing_confirmations' => $result['missing_confirmations'] ?? [],
+                ];
+            }
+
+            $migration = $result['report'] ?? null;
+        }
 
         if ($definition->published_version_id !== null) {
             $this->formVersionHelper->archive($definition->published_version_id);
@@ -440,6 +482,8 @@ final class WFFormDefinition extends BaseWF
             'space_id' => $definition->space_id,
             'form_id' => $formId,
             'version_id' => $draft->id,
+            'mode' => $mode,
+            'responses_migrated' => (int) ($migration['migrated'] ?? 0),
         ], 'FORM_PUBLISHED', 'form');
 
         $updated = $this->formDefinitionHelper->findById($formId);
@@ -449,6 +493,7 @@ final class WFFormDefinition extends BaseWF
             [
                 'code' => 'FORM_PUBLISHED',
                 'validation' => $validation->toArray(),
+                'migration' => $migration,
             ],
             $this->presentForm($updated),
         );

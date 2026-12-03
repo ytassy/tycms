@@ -36,7 +36,7 @@ abstract class AbstractSingleChoiceQuestionType extends AbstractOptionsQuestionT
             return $required ? ['required'] : [];
         }
 
-        if (!$this->isSelectable($answer, $this->effectiveOptions($context->question, $context))) {
+        if (!$this->isSelectable($answer, $this->effectiveOptions($context->question, $context), $context->allowDisabledOptions)) {
             return ['invalid_option'];
         }
 

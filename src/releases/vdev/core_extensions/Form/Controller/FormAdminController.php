@@ -13,6 +13,8 @@ use YTassy\Tycms\Routing\Annotation\Doc\Controller;
 use YTassy\Tycms\Routing\Annotation\Doc\ControllerMethod;
 use YTassy\Tycms\Routing\Annotation\Doc\ControllerParam1;
 use YTassy\Tycms\Routing\Annotation\Doc\ControllerParam2;
+use YTassy\Tycms\Routing\Annotation\Doc\ControllerParam3;
+use YTassy\Tycms\Routing\Annotation\Doc\ControllerParam4;
 use YTassy\Tycms\Routing\Annotation\Doc\VarType;
 
 /**
@@ -77,19 +79,70 @@ final class FormAdminController extends BaseController
 
     #[ControllerMethod(name: 'publish', path: '{formId}/publish', methods: [RequestMethod::POST], where: ['formId' => '\d+'])]
     #[ControllerParam1(name: 'contentHash', required: true, varType: VarType::STRING)]
-    public function publish(int $formId, string $contentHash): ApiResponse
-    {
-        $result = $this->wfFormDefinition->publish($formId, $contentHash);
+    #[ControllerParam3(name: 'mode', required: false, varType: VarType::STRING)]
+    #[ControllerParam4(name: 'confirmations', required: false, varType: VarType::STRING)]
+    public function publish(
+        int $formId,
+        string $contentHash,
+        ?string $mode = null,
+        ?string $confirmations = null,
+    ): ApiResponse {
+        $result = $this->wfFormDefinition->publish(
+            $formId,
+            $contentHash,
+            $mode ?? 'keep',
+            $this->decodeConfirmations($confirmations),
+        );
 
         // Un contenu invalide reste une erreur de validation ; un conflit de
-        // preflight ou une publication identique est un résultat métier.
+        // preflight, une publication identique ou une migration refusée sont
+        // des résultats métier.
         $code = match ($result['code'] ?? null) {
             'FORM_CONTENT_INVALID' => 422,
-            'FORM_PREFLIGHT_STALE', 'FORM_VERSION_UNCHANGED' => 409,
+            'FORM_PREFLIGHT_STALE',
+            'FORM_VERSION_UNCHANGED',
+            'FORM_PUBLISH_OPTIONS_INVALID',
+            'FORM_MIGRATION_VOLUME_LIMIT',
+            'FORM_MIGRATION_CONTEXT_UNSUPPORTED',
+            'FORM_MIGRATION_EVALUATION_UNSUPPORTED',
+            'FORM_MIGRATION_INCOMPATIBLE',
+            'FORM_MIGRATION_REQUIRED_DEFAULT',
+            'FORM_MIGRATION_VERSION_UNAVAILABLE',
+            'FORM_MIGRATION_CONFIRMATION_REQUIRED' => 409,
             default => 200,
         };
 
         return new ApiResponse($result, $code);
+    }
+
+    /**
+     * Décode la liste des identifiants de pertes confirmées.
+     *
+     * @return list<string>
+     */
+    private function decodeConfirmations(?string $encoded): array
+    {
+        if ($encoded === null || trim($encoded) === '') {
+            return [];
+        }
+
+        $decoded = json_decode($encoded, true);
+
+        if (!is_array($decoded) || !array_is_list($decoded) || count($decoded) > 1_000) {
+            ExceptionResponse::throwWarning('Les confirmations de migration sont invalides.');
+        }
+
+        $confirmations = [];
+
+        foreach ($decoded as $value) {
+            if (!is_string($value) || $value === '') {
+                ExceptionResponse::throwWarning('Les confirmations de migration sont invalides.');
+            }
+
+            $confirmations[$value] = $value;
+        }
+
+        return array_values($confirmations);
     }
 
     #[ControllerMethod(name: 'archive', path: '{formId}/archive', methods: [RequestMethod::POST], where: ['formId' => '\d+'])]
