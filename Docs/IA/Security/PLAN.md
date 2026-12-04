@@ -248,7 +248,9 @@ Ordre conseillé pour la reprise, à décider avec Yann lors de son lancement :
 - Partir de `AutomationMcpController`, `WFAutomationMcp`, `McpProtocol`,
   `McpToolCatalog`, `McpCodeRunner` et `ServiceAccountTokenHelper`.
 - Distinguer le POST authentifié par Bearer des GET documentaires acceptant
-  aussi ROOT ; contrôler la portée du jeton et le principal à chaque action.
+  aussi ROOT ; contrôler le principal et les droits sur la ressource réelle.
+  Le Space du jeton est un défaut d'exécution ; un autre Space reste accessible
+  si le compte y possède les droits, selon le contrat MCP existant.
 - Vérifier tous les outils JSON-RPC, la restriction `external` dans le catalogue
   **et** au dispatch, les bornes du langage/payload, les appels directs et
   l'injection de contenu hostile. Examiner `mcp_executions`, les erreurs et la
@@ -333,8 +335,8 @@ Ordre conseillé pour la reprise, à décider avec Yann lors de son lancement :
 
 - Lire [EXTENSIONS](../../EXTENSIONS.md), `TyCatalog/Controller`, WF/helpers,
   `Core/WF/Admin/WFExtensionSource`, `WFExtensions` et `Core/Helper/Extension`.
-- Publication distante : capacités du jeton par catalogue, créateur encore
-  autorisé, HTTPS, ZIP référencé ou uploadé, licence, canal, retrait/réactivation
+- Publication distante : capacités du jeton par catalogue, portée de l'identité
+  du créateur (trace ou autorisation à préciser), HTTPS, ZIP référencé ou uploadé, licence, canal, retrait/réactivation
   et rétention. Distribution : brouillons/versions retirées, notes et archive.
 - Client ROOT : sources et clés de confiance, signatures liant manifeste/ZIP,
   compatibilité/dépendances, réseau, chemins/liens/collisions, fichiers privés,

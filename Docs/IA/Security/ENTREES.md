@@ -94,7 +94,7 @@ permissions listées suffisent pour toutes les opérations.
 | `/administrator/api/automation/*` | `WFAutomation` ; permissions du scénario et des actions | Space réel, version, auteur, principal ; code, secrets, exécution et résultats | 12, 04, 08 |
 | `/page/button` | `WFPageButton` ; CSRF puis HMAC lié page/nœud et contrôle de page | Page publiée dans le Space courant, scénario cible et principal | 12, 03, 04 |
 | `/automation/webhook/{scenarioId}` | `WebhookReceiver` ; bearer/query/HMAC selon configuration | Scénario et trigger relus ; événement, principal et réponse résultat | 12, 13, 03 |
-| `POST /ai/mcp` | `WFAutomationMcp` → `McpProtocol` ; Bearer de compte de service actif | Space du jeton, code éphémère, catalogue et droits actuels ; pas de session ROOT de substitution | 12, 04, 05, 08, 13 |
+| `POST /ai/mcp` | `WFAutomationMcp` → `McpProtocol` ; Bearer de compte de service actif | Space par défaut du jeton ; autres Spaces possibles selon les droits du compte ; code éphémère, catalogue et pas de session ROOT de substitution | 12, 04, 05, 08, 13 |
 | `GET /ai/mcp/guide`, `/ai/mcp/reference` | `WFAutomationMcp` ; session ROOT **ou** jeton d'API | Référence du moteur, pas d'exécution de code ; ne pas confondre avec l'authentification du POST | 12, 03, 13 |
 | `/administrator/api/forms/*`, `/form-responses/*` | `WFFormDefinition`, `WFFormResponse` ; permissions `plg_form__*` | Formulaire/réponse relus, Space réel, publication/migration, données et suppression | 08, 04, 09, 13 |
 | `POST /form/api/submissions` | `WFFormSubmission` ; CSRF, jeton signé/session, état et contrôles métier | Version/hôte depuis le jeton, conditions serveur, anti-rejeu, captcha si requis, réponse ou scénario | 08, 04, 03, 09, 12, 13 |

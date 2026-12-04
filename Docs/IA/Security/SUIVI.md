@@ -21,7 +21,7 @@ consommateurs partagés doivent aussi être couverts au lot 03.
 | 01 — Modèle de menace et couverture | Cadrage local actualisé | Inventaires et frontières à éprouver, aucune validation de sécurité |
 | 02 — Dépendances et secrets exposés | Partielle ; preuves de l'analyse précédente conservées | Verrous actuels dont sabre/vobject et SDK, SEC-006, images/bundles/ZIP et scripts de build |
 | 03 — HTTP, routage, CSRF | Analyse précédente locale ; corrections SEC-008/011/012 vérifiées sur leur périmètre | Nouvelles routes/exemptions, consommateurs FileResponse, SEC-009/010 et DOC-003 |
-| 04 — ACL et Spaces | À lancer | Délégation, Form/hôtes, MCP, jobs, journal/audiences et catalogues |
+| 04 — ACL et Spaces | En cours — [rapport](Reports/LOT-04.md), révision `592753b` | Socle ACL puis délégation, Form/hôtes, MCP, jobs, journal/audiences et catalogues ; aucune conclusion globale |
 | 05 — Comptes et authentification | À lancer | Parcours utilisateurs et comptes de service/jetons d'API |
 | 06 — Sessions | À lancer | PHP/SQL, révocation, contexte navigateur et RunSession |
 | 07 — SSO et OAuth | À lancer | Identités fédérées, jetons et retours externes |
@@ -69,6 +69,8 @@ PHP et leur exposition au navigateur/serveur sont qualifiés séparément au lot
 | [SEC-010](Findings/UnderReview/SEC-010.md) | Confiance des en-têtes Host/proxy — 03/07/16 | Modérée potentielle | Contexte/Space influencés dans PHP ; serveur non attesté | Mutualisé cible, protection normalement attendue, non vérifiée | UnderReview, aucun risque accepté |
 | [SEC-011](Findings/Resolved/SEC-011.md) | Redirection hors site sur URI ambiguë — 03/16 | Modérée potentielle | Contrat de réponse et repli testés ; chemin/query légitime préservés | Redirection interne par défaut, départ SSO explicite autorisés | Corrigée et vérifiée localement ; serveur non éprouvé |
 | [SEC-012](Findings/Resolved/SEC-012.md) | Entrée tableau dans un paramètre scalaire — 03/08 | Faible | Refus tableaux/objets et API 400 sans contrôleur ni SQL | Validation de forme et erreur client 400 autorisées | Corrigée et vérifiée localement |
+| [SEC-013](Findings/Confirmed/SEC-013.md) | Blocage du compte et exécution auteur — 04/05/06/12 | Élevée selon permissions/scénarios publiés | Chaîne statique et sonde unitaire ; autorisation encore accordée au compte bloqué, refus après retrait de permission | Yann exige la suspension des exécutions sous le compte bloqué | Défaut confirmé localement ; correctif non réalisé |
+| [SEC-014](Findings/UnderReview/SEC-014.md) | Suppression de compte et rôle direct hors des Spaces MEMBER — 04/08 | Modérée proposée | Chaîne statique ; pas de reproduction SQL ; contrat USERS actuel plus large que le retrait unitaire de rôle | Étendre les contrôles aux rôles directs ou conserver l'autorité de suppression globale à décider | En étude, aucune correction |
 
 États d'une fiche : à confirmer, en attente de décision, correction autorisée,
 corrigée à vérifier, vérifiée, risque accepté, reportée ou écartée avec motif.

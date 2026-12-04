@@ -1,7 +1,21 @@
 # Point de reprise de l'audit
 
-État : **cadrage documentaire actualisé, aucun nouvel audit complet réalisé**.
-Révision source : `c1fe3c6fb31f7a50238a162deac0d79a85dffa70`.
+État : **lot 04 en cours**, analyse locale autorisée par Yann, sans correction.
+Révision analysée : `592753b396ca5170d97b48ee92e8e476735ae532`.
+Le [rapport LOT-04](LOT-04.md) porte la couverture et les limites courantes.
+Reprise immédiate : terminer journal/notifications, catalogues, contenu et
+relations de comptes. Socle et Form lus ; 59 tests existants/208 assertions et
+33 nouveaux cas/134 assertions réussis sur PHP hôte 8.5.4 (30 tests unitaires
+normaux, 3 sondes). Docker inaccessible (socket refusé). Dépréciation expliquée :
+utiliser `--do-not-record-test-run-history` au lieu de `--do-not-cache-result`.
+[SEC-013](../Findings/Confirmed/SEC-013.md) documente le compte auteur bloqué
+encore autorisé ; Yann exige sa suspension au blocage, aucune correction réalisée.
+[SEC-014](../Findings/UnderReview/SEC-014.md) décrit le retrait indirect de rôles
+hors MEMBER par suppression du compte : chaîne statique, politique à décider
+et cascade SQL non reproduite.
+Le Space du jeton MCP est un défaut, pas un confinement : le cadrage doit être
+rectifié suivant le contrat MCP existant. Ne pas en faire un faux constat.
+Le cadrage reste celui de `c1fe3c6` ; seul Security a changé depuis.
 Lire [le suivi](../SUIVI.md), [le plan](../PLAN.md), [les entrées](../ENTREES.md)
 et [les inventaires](../Inventories/CURRENT.json) avant de lancer un lot.
 

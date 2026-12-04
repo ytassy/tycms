@@ -45,3 +45,12 @@ pas attribuée automatiquement au projet.
   protection du serveur non attestée. DOC-003 (en-têtes FileResponse) reste ouvert.
 - Aucun risque accepté par l'hypothèse mutualisée ; aucun déploiement vérifié.
   Les preuves ne démontrent ni contournement ACL ni compromission de compte.
+
+## Lot 04
+
+- [SEC-013](Confirmed/SEC-013.md) : le compte bloqué conserve ses autorisations
+  dans le parcours auteur ; Yann exige la suspension de ces exécutions. Preuve
+  statique et sonde unitaire, aucun correctif dans le lot d'analyse.
+- [SEC-014](UnderReview/SEC-014.md) : suppression de compte retirant indirectement
+  des rôles dans un Space sans MEMBER ; contrat de suppression à décider,
+  chaîne statique, cascade SQL non reproduite.

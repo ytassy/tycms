@@ -98,7 +98,7 @@ leur adéquation au domaine devra être établie, pas déduite de leur nom.
 | Médias, HLS, polices et répertoires | 10, 04, 11, 16 | Chemins, types actifs, écriture et exposition web ; lecture publique assumée. |
 | IA, SMTP, polices distantes, notifications et HTTP | 11, 07, 10, 12, 14 | Destinations, TLS, réponses, coûts et confidentialité. |
 | Automatisation entière, actions Core et bouton de page | 12, 04, 08, 13 | Principaux, permissions actuelles, authentification, budgets et transactions. |
-| Comptes de service, api_tokens et MCP | 05, 12, 04, 08, 13 | Expiration/révocation, compte actif, portée du Space, actions autorisées au dispatch, budgets et confidentialité de mcp_executions. |
+| Comptes de service, api_tokens et MCP | 05, 12, 04, 08, 13 | Expiration/révocation, compte actif, Space par défaut et autorisation sur la ressource réelle, actions autorisées au dispatch, budgets et confidentialité de mcp_executions. |
 | Rendu HTML de scénario, préparation Form et actions de session | 09, 12, 04, 13 | Effets permis, principal auteur, confidentialité des lectures, patches, purification, namespace de session et absence d'écriture sur run différé. |
 | File de jobs, worker secret, ping public, admin ROOT et handlers | 12, 04, 08, 11, 13 | Principal none/user/system, droits actuels, payload sans secret, bail/reprise/idempotence, budgets et bornes serveur des déclencheurs. |
 | Journal métier, audiences, fan-out et notifications personnelles | 13, 04, 08, 12 | Permission par Space, destinataires bornés, propriétaire, compte bloqué/service et retrait des droits entre événement et livraison. |
