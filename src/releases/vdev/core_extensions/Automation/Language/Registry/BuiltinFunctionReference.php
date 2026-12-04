@@ -45,6 +45,7 @@ final class BuiltinFunctionReference
             'isBlank' => ['str::isBlank(string $value): bool', 'Vrai si la chaîne est vide ou ne contient que des espaces.'],
             'escapeHtml' => ['str::escapeHtml(string $value): string', 'Échappe le texte pour du HTML.'],
             'escapeAttr' => ['str::escapeAttr(string $value): string', 'Échappe le texte pour un attribut HTML.'],
+            'htmlentities' => ['str::htmlentities(string $value): string', 'Convertit les caractères en entités HTML nommées (UTF-8).'],
         ],
         'arr' => [
             'length' => ['arr::length(array $items): int', 'Nombre d’éléments du tableau.'],

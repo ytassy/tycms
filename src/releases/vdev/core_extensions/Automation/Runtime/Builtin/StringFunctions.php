@@ -88,6 +88,11 @@ final class StringFunctions
                 ENT_QUOTES | ENT_SUBSTITUTE,
                 'UTF-8',
             ),
+            'str::htmlentities' => fn (array $args, RuntimeServices $services, SourceSpan $span): mixed => htmlentities(
+                Args::string($args, 0, $span),
+                ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML401,
+                'UTF-8',
+            ),
         ];
     }
 

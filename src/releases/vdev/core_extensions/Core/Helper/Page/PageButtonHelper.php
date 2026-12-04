@@ -7,7 +7,6 @@ namespace YTassy\Tycms\CoreExts\Core\Helper\Page;
 use YTassy\Tycms\CoreExts\Automation\Traits\TraitAutomationHelpers;
 use YTassy\Tycms\CoreExts\Core\Automation\CoreAutomationTriggers;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
-use YTassy\Tycms\Response\ExceptionResponse;
 
 /** Résolution des scénarios liés aux boutons de page. */
 final class PageButtonHelper extends BaseHelper
@@ -18,8 +17,9 @@ final class PageButtonHelper extends BaseHelper
 
     private const MAX_MESSAGE_LENGTH = 500;
 
-    /** @var array<string, object|null> */
-    private array $publishedCache = [];
+    private PageScenarioHelper $scenarios {
+        get => $this->getSharedExtensionsClass(PageScenarioHelper::class);
+    }
 
     public function triggerId(): string
     {
@@ -160,29 +160,12 @@ final class PageButtonHelper extends BaseHelper
 
     public function assertScenarioKey(int $spaceId, string $key): void
     {
-        if (!$this->automationEnabled()) {
-            ExceptionResponse::throwWarning('L’automatisation n’est pas disponible.');
-        }
-
-        if (preg_match('/\A[a-z][a-z0-9_-]{0,63}\z/', $key) !== 1) {
-            ExceptionResponse::throwWarning('Clé de scénario invalide.');
-        }
-
-        $scenario = $this->automationRepository->findScenarioByKey($spaceId, $key);
-
-        if ($scenario === null || (string) $scenario->status !== 'active') {
-            ExceptionResponse::throwWarning('Scénario introuvable ou inactif.');
-        }
-
-        $trigger = $this->automationRepository->findTrigger((int) $scenario->id);
-
-        if ($trigger === null
-            || (string) $trigger->trigger_id !== $this->triggerId()
-            || (int) $trigger->enabled !== 1) {
-            ExceptionResponse::throwWarning(
-                'Le scénario doit avoir le déclencheur « Clic sur un bouton de page ».',
-            );
-        }
+        $this->scenarios->assertScenarioKey(
+            $spaceId,
+            $key,
+            $this->triggerId(),
+            'Clic sur un bouton de page',
+        );
     }
 
     /** @return array{scenario: string, trigger: string, published: string} */
@@ -226,38 +209,8 @@ final class PageButtonHelper extends BaseHelper
         ];
     }
 
-    private function automationEnabled(): bool
-    {
-        return isset($this->app->getExtensions()['plg_automation']);
-    }
-
     public function findPublished(int $spaceId, string $key): ?object
     {
-        if (!$this->automationEnabled()
-            || preg_match('/\A[a-z][a-z0-9_-]{0,63}\z/', $key) !== 1) {
-            return null;
-        }
-
-        $cacheKey = $spaceId . ':' . $key;
-
-        if (array_key_exists($cacheKey, $this->publishedCache)) {
-            return $this->publishedCache[$cacheKey];
-        }
-
-        $scenario = $this->automationRepository->findScenarioByKey($spaceId, $key);
-        $published = null;
-
-        if ($scenario !== null && (string) $scenario->status === 'active') {
-            $trigger = $this->automationRepository->findTrigger((int) $scenario->id);
-
-            if ($trigger !== null
-                && (string) $trigger->trigger_id === $this->triggerId()
-                && (int) $trigger->enabled === 1
-                && $this->automationRepository->findPublishedVersion((int) $scenario->id) !== null) {
-                $published = $scenario;
-            }
-        }
-
-        return $this->publishedCache[$cacheKey] = $published;
+        return $this->scenarios->findPublished($spaceId, $key, $this->triggerId());
     }
 }

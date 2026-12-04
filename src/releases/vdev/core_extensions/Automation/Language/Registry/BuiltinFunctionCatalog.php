@@ -50,6 +50,7 @@ final class BuiltinFunctionCatalog implements FunctionCatalog
             'str::isBlank' => [1, 1],
             'str::escapeHtml' => [1, 1],
             'str::escapeAttr' => [1, 1],
+            'str::htmlentities' => [1, 1],
 
             // arr
             'arr::length' => [1, 1],

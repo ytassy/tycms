@@ -456,6 +456,7 @@ pour un paramètre optionnel.
 | `str::slug(string)` | `string` |
 | `str::isBlank(string)` | `bool` |
 | `str::escapeHtml(string)`, `str::escapeAttr(string)` | `string` |
+| `str::htmlentities(string)` | `string` (entités nommées, UTF-8) |
 
 ### `arr`
 
@@ -1032,6 +1033,29 @@ requis : le bouton est un déclencheur, pas un run manuel. Le bouton n'accorde
 aucun droit et ne peut déclencher qu'un scénario déjà publié. Les modes
 `service` et les scénarios non publiés sont refusés. L'aperçu de page rend le
 bouton inactif ; seul le rendu public monte le composant et permet le clic.
+
+### HTML de scénario dans une page
+
+Le composant de page `core.automation-html` exécute un scénario au rendu et
+affiche son HTML purifié. Le déclencheur `core.page.component.render` est
+déclaré par `plg_core` avec `page.id`, `component.id`, `locale` et `actor` ; son
+mode de principal par défaut est Auteur.
+
+L'exécution passe par `AutomationTransientRunner` : aucun run, step, événement
+outbox ni notification n'est créé. Les effets d'écriture et les appels externes
+sont refusés à la compilation puis par le répartiteur de simulation, et le
+scénario s'exécute avec les droits de son auteur. Le composant vérifie à
+l'enregistrement que le scénario est actif, avec ce déclencheur, en mode Auteur
+et avec un auteur publié ; le rendu exige en plus une version publiée.
+
+La sortie doit être une chaîne HTML ; elle passe par `HtmlSanitizer::sanitize()`
+avant insertion dans la page. Le canevas de l'éditeur affiche un repère pour ne
+pas exécuter le scénario à chaque interaction ; l'aperçu et le rendu public
+l'exécutent. Un scénario indisponible, en échec ou non textuel produit un
+contenu vide et un diagnostic stable (`PAGE_SCENARIO_HTML_UNAVAILABLE`,
+`PAGE_SCENARIO_HTML_FAILED`, `PAGE_SCENARIO_HTML_INVALID_OUTPUT`), sans exposer
+le contenu ni l'identité du visiteur. Le scénario s'exécute à chaque rendu :
+aucun cache n'est ajouté dans ce lot.
 
 ### Identités d'exécution
 

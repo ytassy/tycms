@@ -18,7 +18,7 @@ final class CoreAutomationTriggersTest extends FrameworkTestCase
     {
         $definitions = CoreAutomationTriggers::definitions();
 
-        self::assertCount(2, $definitions);
+        self::assertCount(3, $definitions);
         self::assertSame('core.user.created', $definitions[0]->id);
         self::assertSame(AutomationPrincipalMode::TRIGGER, $definitions[0]->defaultPrincipalMode);
         self::assertCount(5, $definitions[0]->payloadFields);
@@ -28,6 +28,11 @@ final class CoreAutomationTriggersTest extends FrameworkTestCase
         self::assertSame('core.page.button.clicked', $definitions[1]->id);
         self::assertSame('button.id', $definitions[1]->payloadFields[1]->name);
         self::assertSame('user', $definitions[1]->payloadExample['actor']['type']);
+
+        self::assertSame('core.page.component.render', $definitions[2]->id);
+        self::assertSame(AutomationPrincipalMode::AUTHOR, $definitions[2]->defaultPrincipalMode);
+        self::assertSame('component.id', $definitions[2]->payloadFields[1]->name);
+        self::assertSame('anonymous', $definitions[2]->payloadExample['actor']['type']);
     }
 
     #[Test]
@@ -39,7 +44,8 @@ final class CoreAutomationTriggersTest extends FrameworkTestCase
 
         self::assertTrue($registry->has('core.user.created'));
         self::assertTrue($registry->has('core.page.button.clicked'));
+        self::assertTrue($registry->has('core.page.component.render'));
         self::assertSame('plg_core', $registry->ownerOf('core.user.created'));
-        self::assertCount(2, $registry->all());
+        self::assertCount(3, $registry->all());
     }
 }

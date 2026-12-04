@@ -71,6 +71,26 @@ La validation de la clé, la résolution du scénario et du message sont dans
 `PageButtonHelper` ; le déclenchement et les modes d'identité sont décrits dans
 [le chantier Automatisation](IA/CurrentWorks/AUTOMATION.md#bouton-de-page).
 
+Le composant `core.automation-html` (« HTML de scénario », catégorie Contenu)
+exécute un scénario au rendu de la page et affiche son HTML purifié. Le scénario
+est publié dans le même Space, avec le déclencheur
+`core.page.component.render`, en mode Auteur. L'exécution passe par
+`AutomationTransientRunner` : aucun run, step ou événement n'est créé, et les
+actions d'écriture ou externes sont refusées. Le payload contient `page.id`,
+`component.id`, `locale` et `actor` (type et identifiant du visiteur).
+
+Le HTML est passé par `HtmlSanitizer::sanitize()`, le sous-ensemble public
+habituel : pas de script ni de balise `<style>`, styles en ligne limités,
+images limitées aux médias du site, iframes YouTube/Vimeo uniquement. Les liens
+doivent être HTTPS ou relatifs : une URL HTTP ou une image distante est retirée.
+Le canevas de l'éditeur affiche un repère ; l'aperçu et le rendu public
+exécutent le scénario. La propriété `scenario_key` est validée à
+l'enregistrement. La liste des scénarios demande
+`plg_automation__VIEW` ; sans cette permission, la clé existante est tout de
+même conservée à la soumission. Le scénario s'exécute à chaque rendu et doit
+rester léger : le runner transitoire applique un budget de 3 secondes et
+n'autorise que les actions pures ou de lecture.
+
 | Méthode | Contrat |
 | --- | --- |
 | `getId()` | Identifiant stable qualifié, par exemple `lms.course-list`. |

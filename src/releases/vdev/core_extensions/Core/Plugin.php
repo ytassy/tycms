@@ -658,6 +658,7 @@ class Plugin extends BasePlugin implements IExtensionEvents, IEmailTemplateProvi
         $registry->register(\YTassy\Tycms\CoreExts\Core\PageComponents\Diagram::class);
         $registry->register(\YTassy\Tycms\CoreExts\Core\PageComponents\FileList::class);
         $registry->register(\YTassy\Tycms\CoreExts\Core\PageComponents\Button::class);
+        $registry->register(\YTassy\Tycms\CoreExts\Core\PageComponents\AutomationHtml::class);
         $registry->register(\YTassy\Tycms\CoreExts\Core\PageComponents\Separator::class);
         $registry->register(\YTassy\Tycms\CoreExts\Core\PageComponents\Menu::class);
         $registry->register(\YTassy\Tycms\CoreExts\Core\PageComponents\SpaceSwitch::class);

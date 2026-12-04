@@ -39,6 +39,19 @@ final class InterpreterTest extends LanguageTestCase
     }
 
     #[Test]
+    public function htmlentitiesUsesNamedEntities(): void
+    {
+        $source = <<<'DSL'
+function main() { return str::htmlentities("Café & <b> \"x\""); }
+DSL;
+
+        $this->assertOutput(
+            'Caf&eacute; &amp; &lt;b&gt; &quot;x&quot;',
+            $this->runScenario($source),
+        );
+    }
+
+    #[Test]
     public function responseFunctionsReturnTheApiResponseShape(): void
     {
         $this->assertOutput([
