@@ -946,6 +946,20 @@ trigger. La permission `VIEW` sur le Space est requise. L'éditeur de page
 l'utilise pour le bouton ; une future extension de formulaire ou Workgroup
 l'utilisera avec son propre trigger, sans modification du moteur.
 
+### Exécution transitoire sans trace
+
+`AutomationTransientRunner` exécute un scénario publié, ciblé par clé et par
+déclencheur, sans créer de run, de step, d’événement outbox ni de notification.
+Il est réservé aux actions pures ou de lecture : les effets d’écriture et les
+appels externes sont exclus à la compilation, puis refusés par le répartiteur
+de simulation. Le scénario doit être en mode Auteur et les budgets sont réduits.
+
+Le résultat est renvoyé au producteur, qui décide de son usage et de son cache.
+Ce chemin ne remplace ni `triggerNow()` ni le dry-run administratif : il ne faut
+pas l’utiliser pour une post-soumission qui doit conserver une trace. `plg_form`
+l’utilise pour préparer l’affichage public ; la validation et l’application des
+patches restent dans le service de formulaire.
+
 ### Bouton de page
 
 Le trigger `core.page.button.clicked` est déclaré par `plg_core`, comme le

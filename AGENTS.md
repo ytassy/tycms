@@ -21,6 +21,10 @@
   Ne complexifie pas inutilement mais soit attentif à la sécurité.
   En particulier la sécurité concernant l'accès aux données et la prise de contrôle
   à distance.
+- Fait très attention à ne pas complefixier inutilement. Souvent les IA ont tendance à complexifier.
+  Regarde toutjours bien la logique de l'architecture et fait au plus simple sans rogner
+  sur la sécurité, la qualité et l'expérience utilisateur.
+- Met toujours à la place de l'utilisateur pour analyser ta réflexion et ton travail
 
 ## Périmètre et arrêt
 

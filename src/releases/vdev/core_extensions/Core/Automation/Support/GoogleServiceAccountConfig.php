@@ -4,9 +4,21 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Core\Automation\Support;
 
-/** Validation du JSON de compte de service Google Sheets. */
-final class GoogleSheetsConfig
+/**
+ * Validation du JSON de compte de service Google partagé par Sheets et Agenda.
+ *
+ * Le compte de service est unique pour un Space : la même clé autorise les
+ * deux API, selon les scopes demandés par chaque client.
+ */
+final class GoogleServiceAccountConfig
 {
+    /**
+     * Nom du paramètre en base et préfixe de chiffrement.
+     *
+     * Les valeurs gardent le nom historique « google_sheets » : elles sont
+     * persistées dans les configurations existantes, les changer rendrait
+     * ces configurations illisibles.
+     */
     public const FIELD = 'google_service_account';
     public const PURPOSE = 'automation:google_sheets:v1';
     public const MAX_BYTES = 20000;

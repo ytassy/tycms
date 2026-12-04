@@ -6,14 +6,14 @@ namespace YTassy\Tycms\Tests\Unit\Plugins\Core\Automation;
 
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use YTassy\Tycms\CoreExts\Core\Automation\Support\GoogleSheetsConfig;
+use YTassy\Tycms\CoreExts\Core\Automation\Support\GoogleServiceAccountConfig;
 
-final class GoogleSheetsConfigTest extends TestCase
+final class GoogleServiceAccountConfigTest extends TestCase
 {
     #[Test]
     public function validServiceAccountIsAccepted(): void
     {
-        $config = GoogleSheetsConfig::validateJson(json_encode([
+        $config = GoogleServiceAccountConfig::validateJson(json_encode([
             'type' => 'service_account',
             'client_email' => 'automation@example.test',
             'private_key' => "-----BEGIN PRIVATE KEY-----\nabc\n-----END PRIVATE KEY-----\n",
@@ -28,7 +28,7 @@ final class GoogleSheetsConfigTest extends TestCase
     {
         foreach (['{', '["service_account"]'] as $json) {
             try {
-                GoogleSheetsConfig::validateJson($json);
+                GoogleServiceAccountConfig::validateJson($json);
                 self::fail('Configuration Google invalide acceptée.');
             } catch (\InvalidArgumentException) {
                 self::assertTrue(true);
@@ -52,7 +52,7 @@ final class GoogleSheetsConfigTest extends TestCase
 
         foreach ($invalid as $config) {
             try {
-                GoogleSheetsConfig::validate($config);
+                GoogleServiceAccountConfig::validate($config);
                 self::fail('Configuration Google incomplète acceptée.');
             } catch (\InvalidArgumentException) {
                 self::assertTrue(true);

@@ -21,7 +21,7 @@ use YTassy\Tycms\CoreExts\Automation\Notification\NotificationSecrets;
 use YTassy\Tycms\CoreExts\Automation\Notification\NotificationTargets;
 use YTassy\Tycms\CoreExts\Automation\Schedule\CronWorker;
 use YTassy\Tycms\CoreExts\Automation\Traits\TraitAutomationHelpers;
-use YTassy\Tycms\CoreExts\Core\Automation\Support\GoogleSheetsConfig;
+use YTassy\Tycms\CoreExts\Core\Automation\Support\GoogleServiceAccountConfig;
 use YTassy\Tycms\CoreExts\Core\Cron\CronTick;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\BasePermissions;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\ICronProvider;
@@ -256,7 +256,7 @@ final class Plugin extends BasePlugin implements IAutomationProvider, ICronProvi
                     'label' => 'Google API (Sheets et Agenda)',
                     'fields' => [
                         ['type' => 'core.note', 'description' => 'Collez ici le JSON du compte de service Google. Partagez chaque classeur et chaque agenda avec l’adresse client_email du compte. La clé privée est chiffrée au repos et affichée uniquement aux administrateurs autorisés.'],
-                        ['name' => GoogleSheetsConfig::FIELD, 'type' => 'core.code', 'syntax' => 'json', 'label' => 'Configuration Google API JSON', 'default' => '', 'validation' => ['maxBytes' => GoogleSheetsConfig::MAX_BYTES]],
+                        ['name' => GoogleServiceAccountConfig::FIELD, 'type' => 'core.code', 'syntax' => 'json', 'label' => 'Configuration Google API JSON', 'default' => '', 'validation' => ['maxBytes' => GoogleServiceAccountConfig::MAX_BYTES]],
                     ],
                 ],
                 [
@@ -314,30 +314,30 @@ final class Plugin extends BasePlugin implements IAutomationProvider, ICronProvi
             );
         }
 
-        if (!array_key_exists(GoogleSheetsConfig::FIELD, $params)) {
+        if (!array_key_exists(GoogleServiceAccountConfig::FIELD, $params)) {
             // Une sauvegarde partielle ne doit pas effacer la configuration.
-            $params[GoogleSheetsConfig::FIELD] = (string) ($stored[GoogleSheetsConfig::FIELD] ?? '');
+            $params[GoogleServiceAccountConfig::FIELD] = (string) ($stored[GoogleServiceAccountConfig::FIELD] ?? '');
         } else {
-            $google = $params[GoogleSheetsConfig::FIELD] ?? '';
+            $google = $params[GoogleServiceAccountConfig::FIELD] ?? '';
             $google = is_string($google) ? trim($google) : '';
 
             if ($google === '') {
                 // Le champ affiché en clair permet de retirer volontairement la configuration.
-                $params[GoogleSheetsConfig::FIELD] = '';
+                $params[GoogleServiceAccountConfig::FIELD] = '';
             } else {
-                if (strlen($google) > GoogleSheetsConfig::MAX_BYTES) {
+                if (strlen($google) > GoogleServiceAccountConfig::MAX_BYTES) {
                     ExceptionResponse::throwWarning('La configuration Google dépasse la taille maximale.');
                 }
 
                 try {
-                    GoogleSheetsConfig::validateJson($google);
+                    GoogleServiceAccountConfig::validateJson($google);
                 } catch (\InvalidArgumentException $exception) {
                     ExceptionResponse::throwWarning($exception->getMessage());
                 }
 
-                $params[GoogleSheetsConfig::FIELD] = $this->cryptHelper()->encrypt(
+                $params[GoogleServiceAccountConfig::FIELD] = $this->cryptHelper()->encrypt(
                     $google,
-                    GoogleSheetsConfig::PURPOSE,
+                    GoogleServiceAccountConfig::PURPOSE,
                 );
             }
         }
@@ -359,27 +359,27 @@ final class Plugin extends BasePlugin implements IAutomationProvider, ICronProvi
             (string) ($stored[NotificationSecrets::TARGETS_FIELD] ?? ''),
             $spaceId,
         );
-        $params[GoogleSheetsConfig::FIELD] = $this->decryptGoogleSheets(
-            (string) ($stored[GoogleSheetsConfig::FIELD] ?? ''),
+        $params[GoogleServiceAccountConfig::FIELD] = $this->decryptGoogleConfig(
+            (string) ($stored[GoogleServiceAccountConfig::FIELD] ?? ''),
             $spaceId,
         );
 
         return $params;
     }
 
-    private function decryptGoogleSheets(string $value, int $spaceId): string
+    private function decryptGoogleConfig(string $value, int $spaceId): string
     {
         if ($value === '') {
             return '';
         }
 
         try {
-            return $this->cryptHelper()->decrypt($value, GoogleSheetsConfig::PURPOSE);
+            return $this->cryptHelper()->decrypt($value, GoogleServiceAccountConfig::PURPOSE);
         } catch (\Throwable $exception) {
             $this->logWarning(
-                'La configuration Google Sheets est illisible.',
+                'La configuration Google est illisible.',
                 ['space_id' => $spaceId],
-                'GOOGLE_SHEETS_CONFIG_INVALID',
+                'GOOGLE_CONFIG_INVALID',
                 'automation',
             );
             $this->logException($exception);

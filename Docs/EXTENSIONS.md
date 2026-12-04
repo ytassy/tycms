@@ -633,6 +633,10 @@ son kind, son handler et ses capacités ; le handler implémente
 ACL. Une extension qui peut fonctionner sans `plg_form` vérifie sa présence avant
 de charger la classe du fournisseur.
 
+Le moteur Automation fournit aussi `AutomationTransientRunner`, une exécution
+sans run/outbox réservée aux actions pures ou de lecture. `plg_form` l'utilise
+pour préparer l'affichage ; la logique de patchs reste dans `plg_form`.
+
 L'API d'administration est livrée sous `/administrator/api/forms` : lecture,
 création, brouillon, brouillon depuis la version publiée, preflight, publication
 `migrate` depuis l’éditeur (`keep` reste une voie technique d’API) et archivage. Le WF contrôle le Space réel, verrouille la

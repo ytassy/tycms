@@ -13,13 +13,12 @@ use YTassy\Tycms\Response\ExceptionResponse;
 /**
  * Client Google Calendar du compte de service configuré pour un Space.
  *
- * Le JSON du compte de service est le même que pour Google Sheets. L'agenda
- * ciblé doit être partagé avec l'adresse client_email du compte.
+ * Le compte de service est fourni par GoogleApiConfig, partagé avec Google
+ * Sheets. L'agenda ciblé doit être partagé avec l'adresse client_email du
+ * compte.
  */
 final class GoogleCalendarClient extends BaseHelper
 {
-    private const HTTP_TIMEOUT_SECONDS = 15;
-
     /** @var array<int, Calendar> */
     private array $services = [];
 
@@ -29,18 +28,9 @@ final class GoogleCalendarClient extends BaseHelper
             return $this->services[$spaceId];
         }
 
-        /** @var GoogleSheetsClient $sheets */
-        $sheets = $this->getSharedExtensionsClass(GoogleSheetsClient::class);
-        $config = $sheets->config($spaceId);
-        $client = new \Google\Client();
-        $client->setApplicationName('TyCMS Automation');
-        $client->setAuthConfig($config);
-        $client->setScopes([Calendar::CALENDAR_EVENTS]);
-        $client->setAccessType('offline');
-        $client->setHttpClient(new \GuzzleHttp\Client([
-            'timeout' => self::HTTP_TIMEOUT_SECONDS,
-            'connect_timeout' => 5,
-        ]));
+        /** @var GoogleApiConfig $api */
+        $api = $this->getSharedExtensionsClass(GoogleApiConfig::class);
+        $client = $api->client($spaceId, [Calendar::CALENDAR_EVENTS]);
 
         return $this->services[$spaceId] = new Calendar($client);
     }

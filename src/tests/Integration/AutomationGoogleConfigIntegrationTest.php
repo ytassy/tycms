@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\Tests\Integration;
 
+use Google\Service\Sheets;
 use PHPUnit\Framework\TestCase;
 use YTassy\Tycms\Application;
 use YTassy\Tycms\CoreExts\Automation\Plugin;
-use YTassy\Tycms\CoreExts\Core\Automation\Support\GoogleSheetsConfig;
+use YTassy\Tycms\CoreExts\Core\Automation\Support\GoogleApiConfig;
+use YTassy\Tycms\CoreExts\Core\Automation\Support\GoogleServiceAccountConfig;
 use YTassy\Tycms\DB\Database;
 use YTassy\Tycms\Request\Request;
 use YTassy\Tycms\Request\RequestMethod;
@@ -17,8 +19,8 @@ use YTassy\Tycms\Tests\Support\Integration\TestDatabase;
 use YTassy\Tycms\Tests\Support\Integration\TestEnvironment;
 use YTassy\Tycms\Tests\Support\Integration\TestFixtures;
 
-/** Chiffrement et relecture du compte de service Google Sheets. */
-final class AutomationGoogleSheetsConfigIntegrationTest extends TestCase
+/** Chiffrement, relecture et usage du compte de service Google partagé. */
+final class AutomationGoogleConfigIntegrationTest extends TestCase
 {
     private Application $app;
     private Database $db;
@@ -72,9 +74,9 @@ final class AutomationGoogleSheetsConfigIntegrationTest extends TestCase
             'token_uri' => 'https://oauth2.googleapis.com/token',
         ], JSON_THROW_ON_ERROR);
 
-        $stored = $this->plugin->prepareConfigForStorage(1, [GoogleSheetsConfig::FIELD => $json]);
-        self::assertStringStartsWith('tycmscrypt:v1:', (string) $stored[GoogleSheetsConfig::FIELD]);
-        self::assertStringNotContainsString('PRIVATE KEY', (string) $stored[GoogleSheetsConfig::FIELD]);
+        $stored = $this->plugin->prepareConfigForStorage(1, [GoogleServiceAccountConfig::FIELD => $json]);
+        self::assertStringStartsWith('tycmscrypt:v1:', (string) $stored[GoogleServiceAccountConfig::FIELD]);
+        self::assertStringNotContainsString('PRIVATE KEY', (string) $stored[GoogleServiceAccountConfig::FIELD]);
 
         $this->db->execute(
             'INSERT INTO config (space_id, extension, params) VALUES (1, \'plg_automation\', %)
@@ -83,7 +85,35 @@ final class AutomationGoogleSheetsConfigIntegrationTest extends TestCase
         );
 
         $editor = $this->plugin->prepareConfigForEditor(1, []);
-        self::assertSame($json, $editor[GoogleSheetsConfig::FIELD]);
+        self::assertSame($json, $editor[GoogleServiceAccountConfig::FIELD]);
+    }
+
+    public function testSharedConfigIsDecryptedAndScopedForGoogleClients(): void
+    {
+        $json = json_encode([
+            'type' => 'service_account',
+            'client_id' => '1234567890',
+            'client_email' => 'automation@example.test',
+            'private_key' => "-----BEGIN PRIVATE KEY-----\nsecret\n-----END PRIVATE KEY-----\n",
+            'token_uri' => 'https://oauth2.googleapis.com/token',
+        ], JSON_THROW_ON_ERROR);
+
+        $stored = $this->plugin->prepareConfigForStorage(1, [GoogleServiceAccountConfig::FIELD => $json]);
+        $this->db->execute(
+            'INSERT INTO config (space_id, extension, params) VALUES (1, \'plg_automation\', %)
+             ON DUPLICATE KEY UPDATE params = VALUES(params)',
+            [json_encode($stored, JSON_THROW_ON_ERROR)],
+        );
+
+        /** @var GoogleApiConfig $api */
+        $api = $this->app->getOrAddSharedExtensionsClass(GoogleApiConfig::class);
+
+        // Le compte de service est déchiffré une fois puis partagé.
+        self::assertSame('automation@example.test', $api->config(1)['client_email']);
+
+        // Chaque client ne demande que ses propres scopes.
+        $client = $api->client(1, [Sheets::SPREADSHEETS]);
+        self::assertSame([Sheets::SPREADSHEETS], $client->getScopes());
     }
 
     public function testInvalidServiceAccountIsRejected(): void
@@ -91,7 +121,7 @@ final class AutomationGoogleSheetsConfigIntegrationTest extends TestCase
         $this->expectException(ExceptionResponse::class);
 
         $this->plugin->prepareConfigForStorage(1, [
-            GoogleSheetsConfig::FIELD => '{"type":"user"}',
+            GoogleServiceAccountConfig::FIELD => '{"type":"user"}',
         ]);
     }
 }

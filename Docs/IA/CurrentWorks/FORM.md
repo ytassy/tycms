@@ -2042,8 +2042,10 @@ Aucune réponse utilisateur n’est transmise.
 }
 ```
 
-Bornes : 100 patches au plus. `options` accepte 0 à 100 options, valeurs uniques
-de 1 à 255 caractères, libellés simples de 200 caractères, `disabled` booléen.
+`target` est soit l’UUID d’un élément, soit le `technical_name` d’une question ;
+aucun préfixe n’est nécessaire. Bornes : 100 patches au plus. `options` accepte
+0 à 100 options, valeurs uniques de 1 à 255 caractères, libellés simples de
+200 caractères, `disabled` booléen.
 `label`, `help` et `placeholder` sont des chaînes simples. `text` concerne un
 élément statique et reste purifié si son type est HTML. Aucune cible inconnue,
 aucune propriété arbitraire, aucun callback, URL ou HTML dans les libellés.

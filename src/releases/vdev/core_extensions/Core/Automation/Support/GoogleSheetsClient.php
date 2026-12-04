@@ -6,24 +6,18 @@ namespace YTassy\Tycms\CoreExts\Core\Automation\Support;
 
 use Google\Service\Sheets;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
-use YTassy\Tycms\CoreExts\Core\Helper\Crypt\CryptHelper;
 use YTassy\Tycms\Response\ExceptionResponse;
 
 /**
  * Client Google Sheets lié au compte de service configuré pour un Space.
  *
- * Le JSON du compte de service est chiffré en base et n'est jamais journalisé.
- * Les actions ne reçoivent que leurs paramètres métier.
+ * Le compte de service est fourni par GoogleApiConfig, partagé avec Google
+ * Agenda. Les actions ne reçoivent que leurs paramètres métier.
  */
 final class GoogleSheetsClient extends BaseHelper
 {
-    private const HTTP_TIMEOUT_SECONDS = 15;
-
     /** @var array<int, Sheets> */
     private array $services = [];
-
-    /** @var array<int, array<string, mixed>> */
-    private array $configs = [];
 
     public function service(int $spaceId): Sheets
     {
@@ -31,65 +25,11 @@ final class GoogleSheetsClient extends BaseHelper
             return $this->services[$spaceId];
         }
 
-        $config = $this->config($spaceId);
-        $client = new \Google\Client();
-        $client->setApplicationName('TyCMS Automation');
-        $client->setAuthConfig($config);
-        $client->setScopes([Sheets::SPREADSHEETS]);
-        $client->setAccessType('offline');
-        $client->setHttpClient(new \GuzzleHttp\Client([
-            'timeout' => self::HTTP_TIMEOUT_SECONDS,
-            'connect_timeout' => 5,
-        ]));
+        /** @var GoogleApiConfig $api */
+        $api = $this->getSharedExtensionsClass(GoogleApiConfig::class);
+        $client = $api->client($spaceId, [Sheets::SPREADSHEETS]);
 
         return $this->services[$spaceId] = new Sheets($client);
-    }
-
-    /** @return array<string, mixed> */
-    public function config(int $spaceId): array
-    {
-        if (isset($this->configs[$spaceId])) {
-            return $this->configs[$spaceId];
-        }
-
-        $row = $this->db->selectOneOrNull(
-            'SELECT params FROM config WHERE space_id = % AND extension = % LIMIT 1',
-            [$spaceId, 'plg_automation'],
-        );
-        $params = [];
-
-        if ($row !== null) {
-            $decoded = json_decode((string) $row->params, true);
-            $params = is_array($decoded) ? $decoded : [];
-        }
-
-        $encrypted = $params[GoogleSheetsConfig::FIELD] ?? '';
-
-        if (!is_string($encrypted) || trim($encrypted) === '') {
-            ExceptionResponse::throwWarning(
-                'Aucune configuration Google n’est enregistrée pour cet espace.',
-            );
-        }
-
-        try {
-            $json = $this->getSharedExtensionsClass(CryptHelper::class)->decrypt(
-                $encrypted,
-                GoogleSheetsConfig::PURPOSE,
-            );
-            $config = GoogleSheetsConfig::validateJson($json);
-        } catch (\Throwable $exception) {
-            $this->logWarning(
-                'La configuration Google Sheets est illisible.',
-                ['space_id' => $spaceId],
-                'GOOGLE_SHEETS_CONFIG_INVALID',
-                'automation',
-            );
-            $this->logException($exception);
-
-            ExceptionResponse::throwWarning('La configuration Google Sheets est invalide.');
-        }
-
-        return $this->configs[$spaceId] = $config;
     }
 
     public function sheetTitle(int $spaceId, string $spreadsheetId, int|string $sheetId): string
