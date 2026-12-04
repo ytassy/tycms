@@ -58,6 +58,7 @@ enum TokenType
     case PERCENT;
     case POWER;
     case ASSIGN;
+    case DOT_ASSIGN;
     case EQ;
     case NEQ;
     case LT;

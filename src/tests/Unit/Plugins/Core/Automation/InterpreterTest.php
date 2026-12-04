@@ -380,6 +380,39 @@ DSL;
     }
 
     #[Test]
+    public function concatAssignmentAppendsWithConcatRules(): void
+    {
+        $this->assertOutput(
+            'a1true',
+            $this->runScenario('function main() { $x = "a"; $x .= 1; $x .= true; return $x; }'),
+        );
+
+        $this->assertOutput(
+            '12',
+            $this->runScenario('function main() { $s = ""; foreach ([1, 2] as $n) { $s .= $n; } return $s; }'),
+        );
+    }
+
+    #[Test]
+    public function concatAssignmentRequiresAnExistingScalarVariable(): void
+    {
+        $this->assertFailure(
+            DiagnosticCode::UNDEFINED_VARIABLE,
+            $this->runScenario('function main() { $x .= "a"; return $x; }'),
+        );
+
+        $this->assertFailure(
+            DiagnosticCode::TYPE_ERROR,
+            $this->runScenario('function main() { $x = "a"; $x .= [1, 2]; return $x; }'),
+        );
+
+        $this->assertDiagnostic(
+            'function main() { $input .= "x"; return $input; }',
+            DiagnosticCode::READONLY_VARIABLE,
+        );
+    }
+
+    #[Test]
     public function divisionByZeroAndUndefinedVariableAreReported(): void
     {
         $this->assertFailure(

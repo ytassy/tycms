@@ -82,6 +82,18 @@ final class ParserTest extends LanguageTestCase
     }
 
     #[Test]
+    public function parsesConcatAssignment(): void
+    {
+        $program = $this->assertCompiles('function main() { $html = "<p>"; $html .= "x"; }');
+        $statements = $this->main($program)->body->statements;
+
+        self::assertInstanceOf(AssignmentStatement::class, $statements[1]);
+        self::assertSame('html', $statements[1]->variable);
+        self::assertTrue($statements[1]->append);
+        self::assertFalse($statements[0]->append);
+    }
+
+    #[Test]
     public function concatBindsLooserThanAddition(): void
     {
         $program = $this->assertCompiles('function main() { $x = "a" . 1 + 2; }');

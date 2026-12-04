@@ -240,7 +240,8 @@ final class Parser
             return $this->parseFail();
         }
 
-        if ($this->check(TokenType::VARIABLE) && $this->checkNext(TokenType::ASSIGN)) {
+        if ($this->check(TokenType::VARIABLE)
+            && ($this->checkNext(TokenType::ASSIGN) || $this->checkNext(TokenType::DOT_ASSIGN))) {
             $assignment = $this->parseSimpleAssignment();
             $this->consume(TokenType::SEMICOLON, '« ; » attendu après l’affectation.');
 
@@ -248,6 +249,7 @@ final class Parser
                 $assignment->variable,
                 $assignment->value,
                 new SourceSpan($assignment->span->start, $this->previous()->span->end),
+                $assignment->append,
             );
         }
 
@@ -402,13 +404,18 @@ final class Parser
     private function parseSimpleAssignment(): AssignmentStatement
     {
         $variable = $this->consume(TokenType::VARIABLE, 'Variable attendue à gauche de l’affectation.');
-        $this->consume(TokenType::ASSIGN, '« = » attendu après la variable.');
+        $append = $this->check(TokenType::DOT_ASSIGN);
+        $this->consume(
+            $append ? TokenType::DOT_ASSIGN : TokenType::ASSIGN,
+            '« = » ou « .= » attendu après la variable.',
+        );
         $value = $this->parseExpression();
 
         return new AssignmentStatement(
             (string) $variable->literal,
             $value,
             new SourceSpan($variable->span->start, $value->span->end),
+            $append,
         );
     }
 

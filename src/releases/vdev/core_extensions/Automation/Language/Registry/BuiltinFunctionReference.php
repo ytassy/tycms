@@ -43,9 +43,9 @@ final class BuiltinFunctionReference
             'capitalize' => ['str::capitalize(string $value): string', 'Met la première lettre en majuscule.'],
             'slug' => ['str::slug(string $value): string', 'Produit un identifiant lisible pour une URL.'],
             'isBlank' => ['str::isBlank(string $value): bool', 'Vrai si la chaîne est vide ou ne contient que des espaces.'],
-            'escapeHtml' => ['str::escapeHtml(string $value): string', 'Échappe le texte pour du HTML.'],
-            'escapeAttr' => ['str::escapeAttr(string $value): string', 'Échappe le texte pour un attribut HTML.'],
-            'htmlentities' => ['str::htmlentities(string $value): string', 'Convertit les caractères en entités HTML nommées (UTF-8).'],
+            'escapeHtml' => ['str::escapeHtml(string $value): string', 'Échappe &, <, >, les guillemets et l’apostrophe pour du texte HTML ; les accents restent en UTF-8. Ce n’est pas un sanitizer.'],
+            'escapeAttr' => ['str::escapeAttr(string $value): string', 'Échappe les mêmes caractères pour une valeur d’attribut HTML ; les accents restent en UTF-8.'],
+            'htmlentities' => ['str::htmlentities(string $value): string', 'Échappe aussi les caractères accentués en entités nommées (é devient &eacute;) ; la sortie est surtout ASCII. Ce n’est pas un sanitizer.'],
         ],
         'arr' => [
             'length' => ['arr::length(array $items): int', 'Nombre d’éléments du tableau.'],

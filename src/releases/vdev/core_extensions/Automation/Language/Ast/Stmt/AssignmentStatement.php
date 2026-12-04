@@ -13,6 +13,8 @@ final readonly class AssignmentStatement extends Statement
         public string $variable,
         public Expression $value,
         SourceSpan $span,
+        /** `.=` : concatène la valeur courante et la nouvelle expression. */
+        public bool $append = false,
     ) {
         parent::__construct($span);
     }

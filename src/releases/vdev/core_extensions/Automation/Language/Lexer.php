@@ -58,6 +58,7 @@ final class Lexer
         ',' => TokenType::COMMA,
         ':' => TokenType::COLON,
         '?' => TokenType::QUESTION,
+        '.=' => TokenType::DOT_ASSIGN,
         '.' => TokenType::DOT,
         '+' => TokenType::PLUS,
         '-' => TokenType::MINUS,

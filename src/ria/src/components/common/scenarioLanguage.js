@@ -88,7 +88,7 @@ export const scenarioLanguage = StreamLanguage.define({
 			return 'variableName'
 		}
 
-		if (stream.match(/^(?:\?->|\?\?|::|=>|->|\*\*|==|!=|<=|>=)/)) return 'operator'
+		if (stream.match(/^(?:\?->|\?\?|::|=>|->|\*\*|==|!=|<=|>=|\.=)/)) return 'operator'
 
 		if (stream.match(/^[{}()[\]]/)) {
 			const char = stream.current()

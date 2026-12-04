@@ -114,7 +114,7 @@ Préserver la base de production, y compris celle de `tests.yanntassy.fr`.
 - Un helper ne voit pas les variables locales de `main` : il reçoit ses
   paramètres et lit uniquement le contexte en lecture seule.
 - Conditions strictement booléennes ; arithmétique sur nombres uniquement ;
-  concaténation avec `.` sur scalaires uniquement.
+  concaténation avec `.` et `.=` sur scalaires uniquement.
 - Frontière de valeurs : scalaires, tableaux et `DateValue` ; tout objet PHP,
   ressource ou callable retourné par une fonction ou une action est refusé.
 - Budgets : étapes, itérations par boucle et cumulées, profondeur d'appel,
@@ -289,6 +289,8 @@ Conséquences utiles : `"total : " . $a + $b` se lit
 - `stop;`, `stop("message");` — arrêt réussi anticipé
 - `fail("message");` — arrêt en échec
 - `$x = expression;`
+- `$x .= expression;` — concatène à la valeur courante ; la variable doit
+  exister. Mêmes conversions et même limite de taille que `.`.
 - `expression;` — appel d'action ou de fonction
 
 `exit` n'est pas conservé : il ne dit pas si l'arrêt est un succès ou une
@@ -378,7 +380,7 @@ stopStmt       = "stop" [ "(" expression ")" ] ";" ;
 failStmt       = "fail" "(" expression ")" ";" ;
 
 assignmentStmt = simpleAssign ";" ;
-simpleAssign   = variable "=" expression ;
+simpleAssign   = variable ( "=" | ".=" ) expression ;
 exprStmt       = expression ";" ;
 
 expression     = ternary ;
@@ -467,8 +469,24 @@ pour un paramètre optionnel.
 | `str::capitalize(string)` | `string` |
 | `str::slug(string)` | `string` |
 | `str::isBlank(string)` | `bool` |
-| `str::escapeHtml(string)`, `str::escapeAttr(string)` | `string` |
-| `str::htmlentities(string)` | `string` (entités nommées, UTF-8) |
+| `str::escapeHtml(string)`, `str::escapeAttr(string)` | `string` (caractères spéciaux, accents conservés) |
+| `str::htmlentities(string)` | `string` (entités nommées, sortie surtout ASCII) |
+
+#### Échappement HTML
+
+`str::escapeHtml` et `str::escapeAttr` reposent sur `htmlspecialchars` : ils
+convertissent `&`, `<`, `>`, `"` et `'`, et laissent les accents en UTF-8.
+`str::escapeAttr` suit le même contrat, pour une valeur placée dans un attribut.
+
+`str::htmlentities` repose sur `htmlentities` : en plus de ces caractères, il
+convertit ceux qui ont une entité nommée (`é` devient `&eacute;`, `©` devient
+`&copy;`, `€` devient `&euro;`). La sortie est donc surtout ASCII et plus
+longue ; les caractères sans entité nommée, comme les emoji, restent en UTF-8.
+
+Aucune des deux n’est un sanitizer : les balises restent présentes, seulement
+échappées. Pour insérer une valeur dans du HTML, `str::escapeHtml` suffit et
+garde un texte lisible. `str::htmlentities` sert aux destinataires qui ne
+gèrent pas l’UTF-8 ou qui attendent des entités nommées.
 
 ### `arr`
 

@@ -285,7 +285,23 @@ final class Interpreter
                 );
             }
 
-            $value = $this->evaluate($statement->value, $env);
+            if ($statement->append) {
+                // `.=` exige une variable déjà définie : la concaténation part
+                // de sa valeur courante, avec les mêmes règles que l'opérateur `.`.
+                try {
+                    $current = $env->get($statement->variable);
+                } catch (UndefinedVariableException) {
+                    throw ValueTools::error(
+                        DiagnosticCode::UNDEFINED_VARIABLE,
+                        'Variable non définie : $' . $statement->variable . '.',
+                        $statement->span,
+                    );
+                }
+
+                $value = $this->concat($current, $this->evaluate($statement->value, $env), $statement->span);
+            } else {
+                $value = $this->evaluate($statement->value, $env);
+            }
 
             try {
                 $env->assign($statement->variable, ValueTools::assertSafe($value, $this->limits, $statement->span));
@@ -662,6 +678,22 @@ final class Interpreter
         return $this->applyBinary($operator, $left, $right, $expression->span);
     }
 
+    /** Concaténation commune à `.` et `.=`, avec la limite de taille du run. */
+    private function concat(mixed $left, mixed $right, SourceSpan $span): string
+    {
+        $result = ValueTools::toConcatString($left, $span) . ValueTools::toConcatString($right, $span);
+
+        if (strlen($result) > $this->limits->maxStringBytes) {
+            throw ValueTools::error(
+                DiagnosticCode::LIMIT_EXCEEDED,
+                'Taille de chaîne dépassée (maximum ' . $this->limits->maxStringBytes . ' octets).',
+                $span,
+            );
+        }
+
+        return $result;
+    }
+
     private function applyBinary(string $operator, mixed $left, mixed $right, SourceSpan $span): mixed
     {
         if (in_array($operator, [Operator::ADD, Operator::SUBTRACT, Operator::MULTIPLY, Operator::POWER], true)) {
@@ -701,17 +733,7 @@ final class Interpreter
         }
 
         if ($operator === Operator::CONCAT) {
-            $result = ValueTools::toConcatString($left, $span) . ValueTools::toConcatString($right, $span);
-
-            if (strlen($result) > $this->limits->maxStringBytes) {
-                throw ValueTools::error(
-                    DiagnosticCode::LIMIT_EXCEEDED,
-                    'Taille de chaîne dépassée (maximum ' . $this->limits->maxStringBytes . ' octets).',
-                    $span,
-                );
-            }
-
-            return $result;
+            return $this->concat($left, $right, $span);
         }
 
         if (in_array($operator, [
