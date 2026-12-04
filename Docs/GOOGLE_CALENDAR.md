@@ -20,6 +20,9 @@ l’identifiant visible dans les paramètres de l’agenda, souvent terminé par
 Le compte de service doit avoir uniquement accès aux agendas nécessaires. Le
 JSON est chiffré au repos et affiché uniquement aux administrateurs autorisés.
 
+Pour lire un flux iCal public sans compte de service, voir
+[Calendriers iCal](ICAL.md) et l'action `ical::listEvents`.
+
 ## Actions
 
 | Action | Rôle |

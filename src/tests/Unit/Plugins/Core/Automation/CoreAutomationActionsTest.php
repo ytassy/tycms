@@ -18,7 +18,7 @@ final class CoreAutomationActionsTest extends FrameworkTestCase
     {
         $definitions = CoreAutomationActions::definitions();
 
-        self::assertCount(65, $definitions);
+        self::assertCount(66, $definitions);
         self::assertSame(
             ['core::sendMail', 'core::sendMailTemplate', 'core::notify', 'core::sendTelegram', 'core::sendSlack',
                 'core::sendDiscord', 'core::listPageComponents', 'core::listPageHistory',
@@ -42,7 +42,7 @@ final class CoreAutomationActionsTest extends FrameworkTestCase
                 'google_sheets::findRows', 'google_sheets::upsertRow', 'google_sheets::clearRange',
                 'google_calendar::listEvents', 'google_calendar::getEvent',
                 'google_calendar::createEvent', 'google_calendar::updateEvent',
-                'google_calendar::deleteEvent'],
+                'google_calendar::deleteEvent', 'ical::listEvents'],
             array_map(static fn ($definition): string => $definition->id, $definitions),
         );
 
@@ -139,6 +139,21 @@ final class CoreAutomationActionsTest extends FrameworkTestCase
     }
 
     #[Test]
+    public function icalActionExposesItsContract(): void
+    {
+        $definitions = array_column(CoreAutomationActions::definitions(), null, 'id');
+
+        $list = $definitions['ical::listEvents'];
+        self::assertSame('array', $list->returnType);
+        self::assertSame('read', $list->effect);
+        self::assertContains('plg_automation__PUBLISH', $list->requiredPermissions);
+        self::assertSame(
+            ['url', 'days_max', 'days_min', 'filter_keyword', 'filter_keyword_no', 'time_zone', 'max_results'],
+            array_map(static fn ($parameter): string => $parameter->name, $list->parameters),
+        );
+    }
+
+    #[Test]
     public function corePluginRegistersActionsUnderItsOwnership(): void
     {
         $app = $this->createApplication();
@@ -156,15 +171,17 @@ final class CoreAutomationActionsTest extends FrameworkTestCase
         self::assertTrue($registry->has('google_sheets::insertRow'));
         self::assertTrue($registry->has('google_sheets::upsertRow'));
         self::assertTrue($registry->has('google_calendar::createEvent'));
+        self::assertTrue($registry->has('ical::listEvents'));
         self::assertSame('plg_core', $registry->ownerOf('core::sendMail'));
         self::assertSame('plg_core', $registry->ownerOf('core::sendMailTemplate'));
         self::assertSame('plg_core', $registry->ownerOf('google_sheets::appendRow'));
         self::assertSame('plg_core', $registry->ownerOf('google_calendar::createEvent'));
+        self::assertSame('plg_core', $registry->ownerOf('ical::listEvents'));
 
         // L'action getUser est désormais déclarée par annotation sur le WF.
         self::assertTrue($registry->has('core::getUser'));
         self::assertSame('plg_core', $registry->ownerOf('core::getUser'));
 
-        self::assertCount(65, $registry->all());
+        self::assertCount(66, $registry->all());
     }
 }

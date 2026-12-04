@@ -1096,6 +1096,7 @@ final class CoreAutomationActions
             ),
             ...GoogleSheetsAutomationActions::definitions(),
             ...GoogleCalendarAutomationActions::definitions(),
+            ...IcalAutomationActions::definitions(),
         ];
     }
 }

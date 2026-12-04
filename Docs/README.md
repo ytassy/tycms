@@ -50,6 +50,7 @@ documentée ou une piste de travail ne constitue pas une fonctionnalité livrée
 | Préparer une mise en production minimale et la rotation des secrets | [Production Automatisation](AUTOMATION_PROD.md) |
 | Connecter un compte de service Google Sheets et utiliser les actions de classeur | [Google Sheets](GOOGLE_SHEETS.md) |
 | Gérer des événements Google Agenda avec le même compte de service | [Google Agenda](GOOGLE_CALENDAR.md) |
+| Lire un flux iCal public (Google Agenda, Outlook, etc.) dans un scénario | [Calendriers iCal](ICAL.md) |
 | Écrire des logs, régler leur rotation et les consulter avec ROOT | [Journaux applicatifs](LOGGING.md), [Chantier Journaux](IA/CurrentWorks/LOGS.md) |
 | Fabriquer le ZIP autonome de production | [Fabrication](../build/README.md) |
 | Publier un ZIP signé et déployer le serveur PHP de distribution | [Serveur de distribution](../update_server/README.md), [Publication locale](../build/README.md#publication-séparée) |

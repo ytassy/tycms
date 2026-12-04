@@ -837,6 +837,28 @@ modifications et suppressions sont `EXTERNAL`, toutes exigent `PUBLISH`.
 
 La configuration et les exemples sont dans [Google Agenda](../../GOOGLE_CALENDAR.md).
 
+### Calendriers iCal
+
+`plg_core` fournit aussi `ical::listEvents`, en lecture (`READ`, `PUBLISH`),
+pour les flux iCal publics sans compte de service. L’action reprend les
+paramètres utiles de l’ancien `fillDatesFromCalendar` : `url`, `days_max`,
+`days_min` (événements antérieurs), `filter_keyword`, `filter_keyword_no`, plus
+`time_zone` et `max_results`. Elle
+retourne des dates typées, triées, avec `all_day` et `recurring` ; le scénario
+les formate lui-même.
+
+Les récurrences (`RRULE`, `EXDATE`, `RDATE`, `RECURRENCE-ID`, `DURATION`) et
+les fuseaux (`VTIMEZONE`, `TZID`, changements d’heure) sont développés par
+`sabre/vobject`, ajouté aux dépendances de la release. Les occurrences sont
+calculées dans le fuseau de l’événement puis ramenées dans le fuseau
+d’affichage, pour qu’une réunion hebdomadaire garde son heure locale.
+
+L’URL vient d’un scénario : elle passe par `PublicUrlGuard`, partagé avec les
+webhooks. HTTP et HTTPS sont acceptés, mais la destination doit être publique ;
+le DNS est épinglé, aucune redirection n’est suivie, la réponse est bornée à
+5 Mo et l’URL n’est jamais journalisée. Les limites et le contrat sont dans
+[Calendriers iCal](../../ICAL.md).
+
 ## Exécution
 
 ### Enregistrement et publication

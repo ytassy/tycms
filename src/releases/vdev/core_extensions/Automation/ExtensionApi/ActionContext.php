@@ -18,6 +18,8 @@ final readonly class ActionContext
         public int $versionId,
         public SourceSpan $span,
         public array $input = [],
+        /** Fuseau du Space, pour les actions qui interprètent une date. */
+        public string $timezone = 'UTC',
     ) {
     }
 
