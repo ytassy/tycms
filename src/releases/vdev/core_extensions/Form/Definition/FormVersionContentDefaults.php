@@ -68,7 +68,7 @@ final class FormVersionContentDefaults
             ],
             'rules' => [],
             'evaluation' => null,
-            'automations' => ['submission_scenario' => null],
+            'automations' => ['submission_scenario' => null, 'display_scenario' => null],
             'settings' => [
                 'store_responses' => true,
                 'show_scenario_result' => false,

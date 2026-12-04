@@ -357,6 +357,9 @@ final class FormMigrationIntegrationTest extends TestCase
 
         $draft = $this->admin(RequestMethod::POST, $this->formId . '/draft/from-published');
         $content = $draft['draft']['content'];
+        // Une option dynamique exige un scénario d'affichage à la publication ;
+        // la migration reste néanmoins refusée par le rapport de contexte.
+        $content['automations']['display_scenario'] = 'events_display';
         array_splice($content['pages'][0]['sections'][0]['elements'], 1, 0, [[
             'id' => $this->uuid(),
             'kind' => 'question',
@@ -662,6 +665,9 @@ final class FormMigrationIntegrationTest extends TestCase
 
         $draft = $this->admin(RequestMethod::POST, $this->formId . '/draft/from-published');
         $content = $draft['draft']['content'];
+        // Une option dynamique exige un scénario d'affichage à la publication ;
+        // la migration reste néanmoins refusée par le rapport de contexte.
+        $content['automations']['display_scenario'] = 'events_display';
         array_splice($content['pages'][0]['sections'][0]['elements'], 1, 0, [[
             'id' => $this->uuid(),
             'kind' => 'question',

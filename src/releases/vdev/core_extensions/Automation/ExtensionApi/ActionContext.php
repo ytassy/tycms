@@ -17,6 +17,7 @@ final readonly class ActionContext
         public int $scenarioId,
         public int $versionId,
         public SourceSpan $span,
+        public array $input = [],
     ) {
     }
 

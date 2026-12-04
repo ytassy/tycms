@@ -70,6 +70,7 @@ final class FormSubmissionController extends BaseController
             'payload_too_large' => 413,
             'throttled' => 429,
             'captcha_required', 'captcha_invalid' => 422,
+            'preparation_failed', 'preparation_unavailable' => 503,
             default => 400,
         };
     }

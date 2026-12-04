@@ -24,12 +24,7 @@ final class FormAnswerReader extends BaseHelper
     {
         $this->assertResponseSpace($response, $spaceId);
         $questions = $this->questions($response);
-        $question = $questions[$questionId] ?? null;
-
-        if ($question === null) {
-            throw new \RuntimeException('Question introuvable dans la version de cette réponse.');
-        }
-
+        $question = $this->resolveQuestion($questions, $questionId);
         $answers = json_decode($response->answers, true);
         $value = is_array($answers) ? ($answers[$questionId] ?? null) : null;
 
@@ -53,19 +48,55 @@ final class FormAnswerReader extends BaseHelper
         $result = [];
 
         foreach ($questionIds as $questionId) {
-            $question = $questions[$questionId] ?? null;
-
-            if ($question === null) {
-                throw new \RuntimeException('Question introuvable dans la version de cette réponse.');
-            }
-
-            $value = $answers[$questionId] ?? null;
+            $question = $this->resolveQuestion($questions, $questionId);
+            $value = $answers[$question['id']] ?? null;
             $result[$questionId] = ($question['type'] ?? null) === 'form.question.rich_text' && is_string($value)
                 ? HtmlSanitizer::sanitize($value)
                 : $value;
         }
 
         return $result;
+    }
+
+    /**
+     * Repli pour une réponse encore dans la transaction de soumission.
+     *
+     * L'application Auteur d'un scénario possède sa propre connexion et ne voit
+     * pas la ligne non commitée. Le payload transmet toujours les valeurs par
+     * nom technique ; cette lecture ne remplace pas une réponse persistée.
+     *
+     * @param array<string, mixed> $input
+     */
+    public function readTransient(array $input, string $reference): mixed
+    {
+        $answers = $input['answers'] ?? null;
+
+        if (!is_array($answers) || !array_key_exists($reference, $answers)) {
+            throw new \RuntimeException('Question introuvable dans la charge utile de soumission.');
+        }
+
+        return $answers[$reference];
+    }
+
+    /**
+     * Résout une question par UUID ou par nom technique stable.
+     *
+     * @param array<string, array<string, mixed>> $questions
+     * @return array<string, mixed>
+     */
+    private function resolveQuestion(array $questions, string $reference): array
+    {
+        if (isset($questions[$reference])) {
+            return $questions[$reference];
+        }
+
+        foreach ($questions as $question) {
+            if (($question['technical_name'] ?? null) === $reference) {
+                return $question;
+            }
+        }
+
+        throw new \RuntimeException('Question introuvable dans la version de cette réponse.');
     }
 
     private function assertResponseSpace(FormResponse $response, int $spaceId): void

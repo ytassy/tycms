@@ -90,6 +90,7 @@ final class Plugin extends BasePlugin implements IPageComponentProvider, IEventP
     public function coreOnRegisterAutomationTriggers(AutomationTriggerRegistry $registry): void
     {
         $registry->register(FormAutomationDefinitions::trigger());
+        $registry->register(FormAutomationDefinitions::displayTrigger());
     }
 
     public function coreOnRegisterEventTypes(EventDefinitionRegistry $registry): void

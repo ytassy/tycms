@@ -106,10 +106,6 @@ final class WFFormSubmission extends BaseWF
             }
         }
 
-        // Les conditions et les options dynamiques ne sont pas encore livrées :
-        // une version qui en dépend est refusée plutôt que mal interprétée.
-        $plugin->getPublicRuntime()->assertAvailable($content);
-
         // L'empreinte de débit ne conserve pas l'adresse IP en clair.
         $secret = (string) ($this->app->getConf()->secret ?? '');
         $bucket = $this->formRateLimiter->fingerprint($secret, $definition->id, self::RATE_WINDOW_SECONDS);
@@ -119,6 +115,28 @@ final class WFFormSubmission extends BaseWF
         }
 
         $locale = $this->defaultLocale($definition->space_id);
+        $binding = [
+            'owner_extension' => (string) ($claims['owner_extension'] ?? ''),
+            'owner_type' => (string) ($claims['owner_type'] ?? ''),
+            'owner_id' => (string) ($claims['owner_id'] ?? ''),
+        ];
+
+        // Rejouer la préparation à la soumission garantit que l'option choisie
+        // existe encore et que la version n'est pas devenue indisponible.
+        $content = $plugin->getPublicRuntime()->prepareRuntimeContent(
+            $content,
+            $locale,
+            $definition->space_id,
+            [
+                ...$binding,
+                'form_id' => $definition->id,
+                'version_id' => $version->id,
+                'visitor_user_id' => $userId,
+                'run_preparation' => true,
+            ],
+        );
+        $plugin->getPublicRuntime()->assertAvailable($content);
+
         $context = new FormRuntimeContext(
             content: $content,
             mode: FormRendererMode::CREATE,
@@ -148,12 +166,6 @@ final class WFFormSubmission extends BaseWF
                 $captchaNonce,
             );
         }
-
-        $binding = [
-            'owner_extension' => (string) ($claims['owner_extension'] ?? ''),
-            'owner_type' => (string) ($claims['owner_type'] ?? ''),
-            'owner_id' => (string) ($claims['owner_id'] ?? ''),
-        ];
 
         $storeResponses = ($content['settings']['store_responses'] ?? true) !== false;
         $responseId = null;
@@ -310,11 +322,11 @@ final class WFFormSubmission extends BaseWF
             'owner_id' => $binding['owner_id'] ?? '',
         ];
 
-        if ($responseId === null) {
-            // Un formulaire sans stockage doit transmettre les valeurs au
-            // scénario. Elles sont indexées par nom technique stable.
-            $payload['answers'] = $this->scenarioAnswers($content, $answers);
-        }
+        // Les valeurs sont toujours disponibles dans le scénario, que la
+        // réponse soit enregistrée ou non. Elles sont indexées par nom
+        // technique stable ; `form::getAnswer` reste disponible pour une
+        // lecture ciblée d'une réponse enregistrée.
+        $payload['answers'] = $this->scenarioAnswers($content, $answers);
 
         $principalType = $userId === null ? AutomationPrincipalType::ANONYMOUS : AutomationPrincipalType::USER;
 

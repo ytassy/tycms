@@ -127,15 +127,30 @@ final class UserForm extends PageComponent
         }
 
         $content = $this->formVersionHelper->decode($version->content);
+        $public = $context->mode === PageRenderMode::PUBLIC;
+        $ownerId = 'page:' . $context->page->id . ';node:' . $node->id;
 
         try {
-            $prepared = $plugin->getPublicRuntime()->prepare($content, $context->locale, $context->spaceId);
+            $prepared = $plugin->getPublicRuntime()->prepare(
+                $content,
+                $context->locale,
+                $context->spaceId,
+                [],
+                [
+                    'form_id' => $definition->id,
+                    'version_id' => $version->id,
+                    'owner_extension' => 'plg_form',
+                    'owner_type' => 'page-component',
+                    'owner_id' => $ownerId,
+                    'visitor_user_id' => $this->session->getUserId(),
+                    'run_preparation' => $public,
+                ],
+            );
         } catch (FormRuntimeException) {
-            // Conditions ou options dynamiques non livrées : version indisponible.
+            // Préparation ou options dynamiques indisponibles : version indisponible.
             return (object) ['unavailable' => true];
         }
 
-        $public = $context->mode === PageRenderMode::PUBLIC;
         $token = '';
 
         // Le contexte du challenge est toujours dérivé du jeton, jamais d'un
@@ -145,7 +160,7 @@ final class UserForm extends PageComponent
             'version_id' => $version->id,
             'owner_extension' => 'plg_form',
             'owner_type' => 'page-component',
-            'owner_id' => 'page:' . $context->page->id . ';node:' . $node->id,
+            'owner_id' => $ownerId,
         ];
 
         if ($public) {

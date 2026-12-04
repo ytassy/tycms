@@ -79,6 +79,8 @@
 			<h3 class="h6">Automatisation à la soumission</h3>
 			<p class="small text-body-secondary">
 				Un seul scénario est exécuté à la soumission. Son message peut compléter la confirmation.
+				Les valeurs du formulaire lui sont transmises et peuvent être conservées dans l’historique
+				Automatisation, que la réponse soit enregistrée ou non.
 			</p>
 
 			<div v-if="!automationAvailable" class="alert alert-info py-2 small">
@@ -108,9 +110,9 @@
 					</label>
 				</div>
 
-				<div v-if="selectedScenario?.principal_mode === 'trigger'" class="alert alert-warning py-2 small mt-2">
-					Ce scénario utilise le principal du déclencheur. Un visiteur anonyme ne pourra pas l’exécuter :
-					choisissez le mode Auteur dans Automatisations.
+				<div v-if="selectedScenario && selectedScenario.principal_mode !== 'author'"
+					class="form-text text-danger mt-1">
+					Ce scénario n’est pas en mode Auteur : un visiteur anonyme ne pourra pas l’exécuter.
 				</div>
 
 				<div v-if="settings.store_responses === false && !submissionScenario"
@@ -120,12 +122,90 @@
 			</template>
 		</div>
 
-		<hr/>
+		<div class="border-top mt-3 pt-2">
+			<h3 class="h6">Préparation à l’affichage</h3>
+			<p class="small text-body-secondary">
+				Un seul scénario peut compléter les options, les textes, les libellés, l’aide et les placeholders.
+				Il s’exécute à chaque affichage, sans trace et sans écriture.
+			</p>
 
-		<LocalizedTextField v-model="settings.previous_label" label="Libellé « Précédent »"
-			:locales="locales" :locale="locale" :space-id="spaceId" :max-length="500" />
-		<LocalizedTextField v-model="settings.next_label" label="Libellé « Suivant »"
-			:locales="locales" :locale="locale" :space-id="spaceId" :max-length="500" />
+			<div v-if="!automationAvailable" class="alert alert-info py-2 small">
+				L’extension Automatisations n’est pas active.
+			</div>
+			<div v-else-if="displayScenariosLoading" class="py-2"><spinner /></div>
+			<div v-else-if="displayScenariosError" class="alert alert-warning py-2 small">{{ displayScenariosError }}</div>
+
+			<template v-else>
+				<label class="form-label small" for="form-display-scenario">Scénario d’affichage</label>
+				<select id="form-display-scenario" v-model="displayScenario" class="form-select">
+					<option :value="null">Aucun</option>
+					<option v-for="scenario in displayScenarios" :key="scenario.key" :value="scenario.key">
+						{{ scenario.name }}
+					</option>
+				</select>
+
+				<div v-if="selectedDisplayScenarioMissing" class="alert alert-warning py-2 small mt-2">
+					Le scénario d’affichage sélectionné n’est plus publié pour ce déclencheur.
+				</div>
+
+				<div v-if="selectedDisplayScenario && selectedDisplayScenario.principal_mode !== 'author'"
+					class="form-text text-danger mt-1">
+					Ce scénario n’est pas en mode Auteur : il ne pourra pas préparer l’affichage public.
+				</div>
+			</template>
+		</div>
+
+		<div class="mt-3 pb-3 border-bottom">
+			<button type="button" class="btn btn-link btn-sm p-0" @click="showScenarioDocs = !showScenarioDocs">
+				{{ showScenarioDocs ? 'Masquer la documentation' : 'Afficher la documentation' }}
+			</button>
+
+			<div v-if="showScenarioDocs" class="bg-body-tertiary rounded p-2 mt-2 small">
+				<h4 class="h6">Scénario de soumission</h4>
+				<p class="mb-1">Retourne une chaîne pour compléter la confirmation, ou une réponse standard :</p>
+				<pre class="mb-2"><code>function main() {
+  return res::warning("Réponse bien prise en compte.");
+}</code></pre>
+				<p class="mb-1">
+					Les valeurs sont toujours disponibles dans
+					<code>$input->answers->nom_technique</code>, que la réponse soit enregistrée ou non,
+					et peuvent être conservées dans l’historique Automatisation.
+					Pour une réponse enregistrée, <code>form::getAnswer($input->response_id, "nom_technique")</code>
+					et <code>form::getAnswers(...)</code> acceptent l’UUID ou le nom technique pour une lecture ciblée. Une erreur
+					de scénario est affichée sans annuler la réponse enregistrée.
+				</p>
+
+				<h4 class="h6 mt-3">Scénario d’affichage</h4>
+				<p class="mb-1">
+					Lecture seule, sans trace. Retourne un objet <code>patches</code> ; les cibles sont un UUID ou un
+					nom technique de question.
+				</p>
+				<pre class="mb-0"><code>function main() {
+  return [
+    "patches" => [
+      [
+        "target" => "nom_technique",
+        "kind" => "options",
+        "options" => [
+          ["value" => "event_1", "label" => "12 janvier 2026", "disabled" => false]
+        ]
+      ],
+      ["target" => "nom_technique", "kind" => "label", "value" => "Nouveau libellé"],
+      ["target" => "nom_technique", "kind" => "help", "value" => "Nouvelle aide"],
+      ["target" => "nom_technique", "kind" => "placeholder", "value" => "Nouvelle invite"],
+      ["target" => "UUID", "kind" => "text", "value" => "Texte préparé"]
+    ]
+  ];
+}</code></pre>
+			</div>
+		</div>
+
+		<div class="mt-3">
+			<LocalizedTextField v-model="settings.previous_label" label="Libellé « Précédent »"
+				:locales="locales" :locale="locale" :space-id="spaceId" :max-length="500" />
+			<LocalizedTextField v-model="settings.next_label" label="Libellé « Suivant »"
+				:locales="locales" :locale="locale" :space-id="spaceId" :max-length="500" />
+		</div>
 	</div>
 </template>
 
@@ -149,6 +229,10 @@ export default {
 			scenarios: [],
 			scenariosLoading: false,
 			scenariosError: '',
+			displayScenarios: [],
+			displayScenariosLoading: false,
+			displayScenariosError: '',
+			showScenarioDocs: false,
 		}
 	},
 	computed: {
@@ -177,6 +261,16 @@ export default {
 		selectedScenarioMissing() {
 			return Boolean(this.submissionScenario) && this.scenarios.length > 0 && !this.selectedScenario
 		},
+		displayScenario: {
+			get() { return this.automations.display_scenario ?? null },
+			set(value) { this.automations.display_scenario = value || null },
+		},
+		selectedDisplayScenario() {
+			return this.displayScenarios.find(scenario => scenario.key === this.displayScenario) ?? null
+		},
+		selectedDisplayScenarioMissing() {
+			return Boolean(this.displayScenario) && this.displayScenarios.length > 0 && !this.selectedDisplayScenario
+		},
 	},
 	created() {
 		// Les contenus antérieurs n'ont pas encore ce bloc : on applique le défaut.
@@ -198,8 +292,10 @@ export default {
 		delete this.automations.submission_scenarios
 		delete this.automations.result_scenario
 		if (typeof this.automations.submission_scenario !== 'string') this.automations.submission_scenario = null
+		if (typeof this.automations.display_scenario !== 'string') this.automations.display_scenario = null
 
 		this.loadScenarios()
+		this.loadDisplayScenarios()
 	},
 	methods: {
 		async loadScenarios() {
@@ -217,6 +313,23 @@ export default {
 					|| 'Impossible de charger les scénarios de soumission.'
 			} finally {
 				this.scenariosLoading = false
+			}
+		},
+		async loadDisplayScenarios() {
+			if (!this.automationAvailable || !this.spaceId) return
+			this.displayScenariosLoading = true
+			this.displayScenariosError = ''
+			try {
+				const response = await this.api.get('/administrator/api/automation/scenario-choices', {
+					spaceId: this.spaceId,
+					triggerId: 'form.display.prepare',
+				})
+				this.displayScenarios = Array.isArray(response?.scenarios) ? response.scenarios : []
+			} catch (exception) {
+				this.displayScenariosError = exception.response?.data?.message
+					|| 'Impossible de charger les scénarios d’affichage.'
+			} finally {
+				this.displayScenariosLoading = false
 			}
 		},
 		onStoreResponsesChange() {

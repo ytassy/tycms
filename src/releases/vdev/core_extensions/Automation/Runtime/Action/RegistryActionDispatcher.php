@@ -89,6 +89,7 @@ final class RegistryActionDispatcher extends BaseHelper implements ActionDispatc
             (int) ($run['scenarioId'] ?? 0),
             (int) ($run['versionId'] ?? 0),
             $span,
+            $services->context->input,
         );
 
         if (count($arguments) > count($definition->parameters)) {

@@ -120,6 +120,12 @@ final class FormVersionContentValidator
             $result->addError('automations.submission_scenario', 'scenario_required');
         }
 
+        if ($forPublication
+            && $this->hasAutomationOptions($content)
+            && !is_string($content['automations']['display_scenario'] ?? null)) {
+            $result->addError('automations.display_scenario', 'display_scenario_required');
+        }
+
         // Les dépendances interdites et l'invariant du bouton utilisent les
         // références rassemblées par les règles : ils passent après elles.
         $analysis = new FormRuleAnalysis();
@@ -1397,16 +1403,39 @@ final class FormVersionContentValidator
         }
     }
 
+    /** @param array<string, mixed> $content */
+    private function hasAutomationOptions(array $content): bool
+    {
+        foreach ($content['pages'] ?? [] as $page) {
+            foreach ($page['sections'] ?? [] as $section) {
+                foreach ($section['elements'] ?? [] as $element) {
+                    if (($element['config']['options_source']['mode'] ?? null) === 'automation') {
+                        return true;
+                    }
+                }
+            }
+        }
+
+        return false;
+    }
+
     /** @param array<string, mixed> $automations */
     private function validateAutomations(array $automations, FormValidationResult $result): void
     {
-        $this->assertKnownKeys($automations, ['submission_scenario'], 'automations', $result);
+        $this->assertKnownKeys($automations, ['submission_scenario', 'display_scenario'], 'automations', $result);
 
         $scenario = $automations['submission_scenario'] ?? null;
 
         if ($scenario !== null
             && (!is_string($scenario) || preg_match(self::SCENARIO_PATTERN, $scenario) !== 1)) {
             $result->addError('automations.submission_scenario', 'invalid_scenario_key');
+        }
+
+        $display = $automations['display_scenario'] ?? null;
+
+        if ($display !== null
+            && (!is_string($display) || preg_match(self::SCENARIO_PATTERN, $display) !== 1)) {
+            $result->addError('automations.display_scenario', 'invalid_scenario_key');
         }
     }
 

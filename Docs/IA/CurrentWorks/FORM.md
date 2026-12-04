@@ -1929,22 +1929,21 @@ techniques, jamais une valeur de réponse ou une donnée personnelle.
 }
 ```
 
-Lorsque le formulaire enregistre les réponses, le payload ne contient aucune
-valeur, adresse ou texte riche. Les runs et événements sont persistés : cette
-contrainte reste la règle par défaut.
+Le payload porte toujours `answers`, une map indexée par nom technique stable,
+que le formulaire enregistre les réponses ou non. Ces valeurs sont conservées
+dans l’événement, le run et les steps d’automatisation ; l’éditeur affiche cette
+conséquence. Aucune adresse ni valeur de champ n’est ajoutée ailleurs dans le
+payload.
 
 Lorsque `settings.store_responses` vaut `false`, le formulaire ne crée aucune
-ligne `form_responses`. Le scénario a besoin des valeurs : le payload porte alors
-`answers`, une map indexée par nom technique stable. Ces valeurs peuvent être
-conservées dans l’événement, le run et les steps d’automatisation. Le formulaire
-ne les stocke pas, mais l’automatisation peut les conserver ; l’éditeur affiche
-cette conséquence avant publication.
+ligne `form_responses` ni liaison. Le scénario utilise `$input->answers` de la
+même façon. Les actions `form::getAnswer` et `form::getAnswers` restent
+disponibles uniquement pour une réponse effectivement enregistrée.
 
 Pour lire les valeurs, le scénario utilise des actions dédiées :
 
-- `form::getAnswer(responseId, questionId)` ;
-- `form::getAnswers(responseId, questionIds)`, limité à 50 IDs explicitement
-  déclarés par le scénario ;
+- `form::getAnswer(responseId, questionRef)` ;
+- `form::getAnswers(responseId, questionRefs)`, limité à 50 références explicites ;
 - `form::getEvaluation(responseId)` appartient au lot Évaluation, en standby.
 
 Aucune action `getResponse` retournant indistinctement toutes les valeurs n’est
@@ -1954,16 +1953,17 @@ Ces actions :
 
 - valident leurs paramètres ;
 - rechargent la ressource et son Space ;
+- acceptent l’UUID de question ou son `technical_name` ;
 - exigent la permission `RESPONSE_READ` avec le principal d’exécution ;
 - excluent toute valeur secrète ;
 - retournent des valeurs sûres et bornées pour le langage ;
 - ne font pas de SQL dans le scénario.
 
-Une lecture ciblée peut tout de même placer une donnée personnelle dans la sortie
-ou les steps persistés du run. Le scénario ne demande donc que les champs
-indispensables et suit la rétention Automation existante. L’interdiction de mettre
-les réponses dans le payload initial ne doit jamais être présentée comme une
-garantie que les runs ne contiendront aucune donnée personnelle.
+Une lecture ciblée ou une valeur de `$input->answers` peut placer une donnée
+personnelle dans la sortie ou les steps persistés du run. Le scénario ne demande
+donc que les champs indispensables et suit la rétention Automation existante. Le
+formulaire ne doit pas être présenté comme une garantie que les runs ne
+contiendront aucune donnée personnelle.
 
 ### 16.3 Échecs et disponibilité
 
@@ -1983,119 +1983,90 @@ pour les effets externes non transactionnels.
 
 ---
 
-## 17. Préparation dynamique des options
+## 17. Préparation dynamique de l’affichage
 
 ### 17.1 Besoin
 
-Exemple : récupérer les événements Google Agenda pour proposer une date
-d’inscription. Le scénario produit les options avant l’affichage initial du
-formulaire.
-
-Les options ne sont pas recalculées à chaque changement de réponse dans les
-premiers lots. Une liste dépendant d’une autre réponse demandera un contrat
+Le formulaire peut sélectionner un scénario `display_scenario`, déclenché par
+`form.display.prepare` à chaque affichage public. Il prépare les options d’une
+question à choix, le contenu d’un élément texte, un libellé, une aide ou un
+placeholder. Une liste dépendant d’une autre réponse demandera un contrat
 ultérieur.
 
-### 17.2 Interdiction d’utiliser `triggerNow()`
+### 17.2 Exécution sans trace
 
-`triggerNow()` crée un run persisté et permet les actions d’écriture. Il ne doit
-pas être appelé pour chaque affichage public. Le dry-run administratif n’est pas
-non plus une API publique réutilisable telle quelle.
+La préparation est exécutée par `AutomationTransientRunner` :
 
-### 17.3 Nouveau contrat de préparation
+- scénario publié, actif, associé au déclencheur et en mode Auteur ;
+- actions pures ou de lecture uniquement ; toute écriture ou action externe est
+  exclue à la compilation et refusée par le répartiteur de simulation ;
+- aucun run, step, événement outbox, notification ou écriture SQL de suivi ;
+- budgets réduits et budget temps coopératif ;
+- cache en mémoire par version, locale, contexte d’hôte et visiteur ;
+- `triggerNow()` et le dry-run administratif ne sont pas utilisés.
 
-Ajouter dans `plg_automation` un point d’entrée spécifique, par exemple
-`AutomationPreparationRunner`, avec les garanties suivantes :
-
-- scénario publié, ciblé par clé et associé au trigger
-  `form.question.options` ;
-- seule la version publiée est exécutable ;
-- dispatcher limité à `pure/read` comme le principe du
-  `DryRunActionDispatcher` ;
-- en plus, allowlist explicite des actions autorisées à exposer des données dans
-  une préparation publique ;
-- aucun run, step, événement outbox ou écriture SQL de suivi ;
-- aucune action `write` ou `external` ;
-- budget temps, étapes, appels et sortie plus restrictif qu’un run administratif ;
-- sortie validée par `plg_form` ;
-- journal d’exécution en mémoire borné, sans création de run SQL ;
-- logs techniques uniquement en cas d’échec, sans options ni réponses distantes
-  brutes.
-
-Les métadonnées `timeoutSeconds` et `maxOutputBytes` du registre actuel ne sont pas
-des garanties d’exécution. Le contrat de préparation doit appliquer ses propres
-bornes et chaque client réseau doit régler un timeout réel : le budget coopératif
-de l’interpréteur ne peut pas interrompre un appel bloquant déjà en cours.
-
-Une même clé `(version, question, locale, utilisateur, contexte)` n’est préparée
-qu’une fois par requête HTTP. Ce cache en mémoire évite les appels dupliqués sans
-créer de cache partagé ou persistant.
-
-Le mode auteur nécessite les permissions Automation existantes de publication en
-mode auteur. Le visiteur anonyme n’hérite pas des droits de l’auteur : seules les
-options explicitement préparées sont exposées.
-
-### 17.4 Entrée du scénario
+### 17.3 Entrée
 
 ```json
 {
   "space_id": 2,
   "form_id": 14,
   "version_id": 37,
-  "question_id": "uuid",
   "locale": "fr",
   "owner_extension": "plg_form",
   "owner_type": "page-component",
-  "owner_id": "page:28;node:uuid"
+  "owner_id": "page:28;node:uuid",
+  "visitor_user_id": null
 }
 ```
 
-Aucune réponse utilisateur n’est transmise dans les premiers lots. L’identité de
-session fiable peut être représentée par `visitor_user_id`, nullable, sans e-mail
-ou profil implicite.
+Aucune réponse utilisateur n’est transmise.
 
-### 17.5 Sortie acceptée
+### 17.4 Sortie
 
 ```json
 {
-  "options": [
+  "patches": [
     {
-      "value": "event_2027_01_12_1800",
-      "label": "12 janvier 2027 à 18 h",
-      "disabled": false
-    }
+      "target": "nom_technique",
+      "kind": "options",
+      "options": [
+        { "value": "event_1", "label": "12 janvier 2027 à 18 h", "disabled": false }
+      ]
+    },
+    { "target": "nom_technique", "kind": "label", "value": "Nouveau libellé" },
+    { "target": "nom_technique", "kind": "help", "value": "Nouvelle aide" },
+    { "target": "nom_technique", "kind": "placeholder", "value": "Nouvelle invite" },
+    { "target": "UUID", "kind": "text", "value": "Texte préparé" }
   ]
 }
 ```
 
-`plg_form` impose :
+Bornes : 100 patches au plus. `options` accepte 0 à 100 options, valeurs uniques
+de 1 à 255 caractères, libellés simples de 200 caractères, `disabled` booléen.
+`label`, `help` et `placeholder` sont des chaînes simples. `text` concerne un
+élément statique et reste purifié si son type est HTML. Aucune cible inconnue,
+aucune propriété arbitraire, aucun callback, URL ou HTML dans les libellés.
 
-- objet unique avec clé `options` ;
-- 0 à 100 options dynamiques ;
-- valeurs chaînes uniques de 1 à 255 caractères ;
-- libellés sous forme de chaînes simples de 200 caractères maximum, déjà préparés
-  pour la `locale` reçue ; aucun objet de variantes n’est accepté dans cette sortie ;
-- `disabled` booléen facultatif ;
-- aucune propriété HTML, URL, callback ou métadonnée arbitraire ;
-- validation identique à la préparation et à la soumission.
+### 17.5 Application
 
-La préparation et la soumission peuvent produire des options différentes si le
-fournisseur change. Une option disparue est alors refusée et l’utilisateur doit
-choisir une nouvelle valeur.
+Le serveur applique les patches à une **copie** du contenu : le stockage et le
+hash de version ne changent pas. Les options préparées deviennent une source
+statique sur cette copie. La projection et la validation de soumission utilisent
+la même copie ; une option disparue entre l’affichage et la soumission est
+refusée et le visiteur doit choisir une nouvelle valeur.
 
 ### 17.6 Échec de préparation
 
 Si le scénario échoue, dépasse son budget ou retourne une sortie invalide :
 
-- ne pas transformer la question en champ libre ;
-- ne pas utiliser des options arbitraires du navigateur ;
-- ne pas afficher silencieusement une liste vide permettant une soumission
-  invalide ;
-- rendre le formulaire indisponible avec un message générique ;
-- en mode éditeur/aperçu, fournir un diagnostic exploitable selon les permissions ;
-- journaliser un code stable sans contenu distant.
+- pas de champ libre ni d’options arbitraires ;
+- formulaire indisponible avec un message générique ;
+- diagnostic administratif selon les permissions ;
+- log `FORM_PREPARATION_FAILED` ou `FORM_PREPARATION_INVALID`, sans contenu
+  distant ni valeur de champ.
 
-Aucun cache persistant ou « dernière bonne liste » n’est introduit dans les
-premiers lots.
+Aucun cache persistant ni « dernière bonne liste » n’est introduit.
 
 ---
 
@@ -2444,6 +2415,12 @@ Contenu :
 
 Critère d’acceptation : aucune préparation publique ne crée de run/step/outbox et
 aucune réponse n’est copiée dans le payload de soumission.
+
+Statut : **livré**. Le scénario de soumission est unique, synchrone et peut
+afficher un message ou une erreur. Un formulaire peut désactiver l'enregistrement
+des réponses ; les valeurs passent alors dans `$input->answers` et sont conservées
+par l'historique Automation. Le scénario d'affichage applique ses patches sur une
+copie et ne crée aucune trace. `form::getEvaluation` reste reporté au lot 4.
 
 ### Lot 6 — Administration des réponses et durcissement
 

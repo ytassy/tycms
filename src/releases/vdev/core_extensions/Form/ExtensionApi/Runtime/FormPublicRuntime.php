@@ -30,10 +30,13 @@ final class FormPublicRuntime
      */
     public function assertAvailable(array $content): void
     {
-        // Les conditions sont livrées. Les options dynamiques restent refusées
-        // jusqu'au lot des automatisations.
+        // Une option dynamique sans scénario de préparation ne peut pas être
+        // rendue : elle ne doit jamais devenir un champ libre.
+        $displayScenario = $content['automations']['display_scenario'] ?? null;
+
         foreach ($this->questions($content) as $question) {
-            if (($question['config']['options_source']['mode'] ?? null) === 'automation') {
+            if (($question['config']['options_source']['mode'] ?? null) === 'automation'
+                && !is_string($displayScenario)) {
                 throw new FormRuntimeException('dynamic_options_unavailable');
             }
         }
@@ -51,7 +54,9 @@ final class FormPublicRuntime
         string $locale,
         int $spaceId,
         array $existingAnswers = [],
+        array $preparationContext = [],
     ): array {
+        $content = $this->prepareRuntimeContent($content, $locale, $spaceId, $preparationContext);
         $this->assertAvailable($content);
 
         // Le contenu décodé porte des maps localisées sous forme de tableaux ;
@@ -73,6 +78,24 @@ final class FormPublicRuntime
             'content' => $this->plugin->getContentProjector()->project($content, $locale, $localize),
             'initial_answers' => $answers,
         ];
+    }
+
+    /**
+     * Applique la préparation d'affichage à une copie du contenu.
+     *
+     * @param array<string, mixed> $content
+     * @param array<string, mixed> $context
+     * @return array<string, mixed>
+     */
+    public function prepareRuntimeContent(
+        array $content,
+        string $locale,
+        int $spaceId,
+        array $context = [],
+    ): array {
+        $service = $this->plugin->getApp()->getOrAddSharedExtensionsClass(FormPreparationService::class);
+
+        return $service->prepare($content, $locale, $spaceId, $context);
     }
 
     /**

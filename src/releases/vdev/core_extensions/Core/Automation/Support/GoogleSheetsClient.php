@@ -67,7 +67,7 @@ final class GoogleSheetsClient extends BaseHelper
 
         if (!is_string($encrypted) || trim($encrypted) === '') {
             ExceptionResponse::throwWarning(
-                'Aucune configuration Google Sheets n’est enregistrée pour cet espace.',
+                'Aucune configuration Google n’est enregistrée pour cet espace.',
             );
         }
 

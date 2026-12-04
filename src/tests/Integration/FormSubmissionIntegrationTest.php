@@ -186,7 +186,7 @@ final class FormSubmissionIntegrationTest extends TestCase
         self::assertSame(200, $submitted['code'], json_encode($submitted['body']));
         self::assertTrue($submitted['body']['submitted']);
         self::assertStringContainsString('Message scénario', $submitted['body']['message']);
-        self::assertSame('success', $submitted['body']['automation']['status']);
+        self::assertSame('success', $submitted['body']['automation']['status'], json_encode($submitted['body']));
         self::assertSame('Message scénario', $submitted['body']['automation']['output']);
 
         self::assertSame(0, (int) $this->db()->selectOneOrNull(
@@ -200,6 +200,28 @@ final class FormSubmissionIntegrationTest extends TestCase
         self::assertSame(1, (int) $this->db()->selectOneOrNull(
             'SELECT COUNT(*) AS total FROM automation_runs WHERE scenario_id = %',
             [$this->scenarioId],
+        )->total);
+    }
+
+    #[Test]
+    public function aStoredResponseCanBeReadByTechnicalName(): void
+    {
+        $this->createScenario('function main() { return form::getAnswer($input->response_id, "nom"); }');
+        $this->publishForm(function (array &$content): void {
+            $content['pages'][0]['sections'][0]['elements'][0]['technical_name'] = 'nom';
+            $content['automations']['submission_scenario'] = $this->scenarioKey;
+            $content['settings']['show_scenario_result'] = true;
+        });
+
+        $submitted = $this->submit($this->token(), [$this->questionId => 'Jean']);
+        self::assertSame(200, $submitted['code'], json_encode($submitted['body']));
+        self::assertTrue($submitted['body']['submitted']);
+        self::assertSame('success', $submitted['body']['automation']['status'], json_encode($submitted['body']));
+        self::assertSame('Jean', $submitted['body']['automation']['output']);
+        self::assertStringContainsString('Jean', $submitted['body']['message']);
+        self::assertSame(1, (int) $this->db()->selectOneOrNull(
+            'SELECT COUNT(*) AS total FROM form_responses WHERE form_id = %',
+            [$this->formId],
         )->total);
     }
 

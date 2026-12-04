@@ -9,6 +9,8 @@
 - Captcha POW
 - Extention de Redirections
 
+- Editeur de page: composant HTML from scenario. PAr exemple pour afficher une liste depuis Google Agenda.
+
 
 # Compte
 - Validation d'Email: Inscription + Modification d'email

@@ -25,12 +25,13 @@ final class FormGetAnswerAction extends BaseAutomationAction
         try {
             $response = $this->getSharedExtensionsClass(FormResponseHelper::class)->findById($responseId);
 
+            $reader = $this->getSharedExtensionsClass(FormAnswerReader::class);
+
             if ($response === null) {
-                throw new \RuntimeException('Réponse introuvable.');
+                return $reader->readTransient($context->input, $questionId);
             }
 
-            return $this->getSharedExtensionsClass(FormAnswerReader::class)
-                ->read($response, $context->spaceId, $questionId);
+            return $reader->read($response, $context->spaceId, $questionId);
         } catch (\Throwable $exception) {
             throw $this->actionException($exception, $context);
         }
