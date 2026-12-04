@@ -17,6 +17,8 @@ import { html } from '@codemirror/lang-html'
 import { javascript } from '@codemirror/lang-javascript'
 import { json } from '@codemirror/lang-json'
 import { sass } from '@codemirror/lang-sass'
+import { scenarioLanguage } from './scenarioLanguage.js'
+import { createScenarioSignatureHelp } from './scenarioSignatureHelp.js'
 
 const DEFAULT_SYNTAX = 'javascript'
 
@@ -35,6 +37,7 @@ function getLanguageExtension(syntax) {
 		case 'scss': return sass()
 		case 'json': return json()
 		case 'mermaid': return mermaid()
+		case 'scenario': return scenarioLanguage
 		default: return javascript()
 	}
 }
@@ -49,6 +52,8 @@ export default {
 		inputId: { type: String, default: null },
 		ariaLabel: { type: String, default: null },
 		invalid: { type: Boolean, default: false },
+		completionSource: { type: Function, default: null },
+		signatureSource: { type: Function, default: null },
 	},
 	emits: ['update:modelValue'],
 
@@ -79,6 +84,16 @@ export default {
 					// Les traductions longues replient les lignes sans changer les autres usages.
 					...(this.wrapLines ? [EditorView.lineWrapping] : []),
 					this.languageCompartment.of(getLanguageExtension(this.syntax)),
+					// Le langage des scénarios déclare sa source d'autocomplétion ;
+					// les autres syntaxes gardent les sources de leur langage.
+					EditorState.languageData.of(() => (
+						this.completionSource !== null && getSyntaxId(this.syntax) === 'scenario'
+							? [{ autocomplete: this.completionSource }]
+							: []
+					)),
+					...(this.signatureSource !== null
+						? [createScenarioSignatureHelp(() => this.signatureSource())]
+						: []),
 					this.editableCompartment.of(this.getEditableExtensions()),
 					this.maxBytesCompartment.of(this.getMaxBytesExtensions()),
 					EditorView.contentAttributes.of(this.getContentAttributes()),
@@ -161,5 +176,46 @@ export default {
 
 .code-editor--readonly :deep(.cm-editor) {
 	background-color: var(--bs-secondary-bg);
+}
+
+/* Les complétions du scénario contiennent plusieurs lignes de documentation. */
+.code-editor :deep(.cm-completionInfo) {
+	white-space: pre-wrap;
+	font-size: 0.875rem;
+	line-height: 1.35;
+}
+
+.code-editor :deep(.cm-signature-help) {
+	max-width: 560px;
+	padding: 6px 8px;
+	font-size: 0.8125rem;
+	line-height: 1.4;
+}
+
+.code-editor :deep(.cm-signature-help-title) {
+	margin-bottom: 4px;
+	font-family: var(--bs-font-monospace);
+	white-space: pre-wrap;
+}
+
+.code-editor :deep(.cm-signature-help-params) {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 2px 10px;
+}
+
+.code-editor :deep(.cm-signature-help-param) {
+	font-family: var(--bs-font-monospace);
+	color: var(--bs-secondary-color);
+}
+
+.code-editor :deep(.cm-signature-help-param.current) {
+	color: var(--bs-primary);
+	font-weight: 600;
+}
+
+.code-editor :deep(.cm-signature-help-doc) {
+	margin-top: 4px;
+	color: var(--bs-body-color);
 }
 </style>

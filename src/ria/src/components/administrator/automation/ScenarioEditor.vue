@@ -229,12 +229,15 @@
                         <span class="small text-body-secondary">{{ sourceBytes }} / 65536 octets</span>
                     </div>
                     <div class="card-body">
-                        <code_editor v-model="form.source" syntax="javascript" :max-bytes="65536"
+                        <code_editor v-model="form.source" syntax="scenario" :max-bytes="65536"
+                            :completion-source="scenarioCompletionSource"
+                            :signature-source="scenarioSignatureSource"
                             :read-only="!canSave || saving" input-id="automation-source"
                             aria-label="Source du scénario" />
                         <p class="form-text mb-0">
                             Langage maison : <code>function main()</code> obligatoire, <code>$input</code>,
                             <code>$principal</code>, <code>$space</code> et <code>$run</code> en lecture seule.
+                            La coloration et la complétion (Ctrl-Space) suivent le catalogue du serveur.
                         </p>
 
                         <div class="d-flex flex-wrap gap-2 mt-3">
@@ -469,6 +472,11 @@
 <script>
 import Diagnostics from './Diagnostics.vue'
 import RunHistory from './RunHistory.vue'
+import {
+    buildScenarioCompletionOptions,
+    createScenarioCompletionSource,
+} from './scenarioCompletions.js'
+import { buildScenarioSignatures } from './scenarioSignatures.js'
 import {
     effectClass,
     effectLabel,
@@ -919,6 +927,27 @@ export default {
         },
         contextVariables() {
             return [this.inputContext, ...this.baseContext]
+        },
+        scenarioCompletionOptions() {
+            return buildScenarioCompletionOptions({
+                builtins: this.builtins,
+                actions: this.actions,
+                statements: this.statements,
+                contextVariables: this.contextVariables,
+            })
+        },
+        scenarioCompletionSource() {
+            return createScenarioCompletionSource(() => this.scenarioCompletionOptions)
+        },
+        scenarioSignatures() {
+            return buildScenarioSignatures({
+                builtins: this.builtins,
+                actions: this.actions,
+                statements: this.statements,
+            })
+        },
+        scenarioSignatureSource() {
+            return () => this.scenarioSignatures
         },
         canSave() {
             return this.isNew ? this.creatableSpaces.length > 0 : !!this.detail?.can_edit

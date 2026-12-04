@@ -12,7 +12,7 @@
 		"build:runtime:dev": "vite build --config vite.runtime.config.mjs --mode development",
 		"test:language": "node tests/language.test.js",
 		"test:fonts": "node --test tests/fonts.test.js",
-		"test:automation": "node --test tests/automationFormat.test.js",
+		"test:automation": "node --test tests/automationFormat.test.js tests/scenarioCompletions.test.js tests/scenarioLanguage.test.js tests/scenarioSignatures.test.js",
 		"preview": "vite preview"
 	},
 	"dependencies": {

@@ -331,6 +331,11 @@ Le mode `mermaid` utilise `codemirror-lang-mermaid` (version verrouillée) : sa
 coloration couvre certains types de diagrammes, sans restreindre leur saisie
 ni remplacer la validation du moteur de rendu Mermaid.
 
+Le composant `CodeEditor` accepte aussi le mode interne `scenario`, une prop
+`completionSource` et une prop `signatureSource` (aide à la signature),
+utilisés par l'éditeur d'automatisation. Ce mode et ces props ne sont pas
+exposés par `core.code`.
+
 ```php
 ->addField('advanced', 'template', 'core.code', [
     'label' => 'Gabarit',

@@ -368,7 +368,7 @@ directement dans les templates, sans import ni déclaration locale.
 | Onglets d'interface | `tabs`, `tab` | `tabs :default-index="0"`, puis `tab label="…" icon="…"`. Le contenu reste monté avec `v-show`. |
 | Formulaire défini en PHP | `form_renderer` | `v-model`, `definition`, `errors`, `context` ; [contrat](FORMS.md#rendu-vue). |
 | Texte riche | `rich_text_editor` | TinyMCE auto-hébergé en mode GPL ; médias et IA selon le Space et les droits. |
-| Source HTML / CSS / JSON / Mermaid | `code_editor` | CodeMirror, hauteur naturelle, lecture seule et vraies tabulations ; [contrat](FORMS.md#champ-de-code). |
+| Source HTML / CSS / JSON / Mermaid / scénario | `code_editor` | CodeMirror, hauteur naturelle, lecture seule et vraies tabulations ; le mode `scenario` ajoute la coloration du langage, une complétion documentée et une aide à la signature. [Contrat](FORMS.md#champ-de-code). |
 | Couleur et alpha | `color_input` | Contrôle partagé également par les formulaires ; [formats](FORMS.md#champ-couleur). |
 | Booléen | `input_switch` | `v-model` booléen, `disabled`, événement `change`. |
 | Icône | `icon_picker` | `v-model` des classes Font Awesome. |

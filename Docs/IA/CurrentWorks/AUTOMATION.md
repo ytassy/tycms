@@ -53,7 +53,19 @@ L'écran d'administration est dans
 `ScenarioEditor`, `RunHistory` et `Diagnostics`. Les déclencheurs Core sont dans
 `Core/Automation/`, à côté des actions. Les tests sont dans
 `src/tests/Unit/Plugins/Core/Automation/` et
-`src/ria/tests/automationFormat.test.js`.
+`src/ria/tests/automationFormat.test.js`, `scenarioCompletions.test.js` et
+`scenarioLanguage.test.js`.
+
+L'éditeur de source utilise CodeMirror. La coloration du langage maison et
+l'autocomplétion sont fournies par `common/scenarioLanguage.js` et
+`automation/scenarioCompletions.js` : mots-clés, fonctions, actions,
+instructions, variables et champs du déclencheur, avec la documentation du
+catalogue dans le panneau de complétion. Une aide à la signature
+(`common/scenarioSignatureHelp.js`, alimentée par `automation/scenarioSignatures.js`)
+affiche, pendant la saisie d'un appel, la signature et le paramètre courant
+avec sa description. La source reste un texte brut et le serveur reste seul
+juge de sa validité ; l'autocomplétion et l'aide à la signature ne remplacent
+ni la compilation ni les diagnostics.
 
 Le nom de travail est « automatisation » ; l'artefact édité est un
 « scénario ». Le mot « workflow » reste réservé à la couche WF métier décrite
