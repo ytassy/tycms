@@ -1,108 +1,66 @@
-# Lot 01 — Modèle de menace et couverture
+# Lot 01 — Cadrage courant de sécurité
 
-L’inventaire HTTP courant est [actualisé au lot 03](Reports/LOT-03.md) ;
-les nombres ci-dessous décrivent l’instantané du lot 01.
+Le cadrage identifie les surfaces à examiner ; il ne valide pas les protections.
+La révision source est `c1fe3c6fb31f7a50238a162deac0d79a85dffa70`, avec les
+métadonnées d'extraction dans [CURRENT.json](Inventories/CURRENT.json).
+Les inventaires sont remplacés en place ; Git conserve leurs états précédents.
 
-## Conclusion et révision
+## Périmètre et décisions
 
-**Cadrage local réalisé.** L'inventaire des entrées, le modèle de menace et
-l'affectation des contrôles aux lots sont disponibles. Il ne s'agit pas d'une
-validation des protections ni d'une conclusion sur l'absence de vulnérabilité.
+- Dépôt complet : framework, extensions système/installées présentes, frontend,
+  dépendances, build, distribution, updater et configurations versionnées.
+- Cadrage documentaire seulement : lecture ciblée et extraction de métadonnées,
+  sans nouvel audit complet, correction, installation de dépendances ni test
+  applicatif/SQL/navigateur ou appel externe.
+- La seule production actuelle est celle de Yann ; sa configuration/release
+  exactes restent à rapprocher du dépôt avec lui. Aucun test actif de production.
+- Médias et HLS publics par URL ; administrateurs de Space et auteurs de
+  scénarios de confiance limitée ; automatisation activée selon Yann.
+- Les preuves des constats restent utiles pour décider ou vérifier un refus.
+  Elles n'établissent pas la couverture des nouvelles fonctions.
 
-Révision de référence des sources : `fa21acf5c283d0501ade2dcfa6995dd51810eaa1`.
-Les empreintes de [PERIMETRE.csv](PERIMETRE.csv) identifient les fichiers
-inventoriés et ont été rapprochées des sources courantes avant clôture.
-Les travaux préexistants, notamment sur l'automatisation et ses guides, sont
-conservés. Les changements réalisés pour ce lot sont exclusivement dans
-`Docs/IA/Security` ; aucune correction applicative n'a été effectuée.
+## Livrables courants
 
-## Décisions confirmées par Yann
-
-| Décision | Conséquence pour l'audit |
+| Livrable | Contenu et limite |
 | --- | --- |
-| Les médias et vidéos HLS sont publics par URL ; les droits protègent leur gestion. | Leur lecture sans authentification ne constitue pas à elle seule un défaut. Vérifier malgré tout chemins, fichiers actifs, contenus hors périmètre et protections des secrets internes. |
-| Les administrateurs de Space et auteurs de scénarios ont une confiance limitée. | Examiner explicitement le cas d'un acteur malveillant ou compromis : aucune extension de ses droits à un autre Space, à ROOT ou à une action non déléguée. |
-| L'automatisation est activée sur l'installation hébergée. | Webhooks, cron, boutons, exécution auteur/service et notifications sont des surfaces prioritaires. La version exacte et la configuration déployées restent inconnues. |
-| Analyse locale uniquement, puis décisions avant correction. | Aucun correctif applicatif et aucun accès actif à la production dans ce lot. |
+| [Cartographie](CARTOGRAPHIE.md), [entrées](ENTREES.md), [menaces](MENACES.md) | Actifs, acteurs, frontières, entrées HTTP/internes/autonomes et scénarios d'abus. |
+| [ROUTES.csv](ROUTES.csv) | 414 déclarations méthode/verbe dans 52 classes annotées ; source/ligne, paramètres, cible repérée et contrats à éprouver. |
+| [PERIMETRE.csv](PERIMETRE.csv) | 2019 fichiers présents suivis ou non ignorés hors dossier Security, avec SHA-256 et lots responsables. Configurations ignorées, runtimes et dépendances installées hors export. |
+| [Couverture](COUVERTURE.md), [ASVS.csv](ASVS.csv) | 345 exigences ASVS 5.0.0, affectations et preuves attendues ; tous les statuts restent non vérifiés. |
+| [Plan](PLAN.md), [suivi](SUIVI.md), [reprise](Reports/CONTINUATION.md) | Priorités, nouveaux sous-lots et constats utiles ; aucune nouvelle fiche de vulnérabilité. |
 
-## Livrables et couverture réelle
+Les 263 déclarations hors Matrix/Test comprennent 98 GET et 165 POST,
+249 API et 14 non API. Parmi ces candidates : 150 POST relèvent du CSRF du
+runner, 28 déclarations portent NoTransaction, 63 une exemption WAF et 20 une
+annotation ACL. Ces attributs ne démontrent ni autorisation métier ni efficacité.
 
-| Livrable | Contenu et limites |
-| --- | --- |
-| [Entrées et contrôles](ENTREES.md) | Familles de routes, frontières, entrées autonomes, contrôles attendus et exceptions. |
-| [ROUTES.csv initial](Evidence/LOT-03/routes-before.csv) | 308 déclarations méthode/verbe, extraites statiquement de 36 classes portant `Controller`, avec emplacement, cible, attributs et lots. Comprend du code non enregistré et du DEV explicitement identifiés. |
-| [Modèle de menace](MENACES.md) | Actifs, acteurs, frontières et scénarios d'abus à éprouver. |
-| [Couverture](COUVERTURE.md) et [ASVS.csv](ASVS.csv) | 345 identifiants ASVS 5.0.0 affectés aux lots, applicabilité et preuves à établir. Aucun contrôle marqué conforme. |
-| [PERIMETRE.csv](PERIMETRE.csv) | 1412 fichiers suivis ou non ignorés présents hors de ce dossier, avec empreinte et lots responsables. « Inventorié » ne signifie pas « audité ». Les configurations ignorées, runtimes et dépendances installées ne sont pas ajoutés à cet export. |
+Le total suppose les extensions facultatives chargées : Form et Automation
+sont actifs par défaut, TyCatalog l'est en DEV seulement sauf surcharge.
+Matrix ne retourne pas son contrôleur (148 déclarations dormantes) ; Test
+est réservé au DEV (3). Les routes de menu dépendent des données SQL ;
+les entrées autonomes et les fichiers statiques ne sont pas inclus dans le total.
 
-Pour Core, MainTemplate et Automation chargés, l'inventaire relève **157 routes
-candidates : 55 GET et 102 POST**. Il inclut 96 POST soumis au CSRF du runner,
-trois déclarations webhook/cron exemptées et quatre POST non API à examiner
-séparément. Les 55 GET sont également hors vérification CSRF automatique.
+## Frontières à reprendre
 
-Les 148 déclarations Matrix sont **non enregistrées** par son plugin actuel.
-Trois déclarations Test sont réservées au DEV. Les routes de menus restent
-des familles dynamiques : sans lire la base du site, leurs URL, nombre et
-visibilités exacts ne peuvent pas être énumérés. Les entrées autonomes et
-fichiers statiques ne sont pas compris dans le nombre 157.
+1. ACL/Space réel et comptes de service, puis MCP et exécutions différées.
+2. Form : publication/migration, soumission publique, conditions, hôtes,
+   réponses, anti-rejeu et captcha PoW.
+3. Jobs, audiences et notifications : principal système, droits retirés,
+   destinataires, connexions personnelles, SSRF et données conservées.
+4. Catalogues : publication Bearer, API publique, signatures/archives, client
+   ROOT d'installation/mise à jour/désinstallation et hooks PHP.
+5. Réseau Google/iCal, rendu HTML de scénario et préparation de formulaire :
+   budgets, restriction des effets, confidentialité des lectures et purification.
 
-## Points à examiner en priorité
+## Méthode et limites
 
-Ces observations complètent la [cartographie](CARTOGRAPHIE.md). Elles ne sont
-pas des fiches de vulnérabilité qualifiées et n'autorisent aucune correction.
+L'extracteur PHP existant du lot 03 charge l'autoload et lit les attributs par
+réflexion sans instancier contrôleur/attribut, configuration ou Application.
+Les déclarations sont rapprochées des listes de contrôleurs et du chargement
+conditionnel ; les contrats métier restent des pistes à suivre jusqu'aux effets.
 
-| ID | Fait repéré | Analyse suivante |
-| --- | --- | --- |
-| OBS-008 | `SpaceController::choosePost()` traite `POST /space/choose`, route non API : il charge le Space reçu et modifie la session, sans WF ni vérification CSRF explicite dans cette méthode. | Lots 03/04/06 : protections cookies, provenance, conditions d'accès, conséquences du changement et comparaison avec `WFSpaceSwitch`. |
-| OBS-009 | Le type de menu `logout` raccorde un GET à `UserController::logout()`, qui détruit la session sans jeton dans cette méthode. | Lots 03/06 : déclenchement intersite, rejeu et conséquence fonctionnelle ; ne pas assimiler une déconnexion forcée à une prise de compte. |
-| OBS-010 | `WebRequest::isBehindProxy()` se fonde sur la présence de l'un des en-têtes Forwarded ; `X-Forwarded-Host` peut ensuite servir d'autorité. Le contrat repose sur le filtrage par le serveur web. | Lots 03/16, puis 07 : vérifier hypothèse proxy, hôtes autorisés, URL de retour et protections des cookies. Configuration réelle inconnue. |
-| OBS-011 | `WebRequest` lit entièrement `php://input` avant le routage, le WAF et les limites propres au webhook. Les bornes métier ne prouvent donc pas une limite d'allocation en entrée. | Lots 03/08/12/16 : limites Apache/PHP, formats acceptés, coût des parseurs et refus précoce. Aucun test de charge effectué. |
-
-La plupart des API délèguent l'autorisation au WF sans annotation ACL de route.
-Ce choix correspond à l'architecture ; il impose de vérifier **chaque méthode
-appelée** et les points d'entrée internes au lot 04. L'absence d'annotation
-seule n'est pas un constat de défaut d'autorisation.
-
-Les webhooks ont une authentification propre et ne doivent pas être évalués
-comme un formulaire utilisateur exempté sans compensation. Le mode de réponse
-`result` traite son événement avant commit : inclure ses actions externes,
-erreurs, retours et événements enfants dans l'analyse transactionnelle du lot 12.
-
-## Écarts documentaires
-
-- **DOC-001 résolu dans l'arbre courant** : l'architecture, l'état du projet et
-  les travaux restants décrivent désormais les webhooks/planification/worker.
-  Cette correction était déjà présente au début du lot ; elle n'est pas un
-  changement réalisé par cet audit. Les limites d'intégration/reprise restent.
-- **DOC-002** : la ligne Formulaires de la carte du projet cite encore
-  `src/framework/Lib/Forms/`. Le code se trouve sous
-  `src/releases/vdev/framework/Lib/Forms/`. Ce chemin est à corriger lors de la
-  prochaine mise à jour de cette ligne ; l'audit suit le code réel.
-
-## Contrôles effectués et limites
-
-- Lecture du bootstrap, du routeur, du runner, des enregistrements de
-  contrôleurs et de menus, des attributs et des exceptions sensibles.
-- Extraction lexicale sans exécuter PHP, ses attributs ou l'application ;
-  rapprochement des 308 attributs `ControllerMethod` et des lignes exportées.
-- Comparaison des déclarations avec `getControllers()` : Matrix écarté de
-  l'exposition actuelle, Test identifié DEV, Automation retenu selon Yann.
-- Affectation des fichiers et des exigences ASVS ; contrôles d'intégrité,
-  d'unicité et de cohérence des exports et des liens documentaires.
-
-Aucun test PHP/Node, accès SQL, démarrage de l'application, appel à un webhook,
-scan du site ni essai navigateur n'a été effectué. Ce lot documente les contrôles
-à prouver ; il ne mesure pas leur efficacité. L'inventaire statique ne remplace
-pas un inventaire runtime sur une fixture locale préparée, si nécessaire plus tard.
-
-Restent inconnus : gestionnaire de sessions effectivement déployé, release et
-extensions exactes, politiques des Spaces, filtrage proxy, droits serveur/SQL
-et sauvegardes réelles. Ces éléments sont rattachés aux lots concernés ; ils
-n'empêchent pas de poursuivre l'audit du dépôt.
-
-## Suite recommandée
-
-Lancer le lot 02 pour les versions livrées et les secrets exposés, puis le lot 03
-en priorité sur les exceptions et le contexte proxy. Le lot 04 et le lot 12
-devront traiter ensemble les frontières entre auteur, service, Space et ROOT.
-Ne pas attendre les essais d'hébergement pour analyser ces chemins locaux.
+Les fichiers reçoivent un lot et une empreinte, pas un statut « audité ».
+Les contrôles documentaires portent sur la cohérence des exports, les chemins,
+les liens et le diff. Aucune conclusion de sécurité globale n'est acquise.
+Les limites d'hébergement, la release déployée, les menus SQL et les paramètres
+réels seront vérifiés avec Yann dans les lots responsables.

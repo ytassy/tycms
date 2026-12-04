@@ -2,40 +2,44 @@
 
 ## Couverture
 
-La préparation et le [lot 01](LOT-01.md) sont réalisés sur le périmètre local.
-Le [lot 02](Reports/LOT-02.md) est documenté avec ses corrections ciblées
-vérifiées localement ; sa couverture reste partielle. Les ajouts Composer de Yann
-ont été examinés à `b51758914201fd9ffc5cdcf3e7ebfa4602351e80`, puis le verrou
-a été resynchronisé avec son autorisation, sans changement de versions.
-Picomatch et les preuves d’artefacts/images restent ouverts.
-Le [lot 03](Reports/LOT-03.md) est analysé localement ; SEC-008, SEC-011 et
-SEC-012 ont ensuite été corrigées avec autorisation et vérifiées. Les autres
-corrections et compléments d’hébergement restent à décider avec Yann ;
-aucun lot suivant n’est lancé automatiquement.
+Le cadrage est actualisé sur les sources
+`c1fe3c6fb31f7a50238a162deac0d79a85dffa70` : [lot 01](LOT-01.md),
+[entrées](ENTREES.md), [cartographie](CARTOGRAPHIE.md), [menaces](MENACES.md)
+et [inventaires](Inventories/CURRENT.json). Il recense 414 déclarations dans
+52 classes annotées et 2019 fichiers ; 263 déclarations sont candidates hors
+Matrix/Test, sous réserve d'activation des extensions facultatives.
 
-| Lot | État de l'analyse | Correction / validation |
+Cette mise à jour est limitée au **cadrage documentaire**, sans nouvel audit
+complet ni correctif applicatif. Les preuves existantes conservent leur utilité
+pour les constats et leurs corrections, mais ne valident pas le code modifié
+depuis. Les versions et avis du lot 02 doivent être réexaminés avant toute
+conclusion sur les dépendances actuelles. Les nouveaux points d'entrée et
+consommateurs partagés doivent aussi être couverts au lot 03.
+
+| Lot | État de l'analyse | Travail courant à couvrir |
 | --- | --- | --- |
-| 01 — Modèle de menace et couverture | Analysée — cadrage local | Décisions confirmées ; contrôles détaillés et hébergement non vérifiés |
-| 02 — Dépendances et secrets exposés | Partielle — inventaire et analyse locale réalisés ; compléments picomatch/images/artefacts | Symfony/Vue LMS corrigés ; ajouts Composer réexaminés (63 paquets, aucun avis), SEC-007 corrigée et validée ; SEC-006 ouverte, production non vérifiée |
-| 03 — HTTP, routage, CSRF | Analysée localement ; correctifs ciblés vérifiés | SEC-008/011/012 résolues localement ; SEC-009 confirmée, SEC-010 en étude ; DOC-003 ouvert, hébergement non vérifié |
-| 04 — ACL et Spaces | À lancer | Non évaluée |
-| 05 — Comptes et authentification | À lancer | Non évaluée |
-| 06 — Sessions | À lancer | Non évaluée |
-| 07 — SSO et OAuth | À lancer | Non évaluée |
-| 08 — Entrées serveur et persistance | À lancer | Non évaluée |
-| 09 — Contenus et frontend | À lancer | Non évaluée |
-| 10 — Médias et fichiers | À lancer | Non évaluée |
-| 11 — Réseau, IA et e-mails | À lancer | Non évaluée |
-| 12 — Automatisation | À lancer | Non évaluée |
-| 13 — Chiffrement et confidentialité | À lancer | Non évaluée |
-| 14 — Build et distribution | À lancer | Non évaluée |
-| 15 — Updater et récupération | À lancer | Non évaluée |
-| 16 — Configuration et déploiement | À lancer | Hébergement réel à examiner ensuite avec Yann |
-| 17 — Revue croisée | À lancer | Dépend des autres lots |
+| 01 — Modèle de menace et couverture | Cadrage local actualisé | Inventaires et frontières à éprouver, aucune validation de sécurité |
+| 02 — Dépendances et secrets exposés | Partielle ; preuves de l'analyse précédente conservées | Verrous actuels dont sabre/vobject et SDK, SEC-006, images/bundles/ZIP et scripts de build |
+| 03 — HTTP, routage, CSRF | Analyse précédente locale ; corrections SEC-008/011/012 vérifiées sur leur périmètre | Nouvelles routes/exemptions, consommateurs FileResponse, SEC-009/010 et DOC-003 |
+| 04 — ACL et Spaces | À lancer | Délégation, Form/hôtes, MCP, jobs, journal/audiences et catalogues |
+| 05 — Comptes et authentification | À lancer | Parcours utilisateurs et comptes de service/jetons d'API |
+| 06 — Sessions | À lancer | PHP/SQL, révocation, contexte navigateur et RunSession |
+| 07 — SSO et OAuth | À lancer | Identités fédérées, jetons et retours externes |
+| 08 — Entrées serveur et persistance | À lancer | Sous-lot Form : soumission, conditions, versions/migrations, réponses et PoW |
+| 09 — Contenus et frontend | À lancer | Éditeur, historique, HTML de scénario, Form et rendus de journaux/e-mails |
+| 10 — Médias et fichiers | À lancer | Chemins, fichiers actifs, polices et archives d'extensions |
+| 11 — Réseau, IA et e-mails | À lancer | Notifications, Google/iCal, catalogues et clients existants |
+| 12 — Automatisation, MCP et jobs | À lancer | Sous-lots MCP, jobs et transitoire ; webhook/CRON, actions et principaux |
+| 13 — Chiffrement et confidentialité | À lancer | Sous-lot notifications/journal, audiences, connexions, corps SMTP, traces et secrets |
+| 14 — Build et distribution | À lancer | Sous-lot catalogues : publication, installation/mise à jour/désinstallation PHP |
+| 15 — Updater et récupération | À lancer | Moteur autonome, sauvegardes, états et interruptions |
+| 16 — Configuration et déploiement | À lancer | Défauts versionnés, puis installation réelle de Yann avec lui |
+| 17 — Revue croisée | À lancer | Rapprocher révision finale, lots, constats et matrices |
 
-États d'analyse : à lancer, en cours, partielle, analysée. Pour une analyse
-partielle, préciser ce qui manque. Pour chaque lot lancé, ajouter la révision,
-les fichiers/périmètres couverts, le rapport et les exigences ASVS associées.
+États d'analyse : à lancer, en cours, partielle, analysée. Pour chaque lot,
+préciser la révision, le périmètre réellement couvert, les preuves et limites.
+Une analyse ancienne reste valable pour ses preuves ; elle ne se prolonge pas
+automatiquement aux nouveaux appels d'un service partagé.
 
 ## Registre des constats
 
@@ -133,100 +137,37 @@ Risques résiduels et conditions de réouverture.
 
 ## Décisions de périmètre en vigueur
 
-- Lot 03 initialement en analyse seule, puis corrections simples SEC-008/011/012
-  explicitement autorisées. Mutualisé cible selon Yann ; nettoyage des en-têtes
-  proxy normalement attendu mais non attesté. SEC-009/010 et DOC-003 ouverts,
-  aucune acceptation implicite des risques.
-- Audit du dépôt complet avec essais locaux isolés ; hébergement réel ensuite
-  avec Yann. Aucun test actif de production autorisé par cette préparation.
-- Analyse sujet par sujet, puis choix de correction par Yann avant réalisation.
-- Contrôles proportionnés ; aide de Yann pour essais visuels et vérifications
-  externes, avant d'engager des tests navigateur complexes.
-- Réglages modèle/effort proposés par tâche, sans changement de réglage imposé.
-- Lecture des médias/HLS publique par URL ; les droits protègent leur gestion.
-- Administrateurs de Space et auteurs de scénarios de confiance limitée,
-  potentiellement malveillants ou compromis ; isolation et délégation à éprouver.
-- Automatisation activée en production selon Yann ; version et configuration
-  exactes non inspectées dans le cadre local.
-- Lot 02 : mises à jour compatibles Symfony et alignement Vue LMS autorisés ;
-  picomatch à traiter séparément sans correction forcée ni rétrogradation majeure.
-- Actualisation Composer : analyse des ajouts demandée, puis resynchronisation du
-  verrou explicitement autorisée, sans changement de versions ni du packaging.
-- Ancienne valeur SQL de l'historique jamais utilisée en production selon Yann ;
-  nouveau dépôt Git envisagé, sans rotation ni réécriture réalisées par l'audit.
-- Classement des constats par état dans `Findings`, rapports dans `Reports`,
-  preuves dans `Evidence` et nouveaux inventaires dans `Inventories`.
+- Dépôt complet et essais locaux isolés ; la production de Yann est la seule
+  production actuelle connue. Aucun scan ni essai actif de cette installation
+  n'est autorisé par le cadrage ; `tests.yanntassy.fr` reste à préserver.
+- Actualiser les documents et inventaires en place, sans copies historiques
+  inutiles ; conserver les preuves utiles aux constats et à leurs corrections.
+- Analyse sujet par sujet sur demande, puis décision de Yann avant correction.
+  Aucune vulnérabilité nouvelle n'est qualifiée par cette actualisation.
+- Contrôles proportionnés ; confier les essais visuels simples à Yann et lui
+  demander son aide avant un banc navigateur complexe ou un contrôle externe.
+- Médias/HLS publics par URL ; administrateurs de Space et auteurs de scénarios
+  de confiance limitée ; automatisation activée selon Yann. Composition exacte
+  et configuration de son installation non inspectées.
+- SEC-008/011/012 : corrections autorisées et vérifiées localement ; ne pas
+  déduire le déploiement ni une sécurité globale de ces preuves ciblées.
+- SEC-006 : accessibilité picomatch à établir ; aucun fix forcé ni changement
+  majeur autorisé. SEC-009 : comportement de déconnexion à décider après
+  réexamen. SEC-010 : protection Host/proxy non attestée par l'hypothèse mutualisée.
+- DOC-002/004/005 sont des écarts de guides ; DOC-003 est un contrat
+  FileResponse à réexaminer avec ses nouveaux consommateurs, sans exploitation
+  démontrée ni correction décidée.
+- Findings par état, Reports pour les analyses, Evidence pour les preuves et
+  Inventories pour les exports. Git conserve les états remplacés.
 
-## État du lot 01
+## Preuves utiles et reprise
 
-- Révision des sources : `fa21acf5c283d0501ade2dcfa6995dd51810eaa1` ; empreintes
-  vérifiées dans [PERIMETRE.csv](PERIMETRE.csv). Changements limités au dossier
-  documentaire de sécurité.
-- Rapport : [LOT-01.md](LOT-01.md). Entrées : [ENTREES.md](ENTREES.md) et
-  [routes initiales](Evidence/LOT-03/routes-before.csv). Menaces : [MENACES.md](MENACES.md).
-- Couverture : [COUVERTURE.md](COUVERTURE.md) et [ASVS.csv](ASVS.csv).
-- Instantané initial : 308 déclarations dont 157 candidates hors Matrix/Test ; routes
-  dynamiques de menus et moteurs autonomes traités séparément.
-- 1412 fichiers inventoriés ; 345 exigences ASVS référencées, toutes non vérifiées.
-- Contrôles : cohérence de l'extraction et des enregistrements, unicité des
-  noms actifs, intégrité des matrices, chemins/liens et diff documentaire.
-  Aucun test applicatif ni accès de production.
-- DOC-001 : résolu par les modifications déjà présentes au début du lot.
-  DOC-002 : ancien chemin Formulaires dans la carte du projet, signalé.
-- Limites : paramètres d'hébergement, sessions déployées, release/extensions
-  exactes et menus SQL inconnus ; preuves attendues dans les lots responsables.
-
-## État du lot 02
-
-- Révision initiale : `df84bd5a9bf9e56766bb380471d7a101a69907d0` ;
-  [rapport](Reports/LOT-02.md), [preuves](Evidence/LOT-02/README.md) et
-  [inventaire initial de 503 entrées](Inventories/DEPENDANCES-LOT-02.csv).
-- Campagne initiale : trois fichiers de dépendances changés, verrou Composer (deux Symfony vers
-  8.1.11), manifeste/verrou LMS (famille Vue 3.5.43, csstype 3.2.4).
-  Aucun autre paquet ajouté/supprimé/versionné différemment ; RIA/Mermaid inchangés.
-- Résultats acquis : Composer sans avis après correction ; LMS limité à l'avis
-  picomatch ; PHPUnit 30 tests/132 assertions, huit sondes par état et build LMS
-  isolé réussis. Résultats conservés, pas de nouvelle campagne à la reprise.
-- Reprise documentaire : preuves avant/après classées, correspondance des
-  copies auditées/compilées vérifiée et verrou Composer final validé.
-- ASVS : rattachement au rapport ; statuts non vérifiés, aucune conformité déduite.
-- Compléments : SEC-006, images/outils Docker (socket inaccessible), transitives
-  des bundles copiés, ZIP final absent et hébergement non inspecté.
-- Évolutions du cron/configuration hors lot, sans validation de leur sécurité
-  ni réextraction au lot 02 ; inventaire HTTP actualisé au lot 03, métier au lot 12.
-- État Composer courant : [preuves](Evidence/LOT-02/ComposerRefresh/README.md) et
-  [inventaire](Inventories/COMPOSER-CURRENT-LOT-02.csv). Trois dépendances directes
-  ajoutées par Yann (Flysystem, adaptateur S3, client Google), treize paquets
-  supplémentaires ; 36 production/27 développement. Aucun paquet existant mis à
-  jour ou supprimé depuis les corrections initiales ; six fichiers npm identiques.
-- Audit réseau Composer actualisé : aucun avis ni paquet abandonné ; plateforme
-  hôte vérifiée. Verrou initialement désynchronisé à cause du nouveau champ extra,
-  puis corrigé après autorisation : seul content-hash change, validation code 0
-  avec les avertissements préexistants licence et double larapack/dd.
-- Pas de nouveaux tests applicatifs/build ni d'appel Google/AWS au moment de
-  l'audit. Le build applique désormais lui-même la sélection Google sans
-  activer les scripts Composer (voir SEC-007). Auditer les usages des SDK à leur
-  ajout.
-
-## État du lot 03
-
-- Révision : `1aff26d92a78bccc5d66b067f13dd7614f58e6bc` ; arbre propre au départ.
-- [Rapport](Reports/LOT-03.md), [preuves](Evidence/LOT-03/README.md),
-  [inventaire courant](ROUTES.csv) et [delta](Evidence/LOT-03/routes-delta.json).
-- 315 déclarations dans 36 classes, 164 candidates hors Matrix/Test : 150 API,
-  14 non API, 57 GET/107 POST ; 101 POST couverts par CSRF automatique,
-  22 NoTransaction, 53 exemptions WAF. Huit ajouts/un retrait, cron et maintenance.
-- 111 tests existants/327 assertions et six sondes/24 assertions réussis ;
-  les sondes décrivent parfois un défaut et ne prouvent pas une correction.
-- Constats initiaux : trois faibles confirmés (SEC-008/009/012) et deux chaînes
-  PHP à exposition conditionnelle (SEC-010/011). SEC-008/011/012 corrigées
-  depuis la base `50cdf55d5ead8891835996b9824f5f649e7b5cf3`, sans commit créé ;
-  [preuves de correction](Evidence/LOT-03/Fixes/README.md), **167 tests/515 assertions**
-  réussis. SEC-009/010 et DOC-003 restent ouverts. Aucun accès inter-Space,
-  détournement de compte, fuite de code OAuth ou déni de service global démontré.
-- DOC-003 : les en-têtes ajoutés aux FileResponse ne sont pas émis par leur
-  branche de sendResponse ; usage Markdown en pièce jointe, pas d’exploitation prouvée.
-- ASVS : preuves partielles référencées, aucun statut de conformité validé.
-- Limites : transport Apache/proxy, cookies/navigateur, menus SQL et paramètres
-  d’hébergement non éprouvés. Protocole fédéré, ACL métier et automatisation
-  profonde restent aux lots 04/06/07/12/16. Points du lot 02 conservés.
+- [Lot 02](Reports/LOT-02.md), [preuves](Evidence/LOT-02/README.md) et
+  [Composer](Evidence/LOT-02/ComposerRefresh/README.md) : versions/avis et
+  corrections rattachés à leurs sources, pas aux verrous courants.
+- [Lot 03](Reports/LOT-03.md), [preuves](Evidence/LOT-03/README.md) et
+  [correctifs](Evidence/LOT-03/Fixes/README.md) : analyse HTTP et refus ciblés.
+  Les inventaires courants remplacent les anciens exports de cadrage ; les
+  fichiers de preuve restent identifiés par la révision du rapport.
+- [Plan](PLAN.md) et [point de reprise](Reports/CONTINUATION.md) : ordre conseillé,
+  nouveaux sous-lots et commandes de lancement. Aucun lot lancé automatiquement.

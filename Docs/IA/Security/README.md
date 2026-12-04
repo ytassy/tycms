@@ -7,22 +7,31 @@ comprenant le framework, les extensions présentes, le frontend, les dépendance
 les outils, les builds, la distribution, l'updater et les configurations
 versionnées. L'hébergement réel sera contrôlé ensuite avec lui.
 
-La préparation et le lot 01 ont identifié les surfaces, posé le modèle de menace
-et organisé la couverture. Le [lot 02](Reports/LOT-02.md) a produit l'inventaire
-des dépendances, les recherches heuristiques de secrets et les corrections
-ciblées autorisées ; sa couverture reste **partielle**, notamment pour
-picomatch, les images Docker et les artefacts finaux. Les ajouts Composer ont
-été réexaminés : 63 paquets sans avis signalé ; verrou resynchronisé et validé
-sans changement de versions (SEC-007). Le [lot 03](Reports/LOT-03.md) est
-analysé localement ; SEC-008, SEC-011 et SEC-012 sont corrigées et vérifiées
-sur la base `50cdf55`. SEC-009, SEC-010 et DOC-003 restent ouverts. Les autres lots détaillés
-restent à lancer ; **aucune conclusion de sécurité globale n'est acquise.**
-La base de cette cartographie est le commit
-`870b5fda125e29583c5640edf71b7b4c96363497`, avec un arbre de travail initialement
-propre. Chaque lot devra préciser sa propre révision, car le projet peut évoluer.
-Le lot 01 prend pour référence les sources de
-`fa21acf5c283d0501ade2dcfa6995dd51810eaa1`, identifiées également par les
-empreintes de `PERIMETRE.csv`. Ses changements sont exclusivement documentaires.
+Le cadrage décrit les sources de la révision
+`c1fe3c6fb31f7a50238a162deac0d79a85dffa70`. Il comprend Form et son captcha,
+les comptes de service/MCP, les jobs, le journal et les notifications, TyCatalog
+et le client d'installation, les intégrations Google/iCal et les rendus de
+scénarios. [Les inventaires](Inventories/CURRENT.json) recensent **414 déclarations
+de routes dans 52 classes** et **2019 fichiers**. Les 263 déclarations hors
+Matrix/Test sont des candidates conditionnées au chargement des extensions,
+pas les routes observées sur l'installation hébergée.
+
+Cette actualisation est **documentaire** : elle repère les surfaces et les
+contrôles à éprouver, sans nouvel audit complet, test applicatif ni correction.
+Les inventaires courants remplacent les descriptions dépassées ; Git conserve
+leur historique. Les preuves utiles aux constats restent liées à leur révision.
+
+Le [lot 02](Reports/LOT-02.md) reste partiel ; ses avis et versions ne décrivent
+pas les dépendances actuelles. Le [lot 03](Reports/LOT-03.md) conserve ses preuves
+HTTP locales et les corrections SEC-008/011/012, sans couvrir les nouvelles
+routes ni garantir les contrôles du code modifié depuis. SEC-006, SEC-009,
+SEC-010 et DOC-003 restent à réexaminer. Les lots 04 à 17 restent à lancer ;
+**aucune conclusion de sécurité globale n'est acquise.**
+
+Yann indique que sa propre installation est la seule production actuelle.
+Sa composition exacte reste à rapprocher du dépôt avec lui ;
+`tests.yanntassy.fr` reste une production à préserver. Le cadrage n'autorise
+aucun scan ni essai actif sur cet hébergement.
 
 ## Audit automatique différentiel
 
@@ -58,23 +67,25 @@ le code, code mort, test manquant, dette — sont rangées dans un fichier
 compagnon `Reports/AUTO-<date>-<sha>-observations.md`. Elles ne reçoivent ni
 identifiant ni gravité et ne figurent pas au registre des constats.
 
-Cet audit **ne remplace pas** les lots ci-dessous : il examine un diff, alors que
-les lots suivent les données à travers les routes, les ACL et les Spaces. Il
+Cet audit **ne remplace pas** les lots ci-dessous : il part des changements
+pour suivre leurs impacts, alors que les lots couvrent aussi les domaines
+inchangés à travers les routes, les ACL et les Spaces. Il
 signale les régressions nouvelles ; il ne produit pas de conclusion globale.
 
 | Document | Rôle |
 | --- | --- |
 | [Plan des lots](PLAN.md) | Ordre conseillé, points d'entrée, vérifications et commandes de lancement en conversation. |
-| [Cartographie initiale](CARTOGRAPHIE.md) | Actifs, frontières de confiance, limites connues et écarts entre guides et code. |
+| [Cartographie courante](CARTOGRAPHIE.md) | Actifs, frontières de confiance, limites connues et écarts entre guides et code. |
 | [Suivi](SUIVI.md) | État actuel des lots, registre des constats et modèle de fiche. |
 | [Modèles et effort](MODELES.md) | Réglages proposés selon la difficulté et le budget. |
-| [Rapport du lot 01](LOT-01.md) | Décisions de périmètre, observations et limites du cadrage réalisé. |
+| [Cadrage du lot 01](LOT-01.md) | Périmètre courant, décisions et limites de l'inventaire. |
 | [Rapport du lot 02](Reports/LOT-02.md), [point de reprise](Reports/CONTINUATION.md) | Résultats des dépendances, corrections vérifiées et compléments ouverts ; point de reprise courant partagé avec le lot 03. |
-| [Rapport du lot 03](Reports/LOT-03.md), [preuves](Evidence/LOT-03/README.md) | Analyse HTTP locale, inventaire actualisé, trois corrections vérifiées et points ouverts. |
+| [Rapport du lot 03](Reports/LOT-03.md), [preuves](Evidence/LOT-03/README.md) | Preuves HTTP locales, trois corrections vérifiées et points ouverts à réexaminer avec les nouveaux usages. |
 | [Constats](Findings/README.md) | Fiches par cause, classées selon leur état ; un avis amont n'est pas une exploitation applicative démontrée. |
 | [Preuves du lot 02](Evidence/LOT-02/README.md), [inventaire initial](Inventories/DEPENDANCES-LOT-02.csv) | Audits, sondes et empreintes avant/après ; inventaire figé avant correction, pas une SBOM du déploiement. |
-| [Actualisation Composer](Evidence/LOT-02/ComposerRefresh/README.md), [inventaire courant](Inventories/COMPOSER-CURRENT-LOT-02.csv) | Ajouts de Yann, avis et validation ; empreintes avant/après resynchronisation autorisée du verrou. |
+| [Actualisation Composer du lot 02](Evidence/LOT-02/ComposerRefresh/README.md), [inventaire de cette analyse](Inventories/COMPOSER-CURRENT-LOT-02.csv) | Preuves liées au lot 02 ; malgré son nom, ce CSV n'est pas l'inventaire du verrou actuel. |
 | [Entrées et contrôles](ENTREES.md), [routes](ROUTES.csv) | Entrées HTTP, dynamiques et autonomes, cibles et protections à éprouver. |
+| [Métadonnées des inventaires](Inventories/CURRENT.json) | Révision source, méthode d'extraction, comptes et empreintes des CSV courants. |
 | [Modèle de menace](MENACES.md) | Actifs, acteurs, frontières de confiance et scénarios d'abus. |
 | [Couverture](COUVERTURE.md), [ASVS](ASVS.csv), [périmètre](PERIMETRE.csv) | Exigences et fichiers affectés aux lots, avec preuves restant à établir. |
 
@@ -147,12 +158,12 @@ réel reste « non vérifiée » tant que son résultat n'est pas connu.
 
 Utiliser [OWASP ASVS 5.0.0](https://asvs.owasp.org/) comme grille de couverture,
 avec le niveau 2 comme point de départ proposé pour cette application à comptes
-et Spaces. Le lot 01 précisera les exigences applicables et les renforcements
-nécessaires sur ROOT, les secrets et l'exécution de code. Cela ne constitue
+et Spaces. [La couverture](COUVERTURE.md) définit les exigences à examiner et
+les renforcements retenus sur ROOT, les secrets et l'exécution de code. Cela ne constitue
 ni une certification ni une conformité ASVS déjà vérifiée.
 
-Le lot 01 construira une matrice des exigences applicables, avec leurs
-identifiants versionnés, les lots responsables et les preuves attendues. Chaque
+La matrice [ASVS.csv](ASVS.csv) contient les identifiants versionnés, les lots
+responsables et les preuves attendues ; l'applicabilité reste à qualifier. Chaque
 exigence devra finir couverte, reportée ou non applicable avec justification.
 
 La clôture exige de rapprocher cette matrice, l'inventaire des routes et

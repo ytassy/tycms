@@ -71,9 +71,11 @@ artefacts distribués, transitives et contrôles complets des autres lots manque
 **Les 345 statuts ASVS restent non vérifiés.** Une correction locale vérifiée
 dans une fiche SEC ne vérifie pas à elle seule une exigence ASVS entière.
 
-Les matrices de routes et de fichiers du lot 01 restent des instantanés de ce
-cadrage, pas des preuves de sécurité du cron modifié en parallèle. Leur remise
-en concordance avec les nouvelles entrées appartient aux lots 03/12 puis 17.
+Les matrices [ROUTES.csv](ROUTES.csv) et [PERIMETRE.csv](PERIMETRE.csv)
+décrivent le cadrage courant, identifié par [CURRENT.json](Inventories/CURRENT.json).
+Leur actualisation ne renouvelle ni les avis de dépendances ni les validations
+des lots 02/03. Les preuves conservées dans `Evidence` restent attachées à leur
+révision ; les nouvelles surfaces sont **inventoriées, non auditées**.
 
 ## Surfaces à examiner et responsabilité
 
@@ -90,20 +92,45 @@ leur adéquation au domaine devra être établie, pas déduite de leur nom.
 | Sessions PHP/SQL et RunSession | 06, 05, 12 | Fixation/renouvellement, expiration, révocation et identité interne. |
 | SSO/OAuth/JWT et clients OIDC | 07, 11, 13 | Flux, validation d'identité, secrets et rejeu. |
 | SQL/ORM, Forms, ObjectValidator et helpers | 08, 04 | Paramétrage, champs autorisés, invariants, rollback et concurrence. |
+| Form utilisateurs, versions, réponses, bindings et captcha PoW Core | 08, 04, 03, 09, 12, 13 | Jeton/session, contexte serveur, conditions recalculées, migration, anti-rejeu même après suppression, consommation atomique, quotas et confidentialité des réponses. |
 | Pages, composants, ancien HTML, SCSS, shortcodes et SVG | 09, 04, 08 | Entrées/rendus sûrs, brouillons et appels IA compris. |
 | Vue, stores, `v-html`, previews, Mermaid et bibliothèques publiées | 09, 03, 02 | Isolation navigateur, messages, DOM et versions effectivement livrées. |
 | Médias, HLS, polices et répertoires | 10, 04, 11, 16 | Chemins, types actifs, écriture et exposition web ; lecture publique assumée. |
 | IA, SMTP, polices distantes, notifications et HTTP | 11, 07, 10, 12, 14 | Destinations, TLS, réponses, coûts et confidentialité. |
 | Automatisation entière, actions Core et bouton de page | 12, 04, 08, 13 | Principaux, permissions actuelles, authentification, budgets et transactions. |
+| Comptes de service, api_tokens et MCP | 05, 12, 04, 08, 13 | Expiration/révocation, compte actif, portée du Space, actions autorisées au dispatch, budgets et confidentialité de mcp_executions. |
+| Rendu HTML de scénario, préparation Form et actions de session | 09, 12, 04, 13 | Effets permis, principal auteur, confidentialité des lectures, patches, purification, namespace de session et absence d'écriture sur run différé. |
+| File de jobs, worker secret, ping public, admin ROOT et handlers | 12, 04, 08, 11, 13 | Principal none/user/system, droits actuels, payload sans secret, bail/reprise/idempotence, budgets et bornes serveur des déclencheurs. |
+| Journal métier, audiences, fan-out et notifications personnelles | 13, 04, 08, 12 | Permission par Space, destinataires bornés, propriétaire, compte bloqué/service et retrait des droits entre événement et livraison. |
+| Connexions personnelles, ntfy/webhook et journaux SMTP | 11, 13, 04, 09, 12 | URL publique épinglée, permission du canal, chiffrement, secrets masqués, HTML isolé et rétention des données personnelles. |
+| Google Sheets/Agenda et lecture iCal | 11, 12, 13, 02 | Identifiants chiffrés, droits de publication/action, données externes non fiables, SSRF, taille/décompression et expansion des récurrences. |
 | Security : politique, en-têtes, WAF et exemptions | 03, 04, 09 | Défauts, modes effectifs et absence de confiance excessive dans le WAF. |
 | CryptHelper, secrets fournisseurs, logs et erreurs | 13, 02, 07, 12, 15 | Confidentialité de bout en bout, crypto, rotation et diagnostics. |
 | Composer, npm, Mermaid, LMS et bibliothèques copiées | 02, 09, 14 | Inventaire des versions embarquées et avis applicables. |
 | Build système/extension, publication, distribution et signatures | 14, 02, 15 | Chaîne de confiance, paquets altérés, exclusions et clés. |
-| Chargement des extensions, Tools, TyCatalog, LMS, Matrix dormant, Test | 14, 16, 04, 02 | Conditions d'activation et réaudit obligatoire de toute nouvelle exposition. |
+| TyCatalog serveur et client Core d'installation/mise à jour/désinstallation | 14, 04, 10, 11, 13 | Capacités Bearer, catalogue/version/licence/canal réels, signature du paquet, compatibilité, extraction, rollback et hook PHP. |
+| Chargement des extensions, Tools, TyCatalog, Automation, Form, LMS, Matrix dormant, Test | 14, 16, 04, 02 | Conditions d'activation et réaudit obligatoire de toute nouvelle exposition. |
 | Updater, états, backup MariaDB et migrations | 15, 13, 08 | États/verrous, actions autonomes, interruption et récupération isolée. |
 | Docker, outils SQL, exemples de configuration et commandes | 16, 02, 14 | Séparation DEV/production et conditions requises par le déploiement. |
 | Hébergement, proxy, droits SQL/disque, TLS et sauvegardes externes | 16 avec Yann | Preuves de configuration réelle ; non observées dans cet audit local. |
 | Tests/fixtures, guides et métadonnées | Lot métier concerné puis 17 | Fiabilité des preuves, cohérence des contrats et absence de trou de couverture. |
+
+## Rattachement des nouvelles surfaces à ASVS
+
+Les identifiants restent ceux d'ASVS 5.0.0 ; aucun référentiel nouveau n'est
+ajouté et aucun statut n'est validé par le cadrage. La colonne `preuve_attendue`
+du CSV précise les nouvelles surfaces pour les groupes concernés :
+
+| Frontière | Groupes du CSV à examiner | Lots |
+| --- | --- | --- |
+| Formulaires, conditions, captcha et rejeu | 2.2 (logique métier), 4 (API), 8 (autorisation), 15.4 (concurrence) | 08, 03, 04 |
+| Comptes de service/MCP, jobs et contexte transitoire | 4 (API), 8 (autorisation), 13.3 (secrets), 15.4 (concurrence) | 05, 12, 04, 13 |
+| Audiences, connexions, corps SMTP et traces | 8 (autorisation), 13.3–13.4 (secrets/configuration), 14 (données), 16 (journalisation) | 13, 04, 11 |
+| Réseau iCal/notifications/catalogues et paquets PHP | 1 (encodage/assainissement), 3.6 (dépendances), 12 (communications), 15.2 (architecture) | 11, 14, 02, 09 |
+
+Ce rattachement guide les analyses ; l'applicabilité exacte de chaque exigence
+reste à qualifier dans son lot. Ne pas déduire d'un test nommé « sécurité »
+qu'une exigence entière ou tous ses consommateurs sont couverts.
 
 ## Conditions de clôture de la couverture
 

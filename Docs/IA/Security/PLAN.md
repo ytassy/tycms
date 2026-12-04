@@ -11,6 +11,22 @@ et sorties, les moteurs internes et la chaîne de distribution. Avancer un lot
 si le cadrage révèle une exposition plus urgente. Découper un lot trop large
 en sous-lots numérotés, avec leur couverture dans le suivi.
 
+Le cadrage courant est décrit dans [CURRENT.json](Inventories/CURRENT.json).
+Il ne relance aucun lot : les preuves 02/03 restent limitées à leur révision.
+Ordre conseillé pour la reprise, à décider avec Yann lors de son lancement :
+
+1. **04 puis 05 ciblé comptes de service** : droits, délégation, Space réel et
+   cycle de vie des jetons utilisés par les nouveaux consommateurs.
+2. **12-MCP / 12-jobs et 08-formulaires** : exécution de code déléguée,
+   principal système, soumission publique, rejouements et captcha.
+3. **14-catalogues**, avec 10/11 : installation de PHP, signatures/archives,
+   publication distante, mises à jour et désinstallation.
+4. **13-notifications/journaux et 11-réseau**, avec 09 : audiences,
+   connexions privées, corps SMTP, SSRF, iCal/Google et HTML de scénario.
+5. Reprendre 02/03 sur les dépendances et exceptions actuelles, puis les lots
+   restants et la revue croisée. Avancer un contrôle transverse si les lots
+   précédents en dépendent ; les priorités ne sont pas un classement de failles.
+
 | Lot | Sujet | But principal | Profil |
 | --- | --- | --- | --- |
 | 01 | Cartographie et modèle de menace | Définir actifs, attaquants, routes, frontières et couverture attendue. | A |
@@ -20,12 +36,12 @@ en sous-lots numérotés, avec leur couverture dans le suivi.
 | 05 | Connexion, inscription, récupération et Mon compte | Examiner les prises de compte et les opérations sensibles. | A |
 | 06 | Sessions | Vérifier création, renouvellement, expiration et révocation. | A |
 | 07 | SSO et OAuth | Vérifier les identités, les retours externes et les jetons. | A+ |
-| 08 | Entrées serveur, SQL et persistance | Rechercher injections, affectations excessives et défauts de transaction. | A |
+| 08 | Entrées serveur, formulaires utilisateurs, SQL et persistance | Examiner soumissions publiques, captcha, versions et invariants, injections et transactions. | A |
 | 09 | HTML, Vue et contenus éditoriaux | Rechercher les XSS et les sorties de l'isolation des aperçus. | A |
 | 10 | Médias et système de fichiers | Rechercher traversées, fichiers actifs et accès indus. | A |
 | 11 | Appels externes, IA et e-mails | Examiner SSRF, fuite de données, outils IA et abus de services. | A |
-| 12 | Automatisation, webhooks et cron | Vérifier l'exécution déléguée, l'authentification des déclencheurs et les budgets. | A+ |
-| 13 | Chiffrement, journaux et confidentialité | Examiner protection des secrets et divulgation dans les sorties et erreurs. | A |
+| 12 | Automatisation, MCP, jobs, webhooks et cron | Vérifier les principaux, les déclencheurs et l'exécution différée/transitoire, avec leurs budgets. | A+ |
+| 13 | Chiffrement, journal, notifications et confidentialité | Examiner secrets, audiences, livraisons et divulgation dans les sorties et erreurs. | A |
 | 14 | Build, distribution et extensions | Examiner la chaîne de confiance jusqu'au paquet installé. | A+ |
 | 15 | Updater, migrations, sauvegarde et restauration | Vérifier les opérations autonomes privilégiées et les états interrompus. | A+ |
 | 16 | Configuration et préparation du déploiement | Auditer les configurations versionnées et préparer la revue de l'hébergement avec Yann. | S, élevé ; A si ambiguïté |
@@ -88,6 +104,10 @@ en sous-lots numérotés, avec leur couverture dans le suivi.
 - Tests de départ : `AclHelperTest`, `ObjectAclDelegationTest`,
   `RootPermissionPolicyTest`, `RoleSecurityIntegrationTest` et
   `ObjectAclIntegrationTest`, sous `src/tests`.
+- Inclure les nouveaux consommateurs : formulaires/réponses et hôtes,
+  journal par Space, boîtes et connexions personnelles, sources/catalogues,
+  jobs sous principal `user`/`system`, MCP et préparation/rendu de scénario.
+  Vérifier notamment le retrait de droit entre publication/enfilement et usage.
 
 ## 05 — Connexion, inscription, récupération et Mon compte
 
@@ -98,6 +118,11 @@ en sous-lots numérotés, avec leur couverture dans le suivi.
   anti-abus des e-mails, unicité et concurrence, jetons expirés/consommés.
 - Examiner modification d'e-mail, liaison/déliaison d'identité, dernier moyen
   de connexion et réauthentification. Présenter séparément les choix produit.
+- Inclure `WFServiceAccount`, `ServiceAccountTokenHelper`, `api_tokens` et
+  l'administration ROOT : compte `service` sans connexion interactive,
+  génération/hachage, secret visible à la création seulement, portée de Space,
+  expiration/révocation et refus du compte bloqué ou supprimé. Distinguer ces
+  jetons d'API des comptes de service Google et des jetons TyCatalog.
 - Tests de départ : `LocalPasswordPolicyTest`, `MyAccountTest` et intégrations
   Authentication, Registration, PasswordReset, MyAccount et UserAdmin.
 
@@ -135,6 +160,27 @@ en sous-lots numérotés, avec leur couverture dans le suivi.
 - Choisir les tests selon les opérations trouvées ; intégrer MySQL uniquement
   lorsque les garanties de concurrence/persistance l'exigent.
 
+### 08-formulaires — Soumission, réponses et captcha
+
+- Lire [Extensions — Form](../../EXTENSIONS.md#formulaires-utilisateurs-plg_form),
+  `Form/WF`, `Form/Definition`, `Form/ExtensionApi/Runtime` et `Core/Captcha`.
+  Distinguer `plg_form` des formulaires techniques `framework/Lib/Forms`.
+- Suivre publication/preflight/migration des versions, verrous, API des hôtes
+  et bindings. Une référence d'hôte ne donne pas un droit de lecture/édition.
+- Vérifier signature, expiration et session du jeton public, définition/version
+  relues, accès au formulaire, champs inconnus, conditions recalculées et
+  `context` serveur. Tester soumission concurrente, unicité et jeton consommé
+  après suppression d'une réponse, stockage activé ou désactivé.
+- Captcha : création publique bornée et CSRF, purpose/contexte, expiration,
+  preuve liée à la soumission et consommation atomique ; examiner les quotas
+  sans confondre preuve de travail et autorisation métier.
+- Scénarios de préparation/soumission : principaux, patches et divulgation de
+  lectures privées, erreurs, conservation des réponses dans les runs ; lot 12.
+- Tests à sélectionner : `FormSubmissionTokenTest`, `FormRuntimeEngineTest`,
+  `FormConditionFixturesTest`, `PowProofTest`, puis intégrations
+  `FormSubmissionIntegrationTest`, `FormCaptchaIntegrationTest`,
+  `FormMigrationIntegrationTest` et `FormAdminRefusalIntegrationTest` si nécessaire.
+
 ## 09 — HTML, Vue et contenus éditoriaux
 
 - Examiner `framework/Lib/HtmlSanitizer`, `Core/Helper/Page`, composants de page,
@@ -147,6 +193,10 @@ en sous-lots numérotés, avec leur couverture dans le suivi.
   `PageMermaidTest`, `ShortCodePreviewTest`, `EmailTemplateContentTest` et
   les tests Node `pagePreviewDocument.test.js`, `pageAiTools.test.js`.
 - Confier à Yann les essais navigateur précis que les tests ne représentent pas.
+- Inclure historique de pages, réponses riches des formulaires, texte des
+  notifications, corps SMTP affichés en iframe, et `core.automation-html` :
+  sortie `print`/`return`, purification finale, budgets au rendu et confidentialité
+  des lectures. Une exécution sans historique peut encore exposer des données.
 
 ## 10 — Médias et système de fichiers
 
@@ -171,10 +221,15 @@ en sous-lots numérotés, avec leur couverture dans le suivi.
   confirmations des outils IA, ACL au moment de l'action et injection de prompt.
 - Vérifier destinataires/en-têtes d'e-mail, modèles, abus d'envoi et coût des
   appels IA ; rapprocher les notifications du lot 12.
+- Inclure `Core/Notification/Transport` (ntfy/webhook générique et profils de
+  scénario), `PublicUrlGuard`, `IcalFetcher`/`IcalEventReader` et les SDK
+  Google Sheets/Agenda. Vérifier DNS épinglé, compression/taille, HTTP/HTTPS
+  selon le contrat, expansion des récurrences, permissions de publication et
+  données envoyées. Examiner les URL de catalogues et de ZIP au lot 14.
 - Tests de départ : `AiGatewayTest`, `AiWorkflowTest`, `MailHelperTest`,
   `EmailRendererTest` et tests Node des outils IA.
 
-## 12 — Automatisation, webhooks et cron
+## 12 — Automatisation, MCP, jobs, webhooks et cron
 
 - Inclure tout `core_extensions/Automation`, les actions Core, les boutons de
   page et les appels `emit`/`triggerNow`. Ne pas se limiter aux éléments des guides.
@@ -188,6 +243,48 @@ en sous-lots numérotés, avec leur couverture dans le suivi.
   `RunSessionTest` et tests Node d'automatisation. Inventorier les scénarios
   d'intégration effectivement disponibles avant de conclure à leur couverture.
 
+### 12-MCP — Code éphémère et comptes de service
+
+- Partir de `AutomationMcpController`, `WFAutomationMcp`, `McpProtocol`,
+  `McpToolCatalog`, `McpCodeRunner` et `ServiceAccountTokenHelper`.
+- Distinguer le POST authentifié par Bearer des GET documentaires acceptant
+  aussi ROOT ; contrôler la portée du jeton et le principal à chaque action.
+- Vérifier tous les outils JSON-RPC, la restriction `external` dans le catalogue
+  **et** au dispatch, les bornes du langage/payload, les appels directs et
+  l'injection de contenu hostile. Examiner `mcp_executions`, les erreurs et la
+  révocation après ouverture d'un client ; la session HTTP ne doit pas élargir
+  les droits du compte de service.
+- Tests disponibles : `McpToolCatalogTest`, `ServiceAccountTokenHelperTest`,
+  `AutomationMcpIntegrationTest`, `AutomationMcpDocumentsTest`.
+
+### 12-jobs — Exécution différée et principal système
+
+- Lire [JOBS](../../JOBS.md), `Core/JobQueue`, `ExtensionApi/Job`, les trois
+  chemins de déclenchement (worker secret, ping anonyme, exécution admin ROOT),
+  les producteurs et handlers Mail/Notification.
+- Vérifier secret distinct du CRON, `NoTransaction`, budgets et verrous,
+  réservation/bail/reprise, retry/cancel et idempotence des effets externes.
+- Examiner les principaux none/user/system, le compte réservé ID 2, le Space
+  réel et les droits retirés entre enfilement et exécution. Le ping public
+  doit seulement drainer du travail dû ; mesurer ses bornes côté serveur.
+- Vérifier payload sans secret ni classe arbitraire, destinataires des handlers,
+  atomicité de l'enfilement et du commit métier ; notifications au lot 13.
+- Tests disponibles : unités `src/tests/Unit/Job`, `MailJobHandlersTest`,
+  intégrations `JobQueueIntegrationTest` et `JobAdminIntegrationTest`.
+
+### 12-transitoire — Rendu public et préparation de formulaire
+
+- Suivre `AutomationTransientRunner`, `PageScenarioHtmlHelper` et
+  `FormPublicRuntime` : auteur/Space explicites, sélection des effets permis,
+  limites, absence de run/outbox et comportement des erreurs.
+- Vérifier qu'une page/formulaire public ne divulgue pas une lecture privée
+  du principal auteur ; les deux parcours transitoires autorisent les actions
+  pures ou de lecture et excluent écriture/appels externes.
+- Inclure les actions de session navigateur : espace de noms par Space,
+  valeurs bornées et refus d'écriture sur exécution différée.
+- Tests disponibles : `PageAutomationHtmlTest`, `FormPublicRuntimeTest`,
+  `PageAutomationHtmlIntegrationTest`, `FormPreparationIntegrationTest`.
+
 ## 13 — Chiffrement, journaux et confidentialité
 
 - Lire [Chiffrement](../../CRYPTO.md), [Journaux](../../LOGGING.md),
@@ -199,6 +296,23 @@ en sous-lots numérotés, avec leur couverture dans le suivi.
 - Lire aussi les sorties autonomes de l'updater et du serveur de distribution,
   non couvertes par le runner principal.
 - Tests de départ : `CryptHelperTest`, `LogsTest` et `Framework/LoggingTest`.
+
+### 13-notifications — Audiences, connexions et conservation
+
+- Lire [NOTIFICATIONS](../../NOTIFICATIONS.md), [MAIL](../../MAIL.md),
+  `Core/Event`, `AclUserResolver`, `Core/Notification`, `WFAdminJournal`,
+  `WFNotification`, `WFNotificationPreferences` et `WFMailLog`.
+- Vérifier contenu minimal du journal, audiences bornées et résolution inverse,
+  `SYS_EVENT_READ` au Space réel, propriétaire des connexions/préférences,
+  permission du webhook, retrait de droit avant fan-out/livraison et comptes
+  bloqués/service exclus selon le contrat.
+- Vérifier chiffrement des connexions, masquage, essais d'envoi, garde SSRF,
+  placeholders et liens, corps SMTP/erreurs privés, rétention/purge et données
+  potentiellement personnelles dans les runs. Le mode de formulaire sans
+  stockage ne suffit pas à garantir l'absence de copie des réponses.
+- Tests disponibles : unités `Core/Notification`, `EventJournalListenerTest`,
+  `MailLogHelperTest` ; intégrations Journal, Notification et MailLog selon
+  le contrat ciblé, sans appel SMTP/HTTP réel.
 
 ## 14 — Build, distribution et extensions
 
@@ -214,6 +328,21 @@ en sous-lots numérotés, avec leur couverture dans le suivi.
 - Vérifications ciblées proposées : `php update_server/tests/run.php`,
   `php build_extensions/test.php` et lecture des contrôles de `build/test.php`.
   Les exécuter seulement dans l'environnement requis, avec clés/paquets factices.
+
+### 14-catalogues — Serveur TyCatalog et client d'installation Core
+
+- Lire [EXTENSIONS](../../EXTENSIONS.md), `TyCatalog/Controller`, WF/helpers,
+  `Core/WF/Admin/WFExtensionSource`, `WFExtensions` et `Core/Helper/Extension`.
+- Publication distante : capacités du jeton par catalogue, créateur encore
+  autorisé, HTTPS, ZIP référencé ou uploadé, licence, canal, retrait/réactivation
+  et rétention. Distribution : brouillons/versions retirées, notes et archive.
+- Client ROOT : sources et clés de confiance, signatures liant manifeste/ZIP,
+  compatibilité/dépendances, réseau, chemins/liens/collisions, fichiers privés,
+  migration, activation/finalisation/rollback et reprise interrompue.
+- Désinstallation : origine catalogue, identité réelle, hook PHP et effets
+  fichiers/SQL. Une signature ne confine pas le hook ni le code installé.
+- Tests disponibles : unités `Core/ExtensionCatalog` et `Core/TyCatalog`,
+  `TyCatalogSchemaTest` ; compléter seulement par les fixtures isolées utiles.
 
 ## 15 — Updater, migrations, sauvegarde et restauration
 
@@ -255,11 +384,12 @@ en sous-lots numérotés, avec leur couverture dans le suivi.
 
 ## Instructions réutilisables pour lancer le travail
 
-Pour commencer :
+Pour actualiser de nouveau le cadrage :
 
-> Lance le lot 01 de Docs/IA/Security/PLAN.md. Analyse seulement, sans correction
-> applicative. Complète la cartographie et les matrices de couverture, puis
-> présente les choix à trancher et mets à jour le suivi.
+> Actualise le cadrage de Docs/IA/Security à partir du dépôt courant : extensions,
+> routes, fichiers, frontières et priorités. Remplace les états dépassés sans
+> créer d'historique documentaire ; conserve les preuves utiles aux constats.
+> Aucun nouvel audit complet, correctif applicatif ni test de production.
 
 Pour un autre sujet :
 
@@ -274,15 +404,11 @@ Pour une correction décidée :
 > correction, les vérifications utiles et les mises à jour documentaires,
 > puis indique les risques et essais manuels restants.
 
-Pour poursuivre après l'actualisation Composer du lot 02 :
+Pour commencer la reprise prioritaire :
 
-> Lance le lot 03 de Docs/IA/Security/PLAN.md, en analyse seule. Lis le suivi,
-> le rapport LOT-02 et CONTINUATION.md ; relève la révision actuelle. Actualise
-> l'inventaire HTTP pour les évolutions du cron. Analyse le routage, Host/proxy,
-> les protections CSRF et leurs exceptions, les GET à effet de bord, les routes
-> non API et les protections navigateur. Suis les contrôles jusqu'à leurs effets
-> avant de qualifier une faille. Utilise des vérifications locales proportionnées,
-> sans accès de production ni test navigateur complexe. Complète le rapport,
-> les preuves, les fiches et le suivi dans Docs/IA/Security. Présente les constats,
-> les limites et les options ; ne modifie pas le code applicatif ni les
-> dépendances avant ma décision. Conserve les points ouverts du lot 02.
+> Lance le lot 04 de Docs/IA/Security/PLAN.md en analyse seule. Lis SUIVI.md,
+> Reports/CONTINUATION.md et les inventaires courants ; relève la révision.
+> Inclue Form, comptes de service/MCP, jobs, notifications/journal et catalogues.
+> Suis les ressources vers leur Space réel et les appels internes différés ou
+> transitoires. Documente preuves, limites et options sans corriger le code ni
+> les dépendances. Aucun accès actif à la production ni banc navigateur complexe.

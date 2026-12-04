@@ -3,17 +3,16 @@
 ## Lecture de l'inventaire
 
 [ROUTES.csv](ROUTES.csv) contient les **déclarations statiques**, une ligne par
-méthode HTTP et action. Les sources et lignes désignent l'arbre courant décrit
-dans [le rapport du lot 03](Reports/LOT-03.md). L’instantané du lot 01
-est conservé dans [les preuves](Evidence/LOT-03/routes-before.csv). La colonne
+méthode HTTP et action. Les sources et lignes désignent la révision indiquée
+dans [CURRENT.json](Inventories/CURRENT.json). La colonne
 `ligne` courante désigne le début de la méthode PHP. Les colonnes
 d’autorisation et de Space sont des contrats à éprouver, pas des garanties vérifiées pour chaque appel.
 
-L’actualisation du lot 03 utilise [la réflexion PHP](Evidence/LOT-03/extract-routes.php)
+L’extraction utilise [la réflexion PHP](Evidence/LOT-03/extract-routes.php)
 sur les déclarations et leurs arguments. Seul l’autoload est chargé : aucun
 constructeur de contrôleur ou d’attribut, aucune configuration locale ni
 initialisation d’Application. Les cibles et contrats métier de l’inventaire
-sont conservés et complétés par lecture des nouveaux appels. Les appels
+sont des repères de lecture complétés pour les nouvelles familles. Les appels
 indirects, hérités, depuis une vue ou une extension doivent être suivis dans les lots concernés.
 La colonne `effet_famille` décrit les effets possibles de la famille, pas un
 effet de bord démontré pour chacune de ses routes. Un GET n'est pas présumé pur.
@@ -22,17 +21,19 @@ effet de bord démontré pour chacune de ses routes. Un GET n'est pas présumé 
 
 | Ensemble | Déclarations méthode/verbe | Enregistrement repéré |
 | --- | --- | --- |
-| Core | 141 | Contrôleurs retournés par `Core/Plugin::getControllers()` ; socle obligatoire. |
+| Core | 195 | Contrôleurs retournés par `Core/Plugin::getControllers()` ; socle obligatoire. |
 | MainTemplate | 2 | CSS et essai d'e-mail, enregistrés par la template obligatoire. |
-| Automation | 21 | Chargement optionnel ; activée en production selon Yann. |
+| Automation | 24 | Chargement optionnel, actif par défaut ; activée en production selon Yann au cadrage. |
+| Form | 14 | Chargement optionnel, actif par défaut, indépendant d'Automation pour le formulaire de base. |
+| TyCatalog | 28 | Optionnel ; actif par défaut en DEV, désactivé par défaut en production, surcharge possible. |
 | Test | 3 | Extension chargée uniquement lorsque `Configuration.dev` est vrai. |
 | Matrix | 148 | Contrôleur absent du tableau retourné par son plugin ; déclarations dormantes. |
-| **Total** | **315** | 36 classes annotées, dont `HomeController` sans action annotée. |
+| **Total** | **414** | 52 classes annotées, dont `HomeController` sans action annotée. |
 
-Les 164 déclarations hors Matrix/Test représentent 150 API et 14 routes non
-API, soit 57 GET et 107 POST. Leurs noms sont uniques dans cet ensemble.
-Le [delta](Evidence/LOT-03/routes-delta.json) retire POST `/automation/cron`,
-ajoute GET/POST `/cron` et six routes de maintenance/relance Automation.
+Les 263 déclarations hors Matrix/Test représentent 249 API et 14 routes non
+API, soit 98 GET et 165 POST. Leurs noms sont uniques dans cet ensemble.
+Ce total inclut toutes les extensions facultatives présentes ; leur activation
+réelle n'a pas été lue dans la configuration de l'installation de Yann.
 Cette vérification ne prouve pas l'absence de collision avec les routes
 dynamiques ou avec une extension installée différente sur le serveur.
 
@@ -43,13 +44,13 @@ dynamiques ou avec une extension installée différente sur le serveur.
   `resolve()` extrait paramètres et attributs. Les entrées `ControllerParam`
   peuvent renvoyer à un schéma serveur ; cette validation ne vaut pas ACL.
 - Le runner vérifie `X-CSRF-Token` pour une API non exemptée hors GET/HEAD/OPTIONS.
-  Cela couvre 101 POST parmi les 164 déclarations candidates.
+  Cela concerne 150 POST parmi les 263 déclarations candidates.
 - `ControllerManager::onControllerCall()` traite l'attribut ACL de méthode.
-  Une seule déclaration de cet ensemble porte un tel attribut : les autres
+  Vingt déclarations de cet ensemble portent un tel attribut : les autres
   dépendent des contrôles métier, à suivre dans les WF et autres cibles.
-- 22 déclarations portent `NoTransaction`. Les autres sont encadrées par le
+- 28 déclarations portent `NoTransaction`. Les autres sont encadrées par le
   runner ; les fichiers statiques et moteurs autonomes restent en dehors.
-- 53 déclarations portent une exemption WAF de classe ou de méthode. Les autres
+- 63 déclarations portent une exemption WAF de classe ou de méthode. Les autres
   dépendent du mode configuré et de l'exemption ROOT. Le WAF peut être désactivé
   et ne fournit ni autorisation ni CSRF ni limite globale de lecture du corps.
 
@@ -76,14 +77,28 @@ permissions listées suffisent pour toutes les opérations.
 | `/administrator/api/fonts/*` | `WFFont` ; FONT_ADD/FONT_MANAGE | Polices globales et sélection par Space ; réseau, disque et SQL | 10, 11, 04 |
 | `/administrator/api/languages/*` | `WFLanguage` ; LANG_OVERRIDE_CRUD et droits de sélection | Space, langue et héritage ; surcharges et texte riche | 04, 08, 09 |
 | `/administrator/api/ext/*` | `WFExtensions` ; contrat de l'extension, ROOT pour Security | Space cible et extension chargée ; configuration potentiellement sensible | 04, 03, 13 |
+| `/administrator/api/ext/migrations*`, `/ext/uninstall`, `/ext/updates` | `WFExtensions` ; ROOT pour la gestion | Extension chargée, migrations, désinstallation et consultation des mises à jour | 14, 04, 08 |
+| `/administrator/api/extension-sources/*` | `WFExtensionSource` ; ROOT, CSRF, confiance et signatures | Sources, licence chiffrée, installation, mise à jour, finalisation/rollback et code PHP | 14, 04, 10, 11, 13 |
+| `/administrator/api/ty-catalog/*` | `WFTyCatalogAdmin`, `WFTyCatalogPublication` ; droits catalogue et ROOT selon action | Catalogue et versions réels, ZIP, canaux, jetons et rétention | 14, 04, 10, 13 |
+| `/tycms-catalog-api/v1/*` | Authentification Bearer et capacité par catalogue ; CSRF exempté | Identité du créateur, dépôt/référence et publication/promotion/retrait | 14, 03, 04, 10 |
+| `/tycms-catalog/{slug}/*` | Catalogue actif, filtres de publication/canal et licence selon opération | Lecture publique, notes, ZIP privé servi par PHP ou URL externe | 14, 03, 10, 13 |
 | `/administrator/api/email-templates/*` et essai MainTemplate | `WFEmailTemplate`, `WFExtensions` ; droits dédiés | Space/surcharge/template ; rendu et SMTP réel | 11, 09, 04 |
 | Administration IA et `/api/ai/*` | `WFAi` ; SPACE_ADMIN, AI_USE, AI_GENERATE_IMAGE selon opération | Fournisseur/Space, batch et compte ; réseau et coûts | 11, 04, 13 |
 | Administration SSO | `WFSsoProvider` ; SSO_CRUD | Space du fournisseur relu ; endpoints et secrets | 07, 04, 13 |
 | `/administrator/api/logs/*` | `WFLogs::assertRoot()` | ROOT sur Space 1 ; accès aux fichiers privés et curseurs bornés | 13, 04 |
+| `/administrator/api/mail-logs/*` | `WFMailLog` ; ROOT | Métadonnées, corps SMTP et erreurs ; détail privé et purge | 13, 04, 09, 11 |
+| `/administrator/api/journal/*` | `WFAdminJournal` ; `SYS_EVENT_READ` sur le Space réel | Événements et livraisons ; liste et détail à contrôler séparément | 13, 04, 08 |
+| `/notifications/api/*` | `WFNotification`, `WFNotificationPreferences` ; compte de session et permission du canal | Notifications/connexions du propriétaire ; préférences, test d'envoi et secrets | 04, 08, 11, 13 |
+| `/administrator/api/service-accounts/*` | `WFServiceAccount` ; ROOT | Comptes de type service, jetons hachés, Space/expiration/révocation ; secret rendu à la création | 05, 04, 12, 13 |
 | Mises à jour et `/administrator/api/infos_system` | `WFSystemUpdate`, `WFSystemInfo` ; ROOT | Installation globale ; réseau, ZIP, préparation et informations système | 14, 15, 13 |
 | `/administrator/api/automation/*` | `WFAutomation` ; permissions du scénario et des actions | Space réel, version, auteur, principal ; code, secrets, exécution et résultats | 12, 04, 08 |
 | `/page/button` | `WFPageButton` ; CSRF puis HMAC lié page/nœud et contrôle de page | Page publiée dans le Space courant, scénario cible et principal | 12, 03, 04 |
 | `/automation/webhook/{scenarioId}` | `WebhookReceiver` ; bearer/query/HMAC selon configuration | Scénario et trigger relus ; événement, principal et réponse résultat | 12, 13, 03 |
+| `POST /ai/mcp` | `WFAutomationMcp` → `McpProtocol` ; Bearer de compte de service actif | Space du jeton, code éphémère, catalogue et droits actuels ; pas de session ROOT de substitution | 12, 04, 05, 08, 13 |
+| `GET /ai/mcp/guide`, `/ai/mcp/reference` | `WFAutomationMcp` ; session ROOT **ou** jeton d'API | Référence du moteur, pas d'exécution de code ; ne pas confondre avec l'authentification du POST | 12, 03, 13 |
+| `/administrator/api/forms/*`, `/form-responses/*` | `WFFormDefinition`, `WFFormResponse` ; permissions `plg_form__*` | Formulaire/réponse relus, Space réel, publication/migration, données et suppression | 08, 04, 09, 13 |
+| `POST /form/api/submissions` | `WFFormSubmission` ; CSRF, jeton signé/session, état et contrôles métier | Version/hôte depuis le jeton, conditions serveur, anti-rejeu, captcha si requis, réponse ou scénario | 08, 04, 03, 09, 12, 13 |
+| `POST /core/api/captcha/pow/challenge` | `PowCaptchaProvider` ; CSRF, purpose/context bornés, limite de débit | Création publique ; contexte de consommation recalculé dans le WF de soumission | 08, 03, 12 |
 | `/cron` (GET/POST) | `CronDispatcher` ; jeton `cron_token` en en-tête, query, corps ou mot de passe HTTP Basic | Hooks des extensions ; automatisation planifiée, transactions par scénario | 12, 13, 03 |
 | `/pages/{id}/css`, `/templates/main/css`, `/secure-video/stream` | Helpers et contrôles de statut, chemin/source et format | Lecture publique ; la protection de gestion ne rend pas l'URL privée | 09, 10, 13 |
 
@@ -100,6 +115,10 @@ URL littérales, notamment `medias`/`menus` et les routes d'administration IA/SS
 | GET de menu logout | Destruction de session reproduite sur URL de menu factice ; pas de preuve d’intention. | [SEC-009](Findings/Confirmed/SEC-009.md), choix fonctionnel en attente. |
 | GET/POST webhook | `withoutCsrf`, exemption WAF ; authentification spécifique du trigger. | Examiner les trois modes, secrets en URL, rejouements et mode résultat au lot 12. |
 | GET/POST `/cron` | `withoutCsrf`, exemption WAF, `NoTransaction` ; jeton/Basic vérifié par CronDispatcher avant hooks. | Authentification unitaire vérifiée au lot 03 ; concurrence, rejeu, principal et budgets aux lots 12/13. |
+| GET/POST `/queue-worker` | `withoutCsrf`, exemption WAF, `NoTransaction` ; TokenGuard puis worker. | Jeton distinct du CRON, abus/rejeu et exécution sous principal différé au lot 12. |
+| POST `/api/jobs/ping` | `withoutCsrf`, `NoTransaction`, WAF conservé ; anonyme sans paramètre. | Bornes serveur du worker et coût des appels directs ; Sec-Fetch-Site et cadence navigateur ne valent pas authentification. |
+| POST `/ai/mcp` et GET documentaires | `withoutCsrf` et exemption WAF ; Bearer pour le POST, ROOT ou Bearer pour les documents. | Portée du jeton, protocole, droits des actions et sorties au lot 12. |
+| POST `/tycms-catalog-api/v1/*`, GET `/tycms-catalog/*` | `withoutCsrf` ; WAF conservé. | Capacités Bearer sur mutations ; règles de publication/licence sur distribution publique, lot 14. |
 
 ## Routes dynamiques construites par les menus
 
@@ -147,29 +166,34 @@ registre d'actions reconstruisent un contexte : vérifier les droits actuels
 dans les WF/actions même lorsqu'aucune route HTTP ne les a filtrés.
 Les migrations et hooks d'extensions s'exécutent avec les droits de l'application.
 
-Les limites repérées sont exportées par famille dans `ROUTES.csv`. Valeurs de
-départ : page 1 000 000 octets (plafond 5 000 000), SVG 250 000, upload média
-25 Mio ; webhook 262 144 octets et 120 événements/minute ; fournisseur
-Automation du cron : 500 déclencheurs, sans verrou global Core ;
-langage 65 536 octets, 100 000 étapes, 200 actions et budget nominal 10 secondes.
-Le clic bouton possède aussi des limites de session 10/minute et 100/heure.
+Le rendu de `core.automation-html` appelle `PageScenarioHtmlHelper` et le runner
+transitoire sans route dédiée. Les formulaires font de même pour
+`form.display.prepare`, puis déclenchent un scénario de soumission si configuré.
+Les actions `core::sessionRead`/`sessionWrite`/`sessionRemove` doivent conserver
+leur cloisonnement par Space et le refus d'écriture hors contexte navigateur.
+`EventEmitter` et ses listeners relient aussi une mutation aux audiences,
+au journal, au fan-out de notifications puis aux jobs de livraison. Auditer
+ces producteurs et consommateurs ; le CSV HTTP ne les énumère pas.
 
-Ces valeurs n'ont pas été éprouvées. Une limite vérifiée après lecture du
+Les limites doivent être relues dans les schémas et classes du code courant,
+puis éprouvées dans le lot responsable. Points de départ : soumission Form
+524 288 octets après décodage, contexte captcha 4 096 octets/20 propriétés,
+flux iCal 5 000 000 octets et expansion 500 000 itérations. Ces repères sont
+issus de lectures ciblées, pas de tests de saturation. Une limite vérifiée après lecture du
 corps ou entre deux appels externes ne garantit pas un plafond global en mémoire
 ou en durée. Les réglages PHP/Apache hébergés restent inconnus. Les schémas et
 quotas spécifiques devront être suivis opération par opération aux lots 03/08/12.
 
-## File de jobs différés (surfaces ajoutées après l'instantané du lot 03)
+## File de jobs différés
 
-Ces entrées sont postérieures à [ROUTES.csv](ROUTES.csv) ; elles seront reprises
-à la régénération du prochain lot. Les contrôles listés sont des intentions
+Ces entrées sont incluses dans [ROUTES.csv](ROUTES.csv). Les contrôles listés sont des intentions
 lues dans le code, pas des garanties éprouvées.
 
 | Entrée | Contrôle actuel | À éprouver |
 | --- | --- | --- |
 | `GET/POST /queue-worker` | Jeton `job_worker_token` en Bearer, query ou corps ; une seule source ; `hash_equals` ; `503` si le secret n'est pas configuré ; hors CSRF et hors WAF ; `#[NoTransaction]`. | Jeton en query recopié dans les journaux d'accès ; GET imposé par l'hébergeur ; rejeu rapide et concurrence (verrou `GET_LOCK`) ; aucune fuite du jeton dans une réponse ou un journal. |
 | `POST /api/jobs/ping` | Anonyme, sans paramètre, sans session ; renvoie des compteurs ; reste sous WAF ; `Sec-Fetch-Site: cross-site` refusé quand l'en-tête est présent ; verrou non bloquant, budget de 5 secondes borné par `max_execution_time`, garde-fou de 200 jobs. | Abus par appels répétés : aucun jeton par conception, la borne réelle est le verrou et le budget. Un visiteur ne doit ni créer, ni réordonner, ni relire un job. Mesurer le coût d'un démarrage PHP par appel. |
-| `administrator/api/jobs/*` : `list`, `state`, `detail`, `documentation` (GET) ; `retry`, `cancel`, `purge`, `run` (POST) | Écran ROOT ; `#[Acl(ROOT, space 1)]` sur les lectures ; CSRF automatique sur les POST ; `assertRoot()` dans `WFJobs`. | `run` exécute réellement des jobs : vérifier qu'aucun autre rôle n'y accède. Payload lisible mais jamais modifiable. Purge bornée (365 jours, 500 lignes). Actions journalisées `JOB_ADMIN_*`. |
+| `/administrator/api/jobs`, `/state`, `/{id}`, `/documentation` (GET) ; `/{id}/retry`, `/{id}/cancel`, `/purge`, `/run` (POST, sous le même préfixe) | Écran ROOT ; `#[Acl(ROOT, space 1)]` sur les lectures ; CSRF automatique sur les POST ; `assertRoot()` dans `WFJobs`. | `run` exécute réellement des jobs : vérifier qu'aucun autre rôle n'y accède. Payload lisible mais jamais modifiable. Purge bornée (365 jours, 500 lignes). Actions journalisées `JOB_ADMIN_*`. |
 | Compte système `users.id = 2` | Type `service`, sans mot de passe, rattaché au groupe 3 (rôle ROOT) ; suppression refusée pour les identifiants 1–999 ; recréé au premier besoin. | Escalade par principal `system` : tout producteur de job exécute du code avec les droits ROOT. La frontière est l'installation des extensions, pas l'enfilement. Vérifier que l'ID 2 n'est jamais réattribué à un compte réel et que le provisionnement reste idempotent. |
 | Payload de job | JSON ≤ 256 Ko, stocké en `mediumtext`, affiché en lecture seule dans l'écran ROOT. | Aucun secret ne doit y transiter malgré la règle documentée (jetons, mots de passe). Type résolu par registre, jamais par nom de classe stocké. Un handler rejoué doit rester idempotent. |
 | Dates | `SET time_zone = '+00:00'` à la connexion ; `DateTools` pour les écritures PHP ; exception documentée pour les colonnes `date` (jour calendaire). | Aucune comparaison d'une heure SQL avec `time()` en PHP ; lignes historiques écrites avant l'alignement, potentiellement en heure locale. |

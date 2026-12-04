@@ -1,10 +1,12 @@
-# Cartographie initiale de sécurité
+# Cartographie de sécurité
 
 Cette carte résume l'inventaire, les guides et les lectures ciblées du code.
 Le cadrage détaillé est dans [le rapport du lot 01](LOT-01.md), [les entrées](ENTREES.md),
 [le modèle de menace](MENACES.md) et [la couverture](COUVERTURE.md).
-La révision de départ figure dans [l'index](README.md) ; les empreintes de
-[PERIMETRE.csv](PERIMETRE.csv) identifient l'arbre courant du lot 01.
+La révision source et les comptes courants figurent dans
+[CURRENT.json](Inventories/CURRENT.json) ; [PERIMETRE.csv](PERIMETRE.csv)
+identifie les fichiers par SHA-256. Cette carte est un cadrage, pas un audit
+des nouvelles fonctions.
 
 ## Actifs et frontières de confiance
 
@@ -18,17 +20,25 @@ La révision de départ figure dans [l'index](README.md) ; les empreintes de
 | Médias et polices | Fichiers sous `public/medias`, édition texte, HLS, téléchargements | URL/chemin reçu → fichier réel ; fichier publié → navigateur/interpréteur | 10, 11 |
 | Services externes | IA et outils locaux, SMTP, OIDC/JWKS, polices, notifications | Application → réseau externe ; réponse distante → action locale | 07, 11, 12 |
 | Automatisation | Langage, scénarios, version publiée, auteur/service, webhooks et cron | Entrée externe/interne → principal d'exécution → actions métier | 04, 08, 12 |
+| Formulaires utilisateurs et captcha | Définitions/versions, réponses, bindings d'hôte, jetons signés, conditions, PoW | Visiteur → session/jeton → formulaire réel → stockage ou scénario ; auteur → données visibles publiquement | 03, 04, 08, 09, 12, 13 |
+| Comptes de service et MCP | `api_tokens`, `/ai/mcp`, catalogue d'actions et code éphémère | Bearer → compte actif/Space borné → RunSession → action autorisée ; documents accessibles aussi à ROOT | 04, 05, 08, 12, 13 |
+| File de jobs | Worker secret, ping anonyme, administration ROOT, principaux none/user/system | Producteur → payload persistant → exécution différée avec droits actuels ; verrou/bail/reprise | 03, 04, 08, 12, 13 |
+| Journal et notifications | Audiences, préférences, connexions personnelles, fan-out et livraisons | Événement → destinataires → sortie personnelle/externe ; permission par Space du journal | 04, 08, 11, 12, 13 |
+| Catalogues d'extensions | Publication Bearer, API publique, licences, sources/clés, installation/mise à jour/désinstallation | Signataire/catalogue → paquet PHP vérifié → code exécuté ; capacités du jeton et accès aux archives | 02, 04, 10, 11, 14 |
 | Chiffrement et journaux | Secret applicatif, secrets fournisseurs, tokens, erreurs et logs | Donnée privée → disque/base → réponse/diagnostic | 02, 13 |
 | Build et distribution | Composer/npm, bibliothèques copiées, ZIP, manifestes, signatures | Source/dépendance → artefact signé → serveur/client | 02, 14 |
 | Mise à jour autonome | Lien secret, moteur updater, configuration, SQL, sauvegardes, état de release | ROOT → opération autonome → fichiers/DB/release active | 13, 15 |
 | Déploiement | Apache/PHP, document root, modes DEV, outils Docker, droits disque/SQL | Configuration versionnée → environnement réellement exposé | 16 |
 
 Les extensions système présentes sont Core, Security, MainTemplate, Tools,
-Matrix, Test, TyCatalog et Automation. Le plugin installé LMS est un squelette.
+Matrix, Test, TyCatalog, Automation et **Form**. Le plugin installé LMS est un squelette.
+`Application::loadCoreExtensions()` rend Form et Automation actifs par défaut,
+désactivables explicitement ; TyCatalog est actif par défaut en DEV seulement.
+Matrix ne retourne pas son contrôleur et Test n'est chargé qu'en DEV.
 Les autres extensions réellement installées sur l'hébergement restent à
 confirmer ; le dépôt local ne prouve pas la composition de la production.
 
-## Inventaire technique de départ
+## Inventaire technique courant
 
 - Backend PHP 8.4+, framework HTTP/ORM maison, transactions gérées au runner
   sauf exceptions déclarées et moteurs autonomes.
@@ -39,6 +49,29 @@ confirmer ; le dépôt local ne prouve pas la composition de la production.
   examiner séparément. Les bibliothèques statiques publiées sont aussi à inventorier.
 - Tests PHP unitaires/intégration et Node déjà présents. Leur existence n'est
   pas une preuve de couverture ou de réussite sur la révision courante.
+- 414 déclarations dans 52 classes annotées ; 263 candidates hors Matrix/Test,
+  dont 249 API. Les routes dynamiques et les entrées autonomes restent séparées.
+- Réseau supplémentaire : notifications ntfy/webhook via `WebhookUrlGuard`,
+  iCal via `PublicUrlGuard` et `IcalFetcher`, Google Sheets/Agenda avec compte
+  de service chiffré. Vérifier chaque client et l'expansion de récurrences.
+- Les avis de dépendances du lot 02 sont attachés à son ancien verrou.
+  `sabre/vobject`, les SDK Google/AWS et les scripts de sélection Composer
+  doivent être réinventoriés au lot 02 puis examinés au build au lot 14.
+
+## Surfaces prioritaires à examiner
+
+| Surface et code repéré | Contrôle à démontrer ; limite du cadrage | Lots |
+| --- | --- | --- |
+| `Form/WF/WFFormSubmission`, `FormSubmissionToken`, `Core/Captcha/PowCaptchaProvider` | Jeton lié à la session, formulaire/version/hôte relus, champ caché reconstruit, conditions serveur, anti-rejeu même après suppression, consommation atomique PoW et quotas. Examiner aussi publication/migration et API de réponse d'un hôte. | 08, 04, 03 |
+| `Form/ExtensionApi/Runtime/FormPublicRuntime`, `Automation/Runtime/AutomationTransientRunner` | Préparation publique sous principal auteur, actions pures/lecture, patches bornés ; éviter de divulguer des données privées dans les options. « Sans stockage de réponse » n'exclut pas un historique Automation. | 12, 04, 09, 13 |
+| `Core/Helper/Page/PageScenarioHtmlHelper`, `Core/PageComponents/AutomationHtml` | Scénario au rendu sans run/outbox, actions pures ou de lecture et purification du HTML final ; examiner confidentialité des lectures, répétition et budget par page, aperçu inclus. | 09, 12, 04 |
+| `Automation/Mcp/McpProtocol`, `Runtime/McpCodeRunner`, `Core/Helper/ServiceAccountTokenHelper` | Expiration/révocation et compte actif, Space du jeton, restriction des actions `external`, droits réels à chaque action, budgets et contenu de `mcp_executions`. | 12, 04, 05, 13 |
+| `Core/JobQueue`, `Core/Mail`, `Core/Notification` | Principal système privilégié, droits retirés avant livraison, payload sans secret, idempotence, bail/reprise et effets SMTP/HTTP après commit. Ping public : coût d'appels directs répétés, limite navigateur insuffisante seule. | 12, 04, 08, 11 |
+| `Core/Event`, `Core/Helper/Acl/AclUserResolver`, `WFAdminJournal`, `WFMailLog` | Audiences bornées, isolation des destinataires, permission du journal par Space, corps SMTP privés et rétention ; ne pas assimiler journal métier et logs techniques. | 13, 04, 08 |
+| `TyCatalog/Controller`, `Core/WF/Admin/WFExtensionSource`, `Core/Helper/Extension` | Capacités Bearer, versions publiées/licences, signatures et fichiers réels, compatibilité, extraction, opérations interrompues et hook de désinstallation PHP. | 14, 04, 10, 11 |
+
+Les contrôles cités sont repérés dans le code ; aucun n'a été validé de bout en
+bout pendant cette actualisation. L'ordre détaillé est dans [le plan](PLAN.md).
 
 ## Observations de préparation
 
@@ -55,7 +88,7 @@ Une observation peut être reliée à plusieurs fiches sans être recopiée.
 | OBS-005 | Le runner vérifie automatiquement le CSRF pour les routes API non exemptées hors GET/HEAD/OPTIONS. Le code possède aussi des entrées autonomes et des routes exemptées. | Inventorier tous les effets de bord et leurs protections explicites, sans considérer chaque exemption comme une faille. | 03, 12, 15 |
 | OBS-006 | `src/updater/index.php` inclut le message de l'exception précédente dans son JSON d'erreur. | Suivre les sources de ces exceptions pour déterminer si un chemin, une requête ou une donnée sensible peut sortir ; aucun secret exposé n'a été démontré. | 13, 15 |
 | OBS-007 | Le guide Inscription et les Travaux restants indiquent que la validation du compte par e-mail n'est pas livrée. Le parcours complet n'a pas été relu pendant cette préparation. | Vérifier le code et les effets sur identité, abus d'inscription et éventuelle liaison SSO. | 05, 07 |
-| OBS-008 | Le POST non API `/space/choose` modifie directement le Space de session, sans vérification CSRF explicite ni WF dans la méthode. | Suivre cookies, provenance, autorisation et effets avant de qualifier le risque. | 03, 04, 06 |
+| OBS-008 | Le POST non API `/space/choose` vérifie désormais le CSRF avant le choix de Space (SEC-008 résolue localement). | Conserver les preuves du correctif ; vérifier l'autorisation du Space au lot 04. | 03, 04, 06 |
 | OBS-009 | Le menu logout raccorde un GET à la destruction de session sans jeton dans cette méthode. | Examiner déclenchement intersite et impact réel d'une déconnexion forcée. | 03, 06 |
 | OBS-010 | La présence d'en-têtes Forwarded suffit à sélectionner le contexte proxy dans `WebRequest` ; l'autorité peut venir de `X-Forwarded-Host`. | Vérifier filtrage serveur, hôtes et construction d'URL/cookies ; configuration réelle inconnue. | 03, 16, 07 |
 | OBS-011 | `WebRequest` lit le corps complet avant le routage/WAF et les limites propres au webhook. | Vérifier bornes serveur, parseurs et coût d'allocation ; aucun essai de charge effectué. | 03, 08, 12, 16 |
@@ -76,24 +109,25 @@ leur efficacité ou à leur couverture.
 
 ## Écarts entre documentation et code
 
-**DOC-001 — Automatisation (résolu dans l'arbre courant).** L'état du projet, les travaux
-restants, l'architecture et le chantier Automatisation décrivent désormais les
-déclencheurs `automation.webhook.received` et `automation.schedule.tick`,
-`WebhookReceiver`, `Schedule/CronWorker`, les modes d'authentification et de
-réponse, ainsi que la route CRON core `GET/POST /cron` et `CronDispatcher`
-(jeton `cron_token` en en-tête, query ou corps), ainsi que les actions
-`google_sheets::*` et leur compte de service chiffré par Space. Le code reste dans
-le périmètre du lot 12 : configuration déployée, ACL, quotas, rejeu,
-exemptions CSRF/WAF et reprise des événements/runs bloqués doivent être
-audités. L'existence du code et des tests unitaires ne prouve pas que le
-chantier est entièrement livré ou éprouvé de bout en bout.
-Cette mise à jour documentaire était présente au début du lot 01. Yann confirme
-que l'automatisation est activée en production ; sa version et sa configuration
-exactes n'ont pas été inspectées.
+DOC-001 (description des webhooks et du CRON) est résolu. Leur sécurité reste
+à examiner au lot 12 ; la version et la configuration déployées sont inconnues.
 
 **DOC-002 — Chemin Formulaires.** La carte du projet cite encore
 `src/framework/Lib/Forms/` au lieu de `src/releases/vdev/framework/Lib/Forms/`.
 L'audit utilise le chemin réel ; cette ligne sera à corriger dans le guide.
+
+**DOC-004 — Conditions des formulaires.** Dans `Docs/EXTENSIONS.md`, la fin
+de la section Formulaires indique encore que les conditions et les options
+dynamiques ne sont pas livrées. Le même guide décrit leur exécution et la
+préparation par scénario ; `FormConditionEvaluator` et `FormPublicRuntime`
+existent. Le cadrage inclut ces parcours ; ce passage du guide reste à corriger.
+
+**DOC-005 — Effets du HTML de scénario.** La carte du projet résume
+`core.automation-html` comme un scénario « pur ». `AutomationTransientRunner`
+exclut `WRITE` et `EXTERNAL`, et `PageScenarioHtmlHelper` décrit explicitement
+les actions pures **ou de lecture** sous l'identité auteur, conformément au
+guide Automatisation. Le cadrage inclut donc la confidentialité des données
+lues au rendu ; la formulation de la carte reste à préciser.
 
 ## Hypothèses et inconnues restantes
 
@@ -120,8 +154,9 @@ repris dans SEC-010, dont la protection côté hébergeur reste non attestée.
 SEC-008, SEC-011 et SEC-012 sont corrigées et vérifiées localement ; les
 ACL métier et l'hébergement restent à examiner dans leurs lots.
 OBS-011 reste un contrôle de limites serveur et de lecture du corps à poursuivre.
-L’[inventaire courant](ROUTES.csv) et le [rapport du lot 03](Reports/LOT-03.md)
-remplacent les anciens repères cron pour l’état HTTP, sans changer les contrats métier.
+Le [rapport du lot 03](Reports/LOT-03.md) conserve les preuves de son périmètre.
+L’[inventaire courant](ROUTES.csv) recense aussi les surfaces non analysées
+depuis ; ses annotations ne prolongent pas la validation du lot 03.
 
 **DOC-003 — Émission des en-têtes des FileResponse.** La branche spécialisée
 `ApplicationRouteRunner::sendResponse()` n’émet pas les httpHeaders ajoutés

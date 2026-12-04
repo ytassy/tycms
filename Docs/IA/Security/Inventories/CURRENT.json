@@ -1,0 +1,32 @@
+{
+  "revision_sources": "c1fe3c6fb31f7a50238a162deac0d79a85dffa70",
+  "portee": "cadrage documentaire ; aucune analyse de sécurité complète ni contrôle de production",
+  "extraction_routes": "php Docs/IA/Security/Evidence/LOT-03/extract-routes.php ; autoload seul, sans Application ni configuration locale",
+  "fichiers": "git ls-files -c -o --exclude-standard -z ; fichiers présents hors Docs/IA/Security ; SHA-256 des octets",
+  "classes_annotees": 52,
+  "declarations": 414,
+  "par_extension": {
+    "Automation": 24,
+    "Core": 195,
+    "Form": 14,
+    "MainTemplate": 2,
+    "Matrix": 148,
+    "Test": 3,
+    "TyCatalog": 28
+  },
+  "candidates_hors_Matrix_Test": 263,
+  "api_candidates": 249,
+  "verbes_candidates": {
+    "GET": 98,
+    "POST": 165
+  },
+  "csrf_automatique": 150,
+  "no_transaction": 28,
+  "exemptions_waf": 63,
+  "annotations_acl": 20,
+  "fichiers_inventories": 2019,
+  "empreintes_exports": {
+    "ROUTES.csv": "03cca9d2514651e4e9117da658bc8ddf1bc7b4e7d0c0f438586207ef161564aa",
+    "PERIMETRE.csv": "903b00f91c55ab8ecf7c87179d47bbc52117957826e3db27e58eb2ef981b7eab"
+  }
+}
