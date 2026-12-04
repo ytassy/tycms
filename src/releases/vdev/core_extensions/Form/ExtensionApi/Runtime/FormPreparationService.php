@@ -88,6 +88,7 @@ final class FormPreparationService extends BaseHelper
             $runner = $this->app->getOrAddSharedExtensionsClass(AutomationTransientRunner::class);
             $result = $runner->execute($spaceId, 'form.display.prepare', $scenarioKey, $input);
         } catch (\Throwable $exception) {
+            $this->preparationFailure($spaceId, $context, 'FORM_PREPARATION_FAILED');
             $this->logException($exception);
             throw new FormRuntimeException('preparation_failed');
         }
@@ -128,11 +129,17 @@ final class FormPreparationService extends BaseHelper
         }
 
         // Copie profonde : aucune écriture ne doit atteindre la version stockée.
-        $patched = json_decode(
-            json_encode($content, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR),
-            true,
-            flags: JSON_THROW_ON_ERROR,
-        );
+        try {
+            $patched = json_decode(
+                json_encode($content, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR),
+                true,
+                flags: JSON_THROW_ON_ERROR,
+            );
+        } catch (\Throwable $exception) {
+            $this->preparationFailure($spaceId, $context, 'FORM_PREPARATION_INVALID');
+            $this->logException($exception);
+            throw new FormRuntimeException('preparation_failed');
+        }
         $types = $plugin->getQuestionTypeRegistry();
 
         foreach ($patches as $patch) {

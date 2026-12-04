@@ -34,6 +34,7 @@ final class FormSubmissionIntegrationTest extends TestCase
     private ?string $questionId = null;
     private ?string $controlledId = null;
     private ?string $hiddenId = null;
+    private ?string $selectId = null;
     private ?int $scenarioId = null;
     private ?string $scenarioKey = null;
     private string $secret;
@@ -226,6 +227,72 @@ final class FormSubmissionIntegrationTest extends TestCase
     }
 
     #[Test]
+    public function aPreparedOptionIsRevalidatedAtSubmission(): void
+    {
+        $this->createScenario(
+            'function main() { return ["patches" => [["target" => "choix", "kind" => "options", '
+                . '"options" => [["value" => "prepared", "label" => "Préparé", "disabled" => false]]]]]; }',
+            'form.display.prepare',
+        );
+        $this->publishForm(function (array &$content): void {
+            $this->selectId = $this->uuid();
+            array_splice($content['pages'][0]['sections'][0]['elements'], 1, 0, [[
+                'id' => $this->selectId,
+                'kind' => 'question',
+                'type' => 'form.question.select',
+                'label' => 'Choix',
+                'help' => '',
+                'required' => false,
+                'default' => null,
+                'technical_name' => 'choix',
+                'validation' => [],
+                'config' => [
+                    'options_source' => ['mode' => 'automation', 'scenario_key' => $this->scenarioKey],
+                ],
+                'ui' => [],
+            ]]);
+            $content['automations']['display_scenario'] = $this->scenarioKey;
+        });
+
+        $accepted = $this->submit($this->token(), [
+            $this->questionId => 'Jean',
+            $this->selectId => 'prepared',
+        ]);
+        self::assertSame(200, $accepted['code'], json_encode($accepted['body']));
+        self::assertTrue($accepted['body']['submitted']);
+
+        $refused = $this->submit($this->token(), [
+            $this->questionId => 'Jean',
+            $this->selectId => 'stale',
+        ]);
+        self::assertSame(422, $refused['code'], json_encode($refused['body']));
+        self::assertArrayHasKey($this->selectId, $refused['body']['errors'] ?? []);
+        self::assertSame(1, (int) $this->db()->selectOneOrNull(
+            'SELECT COUNT(*) AS total FROM form_responses WHERE form_id = %',
+            [$this->formId],
+        )->total);
+    }
+
+    #[Test]
+    public function aScenarioFailureLeavesTheStoredResponseInPlace(): void
+    {
+        $this->createScenario('function main() { return form::getAnswer($input->response_id, "absent"); }');
+        $this->publishForm(function (array &$content): void {
+            $content['automations']['submission_scenario'] = $this->scenarioKey;
+            $content['settings']['show_scenario_result'] = true;
+        });
+
+        $submitted = $this->submit($this->token(), [$this->questionId => 'Jean']);
+        self::assertSame(200, $submitted['code'], json_encode($submitted['body']));
+        self::assertTrue($submitted['body']['submitted']);
+        self::assertSame('failed', $submitted['body']['automation']['status']);
+        self::assertSame(1, (int) $this->db()->selectOneOrNull(
+            'SELECT COUNT(*) AS total FROM form_responses WHERE form_id = %',
+            [$this->formId],
+        )->total);
+    }
+
+    #[Test]
     public function aResponseMapFromTheScenarioIsDisplayedWithItsLevel(): void
     {
         $this->createScenario('function main() { return res::warning("Réponse bien prise en compte."); }');
@@ -396,7 +463,10 @@ final class FormSubmissionIntegrationTest extends TestCase
         self::assertNull($answers[$this->hiddenId]);
     }
 
-    private function createScenario(string $source = 'function main() { return "Message scénario"; }'): void
+    private function createScenario(
+        string $source = 'function main() { return "Message scénario"; }',
+        string $triggerId = 'form.response.submitted',
+    ): void
     {
         $this->scenarioKey = 'form_test_' . bin2hex(random_bytes(4));
         $db = $this->db();
@@ -425,8 +495,8 @@ final class FormSubmissionIntegrationTest extends TestCase
         $db->execute(
             "INSERT INTO automation_triggers
                 (scenario_id, space_id, trigger_id, entry_function, config, secret_hash, enabled, created)
-             VALUES (%, 2, 'form.response.submitted', 'main', '{}', NULL, 1, current_timestamp())",
-            [$this->scenarioId],
+             VALUES (%, 2, %, 'main', '{}', NULL, 1, current_timestamp())",
+            [$this->scenarioId, $triggerId],
         );
     }
 

@@ -2005,6 +2005,13 @@ La préparation est exécutée par `AutomationTransientRunner` :
 - cache en mémoire par version, locale, contexte d’hôte et visiteur ;
 - `triggerNow()` et le dry-run administratif ne sont pas utilisés.
 
+L’exécution utilise une session Auteur isolée, jamais la session du visiteur.
+Toutes les actions pures ou de lecture sont autorisées, sans liste blanche : un
+scénario peut donc exposer des données du Space dans les patches publics. Cette
+capacité doit rester réservée aux administrateurs de confiance qui peuvent
+sélectionner et publier le scénario. Aucune action d’écriture ou externe n’est
+exécutée.
+
 ### 17.3 Entrée
 
 ```json

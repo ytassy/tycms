@@ -110,6 +110,67 @@ final class FormPreparationIntegrationTest extends TestCase
         )->total);
     }
 
+    #[Test]
+    public function anInvalidPatchMakesTheFormUnavailableWithoutARun(): void
+    {
+        $this->createScenario('function main() { return ["patches" => [["target" => "inconnu", "kind" => "label", "value" => "x"]]]; }');
+        $content = $this->content();
+
+        try {
+            $this->prepare($content);
+            self::fail('La préparation invalide aurait dû être refusée.');
+        } catch (\YTassy\Tycms\CoreExts\Form\ExtensionApi\Runtime\FormRuntimeException $exception) {
+            self::assertSame('preparation_failed', $exception->errorCode);
+        }
+
+        self::assertSame(0, (int) $this->db()->selectOneOrNull(
+            'SELECT COUNT(*) AS total FROM automation_runs WHERE scenario_id = %',
+            [$this->scenarioId],
+        )->total);
+    }
+
+    #[Test]
+    public function aWriteActionIsRefusedWithoutARun(): void
+    {
+        $this->createScenario('function main() { return core::sendMail("a@example.test", "sujet", "corps"); }');
+        $content = $this->content();
+
+        try {
+            $this->prepare($content);
+            self::fail('Une écriture aurait dû être refusée.');
+        } catch (\YTassy\Tycms\CoreExts\Form\ExtensionApi\Runtime\FormRuntimeException $exception) {
+            self::assertSame('preparation_failed', $exception->errorCode);
+        }
+
+        self::assertSame(0, (int) $this->db()->selectOneOrNull(
+            'SELECT COUNT(*) AS total FROM automation_runs WHERE scenario_id = %',
+            [$this->scenarioId],
+        )->total);
+    }
+
+    /** @param array<string, mixed> $content @return array<string, mixed> */
+    private function prepare(array $content): array
+    {
+        $app = $this->application();
+        $plugin = $app->getExtensions()['plg_form'] ?? null;
+        self::assertNotNull($plugin);
+
+        return $plugin->getPublicRuntime()->prepareRuntimeContent(
+            $content,
+            'fr',
+            2,
+            [
+                'form_id' => 999,
+                'version_id' => 999,
+                'owner_extension' => 'plg_form',
+                'owner_type' => 'test',
+                'owner_id' => 'page:1',
+                'visitor_user_id' => null,
+                'run_preparation' => true,
+            ],
+        );
+    }
+
     private function content(): array
     {
         return [
@@ -186,10 +247,10 @@ final class FormPreparationIntegrationTest extends TestCase
         ];
     }
 
-    private function createScenario(): void
+    private function createScenario(?string $source = null): void
     {
         $this->scenarioKey = 'display_test_' . bin2hex(random_bytes(4));
-        $source = 'function main() { return ["patches" => ['
+        $source ??= 'function main() { return ["patches" => ['
             . '["target" => "choix", "kind" => "options", "options" => ['
             . '["value" => "prepared", "label" => "Préparé", "disabled" => false]]],'
             . '["target" => "nom", "kind" => "label", "value" => "Libellé préparé"],'

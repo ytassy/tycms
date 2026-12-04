@@ -126,7 +126,6 @@
 			<h3 class="h6">Préparation à l’affichage</h3>
 			<p class="small text-body-secondary">
 				Un seul scénario peut compléter les options, les textes, les libellés, l’aide et les placeholders.
-				Il s’exécute à chaque affichage, sans trace et sans écriture.
 			</p>
 
 			<div v-if="!automationAvailable" class="alert alert-info py-2 small">

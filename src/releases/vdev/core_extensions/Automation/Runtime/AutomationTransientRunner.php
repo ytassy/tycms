@@ -64,7 +64,10 @@ final class AutomationTransientRunner extends BaseHelper
             return self::failure('Aucune version publiée pour ce scénario.');
         }
 
-        $plugin = $this->app->getExtensions()['plg_automation'] ?? null;
+        // Le scénario doit s'exécuter avec la session de son auteur, jamais
+        // avec celle du visiteur qui affiche le formulaire.
+        $executionApp = $this->automationRunExecutor->createAuthorApplication($authorId, $spaceId);
+        $plugin = $executionApp->getExtensions()['plg_automation'] ?? null;
 
         if (!$plugin instanceof Plugin) {
             return self::failure('Le moteur Automation est indisponible.');
@@ -94,7 +97,7 @@ final class AutomationTransientRunner extends BaseHelper
         $principal = $this->automationRunExecutor->principalFor($authorId);
         $space = $this->automationRunExecutor->spaceFor($spaceId);
         $dispatcher = new DryRunActionDispatcher(
-            new RegistryActionDispatcher($this->app, $actions),
+            new RegistryActionDispatcher($executionApp, $actions),
             $actions,
         );
         $context = ExecutionContext::create(

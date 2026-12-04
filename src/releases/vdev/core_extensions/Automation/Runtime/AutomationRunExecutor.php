@@ -503,6 +503,15 @@ final class AutomationRunExecutor extends BaseHelper
         ];
     }
 
+    /**
+     * Application isolée avec la session de l'auteur, pour une exécution
+     * transitoire hors run.
+     */
+    public function createAuthorApplication(int $userId, int $spaceId): Application
+    {
+        return $this->createRunApplication($userId, $spaceId);
+    }
+
     private function createRunApplication(int $userId, int $spaceId): Application
     {
         $configuration = clone $this->app->getConf();

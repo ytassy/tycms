@@ -686,7 +686,11 @@ affichée sans annuler la réponse.
 Un second scénario `display_scenario`, déclenché par `form.display.prepare`, est
 exécuté à chaque affichage public, sans run ni outbox. Il retourne des patches
 limités aux options, textes, libellés, aides et placeholders ; le serveur les
-applique à une copie et refuse toute cible ou propriété inconnue.
+applique à une copie et refuse toute cible ou propriété inconnue. Il s’exécute
+avec une session Auteur isolée et uniquement des actions pures ou de lecture ;
+un scénario de lecture peut exposer des données du Space dans le formulaire
+public, donc cette sélection doit rester réservée aux administrateurs de
+confiance.
 
 ### Document hôte de démonstration
 
