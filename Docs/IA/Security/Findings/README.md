@@ -122,6 +122,22 @@ et de réfutation. Ne pas coder ce scénario pendant la détection.
 Le [rapport du lot 07](../Reports/LOT-07.md) précise les contrôles
 actuels et les conditions propres à chaque piste.
 
+## Lot 09
+
+- [SEC-056](UnderReview/SEC-056.md) — Renommage en SVG sans validation
+  de contenu. Confirmation prioritaire.
+- [SEC-057](UnderReview/SEC-057.md) — Liste blanche incomplète à la
+  racine du SVG et absence de contrôle explicite des instructions XML.
+- [SEC-058](UnderReview/SEC-058.md) — Choix d'un scénario de rendu
+  validé sans distinguer une sélection nouvelle d'une référence conservée.
+- [SEC-059](UnderReview/SEC-059.md) — Budgets des scénarios indépendants
+  pour chaque composant rendu.
+- [SEC-060](UnderReview/SEC-060.md) — Références d'images de fond des
+  composants masqués présentes dans le CSS public.
+
+Le [rapport du lot 09](../Reports/LOT-09.md) détaille les protections
+existantes et les limites de ces pistes.
+
 ## Lot 12-MCP
 
 - [SEC-024](UnderReview/SEC-024.md) : l'échéance UTC d'un jeton est relue dans

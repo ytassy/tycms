@@ -21,7 +21,7 @@ Lire les contrats et suivre les protections avant de créer une piste ; fournir
 les étapes minimales pour la confirmer ou la réfuter. Les preuves acquises
 restent conservées. Pas de correction ni accès actif à la production.
 
-Révision de reprise : `862d5ff139c3e60d5df58e3977f099acec1f53b8`.
+Révision de reprise : `01308ea56cba0f693144e38b1ba8f4d33595f55f`.
 Les rapports et preuves restent liés à leur révision. Le dépôt a évolué
 depuis 08-Form, notamment sur Tracking, hors du sous-lot catalogues.
 Ce passage a modifié uniquement les documents de l'audit.
@@ -147,9 +147,16 @@ Le [passage ciblé du lot 07](LOT-07.md) est terminé. SEC-051
 qualification de SEC-051 et SEC-055. Revenir aux retours réels avec
 Yann dans une phase distincte, sans réutiliser de secrets de production.
 
-La prochaine reprise de détection porte sur le [lot 09](../PLAN.md),
-autour des rendus de pages et de scénarios. Commencer par les sources
-HTML, les aperçus et les frontières de purification des rendus publics.
+Le [passage ciblé du lot 09](LOT-09.md) est terminé. SEC-056
+(renommage SVG), SEC-057 (validation SVG), SEC-058 (choix du scénario),
+SEC-059 (budget cumulé) et SEC-060 (CSS public) restent UnderReview.
+Prioriser SEC-056 pour la confirmation distincte. La diffusion
+statique et les comportements navigateur restent à vérifier.
+
+La prochaine reprise de détection porte sur le [lot 10](../PLAN.md),
+les médias et le système de fichiers. Suivre les opérations sur les
+chemins et les types autorisés, puis les polices et les archives,
+en repartant des deux fiches SVG.
 
 La référence Evidence/LOT-05/detection-sources.json était absente du dépôt ;
 ne pas supposer ces empreintes disponibles. Le lot 06 a son propre relevé de

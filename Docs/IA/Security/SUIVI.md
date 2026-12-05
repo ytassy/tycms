@@ -25,7 +25,7 @@ avec une autre IA choisie par Yann. Les preuves existantes restent attachées
 | 06 — Sessions | 06-D passage ciblé terminé — [rapport](Reports/LOT-06.md), révision `8fd311b` ; C/R différées | SEC-023 UnderReview : session SQL inactive rafraîchie avant purge. SEC-013/021 rapprochés ; PHP effectif, concurrence, navigateur et hébergement non vérifiés |
 | 07 — SSO et OAuth | [Passage ciblé de détection terminé](Reports/LOT-07.md) | SEC-051 à SEC-055 UnderReview. Configurations réelles, retours multi-fournisseurs et concurrence à vérifier |
 | 08 — Entrées serveur et persistance | Passage ciblé [08-Form-D](Reports/LOT-08-FORM.md) terminé | SEC-030 à SEC-032 UnderReview. Hôtes tiers, concurrence, migration complète et reste des entrées/SQL à examiner |
-| 09 — Contenus et frontend | À lancer | Éditeur, historique, HTML de scénario, Form et rendus de journaux/e-mails |
+| 09 — Contenus et frontend | [Passage ciblé de détection terminé](Reports/LOT-09.md) | SEC-056 à SEC-060 UnderReview. Renommage en SVG prioritaire. Rendus d'extensions et navigateur à compléter |
 | 10 — Médias et fichiers | À lancer | Chemins, fichiers actifs, polices et archives d'extensions |
 | 11 — Réseau, IA et e-mails | Passage ciblé [11-réseau-D](Reports/LOT-11-RESEAU.md) terminé | SEC-041 à SEC-045 UnderReview, SMTP prioritaire. SDK Google, effets IA, politiques de déploiement et autres clients à couvrir |
 | 12 — Automatisation, MCP et jobs | Passages ciblés [12-MCP-D](Reports/LOT-12-MCP.md) et [12-jobs-D](Reports/LOT-12-JOBS.md) terminés | SEC-024 à SEC-029 UnderReview. Transitoire, déclencheurs d'automatisation, catalogue complet des actions et vérifications SQL en concurrence restent ouverts |
@@ -112,6 +112,11 @@ PHP et leur exposition au navigateur/serveur sont qualifiés séparément au lot
 | [SEC-053](Findings/UnderReview/SEC-053.md) | Adresse d'un endpoint OAuth générique non contrôlée après DNS — 07/11/16 | Dépend de la configuration et de la sortie réseau | Validation d'URL et clients HTTP lus | Qualifier la politique de sortie | UnderReview |
 | [SEC-054](Findings/UnderReview/SEC-054.md) | Retour OAuth utilisant les paramètres courants du fournisseur — 07/11 | Dépend de la configuration multi-fournisseurs | États de session et retours lus | Vérifier le contrat émetteur avant échange | UnderReview |
 | [SEC-055](Findings/UnderReview/SEC-055.md) | Rattachement automatique affectant un compte global — 04/05/07 | Élevée potentielle si l'adresse ne prouve plus l'identité | Modes, permission de configuration et écriture globale lus | Prioriser la qualification de la confiance et des effets | UnderReview |
+| [SEC-056](Findings/UnderReview/SEC-056.md) | Renommage en SVG sans validation du contenu — 09/10/16 | Potentielle selon les en-têtes statiques | Droits du Space, upload, renommage et règles de diffusion lus | Confirmation prioritaire | UnderReview |
+| [SEC-057](Findings/UnderReview/SEC-057.md) | Racine et instructions XML hors de la liste blanche SVG — 09/10 | Écart de validation, effet navigateur inconnu | Contrôles bruts et parcours DOM lus | Vérifier le refus des structures hors contrat | UnderReview |
+| [SEC-058](Findings/UnderReview/SEC-058.md) | Sélection d'un scénario en dehors de la liste filtrée — 04/09/12 | Dépend des données restituées | Validation de clé et exécution sous auteur lues | Qualifier les droits de sélection et la diffusion | UnderReview |
+| [SEC-059](Findings/UnderReview/SEC-059.md) | Coût cumulé des scénarios de rendu — 09/12/16 | Dépend des scénarios et des limites serveur | Parcours par nœud et limites individuelles lus | Vérifier le contrat de budget de page | UnderReview |
+| [SEC-060](Findings/UnderReview/SEC-060.md) | Références de fonds des blocs masqués dans le CSS public — 09/10 | Dépend des métadonnées des médias | Compilation et route CSS lues | Qualifier la visibilité des références | UnderReview |
 
 États d'une fiche : à confirmer, en attente de décision, correction autorisée,
 corrigée à vérifier, vérifiée, risque accepté, reportée ou écartée avec motif.

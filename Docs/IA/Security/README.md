@@ -40,8 +40,10 @@ a actualisé les avis sur les verrous et ajouté SEC-046/047. Le
 [passage ciblé du lot 03](Reports/LOT-03.md#exceptions-http-et-téléchargements-courants)
 a documenté SEC-048/049/050 sur les exceptions HTTP. Le
 [lot 07](Reports/LOT-07.md) a documenté SEC-051 à SEC-055 sur les
-identités fédérées, le transport et les autorisations OAuth.
-Les lots 09, 10 et 15 à 17 et les parties
+identités fédérées, le transport et les autorisations OAuth. Le
+[lot 09](Reports/LOT-09.md) a documenté SEC-056 à SEC-060 sur les SVG,
+les scénarios de rendu et les styles publics.
+Les lots 10 et 15 à 17 et les parties
 restantes des lots 08 et 11 à 14 restent à étudier.
 **Aucune conclusion de sécurité globale n'est acquise.**
 
