@@ -14,9 +14,10 @@ class ConfigurationBase
         'plg_automation' => true,
         'plg_form' => true,
         'plg_tracking' => true,
+        'plg_dataviz' => true,
     ];
 
-    /** @var array<string, bool> Tools, Matrix, Automation, Form et Tracking sont chargés par défaut ; TyCatalog omis suit le mode DEV. */
+    /** @var array<string, bool> Tools, Matrix, Automation, Form, Tracking et Dataviz sont chargés par défaut ; TyCatalog omis suit le mode DEV. */
     public array $core_extensions_enabled = self::OPTIONAL_CORE_EXTENSIONS;
 
 	public $debug = false;
@@ -65,6 +66,11 @@ class ConfigurationBase
     // Distinct de cron_token : chaque route a son secret et sa rotation.
     // Laisser vide pour désactiver la route /queue-worker.
     public string $job_worker_token = '';
+
+    // Jeton qui autorise la création de datasets SQL libres dans Dataviz.
+    // Laisser vide pour désactiver l'éditeur SQL, même pour ROOT. Ce secret
+    // n'est jamais stocké en base ni renvoyé au navigateur.
+    public string $dataviz_sql_token = '';
 
     // Déclenchement du worker par le trafic : une page publique porte un appel
     // asynchrone quand des jobs sont dus. Mettre false pour s'en remettre au
@@ -199,12 +205,13 @@ class ConfigurationBase
                     && $identifier !== 'plg_ty_catalog')
                 || !is_bool($enabled)) {
                 throw new UnexpectedValueException(
-                    'core_extensions_enabled accepte seulement plg_tools, plg_matrix, plg_automation, plg_form, plg_tracking et plg_ty_catalog avec des booléens.'
+                    'core_extensions_enabled accepte seulement plg_tools, plg_matrix, plg_automation, plg_form, plg_tracking, plg_dataviz et plg_ty_catalog avec des booléens.'
                 );
             }
         }
 
-        // Tools, Matrix, Automation, Form et Tracking restent actives par défaut ; TyCatalog omis suit dev.
+        // Tools, Matrix, Automation, Form, Tracking et Dataviz restent actives
+        // par défaut ; TyCatalog omis suit dev.
         $this->core_extensions_enabled += self::OPTIONAL_CORE_EXTENSIONS;
 
         // Ajouter ici les conversions successives lors d'une évolution du contrat.

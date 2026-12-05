@@ -280,6 +280,62 @@ SET FOREIGN_KEY_CHECKS = 1;");
 	}
 
 	/**
+	 * Décrit les colonnes d'une requête SELECT sans lire les lignes.
+	 *
+	 * Utilisé par les datasets SQL pour connaître les colonnes même quand le
+	 * résultat est vide. La requête reste soumise aux mêmes garde-fous que
+	 * `select()` : une seule instruction et un jeu de résultats obligatoire.
+	 *
+	 * @param string $query Requête SQL SELECT à décrire.
+	 * @param array<int, mixed>|null $valuesToQuote Valeurs remplaçant les marqueurs {@code %} de la requête.
+	 *
+	 * @return list<array{name: string, type: string}>
+	 */
+	public function describe(string $query, ?array $valuesToQuote = null): array
+	{
+		if ($valuesToQuote !== null)
+		{
+			$query = $this->formatSql($query, $valuesToQuote);
+		}
+
+		$result = mysqli_query($this->connection, $query);
+
+		if ($result === false) {
+			throw new TechException(sprintf('Unable to describe the SELECT query: %s.', mysqli_error($this->connection)));
+		}
+
+		if (!$result instanceof \mysqli_result) {
+			throw new TechException('The query did not return a result set.');
+		}
+
+		$columns = [];
+		foreach (mysqli_fetch_fields($result) as $field) {
+			$columns[] = [
+				'name' => $field->name,
+				'type' => $this->mapFieldType((int) $field->type),
+			];
+		}
+
+		mysqli_free_result($result);
+
+		return $columns;
+	}
+
+	/** Type de colonne simplifié pour les métadonnées des datasets. */
+	private function mapFieldType(int $type): string
+	{
+		return match ($type) {
+			MYSQLI_TYPE_TINY, MYSQLI_TYPE_SHORT, MYSQLI_TYPE_LONG, MYSQLI_TYPE_INT24,
+			MYSQLI_TYPE_LONGLONG, MYSQLI_TYPE_FLOAT, MYSQLI_TYPE_DOUBLE,
+			MYSQLI_TYPE_DECIMAL, MYSQLI_TYPE_NEWDECIMAL, MYSQLI_TYPE_BIT,
+			MYSQLI_TYPE_YEAR => 'number',
+			MYSQLI_TYPE_DATE, MYSQLI_TYPE_NEWDATE => 'date',
+			MYSQLI_TYPE_DATETIME, MYSQLI_TYPE_TIMESTAMP => 'datetime',
+			default => 'string',
+		};
+	}
+
+	/**
 	 * Échappe une valeur et l'entoure d'apostrophes pour l'utiliser comme littéral SQL.
 	 *
 	 * Cette méthode est réservée aux valeurs SQL ; elle ne doit pas être utilisée pour

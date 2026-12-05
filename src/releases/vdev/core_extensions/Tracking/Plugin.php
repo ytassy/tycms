@@ -15,9 +15,12 @@ use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\IPageComponentProvider;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\IPageScriptProvider;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Traits\TraitCronProvider;
 use YTassy\Tycms\CoreExts\Core\Helper\Page\PageComponentRegistry;
+use YTassy\Tycms\CoreExts\DataViz\Dataset\DatasetDefinition;
+use YTassy\Tycms\CoreExts\DataViz\Dataset\IDatasetProvider;
 use YTassy\Tycms\CoreExts\Tracking\Controller\TrackingAdminController;
 use YTassy\Tycms\CoreExts\Tracking\Controller\TrackingEventController;
 use YTassy\Tycms\CoreExts\Tracking\Controller\TrackingPublicController;
+use YTassy\Tycms\CoreExts\Tracking\Datasets\TrackingDatasets;
 use YTassy\Tycms\CoreExts\Tracking\Migration\Mig_1_0_0;
 use YTassy\Tycms\CoreExts\Tracking\Migration\Mig_1_0_1;
 use YTassy\Tycms\CoreExts\Tracking\PageComponents\OptOutButton;
@@ -32,11 +35,11 @@ use YTassy\Tycms\Routing\Route;
  * Extension Core du suivi d'audience.
  *
  * Elle collecte les pages vues, calcule un score de pertinence et maintient le
- * fichier GeoLite2. Aucun écran de visualisation n'est fourni : les futurs
- * datasets seront consommés par une extension de visualisation générique.
+ * fichier GeoLite2. Elle expose ses datasets à l’extension de visualisation
+ * Dataviz, sans fournir elle-même d’écran de visualisation.
  * Une erreur de collecte ne doit jamais interrompre la réponse publique.
  */
-final class Plugin extends BasePlugin implements IExtensionEvents, IPageComponentProvider, IPageScriptProvider, ICronProvider
+final class Plugin extends BasePlugin implements IExtensionEvents, IPageComponentProvider, IPageScriptProvider, ICronProvider, IDatasetProvider
 {
     use TraitCronProvider;
     use TraitTrackingHelpers;
@@ -94,6 +97,20 @@ final class Plugin extends BasePlugin implements IExtensionEvents, IPageComponen
     public function coreLanguageCatalogFiles(): array
     {
         return [];
+    }
+
+    /**
+     * Datasets d’audience exposés à Dataviz.
+     *
+     * Le contrat `IDatasetProvider` vient de Dataviz. Si l’extension est
+     * désactivée, la classe reste autoloadable mais aucun registre ne collecte
+     * ces définitions : Tracking continue de fonctionner seul.
+     *
+     * @return list<DatasetDefinition>
+     */
+    public function datavizDatasets(): array
+    {
+        return TrackingDatasets::definitions();
     }
 
     public function coreRegisterConfigForm(): ?Form

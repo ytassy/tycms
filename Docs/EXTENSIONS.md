@@ -841,12 +841,31 @@ scroll, les clics, les téléchargements et les vidéos Bunny à
 mais restent configurables par Space ; le cookie d’opt-out reste prioritaire. La clé de session
 et la page sont vérifiées, l’origine contrôlée et les événements limités.
 
-Aucun écran de visualisation n’est fourni : les datasets
-destinés à une future extension de visualisation sont reportés.
+Aucun écran de visualisation n’est fourni par `plg_tracking` : ses datasets
+`pageviews`, `sessions` et `events` sont exposés à l’extension Dataviz.
 
 Le contrat d’usage est dans le [guide Suivi d’audience](TRACKING.md) ; la
 conception, les décisions et les lots restants sont dans le
 [chantier Suivi d’audience](IA/CurrentWorks/TRACKING.md).
+
+## Dataviz (`plg_dataviz`)
+
+`plg_dataviz` est une extension Core distincte, chargée par défaut. Son socle
+serveur fournit trois tables, les permissions `VIEW`, `EDIT` et `SQL`, un
+registre de datasets alimenté par les extensions, un moteur de requête en
+lecture seule et un moteur de variables SQL. Les datasets `plg_tracking` sont
+les premiers exposés ; ils peuvent déclarer des paramètres et des blocs
+optionnels.
+
+Une extension fournit ses datasets en implémentant
+`DataViz\Dataset\IDatasetProvider` ; le registre qualifie chaque
+identifiant avec son propriétaire réel. Le SQL libre est une capacité séparée :
+la permission `plg_dataviz__SQL` n’est accordable que par ROOT et sera
+protégée par un token de `configuration.php`. Les écrans d’administration,
+graphiques et tableaux de bord ne sont pas encore livrés.
+
+Le contrat d’usage est dans le [guide Dataviz](DATAVIZ.md) ; la conception et
+les lots sont dans le [chantier Dataviz](IA/CurrentWorks/DATAVIZ.md).
 
 ## Périmètre restant
 

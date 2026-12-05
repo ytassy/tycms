@@ -16,6 +16,7 @@ use YTassy\Tycms\CoreExts\TyCatalog\Plugin as PluginTyCatalog;
 use YTassy\Tycms\CoreExts\Automation\Plugin as PluginAutomation;
 use YTassy\Tycms\CoreExts\Form\Plugin as PluginForm;
 use YTassy\Tycms\CoreExts\Tracking\Plugin as PluginTracking;
+use YTassy\Tycms\CoreExts\DataViz\Plugin as PluginDataViz;
 use YTassy\Tycms\CoreExts\Test\Plugin as PluginTest;
 
 use YTassy\Tycms\DB\Database;
@@ -328,6 +329,12 @@ class Application
         // soient prêts avant la template principale.
         if ($this->conf->core_extensions_enabled['plg_tracking'] ?? true) {
             $this->loadExtention('plg_tracking', PluginTracking::class, $migration, true);
+        }
+
+        // La visualisation consomme les datasets des extensions chargées. Elle
+        // vient après elles pour que le hook de collecte les trouve toutes.
+        if ($this->conf->core_extensions_enabled['plg_dataviz'] ?? true) {
+            $this->loadExtention('plg_dataviz', PluginDataViz::class, $migration, true);
         }
 
         $this->loadExtention('tpl_main', TemplateMain::class, $migration, true);

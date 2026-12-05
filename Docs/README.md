@@ -47,6 +47,8 @@ documentée ou une piste de travail ne constitue pas une fonctionnalité livrée
 | Concevoir la file de jobs différés, son worker et ses déclencheurs | [Chantier Job Queue](IA/CurrentWorks/JOB_QUEUE.md) |
 | Concevoir le journal d’événements et les notifications utilisateur | [Chantier Journal et notifications](IA/CurrentWorks/EVENT_LOG_NOTIFICATIONS.md) |
 | Concevoir le suivi d’audience, son score et ses futurs datasets | [Chantier Suivi d’audience](IA/CurrentWorks/TRACKING.md) |
+| Concevoir les datasets, graphiques et tableaux de bord | [Chantier Dataviz](IA/CurrentWorks/DATAVIZ.md) |
+| Fournir un dataset ou utiliser le moteur de lecture Dataviz | [Dataviz](DATAVIZ.md) |
 | Déclarer un type d’événement, un écouteur ou un canal de notification | [Journal et notifications](NOTIFICATIONS.md) |
 | Organiser les branches, la publication et les workflows GitHub Actions | [Chantier branches et CI](IA/CurrentWorks/BRANCHES_ET_CI.md) |
 | Préparer une mise en production minimale et la rotation des secrets | [Production Automatisation](AUTOMATION_PROD.md) |

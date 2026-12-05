@@ -1,0 +1,240 @@
+# Chantier Dataviz
+
+Extension Core de visualisation de données : datasets, graphiques et tableaux
+de bord. Le contrat d’usage est dans [le guide Dataviz](../../DATAVIZ.md) ;
+ce document garde les décisions, les lots et les points encore ouverts.
+
+## Objectif
+
+Offrir dans TyCMS une chaîne proche de Superset ou Metabase, à l’échelle d’un
+CMS sur mutualisé :
+
+- des **datasets** fournis par le code des extensions ou créés en SQL ;
+- des **charts** déclaratifs, réutilisables entre dashboards ;
+- des **dashboards** avec onglets, paramètres et grille de widgets.
+
+`plg_tracking` ne fournit encore aucun dataset : ce chantier pose le contrat et
+livre les premiers datasets d’audience.
+
+## Décisions figées
+
+- Identifiant `plg_dataviz`, dossier `DataViz`, écran **Dataviz**.
+- Les datasets fournis par le code sont la voie normale et sûre.
+- Le SQL libre est une capacité séparée, en **lecture seule**, protégée par
+  **deux clés indépendantes** : la permission de Space `plg_dataviz__SQL` et un
+  token serveur. ROOT est le seul à pouvoir accorder cette permission.
+- Le SQL libre peut lire toute la base, y compris hors du Space courant. C’est
+  un risque assumé et signalé ; il n’est pas présenté comme une isolation.
+- Les graphiques utilisent **ECharts**, chargé à la demande sur les écrans
+  Dataviz uniquement.
+- La première version des dashboards reste dans l’administration. Un composant
+  de page affichera plus tard un dashboard public ou restreint.
+- Un dashboard peut déclarer un **rôle requis** pour être consulté. Le contrôle
+  est serveur, à chaque lecture.
+- Les datasets acceptent des **variables SQL** `{{nom}}` et des blocs optionnels
+  `[[ ... ]]`. `{{space_id}}` est réservé et injecté par le moteur.
+- Pas de cache, pas de versionnement de dashboard et pas de planification en
+  v1.
+
+## Modèle
+
+### Dataset
+
+Un dataset est une requête SQL avec des métadonnées :
+
+- identifiant qualifié `<extension>.<nom>` pour un dataset de code, ou
+  `sql:<id>` pour un dataset stocké ;
+- libellé et description ;
+- colonnes typées (`string`, `number`, `date`, `datetime`, `boolean`) ;
+- mode `detail` (lignes, le chart agrège) ou `aggregate` (la requête fait déjà
+  le `GROUP BY`) ;
+- paramètres typés facultatifs, avec valeur par défaut et choix fermés ;
+- permission de lecture requise pour un dataset de code ;
+- limite de lignes.
+
+Les datasets de code sont déclarés par une extension qui implémente
+`IDatasetProvider` et sont collectés au chargement, comme les types de question
+de `plg_form`. Ils ne sont jamais modifiables depuis le navigateur.
+
+Un dataset SQL est stocké par Space. Son auteur doit détenir
+`plg_dataviz__SQL` et fournir le token. La requête peut joindre les tables
+directement, sans encapsulation, pour préserver les performances. Ses colonnes
+sont introspectées, pas ressaisies.
+
+### Chart
+
+Configuration JSON validée côté serveur :
+
+- dataset de référence ;
+- type : ligne, barre, aire, camembert, tableau, gros nombre ;
+- dimensions et métriques ;
+- filtres et options d’affichage ;
+- tri et limite.
+
+Le navigateur ne compose jamais de SQL. Le serveur compile la requête agrégée à
+partir des colonnes déclarées et des valeurs liées.
+
+### Dashboard
+
+Configuration JSON bornée :
+
+- onglets ;
+- paramètres (plage de dates, liste, nombre) ;
+- grille de 12 colonnes ;
+- widgets référençant un chart, avec position et taille ;
+- rôle requis facultatif.
+
+## Contrat dataset
+
+```php
+interface IDatasetProvider
+{
+    /** @return list<DatasetDefinition> */
+    public function datavizDatasets(): array;
+}
+```
+
+`DatasetDefinition` porte l’identifiant local, le libellé, la description, le
+SQL, les colonnes, les paramètres, le mode, la portée Space, la permission
+requise et la limite de lignes. Le registre qualifie l’identifiant avec le
+propriétaire réel et refuse les doublons.
+
+`DatasetParameter` décrit un nom, un libellé, un type (`string`, `number`,
+`boolean`, `date`, `datetime`, `select`, `list`), une valeur par défaut et, pour
+un select, ses choix. `DatasetSqlTemplate` rend le modèle : les valeurs sont
+normalisées puis citées, jamais concaténées. Un bloc `[[ ... ]]` est retiré si
+l’un des paramètres qu’il contient n’a pas de valeur ; un paramètre hors bloc
+est requis, sauf s’il a une valeur par défaut. Le catalogue expose un champ
+`required` calculé à partir du modèle, sans drapeau redondant.
+
+Pour un dataset de code en mode `detail` et `spaceScoped`, le moteur enveloppe
+le SQL :
+
+```sql
+SELECT * FROM (<sql_du_dataset>) AS ds
+WHERE ds.space_id = :space_id
+```
+
+La colonne `space_id` est ainsi imposée par le moteur. Un dataset `aggregate`
+ou un dataset SQL ne bénéficie pas de cette enveloppe : sa requête doit gérer
+elle-même son périmètre.
+
+## Moteur SQL
+
+Toute requête de dataset passe par les mêmes verrous :
+
+1. **Une seule instruction** : `Database::select()` refuse les
+   multi-instructions.
+2. **Lecture seule** : `START TRANSACTION READ ONLY` puis `ROLLBACK`, même en
+   cas d’erreur.
+3. **Validation** : la requête commence par `SELECT` ou `WITH` ; les mots-clés
+   d’écriture, d’exfiltration et de verrou sont refusés hors chaînes et
+   commentaires.
+4. **Bornes** : `LIMIT` de résultat, délai MariaDB `max_statement_time`
+   (meilleur effort), nombre de lignes plafonné.
+
+Les colonnes d’un dataset SQL sont introspectées avec `LIMIT 0` afin que
+l’éditeur et le chart connaissent les types même sur un résultat vide.
+
+## Permissions
+
+| Permission | Usage | Délégation |
+| --- | --- | --- |
+| `plg_dataviz__VIEW` | Voir les dashboards et exécuter les datasets autorisés. | Gestion des rôles. |
+| `plg_dataviz__EDIT` | Créer et modifier charts et dashboards. | Gestion des rôles. |
+| `plg_dataviz__SQL` | Créer et modifier des datasets SQL libres. | ROOT uniquement. |
+
+`plg_dataviz__SQL` n’est pas annotée `RoleCrudManageable` : `WFRole` réserve
+alors son attribution à ROOT. Sa description porte l’avertissement de lecture
+hors Space. Elle exige `plg_dataviz__EDIT`.
+
+Chaque dataset de code ajoute sa propre permission de lecture, par exemple
+`plg_tracking__VIEW`. Le moteur la vérifie avant toute exécution. La permission
+`plg_dataviz__SQL` ne conditionne que l’**écriture** du dataset, pas la lecture
+d’un chart qui l’utilise.
+
+## Token SQL
+
+`dataviz_sql_token` est défini dans `configuration.php`, sur le modèle de
+`cron_token`. Vide, la fonction est désactivée.
+
+- Longueur minimale, comparaison `hash_equals`.
+- Jamais journalisé, jamais renvoyé, jamais stocké en session ni en base.
+- Champ `password` en haut de l’éditeur, conservé en mémoire seulement.
+- Exigé pour tout le monde, y compris ROOT.
+- Requête HTTP en `POST`, CSRF commun, limitation des tentatives.
+
+Un échec de token est journalisé avec le compte et le Space, sans le secret ni
+le SQL.
+
+## Dashboard et rôle requis
+
+`dataviz_dashboards.required_role_id` est nullable. À chaque lecture :
+
+1. vérifier `plg_dataviz__VIEW` sur le Space réel ;
+2. si un rôle est requis, vérifier `hasGlobalRole($roleId, $spaceId)` ;
+3. ne jamais faire confiance au filtrage du navigateur.
+
+Sans rôle requis, `plg_dataviz__VIEW` suffit. Les comptes `EDIT` et ROOT peuvent
+prévisualiser un dashboard hors rôle avec un bandeau ; la consultation réelle
+applique la règle. Le futur composant de page ajoute son propre filtre et les
+deux se cumulent.
+
+## Stockage
+
+Trois tables, toutes rattachées au Space :
+
+- `dataviz_datasets` : datasets SQL, SQL, colonnes introspectées et paramètres ;
+- `dataviz_charts` : configuration JSON et référence de dataset ;
+- `dataviz_dashboards` : onglets, paramètres, widgets et rôle requis.
+
+Les datasets de code ne sont pas stockés. `dataviz_charts.dataset_ref` accepte
+un identifiant qualifié ou `sql:<id>`, sans clé étrangère.
+
+## Lots et état
+
+| Lot | Contenu | État |
+| --- | --- | --- |
+| 0. Socle | Extension, schéma, permissions, registre, garde SQL, moteur lecture seule, variables et blocs optionnels, datasets `plg_tracking`, tests. | Livré. |
+| 1. Explorateur | Catalogue des datasets, éditeur de chart, ECharts, aperçu, enregistrement. | À faire. |
+| 2. Dashboards | CRUD, onglets, paramètres, grille, rôle requis, consultation. | À faire. |
+| 3. Diffusion | Composant de page, partage, export, cache et cartes. | À faire. |
+
+## Vérifications
+
+```bash
+php -l <chaque fichier de l’extension>
+
+php src/releases/vdev/vendor/bin/phpunit \
+  --configuration src/releases/vdev/phpunit.xml --testsuite unit \
+  --filter 'DataViz|SqlGuard|DatasetDefinition|DatasetRegistry|TrackingDatasets'
+
+./docker/dev/php.sh tools/test_db_prepare.php --reset
+./docker/dev/php.sh releases/vdev/vendor/bin/phpunit \
+  --configuration releases/vdev/phpunit.xml --testsuite integration \
+  --filter 'DataVizQueryIntegrationTest|DataVizSchemaMigrationTest'
+```
+
+Les tests couvrent le garde SQL (dont les commentaires exécutables), les
+définitions, le registre, les permissions, l’absence de colonnes sensibles dans
+`plg_tracking`, le filtre Space, la lecture seule, la limite de lignes et le
+schéma migré.
+
+## Limites et points ouverts
+
+- Le SQL libre n’est pas isolé par Space. ROOT assume ce risque en accordant
+  `plg_dataviz__SQL`.
+- Le token SQL n’est pas encore vérifié : seule la permission est contrôlée.
+  L’éditeur du lot 1 ajoutera le champ et la comparaison serveur.
+- Le moteur ne doit pas être appelé dans une transaction d’écriture :
+  `START TRANSACTION READ ONLY` clôt implicitement une transaction ouverte.
+- La clé étrangère du rôle requis bloque la suppression d’un rôle référencé,
+  mais le message de l’écran des rôles n’est pas encore raccordé ; à traiter
+  avec les dashboards du lot 2.
+- Le délai `max_statement_time` est propre à MariaDB ; sur un autre moteur, il
+  est ignoré sans casser la requête.
+- Les paramètres de dashboard ne sont pas encore reliés aux paramètres de
+  dataset ; le moteur accepte déjà les valeurs par appel.
+- Le cache, le versionnement et la planification sont hors v1.
+- ECharts n’est pas encore ajouté au build Core ; il le sera au lot 1, en
+  import dynamique.

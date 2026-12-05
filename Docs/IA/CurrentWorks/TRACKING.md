@@ -494,15 +494,16 @@ visualisation de données.
 | 4. Non-suivi | Composant de page, routes `optout`/`optin`. | Livré. |
 | 5. Géolocalisation | `geoip2/geoip2`, `GeoIpLookup`, remplissage selon `geo_detail`, pays dans le score, résolution IP `remote`/Cloudflare/X-Forwarded-For avec proxys de confiance. | Livré. |
 | 6. Événements navigateur | Tag via `IPageScriptProvider`, script client, scroll, temps, clics, téléchargements, vidéo, endpoint borné, recalcul du score. | Livré. |
-| 7. Datasets | Définition du contrat, vues/lecture, permission de lecture. | Reporté. |
-| 8. Visualisation | Extension générique distincte. | Hors périmètre de `plg_tracking`. |
+| 7. Datasets | Contrat `IDatasetProvider`, registre, moteur lecture seule et datasets `pageviews`, `sessions`, `events` dans `plg_dataviz`. | Livré. |
+| 8. Visualisation | Écrans, charts et dashboards dans `plg_dataviz`. | Chantier distinct. |
 
 ---
 
 ## 11. Limites et points ouverts
 
-- **Datasets** : le format n’est pas encore décidé. Il doit être posé avec la
-  future extension de visualisation, pas inventé dans `plg_tracking`.
+- **Datasets** : le format est défini par le [chantier Dataviz](DATAVIZ.md).
+  `plg_tracking` expose trois datasets en mode détail ; le moteur impose
+  `space_id`. Les écrans appartiennent à `plg_dataviz`.
 - **Événements navigateur** : si le visiteur bloque le JavaScript, `duration_sec`
   reste 0 et une page unique est pénalisée par
   `score_single_page_zero_penalty`. C’est attendu ; le serveur ne peut pas
@@ -521,8 +522,8 @@ visualisation de données.
 - **Score historique** : après un changement de configuration, les anciennes
   sessions gardent leur ancien score jusqu’à leur prochaine activité ou leur
   purge. Aucun recalcul global n’est proposé.
-- **Jour civil** : les dates sont stockées en UTC. Un tableau de bord futur
-  devra décider s’il regroupe par jour UTC ou par fuseau du Space.
+- **Jour civil** : les dates sont stockées en UTC. Dataviz devra décider s’il
+  regroupe par jour UTC ou par fuseau du Space.
 - **Champs personnalisés** : l’ancien mapping de paramètres GET vers
   `custom_int_*`, `custom_vc_*` et `custom_t_*` n’est pas repris. Il pourra être
   ajouté par migration si un besoin de campagne est confirmé.

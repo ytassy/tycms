@@ -105,7 +105,7 @@ final class ConfigurationTest extends TestCase
         $configuration->normalize();
 
         self::assertSame(
-            ['plg_tools' => false, 'plg_matrix' => true, 'plg_automation' => true, 'plg_form' => true, 'plg_tracking' => true],
+            ['plg_tools' => false, 'plg_matrix' => true, 'plg_automation' => true, 'plg_form' => true, 'plg_tracking' => true, 'plg_dataviz' => true],
             $configuration->core_extensions_enabled,
         );
     }
@@ -146,6 +146,7 @@ final class ConfigurationTest extends TestCase
             'plg_matrix' => true,
             'plg_form' => true,
             'plg_tracking' => true,
+            'plg_dataviz' => true,
         ], $configuration->core_extensions_enabled);
     }
 

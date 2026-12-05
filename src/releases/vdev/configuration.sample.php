@@ -26,6 +26,9 @@ class Configuration extends ConfigurationBase
     // Jeton du worker de la file de jobs, appelé par un second CRON.
     // public $job_worker_token = 'REMPLACER_PAR_UN_JETON_LONG_ET_ALEATOIRE';
 
+    // Jeton de l'éditeur SQL libre de Dataviz. Vide = fonction désactivée.
+    // public $dataviz_sql_token = 'REMPLACER_PAR_UN_JETON_LONG_ET_ALEATOIRE';
+
     // Déclenchement de la file par le trafic du site. Actif par défaut ;
     // false s'en remet au seul CRON de la file.
     // public $job_traffic_trigger = true;
@@ -59,9 +62,9 @@ class Configuration extends ConfigurationBase
     // public bool $log_errors = true;
     // public int $error_reporting_level = E_ALL & ~E_DEPRECATED;
 
-    // Extensions Core facultatives : Tools, Matrix, Automation, Form et Tracking
-    // sont chargées par défaut. TyCatalog suit dev si sa clé est omise : actif
-    // en DEV, inactif en production.
+    // Extensions Core facultatives : Tools, Matrix, Automation, Form, Tracking
+    // et Dataviz sont chargées par défaut. TyCatalog suit dev si sa clé est
+    // omise : actif en DEV, inactif en production.
     // Une valeur explicite true/false prime sur ce défaut ; booléens PHP uniquement.
     // public array $core_extensions_enabled = [
     //     'plg_tools' => true,
@@ -69,6 +72,7 @@ class Configuration extends ConfigurationBase
     //     'plg_automation' => true, // Passer à false pour la désactiver.
     //     'plg_form' => true, // Passer à false pour retirer ses routes et migrations.
     //     'plg_tracking' => true, // Chargée, mais la collecte reste désactivée par Space.
+    //     'plg_dataviz' => true, // Chargée, mais aucun écran n'est encore livré.
     //     // 'plg_ty_catalog' => true, // Activation explicite, même en production.
     // ];
 

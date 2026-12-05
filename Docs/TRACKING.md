@@ -12,7 +12,8 @@ définition est volontairement séparée de ce contrat.
 calcule un score de pertinence et maintient le fichier local GeoLite2. Il ne
 fournit **aucun écran de visualisation** : ni tableau de bord, ni graphiques,
 ni filtres. La configuration utilise le formulaire déclaratif des extensions et
-la vue `tracking/config` pour le panneau MaxMind.
+la vue `tracking/config` pour le panneau MaxMind. Les datasets d’audience sont
+exposés à l’extension [Dataviz](DATAVIZ.md), qui porte les écrans.
 
 L’extension est chargée par défaut. La collecte reste **désactivée dans chaque
 Space** jusqu’à l’activation du réglage `enabled`. Une erreur de collecte ou de
@@ -336,18 +337,21 @@ contient aucune visualisation de données.
 
 ## Datasets et visualisation
 
-Les datasets ne sont pas livrés. Les tables et les événements sont prêts ; la
-permission `plg_tracking__VIEW` est déjà déclarée. Le format sera défini avec la
-future extension de visualisation, pas dans ce guide. Les colonnes
-`session_key`, `ip` et `user_id` ne doivent jamais être exposées ; le filtre
-`space_id` et l’ACL restent obligatoires.
+Trois datasets sont exposés à `plg_dataviz` :
 
-Deux options sont ouvertes :
+- `plg_tracking.pageviews` : pages vues, session, appareil, source et pays ;
+- `plg_tracking.sessions` : sessions, score, source, appareil et pays ;
+- `plg_tracking.events` : clics, téléchargements et vidéos avec session.
 
-- descripteurs + vues SQL read-only, interrogées par le moteur de la future
-  extension, proche de Superset ;
-- contrat PHP `getDatasets()` + `queryDataset()` avec un moteur sécurisé dans
-  `plg_tracking`.
+Le contrat `IDatasetProvider`, le registre et le moteur en lecture seule sont
+décrits dans [Dataviz](DATAVIZ.md). Les datasets sont en mode `detail` et
+`spaceScoped` : le moteur impose `space_id`. Les colonnes `session_key`, `ip`,
+`user_id` et `visitor_id` ne sont jamais exposées ; la permission
+`plg_tracking__VIEW` est vérifiée avant chaque exécution.
+
+Les écrans de graphiques et de tableaux de bord appartiennent à Dataviz, pas à
+ce guide. L’agrégation inter-Spaces reste du ressort d’un dataset SQL explicite
+et de la permission `plg_dataviz__SQL`, réservée à ROOT.
 
 ## Limites connues
 
@@ -361,12 +365,12 @@ Deux options sont ouvertes :
   CRON reprendre, avec un délai de 24 h après échec.
 - Le score n’est pas recalculé globalement après un changement de
   configuration.
-- Les dates sont en UTC ; le futur outil de visualisation choisira le
-  regroupement par jour.
+- Les dates sont en UTC ; Dataviz choisira le regroupement par jour.
 - L’ancien mapping de champs `custom_*` par paramètres GET n’est pas repris.
 - Une template qui n’appelle pas `pageScriptTags()` ne reçoit pas le tag
   global ; MainTemplate est la référence.
-- Les agrégations inter-Spaces appartiennent à la couche de visualisation.
+- Les agrégations inter-Spaces appartiennent à la couche de visualisation, via
+  un dataset SQL explicitement autorisé.
 
 ## Vérifications
 

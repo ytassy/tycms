@@ -54,16 +54,17 @@ final class ApplicationExtensionLoadingTest extends FrameworkTestCase
 
     public static function coreExtensionSettings(): iterable
     {
-        yield 'défauts' => [[], false, ['plg_core', 'plg_security', 'plg_tools', 'plg_matrix', 'plg_automation', 'plg_form', 'plg_tracking', 'tpl_main']];
-        yield 'Tools désactivée' => [['plg_tools' => false], false, ['plg_core', 'plg_security', 'plg_matrix', 'plg_automation', 'plg_form', 'plg_tracking', 'tpl_main']];
-        yield 'Matrix désactivée' => [['plg_matrix' => false], false, ['plg_core', 'plg_security', 'plg_tools', 'plg_automation', 'plg_form', 'plg_tracking', 'tpl_main']];
-        yield 'deux désactivées' => [['plg_tools' => false, 'plg_matrix' => false], false, ['plg_core', 'plg_security', 'plg_automation', 'plg_form', 'plg_tracking', 'tpl_main']];
-        yield 'suivi désactivé' => [['plg_tracking' => false], false, ['plg_core', 'plg_security', 'plg_tools', 'plg_matrix', 'plg_automation', 'plg_form', 'tpl_main']];
-        yield 'activation explicite' => [['plg_tools' => true, 'plg_matrix' => true], false, ['plg_core', 'plg_security', 'plg_tools', 'plg_matrix', 'plg_automation', 'plg_form', 'plg_tracking', 'tpl_main']];
-        yield 'automatisation explicite' => [['plg_automation' => true], false, ['plg_core', 'plg_security', 'plg_tools', 'plg_matrix', 'plg_automation', 'plg_form', 'plg_tracking', 'tpl_main']];
-        yield 'formulaires désactivés' => [['plg_form' => false], false, ['plg_core', 'plg_security', 'plg_tools', 'plg_matrix', 'plg_automation', 'plg_tracking', 'tpl_main']];
-        yield 'automatisation désactivée en DEV' => [['plg_automation' => false], true, ['plg_core', 'plg_security', 'plg_tools', 'plg_matrix', 'plg_ty_catalog', 'plg_form', 'plg_tracking', 'tpl_main', 'plg_test']];
-        yield 'mode DEV conservé' => [['plg_tools' => false, 'plg_matrix' => false], true, ['plg_core', 'plg_security', 'plg_ty_catalog', 'plg_automation', 'plg_form', 'plg_tracking', 'tpl_main', 'plg_test']];
+        yield 'défauts' => [[], false, ['plg_core', 'plg_security', 'plg_tools', 'plg_matrix', 'plg_automation', 'plg_form', 'plg_tracking', 'plg_dataviz', 'tpl_main']];
+        yield 'Tools désactivée' => [['plg_tools' => false], false, ['plg_core', 'plg_security', 'plg_matrix', 'plg_automation', 'plg_form', 'plg_tracking', 'plg_dataviz', 'tpl_main']];
+        yield 'Matrix désactivée' => [['plg_matrix' => false], false, ['plg_core', 'plg_security', 'plg_tools', 'plg_automation', 'plg_form', 'plg_tracking', 'plg_dataviz', 'tpl_main']];
+        yield 'deux désactivées' => [['plg_tools' => false, 'plg_matrix' => false], false, ['plg_core', 'plg_security', 'plg_automation', 'plg_form', 'plg_tracking', 'plg_dataviz', 'tpl_main']];
+        yield 'suivi désactivé' => [['plg_tracking' => false], false, ['plg_core', 'plg_security', 'plg_tools', 'plg_matrix', 'plg_automation', 'plg_form', 'plg_dataviz', 'tpl_main']];
+        yield 'dataviz désactivée' => [['plg_dataviz' => false], false, ['plg_core', 'plg_security', 'plg_tools', 'plg_matrix', 'plg_automation', 'plg_form', 'plg_tracking', 'tpl_main']];
+        yield 'activation explicite' => [['plg_tools' => true, 'plg_matrix' => true], false, ['plg_core', 'plg_security', 'plg_tools', 'plg_matrix', 'plg_automation', 'plg_form', 'plg_tracking', 'plg_dataviz', 'tpl_main']];
+        yield 'automatisation explicite' => [['plg_automation' => true], false, ['plg_core', 'plg_security', 'plg_tools', 'plg_matrix', 'plg_automation', 'plg_form', 'plg_tracking', 'plg_dataviz', 'tpl_main']];
+        yield 'formulaires désactivés' => [['plg_form' => false], false, ['plg_core', 'plg_security', 'plg_tools', 'plg_matrix', 'plg_automation', 'plg_tracking', 'plg_dataviz', 'tpl_main']];
+        yield 'automatisation désactivée en DEV' => [['plg_automation' => false], true, ['plg_core', 'plg_security', 'plg_tools', 'plg_matrix', 'plg_ty_catalog', 'plg_form', 'plg_tracking', 'plg_dataviz', 'tpl_main', 'plg_test']];
+        yield 'mode DEV conservé' => [['plg_tools' => false, 'plg_matrix' => false], true, ['plg_core', 'plg_security', 'plg_ty_catalog', 'plg_automation', 'plg_form', 'plg_tracking', 'plg_dataviz', 'tpl_main', 'plg_test']];
     }
 
     public function testMandatoryExtensionCannotBeDisabledBeforeAnyLoadingOrMigration(): void

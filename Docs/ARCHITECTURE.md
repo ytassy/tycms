@@ -270,11 +270,12 @@ chargement des extensions système, dans cet ordre :
 | `plg_automation` | `Automation\Plugin` | `Configuration.core_extensions_enabled['plg_automation']` vaut `true` (défaut) ; un `false` explicite la désactive. |
 | `plg_form` | `Form\Plugin` | `Configuration.core_extensions_enabled['plg_form']` vaut `true` (défaut) ; un `false` explicite la désactive. |
 | `plg_tracking` | `Tracking\Plugin` | `Configuration.core_extensions_enabled['plg_tracking']` vaut `true` (défaut) ; un `false` explicite la désactive. La collecte reste désactivée dans chaque Space. |
+| `plg_dataviz` | `DataViz\Plugin` | `Configuration.core_extensions_enabled['plg_dataviz']` vaut `true` (défaut) ; un `false` explicite la désactive. |
 | `tpl_main` | `MainTemplate\Template` | Toujours. |
 | `plg_test` | `Test\Plugin` | Seulement si `Configuration.dev` vaut `true`. |
 
 Le fichier local peut activer ou désactiver Tools, Matrix, TyCatalog, Automation,
-Form et Tracking :
+Form, Tracking et Dataviz :
 
 ```php
 public array $core_extensions_enabled = [
@@ -284,17 +285,19 @@ public array $core_extensions_enabled = [
     'plg_automation' => true, // Actif par défaut ; false pour le désactiver.
     'plg_form' => true, // Actif par défaut ; false pour retirer routes et migrations.
     'plg_tracking' => true, // Chargée par défaut ; la collecte reste désactivée par Space.
+    'plg_dataviz' => true, // Chargée par défaut ; aucun écran n'est encore livré.
 ];
 ```
 
-La base conserve Tools, Matrix, Automation, Form et Tracking à `true` pour
-préserver les installations existantes. Leurs clés omises restent actives, y compris avec un
+La base conserve Tools, Matrix, Automation, Form, Tracking et Dataviz à `true`
+pour préserver les installations existantes. Leurs clés omises restent actives, y compris avec un
 tableau vide. TyCatalog omis suit `Configuration.dev` au chargement ; sa clé
 n'est pas ajoutée par la normalisation pour ne pas figer ce défaut lors d'un
 appel antérieur. Un booléen explicite prime dans les deux environnements.
 La normalisation accepte seulement `plg_tools`, `plg_matrix`, `plg_ty_catalog`,
-`plg_automation`, `plg_form` et `plg_tracking` avec des booléens : Core, Security et MainTemplate
-restent indispensables ; Test conserve sa condition `Configuration.dev`. Le
+`plg_automation`, `plg_form`, `plg_tracking` et `plg_dataviz` avec des booléens :
+Core, Security et MainTemplate restent indispensables ; Test conserve sa
+condition `Configuration.dev`. Le
 chargeur revalide ces options avant toute instanciation d'extension système,
 même si elles ont changé après le constructeur de configuration.
 
