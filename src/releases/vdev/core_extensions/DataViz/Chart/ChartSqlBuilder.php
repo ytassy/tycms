@@ -1,0 +1,194 @@
+<?php
+
+declare(strict_types=1);
+
+namespace YTassy\Tycms\CoreExts\DataViz\Chart;
+
+use InvalidArgumentException;
+
+/**
+ * Compile une configuration de graphique en SQL d’agrégation.
+ *
+ * Le SQL du dataset est déjà rendu, filtré par le Space et les paramètres.
+ * Seules les colonnes validées par `ChartConfig` servent d’identifiants ; les
+ * valeurs passent par le quote fourni par l’appelant.
+ */
+final class ChartSqlBuilder
+{
+    /**
+     * @param array<string, mixed> $config Configuration normalisée.
+     * @param array{sql: string, mode: string, columns: list<array{name: string, label: string, type: string}>} $compiled
+     * @param callable(string|int|float|bool): string $quote
+     * @return array{sql: string, columns: list<array{key: string, label: string, type: string, role: string}>}
+     */
+    public function build(array $config, array $compiled, callable $quote): array
+    {
+        $columns = [];
+        foreach ($compiled['columns'] as $column) {
+            $columns[(string) $column['name']] = $column;
+        }
+
+        $select = [];
+        $outputColumns = [];
+        $dimension = $config['dimension'] ?? null;
+        $dimensionExpression = null;
+
+        if ($dimension !== null) {
+            $dimensionExpression = $this->dimensionExpression($dimension, $config['date_granularity'] ?? null, $columns);
+            $select[] = $dimensionExpression . ' AS dimension';
+            $outputColumns[] = [
+                'key' => 'dimension',
+                'label' => $columns[$dimension]['label'] ?? $dimension,
+                'type' => $this->dimensionType($dimension, $config['date_granularity'] ?? null, $columns),
+                'role' => 'dimension',
+            ];
+        }
+
+        foreach ($config['metrics'] as $index => $metric) {
+            $select[] = $this->metricExpression($metric) . ' AS m' . $index;
+            $outputColumns[] = [
+                'key' => 'm' . $index,
+                'label' => $metric['label'],
+                'type' => $this->metricType($metric, $columns),
+                'role' => 'metric',
+            ];
+        }
+
+        $sql = 'SELECT ' . implode(', ', $select)
+            . ' FROM (' . $compiled['sql'] . ') AS ds';
+
+        $where = $this->filterExpressions($config['filters'] ?? [], $quote);
+        if ($where !== []) {
+            $sql .= ' WHERE ' . implode(' AND ', $where);
+        }
+
+        if ($compiled['mode'] === 'detail' && $dimensionExpression !== null) {
+            $sql .= ' GROUP BY ' . $dimensionExpression;
+        }
+
+        $sort = $config['sort'] ?? null;
+        if ($sort !== null) {
+            $sql .= ' ORDER BY m' . (int) $sort['metric'] . ' ' . strtoupper((string) $sort['direction']);
+        } elseif ($dimensionExpression !== null) {
+            $dimensionIsTemporal = $this->dimensionType($dimension, $config['date_granularity'] ?? null, $columns)
+                === 'date'
+                || ($columns[$dimension]['type'] ?? '') === 'datetime';
+
+            $sql .= $dimensionIsTemporal
+                ? ' ORDER BY dimension ASC'
+                : ' ORDER BY m0 DESC';
+        }
+
+        $sql .= ' LIMIT ' . max(1, min(500, (int) $config['limit']));
+
+        return ['sql' => $sql, 'columns' => $outputColumns];
+    }
+
+    /**
+     * @param array<string, array{name: string, label: string, type: string}> $columns
+     */
+    private function dimensionExpression(string $dimension, ?string $granularity, array $columns): string
+    {
+        $type = $columns[$dimension]['type'] ?? 'string';
+        $identifier = 'ds.`' . $dimension . '`';
+
+        if (($type !== 'date' && $type !== 'datetime') || $granularity === null) {
+            return $identifier;
+        }
+
+        return match ($granularity) {
+            'day' => 'DATE(' . $identifier . ')',
+            'week' => "DATE_FORMAT(" . $identifier . ", '%x-W%v')",
+            'month' => "DATE_FORMAT(" . $identifier . ", '%Y-%m')",
+            'year' => 'YEAR(' . $identifier . ')',
+            default => throw new InvalidArgumentException('Granularité de date inconnue.'),
+        };
+    }
+
+    /**
+     * @param array{column: string, aggregation: string, label: string} $metric
+     */
+    private function metricExpression(array $metric): string
+    {
+        if ($metric['aggregation'] === ChartConfig::AGGREGATION_COUNT) {
+            return 'COUNT(*)';
+        }
+
+        $identifier = 'ds.`' . $metric['column'] . '`';
+
+        return match ($metric['aggregation']) {
+            ChartConfig::AGGREGATION_COUNT_DISTINCT => 'COUNT(DISTINCT ' . $identifier . ')',
+            ChartConfig::AGGREGATION_SUM => 'SUM(' . $identifier . ')',
+            ChartConfig::AGGREGATION_AVG => 'AVG(' . $identifier . ')',
+            ChartConfig::AGGREGATION_MIN => 'MIN(' . $identifier . ')',
+            ChartConfig::AGGREGATION_MAX => 'MAX(' . $identifier . ')',
+            ChartConfig::AGGREGATION_NONE => $identifier,
+            default => throw new InvalidArgumentException('Agrégation inconnue.'),
+        };
+    }
+
+    /**
+     * @param array<string, array{name: string, label: string, type: string}> $columns
+     */
+    private function dimensionType(string $dimension, ?string $granularity, array $columns): string
+    {
+        $type = $columns[$dimension]['type'] ?? 'string';
+
+        if ($type !== 'date' && $type !== 'datetime') {
+            return $type;
+        }
+
+        return match ($granularity) {
+            'week', 'month' => 'string',
+            'year' => 'number',
+            default => 'date',
+        };
+    }
+
+    /**
+     * @param array{column: string, aggregation: string, label: string} $metric
+     * @param array<string, array{name: string, label: string, type: string}> $columns
+     */
+    private function metricType(array $metric, array $columns): string
+    {
+        return match ($metric['aggregation']) {
+            ChartConfig::AGGREGATION_COUNT,
+            ChartConfig::AGGREGATION_COUNT_DISTINCT,
+            ChartConfig::AGGREGATION_SUM,
+            ChartConfig::AGGREGATION_AVG => 'number',
+            default => $columns[$metric['column']]['type'] ?? 'string',
+        };
+    }
+
+    /**
+     * @param list<array{column: string, operator: string, value: mixed}> $filters
+     * @param callable(string|int|float|bool): string $quote
+     * @return list<string>
+     */
+    private function filterExpressions(array $filters, callable $quote): array
+    {
+        $where = [];
+
+        foreach ($filters as $filter) {
+            $identifier = 'ds.`' . $filter['column'] . '`';
+            $value = $filter['value'];
+
+            $where[] = match ($filter['operator']) {
+                'eq' => $identifier . ' = ' . $quote($value),
+                'neq' => $identifier . ' <> ' . $quote($value),
+                'gte' => $identifier . ' >= ' . $quote($value),
+                'lte' => $identifier . ' <= ' . $quote($value),
+                'contains' => $identifier . " LIKE CONCAT('%', " . $quote($value) . ", '%')",
+                'in' => $identifier . ' IN (' . implode(', ', array_map(
+                    static fn (mixed $entry): string => $quote($entry),
+                    $value,
+                )) . ')',
+                'between' => $identifier . ' >= ' . $quote($value[0])
+                    . ' AND ' . $identifier . ' <= ' . $quote($value[1]),
+                default => throw new InvalidArgumentException('Opérateur de filtre inconnu.'),
+            };
+        }
+
+        return $where;
+    }
+}

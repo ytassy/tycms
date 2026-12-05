@@ -5,7 +5,7 @@ suit les décisions et les lots du [chantier Dataviz](IA/CurrentWorks/DATAVIZ.md
 
 ## État livré
 
-Les lots 0 et 1a fournissent le socle serveur et l’éditeur de datasets :
+Les lots 0, 1a et 1b fournissent le socle serveur, l’éditeur de datasets et l’éditeur de graphiques :
 
 - trois tables (`dataviz_datasets`, `dataviz_charts`, `dataviz_dashboards`) ;
 - les permissions `VIEW`, `EDIT` et `SQL` ;
@@ -14,9 +14,10 @@ Les lots 0 et 1a fournissent le socle serveur et l’éditeur de datasets :
 - le moteur de variables SQL (`{{nom}}` et blocs optionnels `[[ ... ]]`) ;
 - les datasets `plg_tracking` (`pageviews`, `sessions`, `events`) ;
 - l’écran **Dataviz** à trois onglets (Datasets, Graphiques, Tableaux de bord) et son API d’édition des datasets SQL ;
-- le contrôle du jeton de sécurité, mémorisé une heure dans la session serveur.
+- le contrôle du jeton de sécurité, mémorisé une heure dans la session serveur ;
+- l’éditeur de graphiques et le rendu ECharts.
 
-Les graphiques et les tableaux de bord arrivent aux lots suivants.
+Les tableaux de bord arrivent au lot suivant.
 
 ## Fournir des datasets
 
@@ -185,6 +186,39 @@ Le moteur ne doit pas être appelé dans une transaction d’écriture :
 Les workflows qui enregistrent un dataset doivent terminer leur écriture avant
 de lancer une exécution ou une introspection.
 
+## Graphiques
+
+Un graphique est stocké dans `dataviz_charts` avec son dataset, son type et sa
+configuration JSON. L’éditeur est une pleine page routée :
+
+| Route | Usage |
+| --- | --- |
+| `#/dataviz/charts` | Liste des graphiques. |
+| `#/dataviz/charts/new` | Nouveau graphique. |
+| `#/dataviz/charts/{id}/edit` | Modification d’un graphique. |
+
+Types : courbe, barres, aire, camembert, tableau et nombre. La configuration
+est validée contre les colonnes déclarées du dataset :
+
+- une dimension, avec granularité jour/semaine/mois/année pour une date ;
+- une à six métriques (`count`, `count_distinct`, `sum`, `avg`, `min`, `max`) ;
+- jusqu’à dix filtres (`eq`, `neq`, `in`, `contains`, `gte`, `lte`, `between`) ;
+- un tri, une limite de 1 à 500 points et les options empilé/légende.
+
+Un dataset `aggregate` est projeté sans nouvelle agrégation : les métriques
+sont des colonnes. Un dataset de détail est agrégé par le serveur. Les valeurs
+sont citées, les identifiants viennent des métadonnées, et la requête passe par
+`ReadOnlyQueryRunner`.
+
+ECharts est chargé en import dynamique uniquement lorsqu’un graphique de type
+courbe, barres, aire ou camembert est affiché. Les types tableau et nombre
+n’utilisent pas ECharts.
+
+L’API des graphiques est servie sous `/administrator/api/dataviz/charts` :
+liste, lecture, création, modification, suppression et aperçu. L’aperçu exige
+`VIEW` et un dataset autorisé ; les écritures exigent `EDIT`. Le jeton SQL
+n’est pas demandé pour un graphique.
+
 ## Permissions
 
 | Permission | Usage | Attribution |
@@ -215,9 +249,7 @@ modification → suppression d’un dataset SQL.
 
 ## Limites actuelles
 
-- L’éditeur SQL est le seul écran livré ; les graphiques et les dashboards
-  restent à faire.
+- Les tableaux de bord ne sont pas encore livrés.
 - Les paramètres de dashboard ne sont pas encore reliés aux paramètres de
   dataset ; le moteur accepte déjà les valeurs par appel.
 - Pas de cache, de versionnement ni de planification.
-- ECharts n’est pas encore ajouté au build Core.

@@ -199,9 +199,24 @@ un identifiant qualifié ou `sql:<id>`, sans clé étrangère.
 | --- | --- | --- |
 | 0. Socle | Extension, schéma, permissions, registre, garde SQL, moteur lecture seule, variables et blocs optionnels, datasets `plg_tracking`, tests. | Livré. |
 | 1a. Éditeur de datasets | Écran Dataviz à trois onglets, routes de pleine page, API, jeton de sécurité avec déverrouillage d’une heure, CRUD des datasets SQL, test, paramètres et introspection. | Livré. |
-| 1b. Graphiques | ECharts, types, agrégation serveur, aperçu et enregistrement. | À faire. |
+| 1b. Graphiques | ECharts, types, agrégation serveur, aperçu et enregistrement. | Livré. |
 | 2. Dashboards | CRUD, onglets, paramètres, grille, rôle requis, consultation. | À faire. |
 | 3. Diffusion | Composant de page, partage, export, cache et cartes. | À faire. |
+
+## Graphiques
+
+Un graphique porte un dataset, un type (courbe, barres, aire, camembert,
+tableau, nombre) et une configuration JSON. `ChartConfig` valide les colonnes,
+les agrégations, les opérateurs, le tri et la limite contre les métadonnées du
+dataset. `ChartSqlBuilder` compile l’agrégation ; un dataset `aggregate` est
+projeté sans regroupement, un dataset `detail` est agrégé par le serveur.
+`ChartQueryEngine` exécute le tout dans `ReadOnlyQueryRunner`.
+
+L’éditeur et la liste utilisent les routes `#/dataviz/charts`,
+`#/dataviz/charts/new` et `#/dataviz/charts/{id}/edit`. ECharts est chargé en
+import dynamique pour les types qui en ont besoin. L’API est servie sous
+`/administrator/api/dataviz/charts` ; `VIEW` suffit pour lire et prévisualiser,
+`EDIT` est requis pour écrire. Aucun jeton SQL n’est demandé.
 
 ## Éditeur SQL
 
@@ -240,8 +255,8 @@ php src/releases/vdev/vendor/bin/phpunit \
 Les tests couvrent le garde SQL (dont les commentaires exécutables), les
 définitions, le registre, les permissions, l’absence de colonnes sensibles dans
 `plg_tracking`, le filtre Space, la lecture seule, la limite de lignes, le
-schéma migré, le jeton de sécurité et le cycle création → test → modification →
-suppression d’un dataset SQL.
+schéma migré, le jeton de sécurité, le cycle dataset, la validation des
+configurations de graphique, la compilation SQL et le cycle graphique.
 
 ## Limites et points ouverts
 
@@ -251,6 +266,7 @@ suppression d’un dataset SQL.
   `START TRANSACTION READ ONLY` clôt implicitement une transaction ouverte.
 - Le jeton de sécurité n’a pas encore de limitation de débit dédiée ; il est refusé et
   journalisé, mais un compte autorisé peut enchaîner les tentatives.
+- Les tableaux de bord restent à faire.
 - La clé étrangère du rôle requis bloque la suppression d’un rôle référencé,
   mais le message de l’écran des rôles n’est pas encore raccordé ; à traiter
   avec les dashboards du lot 2.

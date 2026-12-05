@@ -60,6 +60,28 @@ final class DatasetQueryEngine extends BaseHelper
     }
 
     /**
+     * Compile un dataset sans l’exécuter.
+     *
+     * Le moteur de graphiques s’en sert pour construire une agrégation sur le
+     * SQL déjà filtré par le Space et les paramètres du dataset.
+     *
+     * @param array<string, mixed> $parameters
+     * @return array{sql: string, mode: string, max_rows: int, columns: list<array{name: string, label: string, type: string}>, dataset_id: string, label: string, origin: string}
+     */
+    public function compile(string $datasetId, int $spaceId, array $parameters = []): array
+    {
+        $this->assertView($spaceId);
+
+        $datasetId = trim($datasetId);
+
+        if (preg_match('/\Asql:(\d+)\z/', $datasetId, $matches) === 1) {
+            return $this->compileSqlDataset((int) $matches[1], $spaceId, $parameters);
+        }
+
+        return $this->compileNativeDataset($datasetId, $spaceId, $parameters);
+    }
+
+    /**
      * Exécute un dataset et retourne ses colonnes et ses lignes.
      *
      * @param array<string, mixed> $parameters Valeurs des variables du modèle.
@@ -67,15 +89,19 @@ final class DatasetQueryEngine extends BaseHelper
      */
     public function run(string $datasetId, int $spaceId, int $limit = 5000, array $parameters = []): array
     {
-        $this->assertView($spaceId);
+        $compiled = $this->compile($datasetId, $spaceId, $parameters);
 
-        $datasetId = trim($datasetId);
+        $result = $this->datavizReadOnlyQueryRunner->run(
+            $compiled['sql'],
+            min($limit, $compiled['max_rows']),
+        );
 
-        if (preg_match('/\Asql:(\d+)\z/', $datasetId, $matches) === 1) {
-            return $this->runSqlDataset((int) $matches[1], $spaceId, $limit, $parameters);
-        }
-
-        return $this->runNativeDataset($datasetId, $spaceId, $limit, $parameters);
+        return [
+            'id' => $compiled['dataset_id'],
+            'columns' => $compiled['columns'],
+            'rows' => $result['rows'],
+            'truncated' => $result['truncated'],
+        ];
     }
 
     /** La permission d’écriture SQL est réservée à ROOT pour son attribution. */
@@ -85,9 +111,10 @@ final class DatasetQueryEngine extends BaseHelper
     }
 
     /**
-     * @return array{id: string, columns: list<array<string, mixed>>, rows: list<array<string, mixed>>, truncated: bool}
+     * @param array<string, mixed> $parameters
+     * @return array{sql: string, mode: string, max_rows: int, columns: list<array{name: string, label: string, type: string}>, dataset_id: string, label: string, origin: string}
      */
-    private function runNativeDataset(string $datasetId, int $spaceId, int $limit, array $parameters): array
+    private function compileNativeDataset(string $datasetId, int $spaceId, array $parameters): array
     {
         $definition = $this->registry()->find($datasetId);
 
@@ -108,26 +135,25 @@ final class DatasetQueryEngine extends BaseHelper
                 . 'WHERE dataviz_ds.space_id = ' . $this->db->quote($spaceId);
         }
 
-        $result = $this->datavizReadOnlyQueryRunner->run(
-            $sql,
-            min($limit, $definition->maxRows),
-        );
-
         return [
-            'id' => $datasetId,
+            'sql' => $sql,
+            'mode' => $definition->mode,
+            'max_rows' => $definition->maxRows,
             'columns' => array_map(
                 static fn (DatasetColumn $column): array => $column->toArray(),
                 $definition->columns,
             ),
-            'rows' => $result['rows'],
-            'truncated' => $result['truncated'],
+            'dataset_id' => $datasetId,
+            'label' => $definition->label,
+            'origin' => 'code',
         ];
     }
 
     /**
-     * @return array{id: string, columns: list<array<string, mixed>>, rows: list<array<string, mixed>>, truncated: bool}
+     * @param array<string, mixed> $parameters
+     * @return array{sql: string, mode: string, max_rows: int, columns: list<array{name: string, label: string, type: string}>, dataset_id: string, label: string, origin: string}
      */
-    private function runSqlDataset(int $id, int $spaceId, int $limit, array $parameters): array
+    private function compileSqlDataset(int $id, int $spaceId, array $parameters): array
     {
         $dataset = $this->datavizSqlDatasetRepository->find($id, $spaceId);
 
@@ -137,23 +163,27 @@ final class DatasetQueryEngine extends BaseHelper
 
         $sql = $this->renderSql($dataset->sql, $dataset->parameters, $parameters, $spaceId);
 
-        $result = $this->datavizReadOnlyQueryRunner->run(
-            $sql,
-            min($limit, $dataset->maxRows),
-        );
-
-        // Les colonnes sont introspectées à l’enregistrement. Une ancienne
-        // ligne sans métadonnées reste lisible grâce à une description tardive.
         $columns = $dataset->columns;
         if ($columns === []) {
             $columns = $this->datavizReadOnlyQueryRunner->describe($sql);
         }
 
+        $columns = array_map(static function (array $column): array {
+            return [
+                'name' => (string) ($column['name'] ?? ''),
+                'label' => (string) ($column['label'] ?? $column['name'] ?? ''),
+                'type' => (string) ($column['type'] ?? 'string'),
+            ];
+        }, $columns);
+
         return [
-            'id' => 'sql:' . $dataset->id,
+            'sql' => $sql,
+            'mode' => $dataset->mode,
+            'max_rows' => $dataset->maxRows,
             'columns' => $columns,
-            'rows' => $result['rows'],
-            'truncated' => $result['truncated'],
+            'dataset_id' => 'sql:' . $dataset->id,
+            'label' => $dataset->title,
+            'origin' => 'sql',
         ];
     }
 

@@ -62,6 +62,50 @@ final class DataVizAdminController extends BaseController
         return new ApiResponse($this->wfDataVizDataset->testSqlDataset($data, $this->sqlToken()));
     }
 
+
+    #[ControllerMethod(name: 'charts_directory', path: 'charts')]
+    public function chartsDirectory(): ApiResponse
+    {
+        return new ApiResponse($this->wfDataVizChart->getDirectory());
+    }
+
+    #[ControllerMethod(name: 'chart_read', path: 'charts/{id}', where: ['id' => '\d+'])]
+    public function chartRead(int $id): ApiResponse
+    {
+        return new ApiResponse($this->wfDataVizChart->getChart($id));
+    }
+
+    #[NoTransaction]
+    #[ControllerMethod(name: 'chart_create', path: 'charts', methods: [RequestMethod::POST])]
+    #[ControllerParam1(name: 'data', required: true, varType: VarType::JSON)]
+    public function chartCreate(object $data): ApiResponse
+    {
+        return new ApiResponse($this->wfDataVizChart->createChart($data));
+    }
+
+    #[NoTransaction]
+    #[ControllerMethod(name: 'chart_update', path: 'charts/{id}/update', methods: [RequestMethod::POST], where: ['id' => '\d+'])]
+    #[ControllerParam1(name: 'data', required: true, varType: VarType::JSON)]
+    public function chartUpdate(int $id, object $data): ApiResponse
+    {
+        return new ApiResponse($this->wfDataVizChart->updateChart($id, $data));
+    }
+
+    #[NoTransaction]
+    #[ControllerMethod(name: 'chart_delete', path: 'charts/{id}/delete', methods: [RequestMethod::POST], where: ['id' => '\d+'])]
+    public function chartDelete(int $id): ApiResponse
+    {
+        return new ApiResponse($this->wfDataVizChart->deleteChart($id));
+    }
+
+    #[NoTransaction]
+    #[ControllerMethod(name: 'chart_preview', path: 'charts/preview', methods: [RequestMethod::POST])]
+    #[ControllerParam1(name: 'data', required: true, varType: VarType::JSON)]
+    public function chartPreview(object $data): ApiResponse
+    {
+        return new ApiResponse($this->wfDataVizChart->previewChart($data));
+    }
+
     /**
      * Le jeton voyage par en-tête pour ne pas être confondu avec un champ
      * métier ni recopié dans un journal de paramètres.

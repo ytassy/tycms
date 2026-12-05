@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\DataViz\Traits;
 
+use YTassy\Tycms\CoreExts\DataViz\Chart\ChartQueryEngine;
+use YTassy\Tycms\CoreExts\DataViz\Chart\ChartRepository;
 use YTassy\Tycms\CoreExts\DataViz\Dataset\SqlDatasetRepository;
 use YTassy\Tycms\CoreExts\DataViz\Query\DatasetQueryEngine;
 use YTassy\Tycms\CoreExts\DataViz\Query\ReadOnlyQueryRunner;
@@ -32,5 +34,13 @@ trait TraitDataVizHelpers
 
     protected DatasetQueryEngine $datavizEngine {
         get { return $this->getSharedExtensionsClass(DatasetQueryEngine::class); }
+    }
+
+    protected ChartRepository $datavizChartRepository {
+        get { return $this->getSharedExtensionsClass(ChartRepository::class); }
+    }
+
+    protected ChartQueryEngine $datavizChartEngine {
+        get { return $this->getSharedExtensionsClass(ChartQueryEngine::class); }
     }
 }

@@ -38,21 +38,21 @@
 			<div v-if="error" class="alert alert-danger" role="alert">{{ error }}</div>
 
 			<dataset-editor v-if="isDatasetEditor" :directory="directory" :dataset-id="routeDatasetId"
-				@saved="onSaved" @close="closeEditor" />
+				@saved="onDatasetSaved" @close="closeDatasetEditor" />
+
+			<chart-editor v-else-if="isChartEditor" :directory="directory" :chart-id="routeChartId"
+				@saved="onChartSaved" @close="closeChartEditor" />
 
 			<dataset-list v-else-if="activeTab === 'datasets'" :directory="directory"
 				@create="createDataset" @edit="editDataset" />
 
+			<chart-list v-else-if="activeTab === 'charts'" :directory="directory"
+				@create="createChart" @edit="editChart" />
+
 			<div v-else class="card">
 				<div class="card-body text-body-secondary">
-					<template v-if="activeTab === 'charts'">
-						<i class="fa-solid fa-chart-line me-1"></i>
-						Les graphiques seront disponibles au prochain lot. Le catalogue des datasets est déjà prêt.
-					</template>
-					<template v-else>
-						<i class="fa-solid fa-table-columns me-1"></i>
-						Les tableaux de bord seront disponibles après les graphiques.
-					</template>
+					<i class="fa-solid fa-table-columns me-1"></i>
+					Les tableaux de bord seront disponibles après les graphiques.
 				</div>
 			</div>
 		</template>
@@ -60,11 +60,13 @@
 </template>
 
 <script>
+import ChartEditor from './ChartEditor.vue'
+import ChartList from './ChartList.vue'
 import DatasetEditor from './DatasetEditor.vue'
 import DatasetList from './DatasetList.vue'
 
 export default {
-	components: { DatasetEditor, DatasetList },
+	components: { ChartEditor, ChartList, DatasetEditor, DatasetList },
 	data() {
 		return {
 			loading: true,
@@ -82,7 +84,7 @@ export default {
 	computed: {
 		activeTab() {
 			const name = this.$route.name || ''
-			if (name === 'admin-dataviz-charts') return 'charts'
+			if (name === 'admin-dataviz-charts' || name.startsWith('admin-dataviz-chart-')) return 'charts'
 			if (name === 'admin-dataviz-dashboards') return 'dashboards'
 			return 'datasets'
 		},
@@ -90,8 +92,16 @@ export default {
 			return this.$route.name === 'admin-dataviz-dataset-new'
 				|| this.$route.name === 'admin-dataviz-dataset-edit'
 		},
+		isChartEditor() {
+			return this.$route.name === 'admin-dataviz-chart-new'
+				|| this.$route.name === 'admin-dataviz-chart-edit'
+		},
 		routeDatasetId() {
 			const value = Number(this.$route.params.datasetId)
+			return Number.isInteger(value) && value > 0 ? value : null
+		},
+		routeChartId() {
+			const value = Number(this.$route.params.chartId)
 			return Number.isInteger(value) && value > 0 ? value : null
 		},
 	},
@@ -120,9 +130,12 @@ export default {
 				if (!silent) this.loading = false
 			}
 		},
-		async onSaved() {
+		async onDatasetSaved() {
 			// Recharger sans masquer l'éditeur : le formulaire reste en place.
 			await this.load(true)
+		},
+		onChartSaved() {
+			// La liste des graphiques se recharge à son montage.
 		},
 		createDataset() {
 			this.$router.push({ name: 'admin-dataviz-dataset-new' })
@@ -132,8 +145,19 @@ export default {
 			if (!Number.isInteger(id) || id <= 0) return
 			this.$router.push({ name: 'admin-dataviz-dataset-edit', params: { datasetId: id } })
 		},
-		closeEditor() {
+		closeDatasetEditor() {
 			this.$router.push({ name: 'admin-dataviz-datasets' })
+		},
+		createChart() {
+			this.$router.push({ name: 'admin-dataviz-chart-new' })
+		},
+		editChart(chart) {
+			const id = Number(chart?.id)
+			if (!Number.isInteger(id) || id <= 0) return
+			this.$router.push({ name: 'admin-dataviz-chart-edit', params: { chartId: id } })
+		},
+		closeChartEditor() {
+			this.$router.push({ name: 'admin-dataviz-charts' })
 		},
 	},
 }
