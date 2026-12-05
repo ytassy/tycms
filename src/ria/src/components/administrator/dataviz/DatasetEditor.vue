@@ -87,6 +87,13 @@
 					</button>
 				</div>
 
+				<p class="form-text mt-2 mb-0">
+					<strong><code>space_id</code> est réservé au moteur.</strong>
+					Il est injecté automatiquement avec le Space courant : ne le déclarez pas
+					comme paramètre. Vous pouvez toujours l’utiliser dans la requête via
+					<code v-text="'{{space_id}}'"></code>.
+				</p>
+
 				<p v-if="!form.parameters.length" class="text-body-secondary mt-2 mb-0">Aucun paramètre.</p>
 
 				<div v-for="(parameter, index) in form.parameters" :key="index" class="border rounded p-2 mt-2">
@@ -95,6 +102,9 @@
 							<label class="form-label">Nom</label>
 							<input v-model="parameter.name" class="form-control form-control-sm font-monospace"
 								placeholder="date_begin">
+							<div v-if="parameter.name.trim() === 'space_id'" class="form-text text-danger">
+								Nom réservé au moteur.
+							</div>
 						</div>
 						<div class="col-md-3">
 							<label class="form-label">Libellé</label>

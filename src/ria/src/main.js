@@ -108,6 +108,8 @@ if (roots.length > 0) {
 					{ path: '/dataviz/charts/new', name: 'admin-dataviz-chart-new', component: routePlaceholder, meta: { page: 'dataviz' } },
 					{ path: '/dataviz/charts/:chartId(\\d+)/edit', name: 'admin-dataviz-chart-edit', component: routePlaceholder, meta: { page: 'dataviz' } },
 					{ path: '/dataviz/dashboards', name: 'admin-dataviz-dashboards', component: routePlaceholder, meta: { page: 'dataviz' } },
+					{ path: '/dataviz/dashboards/new', name: 'admin-dataviz-dashboard-new', component: routePlaceholder, meta: { page: 'dataviz' } },
+					{ path: '/dataviz/dashboards/:dashboardId(\\d+)/edit', name: 'admin-dataviz-dashboard-edit', component: routePlaceholder, meta: { page: 'dataviz' } },
 					{ path: '/:page?', name: 'admin-page', component: routePlaceholder },
 					{ path: '/:pathMatch(.*)*', name: 'admin-unknown', component: routePlaceholder },
 				],

@@ -13,9 +13,10 @@ Les lots 0, 1a et 1b fournissent le socle serveur, l’éditeur de datasets et l
 - le moteur de requête en lecture seule ;
 - le moteur de variables SQL (`{{nom}}` et blocs optionnels `[[ ... ]]`) ;
 - les datasets `plg_tracking` (`pageviews`, `sessions`, `events`) ;
-- l’écran **Dataviz** à trois onglets (Datasets, Graphiques, Tableaux de bord) et son API d’édition des datasets SQL ;
+- l’écran **Dataviz** à trois onglets (Tableaux de bord, Graphiques, Datasets) et ses API d’édition des datasets SQL, des graphiques et des tableaux de bord ;
 - le contrôle du jeton de sécurité, mémorisé une heure dans la session serveur ;
-- l’éditeur de graphiques et le rendu ECharts.
+- l’éditeur de graphiques et le rendu ECharts ;
+- l’éditeur de tableaux de bord (onglets, paramètres, widgets, largeur 1–12, mappings et rôle requis).
 
 Les tableaux de bord arrivent au lot suivant.
 
@@ -141,8 +142,12 @@ L’éditeur est une pleine page routée, pas une modale :
 | `#/dataviz/datasets` | Liste des datasets. |
 | `#/dataviz/datasets/new` | Nouveau dataset SQL. |
 | `#/dataviz/datasets/{id}/edit` | Modification d’un dataset SQL. |
-| `#/dataviz/charts` | Onglet des graphiques, à venir. |
-| `#/dataviz/dashboards` | Onglet des tableaux de bord, à venir. |
+| `#/dataviz/charts` | Liste des graphiques. |
+| `#/dataviz/charts/new` | Nouveau graphique. |
+| `#/dataviz/charts/{id}/edit` | Modification d’un graphique. |
+| `#/dataviz/dashboards` | Liste des tableaux de bord. |
+| `#/dataviz/dashboards/new` | Nouveau tableau de bord. |
+| `#/dataviz/dashboards/{id}/edit` | Modification d’un tableau de bord. |
 
 Le bouton **Enregistrer** reste sur l’éditeur ; **Enregistrer et fermer**
 revient à la liste. Une création réussie bascule l’URL vers la route d’édition
@@ -227,12 +232,21 @@ n’est pas demandé pour un graphique.
 
 ## Tableaux de bord
 
-Le socle serveur est livré : onglets, paramètres, widgets, largeur de 1 à 12
-colonnes, mappings des paramètres du dataset vers ceux du dashboard et contrôle
-du rôle requis. L’API est servie sous `/administrator/api/dataviz/dashboards`.
+Un tableau de bord regroupe des onglets, des paramètres et des widgets de
+graphiques. Chaque widget occupe une largeur de **1 à 12** colonnes ; les
+widgets suivent l’ordre du tableau. L’éditeur est une pleine page avec panneau
+gauche (Général, Onglets, Paramètres, Widgets) et aperçu central. Les widgets se
+rattachent à un onglet, se réordonnent et se mappent vers les paramètres du
+dataset du graphique.
 
-L’éditeur visuel (liste, grille, aperçu) arrive au lot 2b. Les widgets sont
-affichés dans l’ordre du tableau et chaque widget occupe la largeur déclarée.
+L’aperçu et les données sont calculés côté serveur. Les valeurs du dashboard
+ont priorité sur les valeurs enregistrées dans le graphique, puis viennent les
+valeurs par défaut du dataset. Le rôle requis est contrôlé à la lecture ; ROOT
+et les éditeurs peuvent prévisualiser hors rôle.
+
+L’API est servie sous `/administrator/api/dataviz/dashboards` : liste, lecture,
+création, modification, suppression, aperçu de brouillon et données d’un
+dashboard enregistré.
 
 ## Permissions
 
@@ -259,12 +273,12 @@ php src/releases/vdev/vendor/bin/phpunit \
 
 Les tests couvrent le garde SQL, les définitions, le registre, les permissions,
 l’absence de colonnes sensibles dans `plg_tracking`, le filtre Space, la
-lecture seule, la limite de lignes, le jeton de sécurité et le cycle création → test →
-modification → suppression d’un dataset SQL.
+lecture seule, la limite de lignes, le jeton de sécurité, le cycle création → test →
+modification → suppression d’un dataset SQL et le cycle d’un dashboard avec
+paramètre mappé.
 
 ## Limites actuelles
 
-- Les tableaux de bord ne sont pas encore livrés.
-- Les paramètres de dashboard ne sont pas encore reliés aux paramètres de
-  dataset ; le moteur accepte déjà les valeurs par appel.
-- Pas de cache, de versionnement ni de planification.
+- Pas encore de composant de page, de partage public ni de cache.
+- Pas de versionnement ni de planification.
+- Pas de cartes géographiques ni d’export propre aux dashboards.

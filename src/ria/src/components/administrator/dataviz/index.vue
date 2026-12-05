@@ -37,7 +37,10 @@
 		<template v-else>
 			<div v-if="error" class="alert alert-danger" role="alert">{{ error }}</div>
 
-			<dataset-editor v-if="isDatasetEditor" :directory="directory" :dataset-id="routeDatasetId"
+			<dashboard-editor v-if="isDashboardEditor" :directory="directory"
+				:dashboard-id="routeDashboardId" @saved="onDashboardSaved" @close="closeDashboardEditor" />
+
+			<dataset-editor v-else-if="isDatasetEditor" :directory="directory" :dataset-id="routeDatasetId"
 				@saved="onDatasetSaved" @close="closeDatasetEditor" />
 
 			<chart-editor v-else-if="isChartEditor" :directory="directory" :chart-id="routeChartId"
@@ -49,12 +52,7 @@
 			<chart-list v-else-if="activeTab === 'charts'" :directory="directory"
 				@create="createChart" @edit="editChart" />
 
-			<div v-else class="card">
-				<div class="card-body text-body-secondary">
-					<i class="fa-solid fa-table-columns me-1"></i>
-					Le socle des tableaux de bord est prêt ; l’éditeur visuel arrive au prochain lot.
-				</div>
-			</div>
+			<dashboard-list v-else :directory="directory" @create="createDashboard" @edit="editDashboard" />
 		</template>
 	</section>
 </template>
@@ -62,11 +60,13 @@
 <script>
 import ChartEditor from './ChartEditor.vue'
 import ChartList from './ChartList.vue'
+import DashboardEditor from './DashboardEditor.vue'
+import DashboardList from './DashboardList.vue'
 import DatasetEditor from './DatasetEditor.vue'
 import DatasetList from './DatasetList.vue'
 
 export default {
-	components: { ChartEditor, ChartList, DatasetEditor, DatasetList },
+	components: { ChartEditor, ChartList, DashboardEditor, DashboardList, DatasetEditor, DatasetList },
 	data() {
 		return {
 			loading: true,
@@ -85,7 +85,7 @@ export default {
 		activeTab() {
 			const name = this.$route.name || ''
 			if (name === 'admin-dataviz-charts' || name.startsWith('admin-dataviz-chart-')) return 'charts'
-			if (name === 'admin-dataviz-dashboards') return 'dashboards'
+			if (name === 'admin-dataviz-dashboards' || name.startsWith('admin-dataviz-dashboard-')) return 'dashboards'
 			return 'datasets'
 		},
 		isDatasetEditor() {
@@ -96,12 +96,20 @@ export default {
 			return this.$route.name === 'admin-dataviz-chart-new'
 				|| this.$route.name === 'admin-dataviz-chart-edit'
 		},
+		isDashboardEditor() {
+			return this.$route.name === 'admin-dataviz-dashboard-new'
+				|| this.$route.name === 'admin-dataviz-dashboard-edit'
+		},
 		routeDatasetId() {
 			const value = Number(this.$route.params.datasetId)
 			return Number.isInteger(value) && value > 0 ? value : null
 		},
 		routeChartId() {
 			const value = Number(this.$route.params.chartId)
+			return Number.isInteger(value) && value > 0 ? value : null
+		},
+		routeDashboardId() {
+			const value = Number(this.$route.params.dashboardId)
 			return Number.isInteger(value) && value > 0 ? value : null
 		},
 	},
@@ -158,6 +166,20 @@ export default {
 		},
 		closeChartEditor() {
 			this.$router.push({ name: 'admin-dataviz-charts' })
+		},
+		onDashboardSaved() {
+			// La liste des dashboards se recharge à son montage.
+		},
+		createDashboard() {
+			this.$router.push({ name: 'admin-dataviz-dashboard-new' })
+		},
+		editDashboard(dashboard) {
+			const id = Number(dashboard?.id)
+			if (!Number.isInteger(id) || id <= 0) return
+			this.$router.push({ name: 'admin-dataviz-dashboard-edit', params: { dashboardId: id } })
+		},
+		closeDashboardEditor() {
+			this.$router.push({ name: 'admin-dataviz-dashboards' })
 		},
 	},
 }

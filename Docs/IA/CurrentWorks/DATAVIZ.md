@@ -251,6 +251,19 @@ L’API est servie sous `/administrator/api/dataviz/dashboards` : liste, lecture
 création, modification, suppression, aperçu de brouillon et données d’un
 dashboard enregistré.
 
+### Éditeur de dashboards
+
+La liste affiche les dashboards du Space, leur nombre d’onglets et de widgets,
+le rôle requis et la date de modification. L’éditeur reprend la disposition de
+l’éditeur de graphiques : panneau gauche à onglets (Général, Onglets,
+Paramètres, Widgets), aperçu central et enregistrement explicite.
+
+Les widgets se placent dans une grille de 12 colonnes, dans l’ordre du tableau.
+Leur largeur est réglable de 1 à 12 et ils peuvent être rattachés à un onglet.
+Les mappings associent chaque paramètre déclaré par le dataset du graphique à
+un paramètre du dashboard. L’aperçu appelle l’endpoint de brouillon, qui valide
+la configuration et exécute chaque widget ; les erreurs sont isolées par widget.
+
 ## Stockage
 
 Trois tables, toutes rattachées au Space :
@@ -270,7 +283,7 @@ un identifiant qualifié ou `sql:<id>`, sans clé étrangère.
 | 1a. Éditeur de datasets | Écran Dataviz à trois onglets, routes de pleine page, API, jeton de sécurité avec déverrouillage d’une heure, CRUD des datasets SQL, test, paramètres et introspection. | Livré. |
 | 1b. Graphiques | ECharts, types, agrégation serveur, aperçu et enregistrement. | Livré. |
 | 2a. Socle dashboards | Configuration validée, onglets, paramètres, widgets, largeur 1–12, mappings, API, données et rôle requis. | Livré. |
-| 2b. Éditeur dashboards | Liste, éditeur visuel, grille, onglets, paramètres, mappings et aperçu. | À faire. |
+| 2b. Éditeur dashboards | Liste, éditeur visuel, grille 12 colonnes, largeur 1–12, onglets, paramètres, mappings et aperçu. | Livré. |
 | 3. Diffusion | Composant de page, partage, export, cache et cartes. | À faire. |
 
 ## Graphiques

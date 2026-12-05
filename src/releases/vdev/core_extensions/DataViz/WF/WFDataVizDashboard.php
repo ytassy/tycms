@@ -428,6 +428,7 @@ final class WFDataVizDashboard extends BaseWF
             'title' => $widget['title'],
             'width' => $widget['width'],
             'type' => 'table',
+            'options' => [],
             'columns' => [],
             'rows' => [],
             'truncated' => false,
@@ -442,6 +443,7 @@ final class WFDataVizDashboard extends BaseWF
         }
 
         $base['type'] = (string) ($chart->config['type'] ?? 'table');
+        $base['options'] = is_array($chart->config['options'] ?? null) ? $chart->config['options'] : [];
 
         $config = $chart->config;
         $config['parameters'] = is_array($chart->config['parameters'] ?? null)
