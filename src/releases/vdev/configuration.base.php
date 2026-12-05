@@ -13,9 +13,10 @@ class ConfigurationBase
         'plg_matrix' => true,
         'plg_automation' => true,
         'plg_form' => true,
+        'plg_tracking' => true,
     ];
 
-    /** @var array<string, bool> Tools, Matrix, Automation et Form sont actifs par défaut ; TyCatalog omis suit le mode DEV. */
+    /** @var array<string, bool> Tools, Matrix, Automation, Form et Tracking sont chargés par défaut ; TyCatalog omis suit le mode DEV. */
     public array $core_extensions_enabled = self::OPTIONAL_CORE_EXTENSIONS;
 
 	public $debug = false;
@@ -198,12 +199,12 @@ class ConfigurationBase
                     && $identifier !== 'plg_ty_catalog')
                 || !is_bool($enabled)) {
                 throw new UnexpectedValueException(
-                    'core_extensions_enabled accepte seulement plg_tools, plg_matrix, plg_automation, plg_form et plg_ty_catalog avec des booléens.'
+                    'core_extensions_enabled accepte seulement plg_tools, plg_matrix, plg_automation, plg_form, plg_tracking et plg_ty_catalog avec des booléens.'
                 );
             }
         }
 
-        // Tools, Matrix, Automation et Form restent actives par défaut ; TyCatalog omis suit dev.
+        // Tools, Matrix, Automation, Form et Tracking restent actives par défaut ; TyCatalog omis suit dev.
         $this->core_extensions_enabled += self::OPTIONAL_CORE_EXTENSIONS;
 
         // Ajouter ici les conversions successives lors d'une évolution du contrat.

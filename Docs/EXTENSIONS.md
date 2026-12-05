@@ -761,6 +761,29 @@ de `registerFormFieldComponent`. Les conditions et les options dynamiques ne
 sont pas encore livrées : une version qui en dépend est déclarée indisponible
 plutôt que rendue dans un état faux.
 
+## Suivi d’audience (`plg_tracking`)
+
+`plg_tracking` est une extension Core distincte du journal d’événements et de
+la file de jobs. Elle collecte les pages vues publiques, les sessions, les
+sources et les robots, calcule un score de pertinence paramétrable et purge ses
+données par CRON. Elle est chargée par défaut, mais sa collecte est désactivée
+dans la configuration de chaque Space.
+
+Le stockage utilise `tracking_sessions`, `tracking_pageviews` et
+`tracking_events`, avec `space_id` et des clés étrangères en cascade, sans
+partition. La configuration est un formulaire déclaratif par Space ; la vue
+`tracking/config` ajoute uniquement le statut et le bouton de mise à jour du
+fichier GeoLite2. Le compte et la clé MaxMind sont réservés à ROOT sur le Space
+racine, la clé étant chiffrée.
+
+Le composant de page `tracking.optout` (« Bouton de non-suivi ») pose le cookie
+`ty_tracking_optout` par la route technique `/tracking/optout` et le retire par
+un `POST /tracking/optin` protégé par le CSRF de session. Aucun écran de
+visualisation n’est fourni : les datasets
+destinés à une future extension de visualisation sont reportés. La conception,
+les décisions et les lots restants sont dans le
+[chantier Suivi d’audience](IA/CurrentWorks/TRACKING.md).
+
 ## Périmètre restant
 
 TyCatalog fournit le catalogue fonctionnel : administration, publication,
