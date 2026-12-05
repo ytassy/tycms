@@ -776,6 +776,12 @@ partition. La configuration est un formulaire déclaratif par Space ; la vue
 fichier GeoLite2. Le compte et la clé MaxMind sont réservés à ROOT sur le Space
 racine, la clé étant chiffrée.
 
+La géolocalisation lit le fichier local avec `geoip2/geoip2` et remplit le pays,
+puis la région, la ville et les coordonnées selon `geo_detail`. L’IP client peut
+venir de `REMOTE_ADDR`, de `CF-Connecting-IP` ou de `X-Forwarded-For` avec une
+liste de proxys de confiance ; seul le mode direct est sûr par défaut. Sans
+fichier ou sans IP exploitable, la session est conservée sans pays.
+
 Le composant de page `tracking.optout` (« Bouton de non-suivi ») pose le cookie
 `ty_tracking_optout` par la route technique `/tracking/optout` et le retire par
 un `POST /tracking/optin` protégé par le CSRF de session. Aucun écran de

@@ -102,6 +102,32 @@ final class ConfigurationForm
                                 . 'Désactivez uniquement si vous devez conserver l’IP complète pour une finalité documentée.',
                         ],
                         [
+                            'name' => 'ip_source',
+                            'type' => 'core.select',
+                            'label' => 'Adresse IP du client',
+                            'default' => $defaults['ip_source'],
+                            'options' => [
+                                ['value' => 'remote', 'label' => 'Adresse directe (REMOTE_ADDR)'],
+                                ['value' => 'cloudflare', 'label' => 'Cloudflare (CF-Connecting-IP)'],
+                                ['value' => 'x_forwarded_for', 'label' => 'X-Forwarded-For avec proxys de confiance'],
+                            ],
+                            'description' => 'Adresse utilisée pour la géolocalisation et le stockage. '
+                                . '« Adresse directe » est le choix sûr par défaut. '
+                                . '« Cloudflare » n’est valide que si le site est réellement derrière Cloudflare ; l’origine doit aussi être restreinte aux adresses Cloudflare. '
+                                . '« X-Forwarded-For » n’est utilisé que si l’adresse directe figure dans la liste des proxys de confiance.',
+                        ],
+                        [
+                            'name' => 'trusted_proxies',
+                            'type' => 'core.textarea',
+                            'label' => 'Proxys de confiance',
+                            'default' => $defaults['trusted_proxies'],
+                            'validation' => ['maxLength' => 10000],
+                            'ui' => ['rows' => 4],
+                            'description' => 'Une adresse IP ou un CIDR par ligne, par exemple 10.0.0.0/8 ou 2001:db8::/32. '
+                                . 'Utilisé uniquement avec X-Forwarded-For : le client est cherché de droite à gauche en sautant ces adresses. '
+                                . 'Le préfixe 0 est refusé.',
+                        ],
+                        [
                             'name' => 'store_user_id',
                             'type' => 'core.switch',
                             'label' => 'Conserver l’identifiant du compte connecté',
@@ -305,7 +331,7 @@ final class ConfigurationForm
                             'label' => 'Identifiant de compte MaxMind',
                             'default' => $defaults['maxmind_account_id'],
                             'validation' => ['maxLength' => 32],
-                            'description' => 'Numérique. Laissez vide pour désactiver le téléchargement.',
+                            'description' => 'Numérique. Requis uniquement pour télécharger le fichier depuis MaxMind. Laissez vide si vous déposez le fichier manuellement : sa lecture n’en a pas besoin.',
                         ],
                         [
                             'name' => 'maxmind_license_key',
@@ -314,7 +340,7 @@ final class ConfigurationForm
                             'default' => '',
                             'validation' => ['maxLength' => 512],
                             'ui' => ['inputType' => 'password'],
-                            'description' => 'Laisser vide conserve la clé enregistrée. La clé n’est jamais réaffichée en clair.',
+                            'description' => 'Requise avec l’identifiant de compte pour télécharger le fichier. Laisser vide conserve la clé enregistrée ; elle n’est jamais réaffichée en clair.',
                         ],
                         [
                             'name' => 'maxmind_auto_update',

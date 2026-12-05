@@ -38,16 +38,26 @@ final class MaxMindUpdater extends BaseHelper
     private const RETRY_AFTER_SECONDS = 86400;
 
     /** Dossier privé, commun aux releases et jamais servi par le serveur web. */
-    public function directory(): string
+    public static function storageDirectory(): string
     {
         $root = defined('APP_ROOT') ? APP_ROOT : dirname(__DIR__, 5);
 
         return $root . '/var/geoip';
     }
 
+    public static function storedFilePath(): string
+    {
+        return self::storageDirectory() . '/' . self::FILE_NAME;
+    }
+
+    public function directory(): string
+    {
+        return self::storageDirectory();
+    }
+
     public function filePath(): string
     {
-        return $this->directory() . '/' . self::FILE_NAME;
+        return self::storedFilePath();
     }
 
     public function statePath(): string

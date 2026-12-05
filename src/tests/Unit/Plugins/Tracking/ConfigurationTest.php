@@ -24,6 +24,8 @@ final class ConfigurationTest extends TestCase
         self::assertSame($defaults['score_no_referrer_exempt'], $normalized['score_no_referrer_exempt']);
         self::assertSame($defaults['score_rules'], $normalized['score_rules']);
         self::assertSame($defaults['ignore_paths'], $normalized['ignore_paths']);
+        self::assertSame($defaults['ip_source'], $normalized['ip_source']);
+        self::assertSame($defaults['trusted_proxies'], $normalized['trusted_proxies']);
     }
 
     #[Test]
@@ -59,6 +61,34 @@ final class ConfigurationTest extends TestCase
         self::assertSame('Belgique, rebond court', $rules[0]['label']);
     }
 
+
+    #[Test]
+    public function jsonObjectsFromTheOrmAreAccepted(): void
+    {
+        $result = Configuration::normalize([
+            'score_source_points' => (object) ['organic' => 10],
+            'score_country_points' => (object) ['FR' => 15],
+            'score_rules' => [
+                (object) [
+                    'if' => (object) [
+                        'country_code' => (object) ['in' => ['BE']],
+                    ],
+                    'points' => -15,
+                    'label' => 'BE',
+                ],
+            ],
+        ]);
+
+        self::assertSame(10, $result['score_source_points']['organic']);
+        self::assertSame(15, $result['score_country_points']['FR']);
+        self::assertSame('BE', $result['score_rules'][0]['if']['country_code']['in'][0]);
+
+        $editor = Configuration::toEditor($result);
+        self::assertStringContainsString('organic:10', $editor['score_source_points']);
+        self::assertStringContainsString('FR:15', $editor['score_country_points']);
+        self::assertStringContainsString('"if"', $editor['score_rules']);
+    }
+
     #[Test]
     public function unknownRuleFieldIsRejected(): void
     {
@@ -83,6 +113,41 @@ final class ConfigurationTest extends TestCase
         ]);
     }
 
+
+
+    #[Test]
+    public function trustedProxiesAcceptAddressesAndCidrs(): void
+    {
+        $result = Configuration::normalize([
+            'trusted_proxies' => "10.0.0.0/8\n2001:db8::/32\n127.0.0.1",
+        ])['trusted_proxies'];
+
+        self::assertSame(['10.0.0.0/8', '2001:db8::/32', '127.0.0.1'], $result);
+    }
+
+    #[Test]
+    public function trustedProxyPrefixOutOfRangeIsRejected(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+
+        Configuration::normalize(['trusted_proxies' => '10.0.0.0/33']);
+    }
+
+    #[Test]
+    public function trustAllPrefixIsRejected(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+
+        Configuration::normalize(['trusted_proxies' => '0.0.0.0/0']);
+    }
+
+    #[Test]
+    public function invalidIpSourceIsRejected(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+
+        Configuration::normalize(['ip_source' => 'auto']);
+    }
 
     #[Test]
     public function numericOperatorOnAStringFieldIsRejected(): void

@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use DateTimeZone;
 use Throwable;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
+use YTassy\Tycms\CoreExts\Tracking\Privacy\ClientIpResolver;
 use YTassy\Tycms\CoreExts\Tracking\Privacy\IpAnonymizer;
 use YTassy\Tycms\CoreExts\Tracking\Scoring\ScoreCalculator;
 use YTassy\Tycms\CoreExts\Tracking\Traits\TraitTrackingHelpers;
@@ -197,17 +198,23 @@ final class TrackingCollector extends BaseHelper
 
         $hasBeenLogged = $loggedIn || (bool) $this->session->get('plg_tracking.has_been_logged', false);
         $storedUserId = $loggedIn && (bool) $config['store_user_id'] ? $userId : null;
-        $ip = (new IpAnonymizer())->anonymize(
-            (string) ($this->request->server['REMOTE_ADDR'] ?? ''),
-            (bool) $config['anonymize_ip'],
-        );
+
+        // L'IP complète sert au lookup géographique pendant la requête, puis
+        // seule la valeur anonymisée est écrite en base.
+        $rawIp = (new ClientIpResolver())->resolve($this->request, $config);
+        $ip = (new IpAnonymizer())->anonymize($rawIp ?? '', (bool) $config['anonymize_ip']);
+
+        $geo = [];
+        if ((bool) $config['geo_enabled'] && $rawIp !== null) {
+            $geo = $this->trackingGeoIp->lookup($rawIp, (string) $config['geo_detail']);
+        }
 
         $score = (new ScoreCalculator())->calculate($config, [
             'page_count' => 1,
             'duration_sec' => 0,
             'elapsed_sec' => 0,
             'traffic_source' => $traffic['traffic_source'],
-            'country_code' => null,
+            'country_code' => $geo['country_code'] ?? null,
             'referrer_host' => $traffic['referrer_host'],
             'is_bot' => $parsed['is_bot'],
             'device_type' => $parsed['device_type'],
@@ -223,7 +230,9 @@ final class TrackingCollector extends BaseHelper
                 space_id, visitor_id, session_key, started_at, last_seen_at, page_count, duration_sec,
                 score, score_details, is_bot, bot_name, bot_type, bot_group,
                 browser, browser_version, os, os_version, device_type, device_brand,
-                user_status, has_been_logged, user_id, ip, browser_language,
+                user_status, has_been_logged, user_id, ip,
+                country_code, country_name, region, city, latitude, longitude,
+                browser_language,
                 traffic_source, social_network, search_engine,
                 utm_source, utm_medium, utm_campaign, utm_content, utm_term,
                 referrer_host, fbclid, gclid
@@ -231,7 +240,9 @@ final class TrackingCollector extends BaseHelper
                 %, %, %, %, %, 1, 0,
                 %, %, %, %, %, %,
                 %, %, %, %, %, %,
-                %, %, %, %, %,
+                %, %, %, %,
+                %, %, %, %, %, %,
+                %,
                 %, %, %,
                 %, %, %, %, %,
                 %, %, %
@@ -258,6 +269,12 @@ final class TrackingCollector extends BaseHelper
                 $hasBeenLogged ? 1 : 0,
                 $storedUserId,
                 $ip,
+                $geo['country_code'] ?? null,
+                $geo['country_name'] ?? null,
+                $geo['region'] ?? null,
+                $geo['city'] ?? null,
+                $geo['latitude'] ?? null,
+                $geo['longitude'] ?? null,
                 $browserLanguage !== '' ? $browserLanguage : null,
                 $traffic['traffic_source'],
                 $traffic['social_network'],

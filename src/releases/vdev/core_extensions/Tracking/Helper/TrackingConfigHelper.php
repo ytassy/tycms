@@ -53,11 +53,34 @@ final class TrackingConfigHelper extends BaseHelper
 
         if (is_string($params)) {
             $decoded = json_decode($params, true);
-
-            return is_array($decoded) ? $decoded : [];
+            $params = is_array($decoded) ? $decoded : [];
         }
 
-        return is_object($params) ? get_object_vars($params) : (is_array($params) ? $params : []);
+        $normalized = $this->normalizeJsonValue($params);
+
+        return is_array($normalized) ? $normalized : [];
+    }
+
+    /**
+     * Le champ JSON de la table `config` est décodé en objets par l'ORM.
+     * La configuration métier attend des tableaux à tous les niveaux.
+     */
+    private function normalizeJsonValue(mixed $value): mixed
+    {
+        if (is_object($value)) {
+            $value = get_object_vars($value);
+        }
+
+        if (!is_array($value)) {
+            return $value;
+        }
+
+        $result = [];
+        foreach ($value as $key => $item) {
+            $result[$key] = $this->normalizeJsonValue($item);
+        }
+
+        return $result;
     }
 
     /**

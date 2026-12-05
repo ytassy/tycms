@@ -37,6 +37,9 @@ final class Configuration
     /** Niveaux de détail géographique. */
     public const GEO_DETAILS = ['country', 'region', 'city'];
 
+    /** Sources possibles de l'adresse IP client. */
+    public const IP_SOURCES = ['remote', 'cloudflare', 'x_forwarded_for'];
+
     /** Champs utilisables dans les règles conditionnelles du score. */
     public const RULE_FIELDS = [
         'country_code' => 'string',
@@ -124,6 +127,8 @@ final class Configuration
 
             'visitor_cookie_enabled' => false,
             'anonymize_ip' => true,
+            'ip_source' => 'remote',
+            'trusted_proxies' => [],
             'store_user_id' => false,
             'store_social_ids' => false,
             'geo_enabled' => true,
@@ -167,6 +172,7 @@ final class Configuration
     {
         $defaults = self::defaults();
         $defaults['ignore_paths'] = implode("\n", self::DEFAULT_IGNORE_PATHS);
+        $defaults['trusted_proxies'] = '';
         $defaults['score_source_points'] = self::sourcePointsToText(self::DEFAULT_SOURCE_POINTS);
         $defaults['score_country_points'] = self::countryPointsToText(self::DEFAULT_COUNTRY_POINTS);
         $defaults['score_no_referrer_exempt'] = implode("\n", self::DEFAULT_NO_REFERRER_EXEMPT);
@@ -194,6 +200,8 @@ final class Configuration
 
             'visitor_cookie_enabled' => self::toBool($values['visitor_cookie_enabled'] ?? $defaults['visitor_cookie_enabled'], 'visitor_cookie_enabled'),
             'anonymize_ip' => self::toBool($values['anonymize_ip'] ?? $defaults['anonymize_ip'], 'anonymize_ip'),
+            'ip_source' => self::toEnum($values['ip_source'] ?? $defaults['ip_source'], 'ip_source', self::IP_SOURCES),
+            'trusted_proxies' => self::normalizeTrustedProxies($values['trusted_proxies'] ?? $defaults['trusted_proxies']),
             'store_user_id' => self::toBool($values['store_user_id'] ?? $defaults['store_user_id'], 'store_user_id'),
             'store_social_ids' => self::toBool($values['store_social_ids'] ?? $defaults['store_social_ids'], 'store_social_ids'),
             'geo_enabled' => self::toBool($values['geo_enabled'] ?? $defaults['geo_enabled'], 'geo_enabled'),
@@ -237,6 +245,7 @@ final class Configuration
     {
         $config = self::normalize($values);
         $config['ignore_paths'] = implode("\n", $config['ignore_paths']);
+        $config['trusted_proxies'] = implode("\n", $config['trusted_proxies']);
         $config['score_source_points'] = self::sourcePointsToText($config['score_source_points']);
         $config['score_country_points'] = self::countryPointsToText($config['score_country_points']);
         $config['score_no_referrer_exempt'] = implode("\n", $config['score_no_referrer_exempt']);
@@ -283,6 +292,62 @@ final class Configuration
             $rules,
             JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR,
         );
+    }
+
+
+    /**
+     * Une liste d'IP ou de CIDR, un par ligne, pour X-Forwarded-For.
+     *
+     * Le préfixe 0 est refusé : il reviendrait à faire confiance à n'importe
+     * quelle adresse et donc à accepter un en-tête X-Forwarded-For usurpé.
+     *
+     * @return list<string>
+     */
+    private static function normalizeTrustedProxies(mixed $value): array
+    {
+        $result = [];
+
+        foreach (self::toLines($value) as $line) {
+            if ($line === '') {
+                continue;
+            }
+
+            $parts = explode('/', $line, 2);
+            $ip = trim($parts[0]);
+            $packed = $ip !== '' ? @inet_pton($ip) : false;
+            if ($packed === false || filter_var($ip, FILTER_VALIDATE_IP) === false) {
+                throw new InvalidArgumentException("Le proxy « {$line} » n'est pas une adresse IP ou un CIDR valide.");
+            }
+
+            $normalized = inet_ntop($packed);
+            if (!is_string($normalized)) {
+                throw new InvalidArgumentException("Le proxy « {$line} » n'est pas une adresse IP valide.");
+            }
+
+            if (isset($parts[1])) {
+                $prefix = trim($parts[1]);
+                $maximum = strlen($packed) === 4 ? 32 : 128;
+
+                if (preg_match('/^\d{1,3}$/D', $prefix) !== 1) {
+                    throw new InvalidArgumentException("Le préfixe du proxy « {$line} » est invalide.");
+                }
+
+                $prefix = (int) $prefix;
+                if ($prefix < 1 || $prefix > $maximum) {
+                    throw new InvalidArgumentException("Le préfixe du proxy « {$line} » doit être compris entre 1 et {$maximum}.");
+                }
+
+                $normalized .= '/' . $prefix;
+            }
+
+            $result[$normalized] = true;
+        }
+
+        if (count($result) > 100) {
+            throw new InvalidArgumentException('La liste des proxys de confiance est limitée à 100 entrées.');
+        }
+
+        return array_keys($result);
     }
 
     /** @param mixed $value */
@@ -432,6 +497,10 @@ final class Configuration
     {
         $map = [];
 
+        if (is_object($value)) {
+            $value = get_object_vars($value);
+        }
+
         if (is_array($value)) {
             foreach ($value as $key => $points) {
                 $key = trim((string) $key);
@@ -533,6 +602,10 @@ final class Configuration
             $value = $decoded;
         }
 
+        if (is_object($value)) {
+            $value = get_object_vars($value);
+        }
+
         if (!is_array($value) || !array_is_list($value)) {
             throw new InvalidArgumentException('Les règles de score doivent être un tableau JSON.');
         }
@@ -547,6 +620,10 @@ final class Configuration
         foreach ($value as $rule) {
             $index++;
 
+            if (is_object($rule)) {
+                $rule = get_object_vars($rule);
+            }
+
             if (!is_array($rule)) {
                 throw new InvalidArgumentException("La règle de score {$index} doit être un objet.");
             }
@@ -556,18 +633,27 @@ final class Configuration
                 throw new InvalidArgumentException("La règle de score {$index} contient une propriété inconnue.");
             }
 
-            if (!isset($rule['if']) || !is_array($rule['if']) || $rule['if'] === []) {
+            $conditionsInput = $rule['if'] ?? null;
+            if (is_object($conditionsInput)) {
+                $conditionsInput = get_object_vars($conditionsInput);
+            }
+
+            if (!is_array($conditionsInput) || $conditionsInput === []) {
                 throw new InvalidArgumentException("La règle de score {$index} doit déclarer des conditions.");
             }
 
-            if (count($rule['if']) > 10) {
+            if (count($conditionsInput) > 10) {
                 throw new InvalidArgumentException("La règle de score {$index} est limitée à 10 conditions.");
             }
 
             $conditions = [];
-            foreach ($rule['if'] as $field => $operators) {
+            foreach ($conditionsInput as $field => $operators) {
                 if (!is_string($field) || !array_key_exists($field, self::RULE_FIELDS)) {
                     throw new InvalidArgumentException("La règle de score {$index} utilise un champ inconnu.");
+                }
+
+                if (is_object($operators)) {
+                    $operators = get_object_vars($operators);
                 }
 
                 if (!is_array($operators) || $operators === []) {
@@ -706,6 +792,10 @@ final class Configuration
      */
     private static function toLines(mixed $value, bool $allowComma = false): array
     {
+        if (is_object($value)) {
+            $value = array_values(get_object_vars($value));
+        }
+
         if (is_array($value)) {
             $items = [];
             foreach ($value as $item) {

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Tracking\Traits;
 
+use YTassy\Tycms\CoreExts\Tracking\GeoIp\GeoIpLookup;
 use YTassy\Tycms\CoreExts\Tracking\Helper\TrackingCollector;
 use YTassy\Tycms\CoreExts\Tracking\Helper\TrackingConfigHelper;
 use YTassy\Tycms\CoreExts\Tracking\Helper\TrackingRetention;
@@ -30,6 +31,10 @@ trait TraitTrackingHelpers
 
     protected TrackingRetention $trackingRetention {
         get { return $this->getSharedExtensionsClass(TrackingRetention::class); }
+    }
+
+    protected GeoIpLookup $trackingGeoIp {
+        get { return $this->getSharedExtensionsClass(GeoIpLookup::class); }
     }
 
     protected TrackingSchema $trackingSchema {

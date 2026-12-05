@@ -9,8 +9,9 @@ serveur, score, GeoLite2, événements navigateur et futurs datasets.
 Le socle livré couvre l’extension, la migration des trois tables, la permission
 de lecture, le formulaire de configuration par Space, la collecte des pages
 vues, le score paramétrable, la purge horaire, le cookie visiteur optionnel, le
-composant de page de non-suivi et la mise à jour du fichier GeoLite2 depuis les
-paramètres ou le CRON.
+composant de page de non-suivi, la mise à jour du fichier GeoLite2 depuis les
+paramètres ou le CRON, sa lecture locale et la résolution de l’IP client
+(`remote`, Cloudflare ou X-Forwarded-For avec proxys de confiance).
 
 Ne pas transformer ce document en journal de livraison : Git conserve
 l’historique. Mettre à jour les décisions, les limites et les lots restants
@@ -67,7 +68,8 @@ stockage est journalisée puis ignorée.
 | Robots | Stockage configurable, activé par défaut pour conserver le trafic IA/SEO ; `is_bot`, `bot_group`. |
 | Score | 0–100, plus bas = plus suspect, base + bonus + pénalités + règles JSON optionnelles. |
 | Rétention | Purge horaire par Space, par lots, cascade SQL. |
-| Geo | Fichier `var/geoip/GeoLite2-City.mmdb`, compte et clé dans la configuration du Space racine, clé chiffrée. |
+| Geo | Fichier `var/geoip/GeoLite2-City.mmdb`, compte et clé dans la configuration du Space racine, clé chiffrée. Lecture locale pays/région/ville/coordonnées selon `geo_detail`. |
+| IP client | `ip_source` : `remote` par défaut, `cloudflare` (`CF-Connecting-IP`) ou `x_forwarded_for` avec une liste de proxys de confiance. Le préfixe 0 est refusé. |
 | UI | Aucune visualisation. Seule la vue de configuration de l’extension est autorisée. |
 | Datasets | Reportés à un lot séparé, après stabilisation du stockage. |
 | Non-suivi | Composant de page serveur, routes techniques `optout`/`optin`, cookie HttpOnly. |
@@ -169,8 +171,15 @@ incrémenté et le score est recalculé dans la même écriture.
 
 ### 3.4 Données de requête
 
-- IP lue uniquement dans `REMOTE_ADDR`. Aucun en-tête de proxy n’est accepté :
-  un client pourrait sinon choisir sa propre IP.
+- `ip_source` détermine l’IP utilisée pour la géolocalisation :
+  - `remote` (défaut) : `REMOTE_ADDR` seul, sûr ;
+  - `cloudflare` : `CF-Connecting-IP`, à réserver à un site réellement derrière
+    Cloudflare et dont l’origine est restreinte aux adresses Cloudflare ;
+  - `x_forwarded_for` : `X-Forwarded-For` uniquement si `REMOTE_ADDR` figure
+    dans `trusted_proxies`. La chaîne est lue de droite à gauche et les proxys
+    connus sont sautés ; une adresse préfixée par le client ne suffit pas.
+- L’IP complète sert au lookup géographique pendant la requête, puis seule la
+  valeur anonymisée est écrite en base.
 - Anonymisation par défaut : dernier octet IPv4 à zéro, 80 derniers bits IPv6 à
   zéro. L’IP complète n’est conservée que si le réglage la demande.
 - Le référent est réduit à son hôte.
@@ -337,10 +346,17 @@ téléchargé n’est jamais exécuté.
 
 ### 6.3 Lecture géographique
 
-Le lot suivant branchera la lecture `geoip2/geoip2` sur ce fichier et remplira
-`country_code`/`country_name`, puis `region`, `city`, `latitude`, `longitude`
-selon `geo_detail`. En attendant, les colonnes restent nulles et la collecte
-fonctionne sans pays.
+`GeoIp\GeoIpLookup` ouvre le fichier une seule fois par requête avec
+`geoip2/geoip2`. Il remplit `country_code`/`country_name`, puis `region`, `city`,
+`latitude`, `longitude` selon `geo_detail`. Le pays est transmis au calculateur
+de score dès la création de la session ; les pages suivantes relisent le pays
+stocké.
+
+Le lookup utilise l’IP brute résolue par `ClientIpResolver`, jamais l’IP
+déjà anonymisée. Un fichier absent, une IP introuvable ou une base corrompue
+produisent une session sans pays, sans erreur visible et sans log à chaque
+page. Le statut MaxMind de l’administration indique l’absence ou l’ancienneté
+du fichier.
 
 ---
 
@@ -376,8 +392,9 @@ générique des extensions. Sections :
 
 - **Général** : activation, rétention, robots, rétention des robots, chemins
   ignorés ;
-- **Confidentialité** : cookie visiteur, anonymisation IP, identifiant de
-  compte, `fbclid`/`gclid`, géolocalisation et niveau de détail ;
+- **Confidentialité** : cookie visiteur, anonymisation IP, source de l’IP
+  (`remote`, Cloudflare ou X-Forwarded-For), proxys de confiance, identifiant
+  de compte, `fbclid`/`gclid`, géolocalisation et niveau de détail ;
 - **Score de pertinence** : tous les poids, seuils, cartes, règles JSON et purge
   par score ;
 - **GeoLite2 (MaxMind)** : compte, clé, mise à jour automatique et intervalle.
@@ -392,6 +409,10 @@ visualisation de données.
 
 - Aucune IP complète par défaut, aucun User-Agent brut, aucune URL complète,
   aucun contenu de formulaire.
+- L’IP client ne vient d’un en-tête que dans un mode explicite : Cloudflare
+  demande un site réellement derrière Cloudflare, et X-Forwarded-For exige une
+  liste de proxys de confiance. Le préfixe 0 est refusé pour éviter de faire
+  confiance à toutes les adresses.
 - DNT, GPC et cookie de refus vérifiés avant toute écriture.
 - Cookie visiteur optionnel et documenté ; sans lui, aucune identité persistante
   supplémentaire.
@@ -415,9 +436,9 @@ visualisation de données.
 | --- | --- | --- |
 | 1. Socle | Extension, migration, permissions, configuration, activation. | Livré. |
 | 2. Collecte serveur | Sessions, pages, UA/robots, sources, IP, chemins ignorés, score, rétention. | Livré. |
-| 3. Configuration MaxMind | Panneau, statut, téléchargement, archive, cron, API ROOT. | Livré ; lecture géographique à brancher. |
+| 3. Configuration MaxMind | Panneau, statut, téléchargement, archive, cron, API ROOT. | Livré. |
 | 4. Non-suivi | Composant de page, routes `optout`/`optin`. | Livré. |
-| 5. Géolocalisation | `geoip2/geoip2`, lecture du fichier, remplissage selon `geo_detail`. | À faire. |
+| 5. Géolocalisation | `geoip2/geoip2`, `GeoIpLookup`, remplissage selon `geo_detail`, pays dans le score, résolution IP `remote`/Cloudflare/X-Forwarded-For avec proxys de confiance. | Livré. |
 | 6. Événements navigateur | Script client, scroll, temps, clics, téléchargements, vidéo, endpoint borné. | À faire. |
 | 7. Datasets | Définition du contrat, vues/lecture, permission de lecture. | Reporté. |
 | 8. Visualisation | Extension générique distincte. | Hors périmètre de `plg_tracking`. |
@@ -431,8 +452,11 @@ visualisation de données.
 - **Événements navigateur** : sans script client, `duration_sec` reste 0 et une
   page unique est pénalisée par `score_single_page_zero_penalty`. C’est
   conforme au calcul actuel mais rend le score sévère avant le lot 6.
-- **Géolocalisation** : les réglages existent, le fichier peut être mis à jour,
-  mais aucune lecture n’est branchée. Les colonnes géographiques restent nulles.
+- **Géolocalisation** : elle dépend du fichier `.mmdb` et du mode IP. Sans
+  fichier, les colonnes restent nulles. En mode Cloudflare, l’origine doit être
+  restreinte aux adresses Cloudflare ; en mode X-Forwarded-For, la liste des
+  proxys de confiance doit contenir toute la chaîne, sinon le client retenu
+  peut être un proxy intermédiaire.
 - **Bouton MaxMind** : le téléchargement est synchrone. Un hébergeur qui coupe
   la requête à 30 ou 60 s peut interrompre l’opération ; le CRON reprend.
 - **Règles de rafale** : elles sont fixes dans ce lot. Les exposer demandera un
@@ -458,7 +482,9 @@ visualisation de données.
 
 - `php -l` sur tous les fichiers de l’extension.
 - Tests unitaires du parseur d’UA, de la source de trafic, de l’anonymisation
-  IP, de la normalisation de configuration et du calculateur de score.
+  IP, de la résolution `remote`/Cloudflare/X-Forwarded-For et des CIDR, de la
+  projection GeoIP2, de la normalisation de configuration et du calculateur de
+  score.
 - Validation de l’archive MaxMind avec une archive de test : chemin sûr, lien
   refusé, taille bornée, fichier `.mmdb` unique.
 - Build Vue du Core après ajout de la vue de configuration.
@@ -466,3 +492,5 @@ visualisation de données.
   page publique, vérifier une ligne `tracking_sessions` et une ligne
   `tracking_pageviews` ; cliquer sur le composant de non-suivi et vérifier
   qu’aucune nouvelle session n’est créée.
+- Essai réel de géolocalisation avec un fichier GeoLite2 téléchargé et une IP
+  publique, puis vérification du pays et du score.

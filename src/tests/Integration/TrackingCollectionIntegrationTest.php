@@ -23,7 +23,6 @@ final class TrackingCollectionIntegrationTest extends TestCase
 {
     private TestEnvironment $environment;
     private TestDatabase $database;
-    private string $originalConfig = '';
 
     protected function setUp(): void
     {
@@ -34,12 +33,14 @@ final class TrackingCollectionIntegrationTest extends TestCase
         $this->database->connection()->query('DELETE FROM tracking_sessions');
         $this->database->connection()->query('DELETE FROM sessions');
 
-        $row = $this->database->connection()->query(
-            "SELECT params FROM config WHERE extension = 'plg_tracking' AND space_id = " . TestFixtures::SITE_SPACE_ID,
-        )->fetch_object();
-        $this->originalConfig = is_object($row) ? (string) $row->params : '{}';
-
-        $this->configure(['enabled' => true]);
+        // Repartir d'un état connu, même si un essai manuel a laissé une
+        // configuration différente dans la base de test.
+        $this->configure([
+            'enabled' => true,
+            'store_bots' => true,
+            'retention_days' => 365,
+            'bot_retention_days' => 90,
+        ]);
     }
 
     protected function tearDown(): void
@@ -47,12 +48,12 @@ final class TrackingCollectionIntegrationTest extends TestCase
         $this->database->connection()->query('DELETE FROM tracking_sessions');
         $this->database->connection()->query('DELETE FROM sessions');
 
-        $statement = $this->database->connection()->prepare(
-            "UPDATE config SET params = ? WHERE extension = 'plg_tracking' AND space_id = ?",
-        );
-        $spaceId = TestFixtures::SITE_SPACE_ID;
-        $statement->bind_param('si', $this->originalConfig, $spaceId);
-        $statement->execute();
+        $this->configure([
+            'enabled' => false,
+            'store_bots' => true,
+            'retention_days' => 365,
+            'bot_retention_days' => 90,
+        ]);
     }
 
     #[Test]
