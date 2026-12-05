@@ -21,7 +21,7 @@ Lire les contrats et suivre les protections avant de créer une piste ; fournir
 les étapes minimales pour la confirmer ou la réfuter. Les preuves acquises
 restent conservées. Pas de correction ni accès actif à la production.
 
-Révision de reprise : `64750c2a9bf66e6658766df433da728792f4b543`.
+Révision de reprise : `862d5ff139c3e60d5df58e3977f099acec1f53b8`.
 Les rapports et preuves restent liés à leur révision. Le dépôt a évolué
 depuis 08-Form, notamment sur Tracking, hors du sous-lot catalogues.
 Ce passage a modifié uniquement les documents de l'audit.
@@ -140,10 +140,16 @@ SEC-048 (cache des documents), SEC-049 (lecture du corps) et SEC-050
 la confiance du proxy et la politique de cache effective attendent le
 lot 16. Aucune nouvelle preuve navigateur ou session PHP réelle.
 
-La prochaine reprise de détection porte sur le [lot 07](../PLAN.md#07--sso-et-oauth).
-Suivre le SSO et les intégrations OAuth depuis le départ jusqu'aux
-callbacks, en distinguant liaison de compte, état de session, URI
-configurées et chiffrement des jetons.
+Le [passage ciblé du lot 07](LOT-07.md) est terminé. SEC-051
+(identité liée), SEC-052 (secrets et renouvellement), SEC-053
+(destination réseau), SEC-054 (configuration du retour) et SEC-055
+(rattachement d'un compte global) restent UnderReview. Prioriser la
+qualification de SEC-051 et SEC-055. Revenir aux retours réels avec
+Yann dans une phase distincte, sans réutiliser de secrets de production.
+
+La prochaine reprise de détection porte sur le [lot 09](../PLAN.md),
+autour des rendus de pages et de scénarios. Commencer par les sources
+HTML, les aperçus et les frontières de purification des rendus publics.
 
 La référence Evidence/LOT-05/detection-sources.json était absente du dépôt ;
 ne pas supposer ces empreintes disponibles. Le lot 06 a son propre relevé de

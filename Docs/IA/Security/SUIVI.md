@@ -23,7 +23,7 @@ avec une autre IA choisie par Yann. Les preuves existantes restent attachées
 | 04 — ACL et Spaces | 04-D passage ciblé terminé — [rapport](Reports/LOT-04.md), reprise `9e6a389` ; C différée, R non lancée | SEC-013 confirmé sur son périmètre ; SEC-014 accepté ; SEC-015/016/017 UnderReview. Caches, attributions automatiques et contenu complétés ; SQL/concurrence/orchestration/hébergement non vérifiés |
 | 05 — Comptes et authentification | 05-D passage ciblé terminé — [rapport](Reports/LOT-05.md), révision `9e6a389` ; C/R différées | SEC-018 à SEC-022 UnderReview, priorité ROOT/SMTP ; confirmations isolées à transmettre. SSO complet, sessions et hébergement non validés |
 | 06 — Sessions | 06-D passage ciblé terminé — [rapport](Reports/LOT-06.md), révision `8fd311b` ; C/R différées | SEC-023 UnderReview : session SQL inactive rafraîchie avant purge. SEC-013/021 rapprochés ; PHP effectif, concurrence, navigateur et hébergement non vérifiés |
-| 07 — SSO et OAuth | À lancer | Identités fédérées, jetons et retours externes |
+| 07 — SSO et OAuth | [Passage ciblé de détection terminé](Reports/LOT-07.md) | SEC-051 à SEC-055 UnderReview. Configurations réelles, retours multi-fournisseurs et concurrence à vérifier |
 | 08 — Entrées serveur et persistance | Passage ciblé [08-Form-D](Reports/LOT-08-FORM.md) terminé | SEC-030 à SEC-032 UnderReview. Hôtes tiers, concurrence, migration complète et reste des entrées/SQL à examiner |
 | 09 — Contenus et frontend | À lancer | Éditeur, historique, HTML de scénario, Form et rendus de journaux/e-mails |
 | 10 — Médias et fichiers | À lancer | Chemins, fichiers actifs, polices et archives d'extensions |
@@ -107,6 +107,11 @@ PHP et leur exposition au navigateur/serveur sont qualifiés séparément au lot
 | [SEC-048](Findings/UnderReview/SEC-048.md) | Politique de cache des téléchargements authentifiés — 03/12/16 | Dépend du cache et du mode d'authentification | Autorisation des documents et émission FileResponse lues | Vérifier le contrat HTTP | UnderReview |
 | [SEC-049](Findings/UnderReview/SEC-049.md) | Lecture et décodage du corps HTTP avant les plafonds métier — 03/08/12/16 | Dépend des plafonds du serveur | Trajet de construction de la requête relu | Qualifier les plafonds d'entrée | UnderReview |
 | [SEC-050](Findings/UnderReview/SEC-050.md) | Contrôle d'Origin manquant sur le POST MCP — 03/12 | Écart de protocole, impact dépendant du client | Parcours Bearer et spécification Streamable HTTP lus | Qualifier les origines reconnues | UnderReview |
+| [SEC-051](Findings/UnderReview/SEC-051.md) | Définition d'identité modifiable après liaison SSO — 05/07/13 | Élevée potentielle si un lien est réinterprété | Clé SQL, validation de l'identité et mise à jour du fournisseur lues | Prioriser la qualification des liens existants | UnderReview |
+| [SEC-052](Findings/UnderReview/SEC-052.md) | Conservation des secrets après changement de serveur de jetons — 07/11/13 | Dépend des secrets présents et des appels ultérieurs | Mise à jour, échange et rafraîchissement lus | Qualifier la liaison au serveur et au client | UnderReview |
+| [SEC-053](Findings/UnderReview/SEC-053.md) | Adresse d'un endpoint OAuth générique non contrôlée après DNS — 07/11/16 | Dépend de la configuration et de la sortie réseau | Validation d'URL et clients HTTP lus | Qualifier la politique de sortie | UnderReview |
+| [SEC-054](Findings/UnderReview/SEC-054.md) | Retour OAuth utilisant les paramètres courants du fournisseur — 07/11 | Dépend de la configuration multi-fournisseurs | États de session et retours lus | Vérifier le contrat émetteur avant échange | UnderReview |
+| [SEC-055](Findings/UnderReview/SEC-055.md) | Rattachement automatique affectant un compte global — 04/05/07 | Élevée potentielle si l'adresse ne prouve plus l'identité | Modes, permission de configuration et écriture globale lus | Prioriser la qualification de la confiance et des effets | UnderReview |
 
 États d'une fiche : à confirmer, en attente de décision, correction autorisée,
 corrigée à vérifier, vérifiée, risque accepté, reportée ou écartée avec motif.

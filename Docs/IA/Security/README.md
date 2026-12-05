@@ -38,8 +38,10 @@ a documenté SEC-041 à SEC-045, dont la réutilisation du mot de passe SMTP
 à confirmer en priorité. La [reprise du lot 02](Reports/LOT-02.md#verrous-et-build-courants)
 a actualisé les avis sur les verrous et ajouté SEC-046/047. Le
 [passage ciblé du lot 03](Reports/LOT-03.md#exceptions-http-et-téléchargements-courants)
-a documenté SEC-048/049/050 sur les exceptions HTTP.
-Les lots 07, 09, 10 et 15 à 17 et les parties
+a documenté SEC-048/049/050 sur les exceptions HTTP. Le
+[lot 07](Reports/LOT-07.md) a documenté SEC-051 à SEC-055 sur les
+identités fédérées, le transport et les autorisations OAuth.
+Les lots 09, 10 et 15 à 17 et les parties
 restantes des lots 08 et 11 à 14 restent à étudier.
 **Aucune conclusion de sécurité globale n'est acquise.**
 

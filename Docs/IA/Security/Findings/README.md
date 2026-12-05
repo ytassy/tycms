@@ -106,6 +106,22 @@ et de réfutation. Ne pas coder ce scénario pendant la détection.
 - SEC-013 et SEC-021 restent suivis dans leurs fiches : statut bloqué/PHP et
   changement administratif du mot de passe. Aucun nouveau constat en doublon.
 
+## Lot 07
+
+- [SEC-051](UnderReview/SEC-051.md) — Réinterprétation d'un lien SSO
+  après modification de la définition d'identité.
+- [SEC-052](UnderReview/SEC-052.md) — Secret client et jetons conservés
+  après changement de serveur de jetons.
+- [SEC-053](UnderReview/SEC-053.md) — Adresses des endpoints génériques
+  résolues sans contrôle de destination dans le pilote.
+- [SEC-054](UnderReview/SEC-054.md) — Paramètres courants du fournisseur
+  au retour d'un flux déjà démarré.
+- [SEC-055](UnderReview/SEC-055.md) — Effet global du rattachement
+  automatique d'un compte existant par e-mail.
+
+Le [rapport du lot 07](../Reports/LOT-07.md) précise les contrôles
+actuels et les conditions propres à chaque piste.
+
 ## Lot 12-MCP
 
 - [SEC-024](UnderReview/SEC-024.md) : l'échéance UTC d'un jeton est relue dans
