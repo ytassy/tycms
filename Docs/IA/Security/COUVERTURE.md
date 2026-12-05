@@ -98,6 +98,16 @@ factice et le SMTP d'un autre Space, selon le scénario précisé par Yann.
 Les sessions complètes, SSO/OIDC et la protection de l'hébergement restent aux
 lots 06/07/16 ; les statuts ASVS restent non vérifiés.
 
+## Apport du passage ciblé du lot 06
+
+Le [rapport LOT-06](Reports/LOT-06.md) couvre les gestionnaires de sessions
+SQL/PHP, l'identité HTTP, rotation/révocation et les points d'isolation RunSession.
+SEC-023 reste UnderReview : rafraîchissement SQL avant purge d'inactivité,
+sans SQL réel ni rejeu de cookie. SEC-013/021 conservent leurs preuves et limites.
+Le stockage/GC PHP effectif, la concurrence, le navigateur et l'hébergement
+restent non vérifiés. Aucune exigence ASVS entière n'est validée par ce passage ;
+les statuts de la matrice restent inchangés.
+
 ## Surfaces à examiner et responsabilité
 
 Chaque fichier présent suivi ou non ignoré hors `Docs/IA/Security` est affecté

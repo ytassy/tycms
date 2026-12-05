@@ -24,8 +24,10 @@ limites de couverture et les confirmations différées restent explicites. Les l
 conservent leurs preuves limitées ; ils ne valident pas les sources modifiées
 depuis. Le [lot 05](Reports/LOT-05.md) a aussi terminé un passage ciblé de détection :
 SEC-018 à SEC-022 sont à confirmer, en priorité la récupération ROOT via SMTP
-d'un autre Space. Les lots 06 à 17 restent à lancer ; **aucune conclusion de
-sécurité globale n'est acquise**.
+d'un autre Space. Le [lot 06](Reports/LOT-06.md) a terminé un passage ciblé
+sur les sessions : SEC-023 (expiration SQL) reste à confirmer ; les limites
+de révocation suivent SEC-013/021. Les lots 07 à 17 restent à lancer ;
+**aucune conclusion de sécurité globale n'est acquise**.
 
 Yann indique que sa propre installation est la seule production actuelle.
 Sa composition exacte reste à rapprocher du dépôt avec lui ;
@@ -82,6 +84,7 @@ signale les régressions nouvelles ; il ne produit pas de conclusion globale.
 | [Rapport du lot 03](Reports/LOT-03.md), [preuves](Evidence/LOT-03/README.md) | Preuves HTTP locales, trois corrections vérifiées et points ouverts à réexaminer avec les nouveaux usages. |
 | [Rapport du lot 04](Reports/LOT-04.md), [reprise](Reports/CONTINUATION.md) | Détection ACL/Spaces, pistes à confirmer et preuves locales déjà acquises. |
 | [Rapport du lot 05](Reports/LOT-05.md) | Détection comptes/authentification, récupération ROOT/SMTP, changements d'e-mail, anti-abus et révocation ; cinq pistes à confirmer. |
+| [Rapport du lot 06](Reports/LOT-06.md), [sources](Evidence/LOT-06/detection-sources.json) | Détection sessions SQL/PHP, expiration, rotation, révocation et isolation RunSession ; SEC-023 à confirmer. |
 | [Constats](Findings/README.md) | Fiches par cause, classées selon leur état ; un avis amont n'est pas une exploitation applicative démontrée. |
 | [Preuves du lot 02](Evidence/LOT-02/README.md), [inventaire initial](Inventories/DEPENDANCES-LOT-02.csv) | Audits, sondes et empreintes avant/après ; inventaire figé avant correction, pas une SBOM du déploiement. |
 | [Actualisation Composer du lot 02](Evidence/LOT-02/ComposerRefresh/README.md), [inventaire de cette analyse](Inventories/COMPOSER-CURRENT-LOT-02.csv) | Preuves liées au lot 02 ; malgré son nom, ce CSV n'est pas l'inventaire du verrou actuel. |

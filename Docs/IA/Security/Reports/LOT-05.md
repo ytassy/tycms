@@ -107,14 +107,15 @@ seule détection. Les preuves peuvent requalifier ou réfuter une piste.
 Les modèles et le SMTP sont décrits dans PASSWORD_RESET.md/MAIL.md ; le contrat
 actuel n'est pas une acceptation implicite de ses conséquences inter-Space.
 
-Priorité de recherche suivante : **06-D ciblé sessions**, pour poursuivre le
-confinement relevé dans SEC-013/021. À lire notamment l'ordre de chargement,
-rafraîchissement puis purge dans DatabaseSession::initialize() : une session
-inactive est chargée avant le nettoyage. Son effet sur l'expiration reste à
-analyser, sans conclure ici ni créer une fiche sur ce seul aperçu. Poursuivre
-ensuite les sous-lots 12-MCP/12-jobs et 08-Form selon le plan.
+Le passage ciblé **06-D sessions** est maintenant décrit dans [LOT-06](LOT-06.md),
+avec les limites de confinement SEC-013/021 et la nouvelle piste SEC-023 sur
+l'ordre chargement → rafraîchissement → purge dans DatabaseSession::initialize().
+Cette piste reste à confirmer ; aucun résultat SQL n'est acquis. La suite
+proposée est 12-MCP/12-jobs et 08-Form selon le plan.
 
-Les [empreintes de sources](../Evidence/LOT-05/detection-sources.json) servent
-à une reprise ciblée, sans revendiquer une lecture exhaustive de chaque fichier.
+Le relevé annoncé sous `Evidence/LOT-05/detection-sources.json` n'est pas présent
+dans le dépôt à la reprise `8fd311b` ; ces empreintes ne sont donc pas disponibles.
+Les chemins et la révision du rapport restent les repères de cette analyse ;
+aucune preuve rétrospective n'est reconstituée.
 Le diff et les liens documentaires sont contrôlés ; aucun test applicatif,
 SQL réel, navigateur, SMTP, charge ou hébergement n'est exécuté dans 05-D.

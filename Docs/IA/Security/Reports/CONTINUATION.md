@@ -2,20 +2,23 @@
 
 ## Instruction active
 
-**Mode : détection seule. 05-D est en cours**, lancé par Yann après le passage
-ciblé 04-D. Lire [LOT-05](LOT-05.md) pour le périmètre et la couverture ; ne pas
-reprendre tous les blocs 04 par défaut. La confirmation reste une session
-distincte que Yann peut confier à une autre IA.
+**Mode : détection seule. Les passages ciblés 05-D et 06-D sont terminés** ;
+lire [LOT-05](LOT-05.md) et [LOT-06](LOT-06.md) pour la couverture et les limites.
+La demande courante est de poursuivre l'audit et de maintenir les documents
+au fil du travail pour permettre une reprise en cas de coupure de quota.
+Prochaine détection proposée : **12-MCP**, puis 12-jobs et 08-Form.
+La confirmation reste une session distincte que Yann peut confier à une autre IA.
 
 Ne pas écrire ni lancer de nouveaux tests, sondes ou environnements pendant D.
 Lire les contrats et suivre les protections avant de créer une piste ; fournir
 les étapes minimales pour la confirmer ou la réfuter. Les preuves acquises
 restent conservées. Pas de correction ni accès actif à la production.
 
-Révision de reprise : `9e6a3892da689785213099a2832c0242d9cb7141` ; code applicatif
-identique à `592753b`. Les commits intermédiaires ne changent que documentation
-et preuves/tests. Le [rapport LOT-04](LOT-04.md) précise les blocs déjà lus et les
-limites. Ne pas tout relire ni réexécuter les tests pour reprendre.
+Révision de reprise : `8fd311b10c12045493e9cb58b1f67598c203a452` ; diff de `src`
+vide depuis `9e6a3892da689785213099a2832c0242d9cb7141`. Le lot 06 ne change que
+les documents de l'audit et les empreintes des sources lues, sans nouveau test.
+Les rapports précisent les blocs déjà lus ; ne pas tout relire ni réexécuter
+les anciennes preuves pour reprendre. Voir aussi les limites du lot 04.
 
 ## Décisions et file de confirmation
 
@@ -53,19 +56,38 @@ Les confirmations SQL, concurrence, orchestration HTTP/CRON et l'hébergement
 restent non vérifiés. Ne pas les lancer pour finir artificiellement une phase D.
 Le passage ciblé terminé ne clôture ni les fiches ni le lot de sécurité entier.
 
-## Reprise immédiate 05-D
+## Résultats 05-D / 06-D et reprise immédiate
 
 SEC-018 est enregistré : récupération globale utilisant SMTP/modèle/domaine
 du Space demandeur, administrable localement. Chaîne statique suivie, aucun
 message ni changement de mot de passe effectué. Priorité à sa confirmation
 dans une autre session, avec transport en mémoire et comptes factices.
 
-SEC-019 est enregistré pour la persistance session → e-mail → récupération ;
-SEC-020 pour la limitation des échecs de connexion non repérée. Aucun test actif.
-Finir la synthèse des protections et limites de Mon compte / jetons, puis
-mettre à jour LOT-05 et le suivi. Les contrats et fichiers lus sont
-indiqués dans LOT-05. Les mécanismes SSO et sessions restent aux lots 06/07
-pour leur analyse complète. Documenter les pistes au fil de la lecture.
+SEC-019 suit la persistance session → e-mail → récupération ; SEC-020 la
+limitation des échecs de connexion non repérée ; SEC-021 la révocation après
+changement administratif du mot de passe ; SEC-022 la modification d'e-mail
+sous USERS_CRUD pouvant permettre une récupération sans USERS_ADMIN.
+La synthèse Mon compte / jetons est terminée dans LOT-05. Ordre de confirmation
+proposé : SEC-018 puis SEC-022, SEC-021, SEC-019 et SEC-020. Toutes ces pistes
+restent UnderReview, sans test actif ni décision de correction.
+
+Le [lot 06](LOT-06.md) a suivi les gestionnaires SQL/PHP, l'identité HTTP,
+la rotation et la révocation, RunSession et l'état navigateur des scénarios.
+[SEC-023](../Findings/UnderReview/SEC-023.md) est une nouvelle piste : une ligne
+SQL inactive est chargée et rafraîchie avant sa purge ; clé déjà connue et ligne
+encore présente nécessaires. Aucune réutilisation SQL effectuée. Les variantes
+PHP/compte bloqué et changement administratif restent SEC-013/021.
+
+À reprendre sans refaire ces lectures : ouvrir le périmètre 12-MCP dans PLAN,
+suivre authentification → compte actif → principal/Space → autorisations des
+actions → effets et budgets. Les points de construction RunSession sont déjà
+repérés dans LOT-06 ; le protocole et l'exécution MCP n'y sont pas audités.
+Les sessions PHP effectives, la concurrence et le navigateur restent non vérifiés.
+
+La référence Evidence/LOT-05/detection-sources.json était absente du dépôt ;
+ne pas supposer ces empreintes disponibles. Le lot 06 a son propre relevé de
+sources ; aucune preuve antérieure n'a été reconstituée. Les contrôles finaux
+de cohérence documentaire de cette reprise sont consignés dans LOT-06.
 
 ## Repères utiles
 
@@ -100,7 +122,7 @@ Les essais visuels simples sont confiés à Yann ; lui demander de l'aide avant
 une vérification complexe. Aucun changement de dépendance, clé ou configuration
 locale pour poursuivre la détection. Ne jamais copier de secrets dans les fiches.
 
-Après la détection du lot 04, l'ordre proposé reste 05 ciblé comptes de service,
+Après les passages ciblés 05-D/06-D, l'ordre proposé reste
 12-MCP/12-jobs et 08-Form, puis 14-catalogues et 13-notifications/11-réseau.
 Ce repère ne clôture pas le lot courant et ne lance pas automatiquement les
 suivants. [PLAN.md](../PLAN.md) définit leurs phases D/C/R.

@@ -22,7 +22,7 @@ avec une autre IA choisie par Yann. Les preuves existantes restent attachées
 | 03 — HTTP, routage, CSRF | Analyse précédente locale ; corrections SEC-008/011/012 vérifiées sur leur périmètre | Nouvelles routes/exemptions, consommateurs FileResponse, SEC-009/010 et DOC-003 |
 | 04 — ACL et Spaces | 04-D passage ciblé terminé — [rapport](Reports/LOT-04.md), reprise `9e6a389` ; C différée, R non lancée | SEC-013 confirmé sur son périmètre ; SEC-014 accepté ; SEC-015/016/017 UnderReview. Caches, attributions automatiques et contenu complétés ; SQL/concurrence/orchestration/hébergement non vérifiés |
 | 05 — Comptes et authentification | 05-D passage ciblé terminé — [rapport](Reports/LOT-05.md), révision `9e6a389` ; C/R différées | SEC-018 à SEC-022 UnderReview, priorité ROOT/SMTP ; confirmations isolées à transmettre. SSO complet, sessions et hébergement non validés |
-| 06 — Sessions | À lancer | PHP/SQL, révocation, contexte navigateur et RunSession |
+| 06 — Sessions | 06-D passage ciblé terminé — [rapport](Reports/LOT-06.md), révision `8fd311b` ; C/R différées | SEC-023 UnderReview : session SQL inactive rafraîchie avant purge. SEC-013/021 rapprochés ; PHP effectif, concurrence, navigateur et hébergement non vérifiés |
 | 07 — SSO et OAuth | À lancer | Identités fédérées, jetons et retours externes |
 | 08 — Entrées serveur et persistance | À lancer | Sous-lot Form : soumission, conditions, versions/migrations, réponses et PoW |
 | 09 — Contenus et frontend | À lancer | Éditeur, historique, HTML de scénario, Form et rendus de journaux/e-mails |
@@ -79,6 +79,7 @@ PHP et leur exposition au navigateur/serveur sont qualifiés séparément au lot
 | [SEC-020](Findings/UnderReview/SEC-020.md) | Limitation des échecs de connexion non repérée — 05/16 | Modérée potentielle | Parcours applicatif lu ; hooks et protection d'hébergement à confirmer ; aucun essai répété | Confirmation différée, aucune décision de seuil | UnderReview |
 | [SEC-021](Findings/UnderReview/SEC-021.md) | Mot de passe administratif et sessions existantes — 05/06 | Modérée à élevée conditionnelle | Appel de révocation non repéré ; session SQL complète non exercée | Confirmation et garantie de confinement à qualifier | UnderReview |
 | [SEC-022](Findings/UnderReview/SEC-022.md) | Changement d'e-mail sous USERS_CRUD → récupération sans USERS_ADMIN — 05/04 | Élevée potentielle, ROOT protégé | Chaîne statique ; compte local non ROOT porteur de droits supérieurs | Confirmation et frontière profil/sécurité à qualifier | UnderReview |
+| [SEC-023](Findings/UnderReview/SEC-023.md) | Session SQL inactive chargée et rafraîchie avant purge — 06/05/16 | Modérée potentielle, compte privilégié possible | Chaîne statique ; clé déjà connue et ligne non purgée nécessaires ; aucun SQL exécuté | Confirmation différée, aucune correction décidée | UnderReview |
 
 États d'une fiche : à confirmer, en attente de décision, correction autorisée,
 corrigée à vérifier, vérifiée, risque accepté, reportée ou écartée avec motif.

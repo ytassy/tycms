@@ -91,3 +91,11 @@ et de réfutation. Ne pas coder ce scénario pendant la détection.
   changement administratif du mot de passe, y compris en mode SQL.
 - [SEC-022](UnderReview/SEC-022.md) : changement d'e-mail sous USERS_CRUD pouvant
   permettre une récupération sans USERS_ADMIN ; les comptes ROOT restent protégés.
+
+## Lot 06
+
+- [SEC-023](UnderReview/SEC-023.md) : session SQL inactive chargée et rafraîchie
+  avant la purge ; clé déjà connue et ligne encore présente nécessaires.
+  Détection statique uniquement, aucun rejeu de session ni SQL exécuté.
+- SEC-013 et SEC-021 restent suivis dans leurs fiches : statut bloqué/PHP et
+  changement administratif du mot de passe. Aucun nouveau constat en doublon.
