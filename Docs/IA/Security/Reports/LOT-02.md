@@ -2,16 +2,17 @@
 
 ## Conclusion et état
 
-**Analyse locale réalisée, couverture partielle.** Les corrections ciblées
-autorisées sont présentes et leurs contrôles locaux ont réussi. Aucune
-exploitation de TyFramework n'a été démontrée par ces seuls avis de dépendances.
-Le lot ne se clôture pas sans réserve : `picomatch`, les images/outils Docker,
-les transitives des bibliothèques copiées et le contenu d'un ZIP final restent
-à examiner. Aucun de ces points n'est un risque implicitement accepté.
-L'actualisation des ajouts Composer de Yann ne relève aucun avis sur les
-63 paquets actuels ; elle a identifié un verrou désynchronisé bloquant la
-validation du build. Ce point est **corrigé avec autorisation et vérifié**,
-sans changement de versions ([SEC-007](../Findings/Resolved/SEC-007.md)).
+Reprise ciblée de détection terminée sur
+`a321d18ce4fc407388bb5418d6e2a3243a12d533`. Composer relève neuf avis
+sur PHPMailer et Symfony HtmlSanitizer. L'audit npm des trois verrous
+ne signale aucun avis actif et l'avis picomatch a été retiré.
+Les [résultats courants](#verrous-et-build-courants) précisent
+l'applicabilité et les limites. La couverture du lot reste partielle.
+
+Les corrections ciblées de la campagne initiale ont été vérifiées localement.
+Lors de l'actualisation précédente, Composer ne signalait aucun avis
+sur les 63 paquets de cet instantané. Le verrou désynchronisé avait été
+corrigé sans changement de versions ([SEC-007](../Findings/Resolved/SEC-007.md)).
 
 Révision initiale : `df84bd5a9bf9e56766bb380471d7a101a69907d0`.
 Les avis initiaux ont été consultés le `2026-11-18`. L'actualisation Composer
@@ -23,7 +24,91 @@ de cron/configuration et leur documentation intervenues parallèlement sont
 **hors du lot 02** et n'ont pas été validées par lui.
 Les mises à jour ne sont pas une preuve de déploiement en production.
 
-## État Composer courant et ajouts de Yann
+## Verrous et build courants
+
+### Comparaison et audits
+
+La révision de l'actualisation historique est absente du dépôt local.
+La comparaison s'appuie sur le
+[relevé d'empreintes et l'inventaire conservés](../Evidence/LOT-02/ComposerRefresh/README.md).
+Les deux fichiers Composer et le manifeste RIA diffèrent. Les cinq
+autres fichiers correspondent après prise en compte des fins de ligne.
+Le diff Git local de `src/ria/package.json` depuis `9acd875` montre
+une modification de la liste de tests d'automatisation, avec un
+verrou inchangé depuis cette même révision.
+
+Composer verrouille **35 paquets de production et 27 de développement**.
+Le diff structurel avec l'inventaire de 63 paquets retire les quatre paquets
+de la famille Flysystem et ajoute `sabre/vobject` 5.0.0, `sabre/uri` 3.1.0
+et `sabre/xml` 4.1.0. Les versions communes sont identiques. Le
+lecteur iCal appelle `Sabre\VObject\Reader::read()` sur le document
+récupéré. Les clients Google et AWS présents dans le code utilisent
+leurs SDK. Le [lot 11-réseau](LOT-11-RESEAU.md) couvre les contrôles
+iCal et l'adaptateur Google.
+
+| Contrôle sur copies temporaires, 5 décembre 2026 | Résultat |
+| --- | --- |
+| Composer `validate --no-check-publish` | Code 0. Avertissements de licence absente et de double déclaration de `larapack/dd`. |
+| Composer `audit --locked --format=json` | Code 1, huit avis PHPMailer 7.0.0, un avis Symfony HtmlSanitizer 8.1.11, aucun paquet abandonné. La première tentative dans le bac a échoué sur le proxy (code 100). Résultat obtenu après relance autorisée. |
+| npm `audit --package-lock-only --json`, avec scripts ignorés | Code 0 et zéro avis actif pour chacun des verrous RIA, Mermaid et LMS. `picomatch` 4.0.7 reste présent dans RIA et LMS. |
+
+[SEC-006](../Findings/Dismissed/SEC-006.md) est écartée sur le périmètre de
+l'avis officiellement retiré. Les preuves historiques ont été conservées.
+[Avis picomatch](https://github.com/advisories/GHSA-fc5q-39xc-vjpf).
+
+### Applicabilité des avis Composer
+
+PHPMailer annonce les huit corrections dans la série 7.4. Le build
+sélectionne encore la version 7.0.0 du verrou. Les trajets qui appellent
+`html2text()` et utilisent STARTTLS sont décrits dans
+[SEC-046](../Findings/UnderReview/SEC-046.md) et
+[SEC-047](../Findings/UnderReview/SEC-047.md).
+[Release de sécurité PHPMailer 7.4.0](https://github.com/PHPMailer/PHPMailer/releases/tag/v7.4.0).
+
+| Autres avis PHPMailer | Contrat d'application observé |
+| --- | --- |
+| Adresse IDN avec l'encodage par défaut (`PKSA-myn3-jcvj-22v7`) | Le Core fixe UTF-8 avant de fournir les adresses. |
+| Liste d'adresses en mode SMTPUTF8 (`PKSA-51px-gtvc-vk5w`) | Le Core force SMTP. Le scénario de copie via un autre transport ne s'applique pas à ce chemin. L'effet éventuel sur les en-têtes dépend des adresses et noms d'affichage transmis. |
+| Nom de pièce jointe (`PKSA-2r9k-94qj-6kdr`) | Le helper accepte un nom optionnel. Aucune provenance non fiable établie pendant ce passage. |
+| Type MIME, priorité et DKIM (`PKSA-bh9d-34gq-tsdz`, `PKSA-b33s-bn63-h4tb`, `PKSA-56fq-xq4n-gc7r`) | Le Core délègue le type MIME à PHPMailer. La priorité et le DKIM ne sont pas configurés par ce parcours. |
+
+Symfony HtmlSanitizer 8.1.11 entre dans la plage de
+`CVE-2026-133756`, corrigé en 8.1.12. Les profils WYSIWYG et e-mail
+utilisent des listes explicites qui ne permettent pas `meta` et
+appellent `sanitize()`. La condition d'application décrite pour un
+profil acceptant les directives de rafraîchissement dans le contexte
+`head` n'a pas été retrouvée dans ces profils.
+[Avis Symfony](https://symfony.com/cve-2026-133756).
+
+### Sélection des dépendances et contenu du build
+
+- **ZIP système**. `releaseSource()` sélectionne des fichiers suivis
+  par Git et copie leur contenu de travail. `compileRelease()` valide
+  le verrou, installe Composer en production sans scripts ni plugins,
+  réduit les services Google à la sélection du manifeste et AWS à S3,
+  puis régénère l'autoload. PHPUnit est contrôlé comme absent.
+- **JavaScript livré**. Le ZIP système compile RIA et Mermaid. Le ZIP
+  LMS compile séparément son frontend. Les installations npm permettent
+  les scripts de cycle de vie dans les copies de compilation. L'assemblage
+  prend les bundles produits et les assets sélectionnés. Les fichiers
+  de l'updater, dont Vue runtime 3.5.43, vue3-sfc-loader 0.9.5 et
+  Bootstrap CSS 5.3.8 d'après leur README, sont copiés directement.
+  Les audits npm ne vérifient ni les octets de ces copies ni toutes
+  les transitives des bundles.
+- **Images**. Les trois images sources de l'image de build sont figées
+  par digest. Les paquets APT sont résolus lors de la construction et
+  plusieurs images de développement et de vérification restent
+  référencées par tag. Les images réellement exécutées et leur
+  inventaire de paquets restent à vérifier.
+
+Aucun ZIP système ni extension n'était disponible dans les sorties
+locales `dist`. Aucun build, conteneur, test applicatif ou scan de
+secrets global n'a été lancé. Les verrous, scripts et exclusions ont
+été lus et les audits de registres ont été exécutés sans installation.
+Les constats de déploiement et l'inspection d'un ZIP réellement fabriqué
+restent ouverts.
+
+## Actualisation Composer précédente
 
 La comparaison se fait avec le verrou corrigé de la campagne initiale,
 retrouvé à la révision `eedd441fa98ac17afc12299053e7bcce57638490`, et non avec
@@ -80,7 +165,7 @@ Après application, `validate --no-check-publish` réussit avec le code 0 et les
 deux avertissements préexistants. Voir les
 [preuves de correction](../Evidence/LOT-02/ComposerRefresh/correction.json).
 
-Le manifeste ajoute aussi `pre-autoload-dump` vers
+Le manifeste de cette révision ajoute aussi `pre-autoload-dump` vers
 `Google\Task\Composer::cleanup` et une liste de dix services Google. La classe
 du hook est chargeable dans le vendor local ; le hook n'a pas été exécuté.
 Le [mécanisme documenté par Google](https://github.com/googleapis/google-api-php-client#cleaning-up-unused-services)
@@ -131,7 +216,7 @@ complète des bundles, ni celle des images, ni celle d'un paquet distribué.
 | [SEC-003](../Findings/Resolved/SEC-003.md) | HtmlSanitizer 8.1.8 ; `GHSA-wm2w-4mgj-vw33` | Élément `meta` non autorisé ; sonde retirée des profils WYSIWYG/e-mail avant/après. Version 8.1.11 contrôlée localement. |
 | [SEC-004](../Findings/Resolved/SEC-004.md) | HtmlSanitizer 8.1.8 ; `CVE-2026-118517` | Contournement amont des hôtes ; filtre `src` supplémentaire dans le WYSIWYG, URL testée refusée avant/après. Version 8.1.11 contrôlée localement. |
 | [SEC-005](../Findings/Resolved/SEC-005.md) | Vue SSR LMS 3.5.38 ; `GHSA-g2v6-rqmx-r4w6` | Pas de parcours SSR identifié ; build client avec runtime partagé. Famille Vue alignée sur 3.5.43, avis retiré de l'audit LMS et build isolé réussi. |
-| [SEC-006](../Findings/UnderReview/SEC-006.md) | picomatch 4.0.7 ; `GHSA-fc5q-39xc-vjpf` | Version affectée présente dans RIA/LMS. Contrôle d'un motif par un acteur non fiable jusqu'au matcher non établi ; **examen ouvert, pas de correction ni d'acceptation**. |
+| [SEC-006](../Findings/Dismissed/SEC-006.md) | picomatch 4.0.7 ; `GHSA-fc5q-39xc-vjpf` | Alertes de la campagne initiale conservées. GitHub a retiré l'avis et les audits npm de la reprise ne le signalent plus. |
 
 Les cinq fiches résolues décrivent la suppression locale des versions affectées,
 pas cinq vulnérabilités applicatives exploitées. Les trois causes HtmlSanitizer
@@ -218,25 +303,19 @@ principaux 13/14/16 et les compléments de ce lot restent nécessaires.
 
 ## Compléments et limites ouverts
 
-1. Étudier l'accessibilité du matcher picomatch depuis les entrées réellement
-   non fiables dans les outils et bundles RIA/LMS ; consulter de nouveau l'avis
-   avant toute décision. Aucun correctif amont n'était annoncé dans l'avis consulté.
-2. Inventorier images, paquets système et outils Docker réels : socket
-   inaccessible pendant la campagne. Ne pas assimiler un tag de configuration
-   à une image/SBOM attestée ; rattachement aux lots 14/16.
+1. Qualifier SEC-046/047 et traiter les versions Composer affectées dans
+   une phase distincte. La reprise n'a modifié aucun verrou.
+2. Inventorier les images, paquets système et outils Docker réellement
+   utilisés, en lien avec les lots 14/16.
 3. Attester les transitives embarquées dans les bundles copiés et le contenu
    d'un ZIP final : aucun ZIP produit présent ; complément au lot 14.
 4. Examiner plus tard l'hébergement avec Yann ; aucun scan de production,
    test navigateur, test de charge ou essai de déploiement effectué ici.
-5. Décider du nettoyage Google dans le build au lot 14 ; la synchronisation du
-   verrou est corrigée et vérifiée (SEC-007). Analyser les usages futurs des
-   SDK sans déduire leur sécurité d'un audit Composer vide.
+5. Vérifier l'effet du nettoyage Google et AWS sur un ZIP produit. Compléter
+   l'analyse des usages et transports réels des SDK aux lots concernés.
 
 L'inventaire HTTP du lot 01 reste un instantané : les modifications parallèles
 du cron changent les entrées à reprendre aux lots 03/12. Le lot 02 n'a ni
 réextrait `ROUTES.csv`, ni arbitré les descriptions cron de la cartographie.
 
-Le classement documentaire est finalisé. La prochaine analyse peut reprendre
-SEC-006 ou un autre lot sur demande de Yann ; **ne pas lancer automatiquement
-le lot 03**, ne pas accepter un risque à sa place et ne pas inclure le cron
-dans les conclusions de ce lot.
+Le [point de reprise](CONTINUATION.md) décrit le passage suivant du lot 03.

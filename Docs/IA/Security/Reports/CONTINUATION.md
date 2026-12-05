@@ -21,7 +21,7 @@ Lire les contrats et suivre les protections avant de créer une piste ; fournir
 les étapes minimales pour la confirmer ou la réfuter. Les preuves acquises
 restent conservées. Pas de correction ni accès actif à la production.
 
-Révision de reprise : `caf30d34e4f5b4c1cfa8042a43d46f8e0d8ebc68`.
+Révision de reprise : `a321d18ce4fc407388bb5418d6e2a3243a12d533`.
 Les rapports et preuves restent liés à leur révision. Le dépôt a évolué
 depuis 08-Form, notamment sur Tracking, hors du sous-lot catalogues.
 Ce passage a modifié uniquement les documents de l'audit.
@@ -126,10 +126,16 @@ SEC-041 pour la confirmation, avec SEC-018 et SEC-040, dans la phase
 distincte. Le SDK Google, la politique réseau effective et les autres
 clients du lot restent ouverts.
 
-Pour la prochaine reprise de détection, reprendre le lot 02 sur les
-dépendances et artefacts courants. Comparer les manifestes, verrous et
-fichiers du build avec le [rapport du lot 02](LOT-02.md). Poursuivre
-ensuite par les exceptions du lot 03 selon le [plan](../PLAN.md).
+La [reprise ciblée du lot 02](LOT-02.md#verrous-et-build-courants) est
+terminée. Composer signale huit avis PHPMailer et un avis Symfony
+HtmlSanitizer. SEC-046/047 distinguent deux trajets PHPMailer à qualifier.
+Les trois audits npm aboutissent sans avis actif et SEC-006 est écartée
+sur le périmètre de l'avis GitHub retiré. L'inspection d'un ZIP produit
+et des images réelles reste ouverte.
+
+La prochaine reprise de détection porte sur les exceptions du
+[lot 03](LOT-03.md), notamment les suites de SEC-009, SEC-010 et DOC-003,
+avec la révision courante et les nouveaux consommateurs du runner.
 Les sessions PHP effectives, la concurrence et le navigateur restent non vérifiés.
 
 La référence Evidence/LOT-05/detection-sources.json était absente du dépôt ;
@@ -158,7 +164,7 @@ de cohérence documentaire de cette reprise sont consignés dans LOT-06.
   dû à `DateTimeZone` sans import dans `TyCatalogTokenHelper::authenticate()`.
   Le créateur du jeton sert à l'attribution de l'opération. Son éventuel rôle
   dans la révocation reste à qualifier. Les essais distants restent à faire.
-- Lots 02/03 : SEC-006 (picomatch), SEC-009 (logout GET), SEC-010 (Host/proxy)
+- Lot 03 : SEC-009 (logout GET), SEC-010 (Host/proxy)
   et DOC-003 restent ouverts sur leur périmètre. DOC-002/004/005 sont dans la
   [cartographie](../CARTOGRAPHIE.md#écarts-entre-documentation-et-code).
 

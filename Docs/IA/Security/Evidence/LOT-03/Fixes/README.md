@@ -55,5 +55,6 @@ SSO externe. Le chemin HTML 400 est relu mais pas exécuté jusqu'à l'émission
 car ErrorPages termine le script. Le contrôle des Spaces réellement autorisés
 reste au lot 04 ; la frontière proxy, le transport et les cookies restent à
 valider avec Yann. SEC-009, SEC-010 et DOC-003 demeurent ouverts ; aucun risque
-accepté implicitement. Les points ouverts du lot 02 sont conservés, notamment
-SEC-006, le packaging Google, les images et les artefacts finaux.
+accepté implicitement. L'état des dépendances, du packaging Google, des
+images et des artefacts finaux est suivi dans le
+[lot 02](../../../Reports/LOT-02.md).

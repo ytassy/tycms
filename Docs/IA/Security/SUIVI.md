@@ -18,7 +18,7 @@ avec une autre IA choisie par Yann. Les preuves existantes restent attachées
 | Lot | État de l'analyse | Travail courant à couvrir |
 | --- | --- | --- |
 | 01 — Modèle de menace et couverture | Cadrage local actualisé | Inventaires et frontières à éprouver, aucune validation de sécurité |
-| 02 — Dépendances et secrets exposés | Partielle ; preuves de l'analyse précédente conservées | Verrous actuels dont sabre/vobject et SDK, SEC-006, images/bundles/ZIP et scripts de build |
+| 02 — Dépendances et secrets exposés | [Reprise ciblée des verrous et du build](Reports/LOT-02.md#verrous-et-build-courants) terminée | SEC-046/047 à confirmer, SEC-006 écartée sur l'avis retiré. Images réelles, transitives embarquées, ZIP et secrets restent partiels |
 | 03 — HTTP, routage, CSRF | Analyse précédente locale ; corrections SEC-008/011/012 vérifiées sur leur périmètre | Nouvelles routes/exemptions, consommateurs FileResponse, SEC-009/010 et DOC-003 |
 | 04 — ACL et Spaces | 04-D passage ciblé terminé — [rapport](Reports/LOT-04.md), reprise `9e6a389` ; C différée, R non lancée | SEC-013 confirmé sur son périmètre ; SEC-014 accepté ; SEC-015/016/017 UnderReview. Caches, attributions automatiques et contenu complétés ; SQL/concurrence/orchestration/hébergement non vérifiés |
 | 05 — Comptes et authentification | 05-D passage ciblé terminé — [rapport](Reports/LOT-05.md), révision `9e6a389` ; C/R différées | SEC-018 à SEC-022 UnderReview, priorité ROOT/SMTP ; confirmations isolées à transmettre. SSO complet, sessions et hébergement non validés |
@@ -62,7 +62,7 @@ PHP et leur exposition au navigateur/serveur sont qualifiés séparément au lot
 | [SEC-003](Findings/Resolved/SEC-003.md) | Meta refresh Symfony — 02/09 | Renforcement projet | Élément exclu des profils lus ; sondes de refus | Mise à jour compatible autorisée | Vérifiée localement, déploiement inconnu |
 | [SEC-004](Findings/Resolved/SEC-004.md) | Autorités URL malformées Symfony — 02/09 | Renforcement projet | Filtre média supplémentaire ; sonde de refus | Mise à jour compatible autorisée | Vérifiée localement, déploiement inconnu |
 | [SEC-005](Findings/Resolved/SEC-005.md) | Vue SSR dans le verrou LMS — 02/09/14 | Renforcement projet ; élevée amont | Version confirmée, SSR non identifié, build client réussi | Alignement Vue LMS autorisé | Vérifiée localement, déploiement inconnu |
-| [SEC-006](Findings/UnderReview/SEC-006.md) | ReDoS picomatch — 02/09/14/16 | À qualifier ; élevée amont | Version affectée confirmée ; entrée non fiable non établie | Traitement séparé sans fix forcé/rétrogradation majeure | À confirmer pour l'application, aucun risque accepté |
+| [SEC-006](Findings/Dismissed/SEC-006.md) | Avis picomatch retiré — 02/09/14/16 | Sans objet pour l'avis retiré | Retrait GitHub, audits npm sans avis actif | Aucun changement de version | Dismissed sur le périmètre de cet avis |
 | [SEC-007](Findings/Resolved/SEC-007.md) | Synchronisation du verrou Composer et validation du build — 02/14 | Renforcement, aucun exploit démontré | Validation code 2 avant, code 0 après ; seul content-hash modifié | Resynchronisation explicitement autorisée | Corrigée et vérifiée localement ; nettoyage Google borné appliqué par le build |
 | [SEC-008](Findings/Resolved/SEC-008.md) | Choix historique de Space sans CSRF — 03/04/06 | Faible | Refus sans/faux jeton avant helper et réussite légitime vérifiés | Jeton au formulaire et vérification avant helper autorisés | Corrigée et vérifiée localement ; ACL au lot 04 |
 | [SEC-009](Findings/Confirmed/SEC-009.md) | Déconnexion par GET de menu — 03/06 | Faible | Session détruite sur route dynamique factice | Confirmation ou POST de menu à choisir | Confirmée localement |
@@ -102,6 +102,8 @@ PHP et leur exposition au navigateur/serveur sont qualifiés séparément au lot
 | [SEC-043](Findings/UnderReview/SEC-043.md) | Résolution distante via un éventuel proxy hérité — 11/14 | Dépend du proxy de déploiement | Options des clients et contrat libcurl lus | Vérifier l'egress effectif | UnderReview |
 | [SEC-044](Findings/UnderReview/SEC-044.md) | Détail distant dans la réponse de génération d'image — 11/13 | Dépend des données d'erreur du fournisseur | Parcours des erreurs d'appel et de suivi lu | Vérifier le contrat de réponse | UnderReview |
 | [SEC-045](Findings/UnderReview/SEC-045.md) | Clé d'un fournisseur IA compatible OpenAI conservée après changement d'hôte — 11/13 | Dépend des droits de la clé | Mise à jour et construction de l'appel lues | Confirmer la liaison à l'origine | UnderReview |
+| [SEC-046](Findings/UnderReview/SEC-046.md) | Conversion HTML coûteuse avant SMTP — 02/11 | Dépend de la maîtrise du HTML rendu | PHPMailer 7.0.0 et appel `html2text()` relevés | Examiner les origines et limites du HTML | UnderReview |
+| [SEC-047](Findings/UnderReview/SEC-047.md) | Résultat SMTP potentiellement erroné avec STARTTLS — 02/11/13 | Faible amont, dépend du déploiement | PHPMailer 7.0.0 et chemin STARTTLS lus | Vérifier le mode déployé | UnderReview |
 
 États d'une fiche : à confirmer, en attente de décision, correction autorisée,
 corrigée à vérifier, vérifiée, risque accepté, reportée ou écartée avec motif.
@@ -188,8 +190,8 @@ Risques résiduels et conditions de réouverture.
   et configuration de son installation non inspectées.
 - SEC-008/011/012 : corrections autorisées et vérifiées localement ; ne pas
   déduire le déploiement ni une sécurité globale de ces preuves ciblées.
-- SEC-006 : accessibilité picomatch à établir ; aucun fix forcé ni changement
-  majeur autorisé. SEC-009 : comportement de déconnexion à décider après
+- SEC-006 : classement motivé par le retrait de l'avis, sans changement
+  de version. SEC-009 : comportement de déconnexion à décider après
   réexamen. SEC-010 : protection Host/proxy non attestée par l'hypothèse mutualisée.
 - DOC-002/004/005 sont des écarts de guides ; DOC-003 est un contrat
   FileResponse à réexaminer avec ses nouveaux consommateurs, sans exploitation

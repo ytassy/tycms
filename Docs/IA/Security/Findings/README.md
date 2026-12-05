@@ -40,9 +40,11 @@ et de réfutation. Ne pas coder ce scénario pendant la détection.
 - Résolue localement : [SEC-007](Resolved/SEC-007.md), resynchronisation du verrou
   Composer ; seule son empreinte change, 63 paquets identiques et validation
   réussie. Constat de reproductibilité du build, pas de compromission démontrée.
-- Ouverte : [SEC-006](UnderReview/SEC-006.md), picomatch ; version affectée
-  confirmée, accessibilité depuis une entrée non fiable à établir.
-- Aucun risque accepté ni hypothèse écartée implicitement. L'ancienne valeur
+- Écartée sur le périmètre de l'avis retiré : [SEC-006](Dismissed/SEC-006.md),
+  picomatch.
+- À confirmer : [SEC-046](UnderReview/SEC-046.md), conversion HTML de
+  PHPMailer, et [SEC-047](UnderReview/SEC-047.md), résultat SMTP avec STARTTLS.
+- Aucun risque accepté. L'ancienne valeur
   SQL de l'historique, déclarée non utilisée en production par Yann, est
   décrite avec ses limites dans le [rapport](../Reports/LOT-02.md#secrets-et-historique).
 

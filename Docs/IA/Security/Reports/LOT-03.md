@@ -19,8 +19,8 @@ examinés : métadonnées de tous les contrôleurs annotés, lecture des mécani
 transverses et suivi ciblé des exceptions. Les ACL de chaque action métier,
 les flux OAuth complets, les moteurs autonomes et l'hébergement effectif ne
 sont pas déclarés audités en profondeur ici. Ils restent aux lots responsables.
-Les points ouverts du lot 02, notamment SEC-006 et le packaging Google,
-sont conservés sans nouvelle décision ni nouvel audit de dépendances.
+Les dépendances et le packaging Google relèvent du
+[lot 02](LOT-02.md#verrous-et-build-courants).
 
 ## Correctifs autorisés et état courant
 

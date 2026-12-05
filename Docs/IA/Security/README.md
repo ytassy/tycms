@@ -35,7 +35,9 @@ SEC-033 à SEC-036. Le [sous-lot 13-notifications](Reports/LOT-13-NOTIFICATIONS.
 a documenté SEC-037 à SEC-040, dont la révocation des jetons de service à
 confirmer en priorité. Le [sous-lot 11-réseau](Reports/LOT-11-RESEAU.md)
 a documenté SEC-041 à SEC-045, dont la réutilisation du mot de passe SMTP
-à confirmer en priorité. Les lots 07, 09, 10 et 15 à 17 et les parties
+à confirmer en priorité. La [reprise du lot 02](Reports/LOT-02.md#verrous-et-build-courants)
+a actualisé les avis sur les verrous et ajouté SEC-046/047.
+Les lots 07, 09, 10 et 15 à 17 et les parties
 restantes des lots 08 et 11 à 14 restent à étudier.
 **Aucune conclusion de sécurité globale n'est acquise.**
 
