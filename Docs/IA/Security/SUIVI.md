@@ -30,7 +30,7 @@ avec une autre IA choisie par Yann. Les preuves existantes restent attachées
 | 11 — Réseau, IA et e-mails | À lancer | Notifications, Google/iCal, catalogues et clients existants |
 | 12 — Automatisation, MCP et jobs | Passages ciblés [12-MCP-D](Reports/LOT-12-MCP.md) et [12-jobs-D](Reports/LOT-12-JOBS.md) terminés | SEC-024 à SEC-029 UnderReview. Transitoire, déclencheurs d'automatisation, catalogue complet des actions et vérifications SQL en concurrence restent ouverts |
 | 13 — Chiffrement et confidentialité | À lancer | Sous-lot notifications/journal, audiences, connexions, corps SMTP, traces et secrets |
-| 14 — Build et distribution | À lancer | Sous-lot catalogues : publication, installation/mise à jour/désinstallation PHP |
+| 14 — Build et distribution | Passage ciblé [14-catalogues-D](Reports/LOT-14-CATALOGUES.md) terminé | SEC-033 à SEC-036 UnderReview. Concurrence et interruptions, build complet, distribution système et hébergement à examiner |
 | 15 — Updater et récupération | À lancer | Moteur autonome, sauvegardes, états et interruptions |
 | 16 — Configuration et déploiement | À lancer | Défauts versionnés, puis installation réelle de Yann avec lui |
 | 17 — Revue croisée | À lancer | Rapprocher révision finale, lots, constats et matrices |
@@ -89,6 +89,10 @@ PHP et leur exposition au navigateur/serveur sont qualifiés séparément au lot
 | [SEC-030](Findings/UnderReview/SEC-030.md) | Hôte du formulaire non revalidé à la soumission — 04/08 | Faible à modérée potentielle | Jeton valide déjà émis et version encore publiée | Politique lors du retrait de l'instance à qualifier | UnderReview |
 | [SEC-031](Findings/UnderReview/SEC-031.md) | Réponses lisibles via l'historique Automation — 04/08/12/13 | Modérée potentielle | Scénario de soumission et lecteur Automation du Space | Frontière entre les deux permissions à qualifier | UnderReview |
 | [SEC-032](Findings/UnderReview/SEC-032.md) | Résultat masqué mais présent dans l'API de soumission — 08/12 | Faible à modérée potentielle | Sortie ou message fourni par le scénario configuré | Contrat d'affichage et de confidentialité à qualifier | UnderReview |
+| [SEC-033](Findings/UnderReview/SEC-033.md) | Continuité de provenance de mise à jour non imposée — 14 | Modérée potentielle | Opération ROOT et paquet signé par la source fournie | Changement d'éditeur ou de clé à qualifier | UnderReview |
+| [SEC-034](Findings/UnderReview/SEC-034.md) | Éléments de restauration supprimés malgré un échec — 14 | Modérée à élevée potentielle | Branche de restauration incomplète et nettoyage avant commit lus | Confirmation et stratégie de reprise différées | UnderReview |
+| [SEC-035](Findings/UnderReview/SEC-035.md) | Immuabilité de publication fragilisée par le dépôt concurrent — 14 | Modérée potentielle | Contrôles d'état séparés des écritures et du verrou de dépôt | Concurrence SQL à qualifier | UnderReview |
+| [SEC-036](Findings/UnderReview/SEC-036.md) | Licence conservée après changement d'origine — 11/14 | Modérée potentielle | Modification ROOT puis consultation avec licence préexistante | Politique de liaison à la base à préciser | UnderReview |
 
 États d'une fiche : à confirmer, en attente de décision, correction autorisée,
 corrigée à vérifier, vérifiée, risque accepté, reportée ou écartée avec motif.

@@ -135,3 +135,17 @@ limites. Les trois pistes restent à confirmer.
 
 Les limites de la lecture statique et les protections prises en compte
 figurent dans le [rapport](../Reports/LOT-08-FORM.md).
+
+## Lot 14-catalogues
+
+- [SEC-033](UnderReview/SEC-033.md) : le serveur vérifie la source demandée
+  sans la lier à la provenance installée.
+- [SEC-034](UnderReview/SEC-034.md) : les éléments de restauration peuvent
+  disparaître après un échec de mise à jour.
+- [SEC-035](UnderReview/SEC-035.md) : dépôt et publication ne partagent pas
+  la même protection contre une transition concurrente.
+- [SEC-036](UnderReview/SEC-036.md) : une licence enregistrée peut être envoyée
+  à la nouvelle origine de la source.
+
+Les quatre pistes restent à confirmer. Le [rapport](../Reports/LOT-14-CATALOGUES.md)
+précise leurs préconditions et le reste de la couverture.

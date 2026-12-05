@@ -132,6 +132,15 @@ SEC-030 à SEC-032 restent UnderReview. Les hôtes tiers, la concurrence
 et les garanties d'hébergement restent à examiner. La matrice ASVS
 conserve ses états.
 
+## Apport du passage ciblé 14-catalogues
+
+Le [rapport LOT-14-CATALOGUES](Reports/LOT-14-CATALOGUES.md) suit la
+confiance, la publication, la distribution et l'installation d'une
+extension. SEC-033 à SEC-036 restent UnderReview. La concurrence et
+les interruptions, la configuration réseau et web et le reste de la
+chaîne de build et de distribution restent à examiner. La matrice ASVS
+conserve ses états.
+
 ## Surfaces à examiner et responsabilité
 
 Chaque fichier présent suivi ou non ignoré hors `Docs/IA/Security` est affecté

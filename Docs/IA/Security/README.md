@@ -30,8 +30,9 @@ de révocation suivent SEC-013/021. Le [sous-lot 12-MCP](Reports/LOT-12-MCP.md)
 a terminé un passage ciblé de détection. SEC-024 à SEC-026 restent à confirmer.
 Le [sous-lot 12-jobs](Reports/LOT-12-JOBS.md) a documenté SEC-027 à SEC-029.
 Le [sous-lot 08-Form](Reports/LOT-08-FORM.md) a documenté SEC-030 à SEC-032.
-Le reste du lot 08, le transitoire, les autres déclencheurs d'automatisation
-et les lots 07, 09 à 11 et 13 à 17 restent à étudier.
+Le [sous-lot 14-catalogues](Reports/LOT-14-CATALOGUES.md) a documenté
+SEC-033 à SEC-036. Le reste des lots 08, 12 et 14, ainsi que les lots 07,
+09 à 11, 13 et 15 à 17 restent à étudier.
 **Aucune conclusion de sécurité globale n'est acquise.**
 
 Yann indique que sa propre installation est la seule production actuelle.
@@ -93,6 +94,7 @@ signale les régressions nouvelles ; il ne produit pas de conclusion globale.
 | [Rapport du lot 12-MCP](Reports/LOT-12-MCP.md) | Jetons de service, dispatch, effets et audit des exécutions. SEC-024 à SEC-026 à confirmer. |
 | [Rapport du lot 12-jobs](Reports/LOT-12-JOBS.md) | Déclencheurs, principaux, réservation et reprise, SMTP et notifications. SEC-027 à SEC-029 à confirmer. |
 | [Rapport du lot 08-Form](Reports/LOT-08-FORM.md) | Soumission publique, captcha, anti-rejeu et réponses. SEC-030 à SEC-032 à confirmer. |
+| [Rapport du lot 14-catalogues](Reports/LOT-14-CATALOGUES.md) | Confiance, publication, ZIP, installation, mise à jour et désinstallation. SEC-033 à SEC-036 à confirmer. |
 | [Constats](Findings/README.md) | Fiches par cause, classées selon leur état ; un avis amont n'est pas une exploitation applicative démontrée. |
 | [Preuves du lot 02](Evidence/LOT-02/README.md), [inventaire initial](Inventories/DEPENDANCES-LOT-02.csv) | Audits, sondes et empreintes avant/après ; inventaire figé avant correction, pas une SBOM du déploiement. |
 | [Actualisation Composer du lot 02](Evidence/LOT-02/ComposerRefresh/README.md), [inventaire de cette analyse](Inventories/COMPOSER-CURRENT-LOT-02.csv) | Preuves liées au lot 02 ; malgré son nom, ce CSV n'est pas l'inventaire du verrou actuel. |
