@@ -138,6 +138,22 @@ actuels et les conditions propres à chaque piste.
 Le [rapport du lot 09](../Reports/LOT-09.md) détaille les protections
 existantes et les limites de ces pistes.
 
+## Lot 10
+
+- [SEC-061](UnderReview/SEC-061.md) — Racine de Space
+  symbolique acceptée par le gestionnaire de médias.
+- [SEC-062](UnderReview/SEC-062.md) — Vérifications des versions et
+  destinations média séparées de leur écriture.
+- [SEC-063](UnderReview/SEC-063.md) — Ancien dossier média recréé
+  pendant le renommage du dossier d'un Space.
+- [SEC-064](UnderReview/SEC-064.md) — Règles Apache des polices
+  absentes de la sélection du ZIP système.
+- [SEC-065](UnderReview/SEC-065.md) — Clés HLS lues avant limite
+  de taille.
+
+Le [rapport du lot 10](../Reports/LOT-10.md) couvre les chemins,
+les protections de stockage et les vérifications restantes.
+
 ## Lot 12-MCP
 
 - [SEC-024](UnderReview/SEC-024.md) : l'échéance UTC d'un jeton est relue dans

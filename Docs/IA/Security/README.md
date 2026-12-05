@@ -42,8 +42,10 @@ a documenté SEC-048/049/050 sur les exceptions HTTP. Le
 [lot 07](Reports/LOT-07.md) a documenté SEC-051 à SEC-055 sur les
 identités fédérées, le transport et les autorisations OAuth. Le
 [lot 09](Reports/LOT-09.md) a documenté SEC-056 à SEC-060 sur les SVG,
-les scénarios de rendu et les styles publics.
-Les lots 10 et 15 à 17 et les parties
+les scénarios de rendu et les styles publics. Le
+[lot 10](Reports/LOT-10.md) a documenté SEC-061 à SEC-065 sur les
+chemins, les écritures média, la livraison des polices et le flux HLS.
+Les lots 15 à 17 et les parties
 restantes des lots 08 et 11 à 14 restent à étudier.
 **Aucune conclusion de sécurité globale n'est acquise.**
 

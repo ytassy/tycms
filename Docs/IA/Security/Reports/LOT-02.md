@@ -94,7 +94,9 @@ profil acceptant les directives de rafraîchissement dans le contexte
   de l'updater, dont Vue runtime 3.5.43, vue3-sfc-loader 0.9.5 et
   Bootstrap CSS 5.3.8 d'après leur README, sont copiés directement.
   Les audits npm ne vérifient ni les octets de ces copies ni toutes
-  les transitives des bundles.
+  les transitives des bundles. Le suivi de la sélection du build
+  au lot 10 relève l'omission du `.htaccess` des polices
+  ([SEC-064](../Findings/UnderReview/SEC-064.md)).
 - **Images**. Les trois images sources de l'image de build sont figées
   par digest. Les paquets APT sont résolus lors de la construction et
   plusieurs images de développement et de vérification restent

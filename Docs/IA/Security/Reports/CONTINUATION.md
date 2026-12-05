@@ -21,7 +21,7 @@ Lire les contrats et suivre les protections avant de créer une piste ; fournir
 les étapes minimales pour la confirmer ou la réfuter. Les preuves acquises
 restent conservées. Pas de correction ni accès actif à la production.
 
-Révision de reprise : `01308ea56cba0f693144e38b1ba8f4d33595f55f`.
+Révision de reprise : `24f7b781959de766ba34a605901c5cbe552fd7db`.
 Les rapports et preuves restent liés à leur révision. Le dépôt a évolué
 depuis 08-Form, notamment sur Tracking, hors du sous-lot catalogues.
 Ce passage a modifié uniquement les documents de l'audit.
@@ -153,10 +153,17 @@ SEC-059 (budget cumulé) et SEC-060 (CSS public) restent UnderReview.
 Prioriser SEC-056 pour la confirmation distincte. La diffusion
 statique et les comportements navigateur restent à vérifier.
 
-La prochaine reprise de détection porte sur le [lot 10](../PLAN.md),
-les médias et le système de fichiers. Suivre les opérations sur les
-chemins et les types autorisés, puis les polices et les archives,
-en repartant des deux fiches SVG.
+Le [passage ciblé du lot 10](LOT-10.md) est terminé. SEC-061
+(racine média), SEC-062 (écrasement concurrent), SEC-063
+(renommage du dossier d'un Space), SEC-064 (règles Apache des
+polices) et SEC-065 (lecture des clés HLS) restent UnderReview.
+SEC-056 reste prioritaire pour la confirmation distincte.
+Les règles statiques et les limites déployées restent au lot 16.
+
+La prochaine reprise de détection porte sur le [lot 15](../PLAN.md),
+l'Updater, les migrations et la récupération après échec. Suivre
+les paquets vérifiés depuis la préparation jusqu'à l'activation,
+en distinguant état de l'opération et sauvegardes.
 
 La référence Evidence/LOT-05/detection-sources.json était absente du dépôt ;
 ne pas supposer ces empreintes disponibles. Le lot 06 a son propre relevé de

@@ -26,7 +26,7 @@ avec une autre IA choisie par Yann. Les preuves existantes restent attachées
 | 07 — SSO et OAuth | [Passage ciblé de détection terminé](Reports/LOT-07.md) | SEC-051 à SEC-055 UnderReview. Configurations réelles, retours multi-fournisseurs et concurrence à vérifier |
 | 08 — Entrées serveur et persistance | Passage ciblé [08-Form-D](Reports/LOT-08-FORM.md) terminé | SEC-030 à SEC-032 UnderReview. Hôtes tiers, concurrence, migration complète et reste des entrées/SQL à examiner |
 | 09 — Contenus et frontend | [Passage ciblé de détection terminé](Reports/LOT-09.md) | SEC-056 à SEC-060 UnderReview. Renommage en SVG prioritaire. Rendus d'extensions et navigateur à compléter |
-| 10 — Médias et fichiers | À lancer | Chemins, fichiers actifs, polices et archives d'extensions |
+| 10 — Médias et fichiers | [Passage ciblé de détection terminé](Reports/LOT-10.md) | SEC-061 à SEC-065 UnderReview. Concurrence et diffusion statique à vérifier. Activation des archives au lot 15 |
 | 11 — Réseau, IA et e-mails | Passage ciblé [11-réseau-D](Reports/LOT-11-RESEAU.md) terminé | SEC-041 à SEC-045 UnderReview, SMTP prioritaire. SDK Google, effets IA, politiques de déploiement et autres clients à couvrir |
 | 12 — Automatisation, MCP et jobs | Passages ciblés [12-MCP-D](Reports/LOT-12-MCP.md) et [12-jobs-D](Reports/LOT-12-JOBS.md) terminés | SEC-024 à SEC-029 UnderReview. Transitoire, déclencheurs d'automatisation, catalogue complet des actions et vérifications SQL en concurrence restent ouverts |
 | 13 — Chiffrement et confidentialité | Passage ciblé [13-notifications-D](Reports/LOT-13-NOTIFICATIONS.md) terminé | SEC-037 à SEC-040 UnderReview, révocation API prioritaire. Rotation, traces autonomes, rétention effective et réseau restent à examiner |
@@ -117,6 +117,11 @@ PHP et leur exposition au navigateur/serveur sont qualifiés séparément au lot
 | [SEC-058](Findings/UnderReview/SEC-058.md) | Sélection d'un scénario en dehors de la liste filtrée — 04/09/12 | Dépend des données restituées | Validation de clé et exécution sous auteur lues | Qualifier les droits de sélection et la diffusion | UnderReview |
 | [SEC-059](Findings/UnderReview/SEC-059.md) | Coût cumulé des scénarios de rendu — 09/12/16 | Dépend des scénarios et des limites serveur | Parcours par nœud et limites individuelles lus | Vérifier le contrat de budget de page | UnderReview |
 | [SEC-060](Findings/UnderReview/SEC-060.md) | Références de fonds des blocs masqués dans le CSS public — 09/10 | Dépend des métadonnées des médias | Compilation et route CSS lues | Qualifier la visibilité des références | UnderReview |
+| [SEC-061](Findings/UnderReview/SEC-061.md) | Racine média résolue hors du périmètre d'un Space — 04/10/16 | Élevée potentielle si la racine pointe hors du Space | Autorisations et résolution du chemin relues | Qualifier les liens déjà présents | UnderReview |
+| [SEC-062](Findings/UnderReview/SEC-062.md) | Versions et collisions média vérifiées séparément de l'écriture — 10 | Perte de modification ou écrasement potentiel | Séquence de remplacement lue | Qualifier les opérations concurrentes | UnderReview |
+| [SEC-063](Findings/UnderReview/SEC-063.md) | Ancien dossier média recréé pendant un renommage — 10/16 | Incohérence base-disque potentielle | Chargement des Spaces et compensation lus | Vérifier le contrat entre création et déplacement | UnderReview |
+| [SEC-064](Findings/UnderReview/SEC-064.md) | Règles Apache des polices absentes du ZIP système — 02/10/16 | Dépend des règles de diffusion existantes | Fichier suivi et sélection de build vérifiés statiquement | Contrôler un artefact produit | UnderReview |
+| [SEC-065](Findings/UnderReview/SEC-065.md) | Taille des fichiers de clé HLS contrôlée après lecture — 10/16 | Dépend des fichiers et des ressources serveur | Lecture et vérification de format suivies | Vérifier le contrat de lecture bornée | UnderReview |
 
 États d'une fiche : à confirmer, en attente de décision, correction autorisée,
 corrigée à vérifier, vérifiée, risque accepté, reportée ou écartée avec motif.
