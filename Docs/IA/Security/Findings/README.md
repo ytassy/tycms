@@ -71,3 +71,23 @@ et de réfutation. Ne pas coder ce scénario pendant la détection.
 - À confirmer : [SEC-015](UnderReview/SEC-015.md), délégation via réglages
   d'inscription ; [SEC-016](UnderReview/SEC-016.md), retrait de droits hérités
   par détachement d'un groupe. Chaînes statiques, aucun nouveau test exécuté.
+
+- À confirmer : [SEC-017](UnderReview/SEC-017.md), sérialisation du refus ROOT
+  lors d'une attribution automatique de rôle ; aucun scénario SQL exécuté.
+- SEC-013 distingue désormais les autorisations d'un run et les effets e-mail
+  déjà enfilés sous principal none ; portée d'annulation à qualifier séparément.
+
+## Lot 05
+
+- [SEC-018](UnderReview/SEC-018.md) : lien de récupération d'un compte global
+  confié au SMTP du Space demandeur ; chaîne statique, confirmation prioritaire
+  sans envoi réseau ni compte réel. Aucun correctif effectué.
+- [SEC-019](UnderReview/SEC-019.md) : changement d'e-mail sans réauthentification
+  pouvant rendre persistante une session compromise (OBS-002), selon éligibilité
+  à la récupération locale ; chaîne statique, aucune reproduction.
+- [SEC-020](UnderReview/SEC-020.md) : limitation applicative des échecs de connexion
+  non repérée ; protection de l'hébergement inconnue, aucune campagne exécutée.
+- [SEC-021](UnderReview/SEC-021.md) : révocation des sessions non repérée après
+  changement administratif du mot de passe, y compris en mode SQL.
+- [SEC-022](UnderReview/SEC-022.md) : changement d'e-mail sous USERS_CRUD pouvant
+  permettre une récupération sans USERS_ADMIN ; les comptes ROOT restent protégés.

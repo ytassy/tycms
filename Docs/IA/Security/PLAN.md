@@ -56,7 +56,7 @@ départ » ci-dessous décrivent les vérifications à transmettre à C/R. Ne pa
 les lancer ni en développer pendant D. Maintenir une couverture par bloc et
 un point de reprise ; une fiche `UnderReview` n'empêche pas de poursuivre D.
 
-Pour le lot 04 : **04-D** recherche statique ACL/Spaces en cours ; **04-C**
+Pour le lot 04 : **04-D** passage ciblé statique ACL/Spaces terminé ; **04-C**
 file de confirmation des fiches suspectes (non lancée dans cette reprise) ;
 **04-R** corrections décidées séparément (aucune en cours).
 

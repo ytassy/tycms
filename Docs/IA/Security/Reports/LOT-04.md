@@ -1,10 +1,10 @@
 # Lot 04 — ACL, ROOT et isolation des Spaces
 
-État : **04-D détection partielle en cours ; confirmation séparée**.
-Révision de cette reprise : `362761f69ff3e567525b683edfdbb3609643a521`.
+État : **04-D passage ciblé terminé ; confirmation différée, limites explicites**.
+Révision de cette reprise : `9e6a3892da689785213099a2832c0242d9cb7141`.
 Les sources applicatives sont identiques à `592753b396ca5170d97b48ee92e8e476735ae532`,
-révision des premières preuves ; le commit intermédiaire ajoute documentation
-et tests. Aucune correction applicative ni opération sur la production.
+révision des premières preuves ; les commits intermédiaires changent la
+documentation et les tests, pas le code applicatif. Aucune correction applicative ni opération sur la production.
 
 ## Organisation et couverture
 
@@ -16,18 +16,18 @@ ne constitue pas une confirmation de sécurité du bloc.
 
 | Phase | État | Reprise |
 | --- | --- | --- |
-| 04-D — Détection | Partielle ; chaîne ACL et nouveaux consommateurs lus, deux pistes supplémentaires | Approfondir les opérations indirectes et révocations indiquées ci-dessous |
-| 04-C — Confirmation | Non lancée dans cette reprise ; preuves antérieures conservées | SEC-015 puis SEC-016, une fiche à la fois, dans une session dédiée |
+| 04-D — Détection | Passage ciblé terminé sur les blocs décrits ; aucune conclusion exhaustive de sécurité | Poursuivre la détection au lot 05 ; rouvrir 04-D si une confirmation ou un changement révèle un chemin manquant |
+| 04-C — Confirmation | Non lancée dans cette reprise ; preuves antérieures conservées | SEC-015, SEC-017 puis SEC-016, une fiche à la fois, dans une session dédiée |
 | 04-R — Correction | Aucune en cours | Décision distincte avant implémentation ; SEC-013 reste ouvert |
 
 | Bloc | Lecture et éléments disponibles | Limites / suite |
 | --- | --- | --- |
-| Socle | AclHelper, héritage, instances, cache, délégation, politique ROOT ; tests existants | SQL réel, invalidation entre plusieurs actions et concurrence non éprouvés |
+| Socle | AclHelper, héritage, instances, cache, délégation, politique ROOT ; tests existants | SQL réel non éprouvé ; caches lus, fenêtre intra-requête à distinguer d’un maintien durable |
 | Administration | WFRole, WFUserGroup, WFAdminUser, protection ROOT ; relations et suppression | SEC-014 accepté ; SEC-016 à qualifier pour les retraits hérités |
-| Inscription et droits automatiques | WFSpace → formulaire revalidé → réglages → création/enroll → MEMBER | SEC-015 : possible contournement de la délégation hors ROOT ; pas de reproduction |
-| Contenu | Pages/historique, menus, langues, médias : ressource stockée et Space contrôlés sur les chemins lus | Pas de matrice exhaustive copie/déplacement/aperçu ni SQL réel |
+| Inscription et droits automatiques | WFSpace → formulaire revalidé → réglages → création/enroll → MEMBER | SEC-015 hors ROOT ; SEC-017 pour une conversion ROOT concurrente ; aucune reproduction |
+| Contenu | Pages/historique, menus, langues, médias : ressource stockée et Space contrôlés sur les chemins lus | Collage/sauvegarde, aperçus/canevas, parent/ordre des menus et déplacement média complétés ci-dessous ; essais différés |
 | Form | Définitions, réponses, hôte de page, signature et préparation ; tests de frontières conservés | Orchestration publique, conditions, rejeu et concurrence au lot 08 |
-| Principaux internes | RunSession auteur, MCP et jobs ; droits au dispatch et compte actif selon le chemin | SEC-013 ouvert ; cache des Applications dans un tick à approfondir au lot 12 |
+| Principaux internes | RunSession auteur, MCP et jobs ; droits au dispatch et compte actif selon le chemin | SEC-013 complété : cache par tick et e-mails déjà enfilés sous principal none ; portée à qualifier |
 | Journal / notifications | Journal : Space réel ; notifications/connexions : propriétaire ; audience à émission, compte actif au fan-out/livraison | Pas de réévaluation systématique des ACL à livraison par contrat ; transports et confidentialité aux lots 11/13 |
 | Catalogues | Catalogue réel et permissions séparées ; sources/installations Core réservées ROOT ; capacités Bearer distinctes | Chaîne de confiance et archives au lot 14 ; autorité du créateur d'un jeton à qualifier |
 
@@ -39,8 +39,9 @@ ne constitue pas une confirmation de sécurité du bloc.
 | [SEC-014](../Findings/AcceptedRisks/SEC-014.md) | Suppression globale conservée explicitement, même pour des rôles hors Spaces MEMBER | Aucun correctif demandé ; la cascade SQL reste décrite statiquement |
 | [SEC-015](../Findings/UnderReview/SEC-015.md) | Réglages d'inscription pouvant transmettre des permissions non détenues par l'administrateur | Confirmation prioritaire : rôle/groupe non ROOT, création administrative, refus manuel témoin |
 | [SEC-016](../Findings/UnderReview/SEC-016.md) | Détachement d'un groupe pouvant retirer des droits hérités hors délégation ; parentId omis devient 0 dans l'action | Qualifier règle de retrait et confirmer WF/action ; ROOT est protégé |
+| [SEC-017](../Findings/UnderReview/SEC-017.md) | Rôle automatique contrôlé sans verrou, conversion concurrente en rôle ROOT possible à étudier | Confirmer ou réfuter avec les FK, verrous de jointure/plage et isolation réels ; préconditions fortes |
 
-SEC-015 et SEC-016 sont des **hypothèses étayées statiquement**, pas des
+SEC-015, SEC-016 et SEC-017 sont des **hypothèses étayées statiquement**, pas des
 vulnérabilités confirmées. Leurs fiches contiennent acteur, préconditions,
 protections, fichiers/méthodes et critères de confirmation/réfutation.
 
@@ -63,9 +64,9 @@ protections, fichiers/méthodes et critères de confirmation/réfutation.
   d'un canal est contrôlée à sa configuration, sans révocation systématique
   à chaque livraison : ne pas déclarer un défaut sur l'hypothèse inverse.
 - `RoleAdminHelper::assertRootAssignmentAllowed()` lit sans verrou pour éviter
-  un blocage entre connexions MCP. Les WF examinés verrouillent leurs définitions
-  en amont ; le contrat général de ROLES.md reste à confronter aux appelants
-  automatiques. Aucune course n'a été démontrée.
+  un blocage entre connexions MCP. Les WF manuels verrouillent en amont ; le
+  chemin des rôles directs automatiques ne le fait pas. Cette différence est
+  qualifiée dans SEC-017, avec les protections SQL pouvant invalider la course.
 - Observation fonctionnelle au lot 14 : `TyCatalogTokenHelper::authenticate()`
   utilise `new DateTimeZone('UTC')` sans import de DateTimeZone dans son namespace.
   La classe locale est absente selon le contrôle antérieur. Cela semble faire
@@ -91,15 +92,64 @@ contourner. Aucun test SQL réel, navigateur, hébergement, transport HTTP/CRON 
 production. Les [preuves et commandes à reprendre](../Evidence/LOT-04/README.md)
 sont séparées de la phase D.
 
-## Reprise de la détection
+## Compléments de lecture : révocations et attributions automatiques
 
-1. Suivre les révocations pendant une séquence de plusieurs actions : cache
-   de rôles/groupes et Application réutilisée par un worker ; distinguer la
-   fenêtre de requête documentée d'un maintien durable de privilèges.
-2. Approfondir les attributions automatiques lors d'une évolution ultérieure
-   des rôles/groupes et les protections de concurrence, par lecture seule.
-3. Compléter les chemins de copie/déplacement et aperçus de contenu, puis
-   rapprocher la couverture des entrées sensibles inventoriées du lot 04.
+`AclHelper` charge le catalogue des permissions à sa construction et met en
+cache les groupes/rôles par compte. `invalidateUser()` ne recharge que ce dernier
+instantané. WFRole/WFUserGroup ne rechargent pas le catalogue ni tous les comptes
+après leur écriture. `RegistryActionDispatcher` revérifie l'ACL à chaque action,
+mais dans la même Application ; ce contrôle n'est donc pas nécessairement une
+nouvelle lecture des droits en base. Le cache par requête est documenté.
+Aucun maintien inter-requêtes ni nouvelle permission acquise n'est établi ici.
 
-Ne pas relancer les blocs déjà lus sans changement ou hypothèse précise.
-Mettre à jour [CONTINUATION.md](CONTINUATION.md) et les fiches à chaque piste.
+`McpCodeRunner` réutilise une Application et une transaction unique pour le code.
+Le worker réutilise une Application par principal/Space pendant le tick ; le
+retour en cache précède son contrôle blocked. Cette fenêtre rejoint SEC-013 :
+la confirmation doit distinguer droit retiré, compte bloqué, durée du tick et
+contexte neuf, sans fabriquer une nouvelle vulnérabilité par simple duplication.
+
+Les actions d'e-mail confient leurs effets à `core.mail_html`/`core.mail_template`.
+Leurs fabriques ne renseignent pas de principal ni d'identité du créateur ;
+la file choisit `none`. Les handlers traitent le message déjà accepté, sans
+revérifier les permissions de l'auteur. Les **e-mails déjà enfilés** restent
+ainsi indépendants de son blocage ; l'annulation des pending est une portée
+fonctionnelle à qualifier, pas une conséquence implicitement décidée du blocage.
+Ce point est détaillé dans SEC-013 ; aucun e-mail n'a été envoyé pendant l'audit.
+
+Lors d'une évolution des rôles/groupes déjà configurés à l'inscription, les
+listes stockent des références et `enroll()` relit les objets. Un rôle déjà ROOT
+est refusé automatiquement ; le parcours des groupes verrouille parents et
+rôles. Le changement ultérieur d'un rôle non ROOT en ROOT n'est pas assimilé à
+une exploitation en soi : il exige un ROOT. SEC-017 examine seulement la fenêtre
+de concurrence avant l'écriture d'un lien automatique, avec ses contre-indications.
+
+## Compléments de lecture : copie, déplacement et aperçu
+
+| Chemin | Contrôles suivis dans le code | Limite |
+| --- | --- | --- |
+| Collage / duplication de blocs | `pageClipboard.js` produit du JSON ; `WFPage::save()` autorise la cible puis `validatePageDocument()` repasse par PageComponentRegistry, avec rôles, langues et formulaires du Space cible | Pas de route de copie PHP dédiée repérée sur ces chemins ; aucun essai navigateur ; l'utilisateur peut copier du contenu qu'il possède déjà |
+| Sauvegarde d'une page existante | `getPageForEdit()` verrouille et autorise le Space stocké ; le helper UPDATE ne modifie pas space_id | Créer une nouvelle page dans un autre Space exige les droits de la cible ; pas de transfert implicite de l'autorisation source |
+| Aperçu / canevas / brouillon IA | `preview()`, `canvas()` → `validateDraft()`, `aiEditingSpace()` : page relue, Space réel, égalité de la cible quand requise, droit d'édition ; HTML type 1 ROOT ; composants revalidés | Le canevas ignore volontairement certains rôles de visibilité pour rendre les composants éditables ; ce n'est pas une ACL d'accès administratif contournée |
+| Historique | `historyVersion(pageId, versionId)` autorise la page puis demande une version appartenant à cette page | Pas de test SQL réel ; les anciennes versions ne constituent pas une autorisation source pour sauvegarder ailleurs |
+| Menus / parents / ordre | `getMenuItemForCrud()` autorise le menu réel ; `getMenuItemEditorForm()` vérifie aussi la correspondance menu/item ; parent imposé au même menu ; ordre limité aux frères de ce menu | La mise à jour ne remplace pas menu_id ; concurrence des opérations à confirmer si un scénario l'exige |
+| Affichage public d'une page | `PageController::page()` exige une page publiée dans le Space du menu | Les règles de visibilité des composants restent un contrat distinct ; route CSS limitée au statut publié |
+| Déplacement média | `WFMedia::move()` exige les droits du Space relu ; `MediaHelper::move()` résout source et destination sous cette même racine, refuse traversées et liens symboliques intermédiaires | Pas de déplacement inter-Space exposé par cette méthode ; courses de fichiers/exposition publique relèvent des lots 10/16 |
+
+Aucun nouvel accès inter-Space n'est établi sur ces chemins par lecture.
+Les médias/HLS publics par URL ne deviennent pas privés par un contrôle d'éditeur.
+La revue ne prétend pas couvrir chaque consommateur d'extension ni tout le HTML
+et ses effets : lots 09/10/12 et contrôle de l'hébergement restent nécessaires.
+
+## Suite et limites de clôture
+
+Ce passage ciblé de 04-D est terminé ; les pistes ne sont pas toutes confirmées
+et **le lot de sécurité n'est pas clôturé**. Pour employer la session à la
+recherche, poursuivre au lot 05-D (comptes, authentification, comptes de service
+et jetons) après prise en compte du périmètre de lancement.
+
+La phase 04-C peut être confiée à une autre session : SEC-015 puis SEC-017 et
+SEC-016, avec les scénarios et critères de réfutation des fiches. SEC-013 demande
+un correctif distinct ; son extension aux messages pending reste à décider.
+SQL réel, concurrence, orchestration HTTP/CRON et hébergement sont non vérifiés.
+Ne pas relancer les blocs lus sans changement, résultat de confirmation ou
+hypothèse précise. [CONTINUATION.md](CONTINUATION.md) porte la reprise courante.

@@ -1,6 +1,6 @@
 {
-  "revision": "362761f69ff3e567525b683edfdbb3609643a521",
-  "scope": "Fichiers centraux des pistes SEC-015/016 ; empreintes de reprise, sans revendication de lecture intégrale ni confirmation.",
+  "revision": "9e6a3892da689785213099a2832c0242d9cb7141",
+  "scope": "Fichiers centraux des pistes SEC-015/016/017 et du complément caches/contenu ; empreintes de reprise, sans revendication de lecture intégrale ni confirmation.",
   "files": {
     "src/releases/vdev/core_extensions/Core/Controllers/Admin/AdminSpaceController.php": "b8e587258d8b0c22f5dae334908e759023a14f802b6538438b5ce853f4e5c99f",
     "src/releases/vdev/core_extensions/Core/Controllers/Admin/AdminUserGroupController.php": "4698c6a03a583b58ef3162c6cbb94e2abbb41be71844e4a7cbd79feb7e02418d",
@@ -16,6 +16,32 @@
     "src/releases/vdev/core_extensions/Core/ExtensionApi/Acl/Permissions.php": "77b3a0182cb322c9450185a45c966b92542ac9549d56d7ad98e8fa22a7e53abb",
     "src/releases/vdev/core_extensions/Core/Automation/Actions/UpdateGroupAction.php": "16453754ddffa1951d463421bfba79e3918d6eeba96b40af21797fc7af087f58",
     "src/releases/vdev/core_extensions/Core/Automation/CoreAutomationActions.php": "2fb95ac1cc33afc16590e287f73b8443159660c7faec1e2740b13d0eea8e2ec8",
-    "src/releases/vdev/core_extensions/Automation/Permissions.php": "a5cc73aaa13859ada27f99ec40ee85596c8f8534a937d6b161115b353c7ce90b"
+    "src/releases/vdev/core_extensions/Automation/Permissions.php": "a5cc73aaa13859ada27f99ec40ee85596c8f8534a937d6b161115b353c7ce90b",
+    "src/releases/vdev/core_extensions/Core/ExtensionApi/Acl/RootPermissionPolicy.php": "c81b78d5b72ba6ac6bf160f3444db5f8b65d2ac3ddfdadbcc82f3eed7d7607cf",
+    "src/releases/vdev/core_extensions/Core/Migration/Mig_1_0_0_p1.php": "3ebb4b4c361adfd0eef3f707a6fde44beeb9ad6e96e0fa0f6aba12818f04ce4a",
+    "src/releases/vdev/core_extensions/Core/WF/WFRole.php": "f033ba3b1e556f60cde3f6639a12a4ca89573762b11f002298f31640ff8e1068",
+    "src/releases/vdev/core_extensions/Core/WF/WFUser.php": "bcddaff46e9acaae0aa324a149ad54a545002b04a6016d4062f53f481324a98c",
+    "src/releases/vdev/core_extensions/Core/WF/WFAuthentication.php": "ac8cf92e28d6fe7d21d292d33c3bf6e65655875a28ccbe017918e90765553a7e",
+    "src/releases/vdev/core_extensions/Core/Controllers/AuthenticationController.php": "900e1366fbaae85503c30a277e962d9576aecb4f14ade7ee403ee06061e008c3",
+    "src/releases/vdev/core_extensions/Core/JobQueue/JobQueue.php": "fbc49ef7da9c5eadafe88c5239ff642acf0a01d37e29546b1f9ec1fe89b687b8",
+    "src/releases/vdev/core_extensions/Core/JobQueue/JobWorker.php": "45012d9fbd14cfcbcdcb9761b460e5a2286d3aae37c696b0efe2eacdc4f0969c",
+    "src/releases/vdev/core_extensions/Automation/Runtime/Action/RegistryActionDispatcher.php": "c7fe4db183fb8262a6d053826ff148e01efc8160d583cac5055a1df347867eaa",
+    "src/releases/vdev/core_extensions/Automation/Runtime/McpCodeRunner.php": "a80a6224ff0d7ec09e4365e5e160000084358d486057dc8e0d862d59e8853e63",
+    "src/releases/vdev/core_extensions/Core/Automation/Actions/UpdateRoleAction.php": "6a3081b073e22da897566f801128bc8a909fc2ec481672a15d78aa2776a326a1",
+    "src/releases/vdev/core_extensions/Core/Automation/Actions/SendMailAction.php": "734ec681751aa9b154d59d640d05aa7bd1f85b01ca5f998bf264ff33f93a724f",
+    "src/releases/vdev/core_extensions/Core/Automation/Actions/SendMailTemplateAction.php": "c85c2bcdcad4c3fc606c4319ad2b3c399fe706f13bd6bc6629fd82d214da1982",
+    "src/releases/vdev/core_extensions/Core/Mail/SendMailHtmlJobHandler.php": "f06c4339af7e6c8768e6a816b251cd7502db59edfb12c671da41d1474773709c",
+    "src/releases/vdev/core_extensions/Core/Mail/SendMailTemplateJobHandler.php": "a26571593f6256ca8200a01ffefb86f766ed82074e989a5f065aed3bef5923c7",
+    "src/releases/vdev/core_extensions/Core/WF/WFPage.php": "1b25ed6950fd330e03791d47c832ec9dd92d688bb86ad4b7a4cbade200b804c9",
+    "src/releases/vdev/core_extensions/Core/WF/WFMenu.php": "2bfa5c7943c57cf2c087ea4895d39dfca1c19d5a1a5f874e2b43062a6d3823d6",
+    "src/releases/vdev/core_extensions/Core/WF/WFMedia.php": "147839bd6356c7fbed45005bb550836849e43b66fe5e7c23b56cb67d2d59280b",
+    "src/releases/vdev/core_extensions/Core/Helper/Page/PageHelper.php": "90612cbc6123c8cb5243cbaae7e9a0f66dd2aa1a385b2e868f11c737281d4c09",
+    "src/releases/vdev/core_extensions/Core/Helper/Page/PageHistoryHelper.php": "46825c7f9322d44cbda6543a787fef9da31909bfd85b241b0985fde9f61a11e3",
+    "src/releases/vdev/core_extensions/Core/Helper/Page/PageComponentRegistry.php": "a8c987e1e786b2bd5ed1c3d448a96562751c9ebdd6a8479f8830bab021f447b1",
+    "src/releases/vdev/core_extensions/Core/Helper/Menu/MenuAdminHelper.php": "7c72b9020372e904f1215d1ce2a440bd443b5c6037302e5ea8827e217bb9d09f",
+    "src/releases/vdev/core_extensions/Core/Helper/Media/MediaHelper.php": "7f96f59d43c568272064c7dbfb808ff966132ac222f4d3c8b07b044809566a56",
+    "src/releases/vdev/core_extensions/Core/Controllers/PageController.php": "0d98ac8e8860e4d7b39e7ebabe7db9fc1a6cc8283954faf6d77fea14a1222618",
+    "src/releases/vdev/core_extensions/Core/Controllers/PageCssController.php": "d426ac79c6823682f7277660df11f0baaf1a579e6221aae6f9031e405d966d27",
+    "src/ria/src/components/administrator/pages/pageClipboard.js": "e320c6095bd64297416e2a71cec3050c8c29623cccc4e3ac871d95df3427fc9a"
   }
 }

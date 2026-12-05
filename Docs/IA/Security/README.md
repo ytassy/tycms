@@ -18,11 +18,14 @@ pas les routes observées sur l'installation hébergée.
 
 Le cadrage remplace les descriptions dépassées ; Git conserve leur historique.
 Les preuves utiles restent liées à leur révision. Le [lot 04](Reports/LOT-04.md)
-est en détection locale ; SEC-013 est déjà confirmé sur son périmètre et
-SEC-014 correspond à un effet global explicitement accepté. Les lots 02/03
+a terminé son passage ciblé de détection locale ; SEC-013 est confirmé sur
+son périmètre, SEC-014 accepté et SEC-015/016/017 restent à confirmer. Les
+limites de couverture et les confirmations différées restent explicites. Les lots 02/03
 conservent leurs preuves limitées ; ils ne valident pas les sources modifiées
-depuis. Les lots 05 à 17 restent à lancer ; **aucune conclusion de sécurité
-globale n'est acquise**.
+depuis. Le [lot 05](Reports/LOT-05.md) a aussi terminé un passage ciblé de détection :
+SEC-018 à SEC-022 sont à confirmer, en priorité la récupération ROOT via SMTP
+d'un autre Space. Les lots 06 à 17 restent à lancer ; **aucune conclusion de
+sécurité globale n'est acquise**.
 
 Yann indique que sa propre installation est la seule production actuelle.
 Sa composition exacte reste à rapprocher du dépôt avec lui ;
@@ -78,6 +81,7 @@ signale les régressions nouvelles ; il ne produit pas de conclusion globale.
 | [Rapport du lot 02](Reports/LOT-02.md), [point de reprise](Reports/CONTINUATION.md) | Résultats des dépendances, corrections vérifiées et compléments ouverts ; point de reprise courant partagé avec le lot 03. |
 | [Rapport du lot 03](Reports/LOT-03.md), [preuves](Evidence/LOT-03/README.md) | Preuves HTTP locales, trois corrections vérifiées et points ouverts à réexaminer avec les nouveaux usages. |
 | [Rapport du lot 04](Reports/LOT-04.md), [reprise](Reports/CONTINUATION.md) | Détection ACL/Spaces, pistes à confirmer et preuves locales déjà acquises. |
+| [Rapport du lot 05](Reports/LOT-05.md) | Détection comptes/authentification, récupération ROOT/SMTP, changements d'e-mail, anti-abus et révocation ; cinq pistes à confirmer. |
 | [Constats](Findings/README.md) | Fiches par cause, classées selon leur état ; un avis amont n'est pas une exploitation applicative démontrée. |
 | [Preuves du lot 02](Evidence/LOT-02/README.md), [inventaire initial](Inventories/DEPENDANCES-LOT-02.csv) | Audits, sondes et empreintes avant/après ; inventaire figé avant correction, pas une SBOM du déploiement. |
 | [Actualisation Composer du lot 02](Evidence/LOT-02/ComposerRefresh/README.md), [inventaire de cette analyse](Inventories/COMPOSER-CURRENT-LOT-02.csv) | Preuves liées au lot 02 ; malgré son nom, ce CSV n'est pas l'inventaire du verrou actuel. |

@@ -78,14 +78,25 @@ des lots 02/03. Les preuves conservées dans `Evidence` restent attachées à le
 révision ; les nouvelles surfaces sont inventoriées ; leur examen local partiel au lot 04
 est détaillé dans son rapport, sans validation globale.
 
-## Apport du lot 04 en cours
+## Apport du passage ciblé du lot 04
 
 Le [rapport LOT-04](Reports/LOT-04.md) sépare D (détection), C (confirmation)
-et R (correction). Les premières preuves unitaires sont conservées ; la reprise
-courante est en détection seule. SEC-013 reste confirmé sur son périmètre,
-SEC-014 accepté explicitement ; SEC-015/016 sont des pistes à confirmer.
+et R (correction). Les premières preuves unitaires sont conservées ; le passage
+ciblé de détection est terminé, avec des limites explicites et sans clôture de
+sécurité globale. SEC-013 reste confirmé sur son périmètre, SEC-014 accepté
+explicitement ; SEC-015/016/017 sont des pistes à confirmer.
 Aucun de ces états ne vérifie une exigence ASVS entière. Le cadrage ASVS et
 ses statuts non vérifiés restent inchangés.
+
+## Apport du passage ciblé du lot 05
+
+Le [rapport LOT-05](Reports/LOT-05.md) couvre la lecture des parcours locaux,
+de récupération, Mon compte, administration du profil/mot de passe et jetons
+de comptes de service. SEC-018 à SEC-022 restent UnderReview, sans test actif
+ni prise de compte démontrée. La confirmation de SEC-018 doit inclure un ROOT
+factice et le SMTP d'un autre Space, selon le scénario précisé par Yann.
+Les sessions complètes, SSO/OIDC et la protection de l'hébergement restent aux
+lots 06/07/16 ; les statuts ASVS restent non vérifiés.
 
 ## Surfaces à examiner et responsabilité
 

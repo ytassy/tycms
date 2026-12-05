@@ -3,7 +3,7 @@
 Le [rapport](../../Reports/LOT-04.md) distingue détection, confirmation et
 correction. **Les commandes ci-dessous ne sont pas à lancer pendant 04-D.**
 Elles permettent de reprendre les preuves déjà acquises si une phase C/R le
-justifie ; elles ne confirment pas SEC-015 ou SEC-016.
+justifie ; elles ne confirment pas SEC-015, SEC-016 ou SEC-017.
 
 ## Preuves antérieures conservées
 
@@ -35,7 +35,7 @@ le contrat exercé. Ne pas l'intégrer telle quelle à la suite d'acceptation.
 ## Détection courante
 
 [Empreintes des sources](detection-sources.json) : révision et fichiers centraux
-aux pistes SEC-015/016, pour faciliter une reprise sur du code éventuellement
+aux pistes SEC-015/016/017 et au complément caches/contenu, pour faciliter une reprise sur du code éventuellement
 modifié. Ces empreintes ne certifient pas une revue exhaustive de chaque fichier.
 Les étapes de confirmation sont dans les fiches UnderReview ; aucun nouveau
 test ou scénario actif n'a été produit/exécuté lors de cette reprise.

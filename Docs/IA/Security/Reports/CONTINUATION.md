@@ -2,16 +2,19 @@
 
 ## Instruction active
 
-**Poursuivre 04-D en détection seule.** Yann réserve cette session à la recherche
-de problèmes ; la confirmation pourra être réalisée par une autre IA moins
-coûteuse. Ne pas écrire ni lancer de nouveaux tests, sondes ou environnements.
-Lire les contrats et suivre les protections avant de créer une piste ; fournir
-les étapes minimales pour la confirmer ou la réfuter. Les preuves déjà acquises
-restent conservées. Pas de correction applicative ni accès actif à la production.
+**Mode : détection seule. 05-D est en cours**, lancé par Yann après le passage
+ciblé 04-D. Lire [LOT-05](LOT-05.md) pour le périmètre et la couverture ; ne pas
+reprendre tous les blocs 04 par défaut. La confirmation reste une session
+distincte que Yann peut confier à une autre IA.
 
-Révision de reprise : `362761f69ff3e567525b683edfdbb3609643a521` ; code applicatif
-identique à `592753b`, seules documentation et preuves/tests ont changé entre
-ces commits. Le [rapport LOT-04](LOT-04.md) précise les blocs déjà lus et les
+Ne pas écrire ni lancer de nouveaux tests, sondes ou environnements pendant D.
+Lire les contrats et suivre les protections avant de créer une piste ; fournir
+les étapes minimales pour la confirmer ou la réfuter. Les preuves acquises
+restent conservées. Pas de correction ni accès actif à la production.
+
+Révision de reprise : `9e6a3892da689785213099a2832c0242d9cb7141` ; code applicatif
+identique à `592753b`. Les commits intermédiaires ne changent que documentation
+et preuves/tests. Le [rapport LOT-04](LOT-04.md) précise les blocs déjà lus et les
 limites. Ne pas tout relire ni réexécuter les tests pour reprendre.
 
 ## Décisions et file de confirmation
@@ -22,6 +25,7 @@ limites. Ne pas tout relire ni réexécuter les tests pour reprendre.
 | [SEC-014](../Findings/AcceptedRisks/SEC-014.md) | Yann conserve les conditions de suppression et leur effet global sur les autres rôles | Ne pas demander de nouveau ce choix ni étendre les contrôles de suppression |
 | [SEC-015](../Findings/UnderReview/SEC-015.md) | Nouvelle piste : réglages d'inscription pouvant transmettre des permissions non détenues | Priorité de confirmation : R/G non ROOT, acteur SPACE_ADMIN sans P, création d'un compte contrôlé ; scénario dans la fiche |
 | [SEC-016](../Findings/UnderReview/SEC-016.md) | Nouvelle piste : détachement du parent et retrait de droits hérités ; parentId omis devient 0 dans l'action | Qualifier le contrat de retrait puis confirmer WF/action ; scénario dans la fiche |
+| [SEC-017](../Findings/UnderReview/SEC-017.md) | Nouvelle piste : contrôle ROOT non verrouillé avant attribution automatique d'un rôle | Concurrence avec conversion par un ROOT ; préconditions/verrous SQL explicités, pas de reproduction |
 
 Une fiche UnderReview n'est pas une faille confirmée. Garder la nature des
 preuves et les protections limitant l'impact. Aucun déplacement en Confirmed
@@ -29,20 +33,39 @@ sur la seule base d'un niveau de confiance ou d'un test simulant le contrôle
 manquant. Les tests de SEC-013 caractérisent l'autorisation indésirable et
 restent hors suite normale ; ne pas en faire des tests d'acceptation conformes.
 
-## Reprise immédiate de la recherche
+## Recherche effectuée et compléments différés
 
-1. Révocations dans une séquence de plusieurs actions : cache des groupes/rôles,
-   Application réutilisée par le worker ; distinguer fenêtre de requête et
-   autorisation durable. `JobWorker::executionApplication()` et AclHelper à suivre.
-2. Attributions automatiques : évolution ultérieure des rôles/groupes déjà
-   configurés, verrouillage des rôles lors de `enroll()` ; le helper de protection
-   ROOT lit les rôles sans verrou. Ne pas affirmer une course sans sa chaîne.
-3. Compléter copies/déplacements/aperçus de contenu et rapprocher la couverture
-   du lot 04 des entrées sensibles inventoriées, sans reprendre les blocs déjà lus.
+- Révocations/caches : lus dans AclHelper, WFRole/WFUserGroup,
+  RegistryActionDispatcher, McpCodeRunner et JobWorker. La fenêtre par
+  requête/tick est distinguée d'une autorisation durable ; aucun maintien
+  inter-requêtes démontré. Les variantes bloqué/cache restent dans SEC-013.
+- E-mails déjà enfilés : fabriques sans principal/identité, défaut none ;
+  le blocage de l'auteur ne suspend pas ces effets déjà acceptés. La politique
+  d'annulation des pending n'est pas décidée. Détails et sources dans SEC-013.
+- Attributions automatiques : ROOT déjà présent refusé ; chemin des groupes
+  verrouillé ; rôles directs lus sans verrou, piste SEC-017. Attention aux
+  verrous de FK/jointure vers spaces : ils peuvent réfuter une course naïve.
+- Contenu : collage/sauvegarde, aperçus/canevas, historique, parents/ordre des
+  menus et déplacement média lus. Pas de nouvel accès inter-Space établi ;
+  le rapport détaille les protections et les limites par chemin.
 
-Documenter chaque piste immédiatement, puis actualiser le rapport, le registre
-et ce point de reprise. La phase 04-C est une reprise distincte ; aucune
-confirmation active n'est en attente d'exécution dans la présente session D.
+Les confirmations SQL, concurrence, orchestration HTTP/CRON et l'hébergement
+restent non vérifiés. Ne pas les lancer pour finir artificiellement une phase D.
+Le passage ciblé terminé ne clôture ni les fiches ni le lot de sécurité entier.
+
+## Reprise immédiate 05-D
+
+SEC-018 est enregistré : récupération globale utilisant SMTP/modèle/domaine
+du Space demandeur, administrable localement. Chaîne statique suivie, aucun
+message ni changement de mot de passe effectué. Priorité à sa confirmation
+dans une autre session, avec transport en mémoire et comptes factices.
+
+SEC-019 est enregistré pour la persistance session → e-mail → récupération ;
+SEC-020 pour la limitation des échecs de connexion non repérée. Aucun test actif.
+Finir la synthèse des protections et limites de Mon compte / jetons, puis
+mettre à jour LOT-05 et le suivi. Les contrats et fichiers lus sont
+indiqués dans LOT-05. Les mécanismes SSO et sessions restent aux lots 06/07
+pour leur analyse complète. Documenter les pistes au fil de la lecture.
 
 ## Repères utiles
 
