@@ -1,0 +1,21 @@
+{
+  "revision": "362761f69ff3e567525b683edfdbb3609643a521",
+  "scope": "Fichiers centraux des pistes SEC-015/016 ; empreintes de reprise, sans revendication de lecture intégrale ni confirmation.",
+  "files": {
+    "src/releases/vdev/core_extensions/Core/Controllers/Admin/AdminSpaceController.php": "b8e587258d8b0c22f5dae334908e759023a14f802b6538438b5ce853f4e5c99f",
+    "src/releases/vdev/core_extensions/Core/Controllers/Admin/AdminUserGroupController.php": "4698c6a03a583b58ef3162c6cbb94e2abbb41be71844e4a7cbd79feb7e02418d",
+    "src/releases/vdev/core_extensions/Core/WF/WFSpace.php": "01cf9165c7c218fd50f5a9654d04f9da0cc3c033d38b73558908c1e8f7b4b543",
+    "src/releases/vdev/core_extensions/Core/WF/WFUserGroup.php": "570bc1bbd8ba4bb6bf9b34859d7cd139e05fb3bf56b793d66ee800bad3e374de",
+    "src/releases/vdev/core_extensions/Core/WF/WFAdminUser.php": "4a0aeee6eab9c8d2615e6b452ed6a70b70fc5d2ee5a7be00ae50d7641150e73e",
+    "src/releases/vdev/core_extensions/Core/WF/TraitUserEnrollment.php": "6de0405ce7a3d79dba615a092f79e30606ac837510b3e54aef0b7cda20b5695f",
+    "src/releases/vdev/core_extensions/Core/Helper/Space/FormsHelper.php": "500b94ac66aa232bacf7ecbaef837500de196a458c7c3a60f88422d14a4252d2",
+    "src/releases/vdev/core_extensions/Core/Helper/UserRegistrationHelper.php": "00f54f1b6f7e02f8d3252d4e8f03c785694e9dd16669cd98d13d08e8a10bed10",
+    "src/releases/vdev/core_extensions/Core/Helper/Acl/UserGroupAdminHelper.php": "fbd0a9a5c55838d8dfadadd0bce628b49ff63b7aac95cdfd032695fb301405e9",
+    "src/releases/vdev/core_extensions/Core/Helper/Acl/RoleAdminHelper.php": "a420d62ac9b499abad527ec4ce3d8c3f373c47b654b628c1fe4193bca76155b3",
+    "src/releases/vdev/core_extensions/Core/Helper/Acl/AclHelper.php": "3f1353c62d46f21c2921a38c5c914276931a199dd74a87054c1a6cb1c627a4cc",
+    "src/releases/vdev/core_extensions/Core/ExtensionApi/Acl/Permissions.php": "77b3a0182cb322c9450185a45c966b92542ac9549d56d7ad98e8fa22a7e53abb",
+    "src/releases/vdev/core_extensions/Core/Automation/Actions/UpdateGroupAction.php": "16453754ddffa1951d463421bfba79e3918d6eeba96b40af21797fc7af087f58",
+    "src/releases/vdev/core_extensions/Core/Automation/CoreAutomationActions.php": "2fb95ac1cc33afc16590e287f73b8443159660c7faec1e2740b13d0eea8e2ec8",
+    "src/releases/vdev/core_extensions/Automation/Permissions.php": "a5cc73aaa13859ada27f99ec40ee85596c8f8534a937d6b161115b353c7ce90b"
+  }
+}

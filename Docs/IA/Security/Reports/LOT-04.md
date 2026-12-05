@@ -1,101 +1,105 @@
 # Lot 04 — ACL, ROOT et isolation des Spaces
 
-État : **en cours — aucune conclusion globale**.
-Révision analysée : `592753b396ca5170d97b48ee92e8e476735ae532` ; arbre propre
-au départ. Depuis le cadrage, seuls les documents Security ont changé.
-Analyse et preuves locales autorisées par Yann ; aucune correction applicative
-ni opération sur la production. Mettre à jour ce rapport et
-[CONTINUATION.md](CONTINUATION.md) après chaque bloc pour permettre la reprise.
+État : **04-D détection partielle en cours ; confirmation séparée**.
+Révision de cette reprise : `362761f69ff3e567525b683edfdbb3609643a521`.
+Les sources applicatives sont identiques à `592753b396ca5170d97b48ee92e8e476735ae532`,
+révision des premières preuves ; le commit intermédiaire ajoute documentation
+et tests. Aucune correction applicative ni opération sur la production.
 
-## Couverture de travail
+## Organisation et couverture
 
-| Bloc | Parcours | État / preuve |
+Yann réserve désormais cette session à la recherche. Les nouvelles pistes vont
+dans UnderReview avec les contrôles à transmettre ; **aucun nouveau test,
+sonde ou environnement de confirmation n'est créé ou lancé dans cette reprise**.
+Les tests déjà produits sont conservés. Une lecture sans anomalie repérée
+ne constitue pas une confirmation de sécurité du bloc.
+
+| Phase | État | Reprise |
 | --- | --- | --- |
-| Socle | AclHelper, héritage, instances, cache, délégation, politique ROOT | Lu ; 59 tests unitaires/208 assertions réussis sur PHP hôte ; SQL réel non éprouvé |
-| Administration | Rôles, groupes, attributions, comptes ROOT | Contrôles de mutation lus ; compléter catalogues et lecture des relations |
-| Contenu | Pages, menus, langues, médias, configuration et ressources par Space | À examiner |
-| Form | Définitions, versions, réponses, hôtes, soumission et préparation | Frontières lues ; refus inter-Space couverts par nouveaux tests unitaires ; orchestration/concurrence au lot 08 |
-| Principaux internes | Comptes de service, MCP, RunSession et jobs | À examiner pour les autorisations ; protocole/budgets aux lots 05/12 |
-| Journal et notifications | Lecture par Space, propriétaire, audiences, fan-out et livraison | À examiner pour les autorisations ; transports/confidentialité aux lots 11/13 |
-| Catalogues | ACL de catalogue, capacités des jetons, client ROOT | À examiner pour les autorisations ; signatures/archives au lot 14 |
+| 04-D — Détection | Partielle ; chaîne ACL et nouveaux consommateurs lus, deux pistes supplémentaires | Approfondir les opérations indirectes et révocations indiquées ci-dessous |
+| 04-C — Confirmation | Non lancée dans cette reprise ; preuves antérieures conservées | SEC-015 puis SEC-016, une fiche à la fois, dans une session dédiée |
+| 04-R — Correction | Aucune en cours | Décision distincte avant implémentation ; SEC-013 reste ouvert |
 
-## Constats
+| Bloc | Lecture et éléments disponibles | Limites / suite |
+| --- | --- | --- |
+| Socle | AclHelper, héritage, instances, cache, délégation, politique ROOT ; tests existants | SQL réel, invalidation entre plusieurs actions et concurrence non éprouvés |
+| Administration | WFRole, WFUserGroup, WFAdminUser, protection ROOT ; relations et suppression | SEC-014 accepté ; SEC-016 à qualifier pour les retraits hérités |
+| Inscription et droits automatiques | WFSpace → formulaire revalidé → réglages → création/enroll → MEMBER | SEC-015 : possible contournement de la délégation hors ROOT ; pas de reproduction |
+| Contenu | Pages/historique, menus, langues, médias : ressource stockée et Space contrôlés sur les chemins lus | Pas de matrice exhaustive copie/déplacement/aperçu ni SQL réel |
+| Form | Définitions, réponses, hôte de page, signature et préparation ; tests de frontières conservés | Orchestration publique, conditions, rejeu et concurrence au lot 08 |
+| Principaux internes | RunSession auteur, MCP et jobs ; droits au dispatch et compte actif selon le chemin | SEC-013 ouvert ; cache des Applications dans un tick à approfondir au lot 12 |
+| Journal / notifications | Journal : Space réel ; notifications/connexions : propriétaire ; audience à émission, compte actif au fan-out/livraison | Pas de réévaluation systématique des ACL à livraison par contrat ; transports et confidentialité aux lots 11/13 |
+| Catalogues | Catalogue réel et permissions séparées ; sources/installations Core réservées ROOT ; capacités Bearer distinctes | Chaîne de confiance et archives au lot 14 ; autorité du créateur d'un jeton à qualifier |
 
-[SEC-013](../Findings/Confirmed/SEC-013.md) : le compte auteur bloqué conserve
-ses autorisations si ses rôles restent attribués. Chaîne statique et sonde
-unitaire ; Yann exige la suspension des exécutions sous le compte bloqué.
-Aucune correction réalisée. Le scénario complet reste à exercer au lot 12.
+## Constats et priorités
 
-[SEC-014](../Findings/UnderReview/SEC-014.md) : la suppression d'un compte
-contrôle ses Spaces MEMBER et groupes, mais omet les Spaces de rôles personnels
-sans MEMBER. Elle retire ces rôles par cascade alors que le retrait unitaire
-exigerait les droits du Space cible. Lecture statique, politique à décider ;
-ne pas présenter la cascade SQL comme reproduite.
+| Fiche | Conclusion actuelle | Travail restant |
+| --- | --- | --- |
+| [SEC-013](../Findings/Confirmed/SEC-013.md) | Compte auteur bloqué encore autorisé ; Yann exige la suspension | Correction distincte puis orchestration complète ; sessions PHP et cache des jobs à traiter selon périmètre décidé |
+| [SEC-014](../Findings/AcceptedRisks/SEC-014.md) | Suppression globale conservée explicitement, même pour des rôles hors Spaces MEMBER | Aucun correctif demandé ; la cascade SQL reste décrite statiquement |
+| [SEC-015](../Findings/UnderReview/SEC-015.md) | Réglages d'inscription pouvant transmettre des permissions non détenues par l'administrateur | Confirmation prioritaire : rôle/groupe non ROOT, création administrative, refus manuel témoin |
+| [SEC-016](../Findings/UnderReview/SEC-016.md) | Détachement d'un groupe pouvant retirer des droits hérités hors délégation ; parentId omis devient 0 dans l'action | Qualifier règle de retrait et confirmer WF/action ; ROOT est protégé |
 
-## Form et nouveaux tests de frontière
+SEC-015 et SEC-016 sont des **hypothèses étayées statiquement**, pas des
+vulnérabilités confirmées. Leurs fiches contiennent acteur, préconditions,
+protections, fichiers/méthodes et critères de confirmation/réfutation.
 
-Les WF relisent la définition/réponse et autorisent son Space stocké ; les
-permissions de réponse sont séparées de VIEW/EDIT/PUBLISH. Le composant public
-vérifie le même Space que la page et signe formulaire/version/hôte/session.
-La soumission reconstruit ces identités depuis le jeton ; `FormResponseService`
-reste technique et son appelant doit autoriser l'hôte. Aucun autre hôte métier
-livré n'a été identifié dans les extensions présentes.
+## Frontières et contrats repérés
 
-`AuthorizationBoundaryTest` est ajouté à la suite unitaire normale : **30 cas**
-de refus direct sans ROOT, refus inter-Space Form/réponses et détail de journal,
-avec un témoin de lecture autorisée. Les vrais WF et helpers de lecture sont
-exécutés, seul le stockage et le calcul des droits de la fixture sont simulés.
-Les refus précèdent lecture de contenu sensible, écriture et lancement de worker.
+- ROOT est reconnu par permission globale sur le Space 1 ; il ne complète pas
+  automatiquement toutes les autres permissions. Les droits d'instance ne
+  deviennent pas des permissions globales.
+- Les WF de délégation relisent les rôles et leurs permissions, contrôlent
+  ajout et retrait ; la piste SEC-016 vise le retrait indirect par parent.
+  L'inscription reste une voie distincte, analysée dans SEC-015.
+- Les WF Form relisent le Space de la définition/réponse. Les permissions de
+  réponse sont séparées de VIEW/EDIT/PUBLISH. Le composant public vérifie son
+  hôte et signe formulaire/version/hôte/session. La soumission reconstruit ces
+  identités ; les autres propriétés de ce protocole restent au lot 08.
+- MCP : le Space du jeton est **un Space par défaut**, sans confinement au
+  seul Space du jeton. Les droits sur les ressources réelles restent requis.
+  Le cadrage a été aligné sur ce contrat existant de MCP_AGENTIQUE.md.
+- Les destinataires de notifications sont déterminés à l'émission. La permission
+  d'un canal est contrôlée à sa configuration, sans révocation systématique
+  à chaque livraison : ne pas déclarer un défaut sur l'hypothèse inverse.
+- `RoleAdminHelper::assertRootAssignmentAllowed()` lit sans verrou pour éviter
+  un blocage entre connexions MCP. Les WF examinés verrouillent leurs définitions
+  en amont ; le contrat général de ROLES.md reste à confronter aux appelants
+  automatiques. Aucune course n'a été démontrée.
+- Observation fonctionnelle au lot 14 : `TyCatalogTokenHelper::authenticate()`
+  utilise `new DateTimeZone('UTC')` sans import de DateTimeZone dans son namespace.
+  La classe locale est absente selon le contrôle antérieur. Cela semble faire
+  échouer l'authentification ; aucun contournement ACL n'est établi. À reprendre
+  séparément de la qualification de sécurité, sans correction dans ce lot.
 
-## Socle et délégation examinés
+## Preuves déjà acquises et limites
 
-- `AclHelper::contextHasGlobalPermission()` ne reconnaît ROOT que dans les
-  attributions globales du Space 1 ; ROOT ne donne pas les autres permissions.
-  Les instances sont filtrées par type/ID et espaces ancêtres ; une ACL objet
-  n'entre pas dans les permissions globales.
-- Le cache des attributions est propre au compte dans la requête ; les mutations
-  de comptes appellent `invalidateUser()`. Le catalogue des permissions est
-  distinct : ne pas considérer cette invalidation comme un rechargement des rôles.
-- `WFRole` relit le rôle, ses permissions et ses espaces d'attribution ; les
-  changements exigent permission détenue et délégable sur chaque espace.
-  `RoleAdminHelper` protège les rôles ROOT et les affectations implicites.
-- `WFUserGroup::validateRoleIds()` verrouille les rôles et leurs permissions,
-  contrôle ajout **et** retrait ; le changement de parent contrôle les droits
-  du parent. `UserGroupAdminHelper` relit la chaîne des parents pour ROOT.
-- `WFAdminUser` utilise la ressource et les trois Spaces réels de l'attribution,
-  relit les permissions à déléguer, protège les comptes ROOT et invalide leur
-  cache après mutation. La lecture fine des relations reste à compléter.
-- `RoleAdminHelper::assertRootAssignmentAllowed()` lit sans verrou ; son
-  commentaire contredit le contrat général de verrouillage de ROLES.md.
-  Les chemins WF de délégation examinés prennent leurs verrous avant l'appel ;
-  les autres appelants internes restent à suivre avant de conclure à une course.
+Avant le passage en détection seule, sur PHP hôte 8.5.4 :
 
-## Vérifications et limites
+- `AuthorizationBoundaryTest.php` : **30 tests / 146 assertions**, sans échec.
+  Refus inter-Space Form/réponses et détail de journal, témoin positif journal,
+  refus direct non ROOT des opérations privilégiées. Vrais WF et helpers de
+  lecture, stockage et calcul de droits de fixture simulés.
+- `Evidence/LOT-04/BlockedPrincipalAuditTest.php` : **3 tests / 14 assertions**,
+  sans échec ; sonde de caractérisation SEC-013 hors suite normale. Elle constate
+  l'autorisation indésirable ; ses cas d'acceptation devront être inversés lors
+  de la correction. Elle ne prouve pas l'orchestration complète d'un run.
 
-Commande exécutée :
+Ces résultats ne sont **pas réexécutés dans cette reprise**. Docker était
+inaccessible (socket refusé) ; aucun environnement n'a été démarré pour le
+contourner. Aucun test SQL réel, navigateur, hébergement, transport HTTP/CRON ou
+production. Les [preuves et commandes à reprendre](../Evidence/LOT-04/README.md)
+sont séparées de la phase D.
 
-```bash
-php src/releases/vdev/vendor/bin/phpunit --configuration src/releases/vdev/phpunit.xml --testsuite unit --filter 'AclHelperTest|ObjectAclDelegationTest|RootPermissionPolicyTest|InitialRolePermissionsTest|RootOrmSerializationTest' --do-not-cache-result
-```
+## Reprise de la détection
 
-Résultat : **59 tests, 208 assertions, aucun échec**, une dépréciation PHPUnit
-signalée. PHP hôte 8.5.4. Les tests simulent les accès SQL ; ils couvrent les
-contrats exercés, pas la concurrence réelle ni tous les WF.
-La même sélection via `docker/dev/test.sh` n'a pas démarré : accès au socket
-Docker refusé. Aucun environnement démarré/modifié pour contourner cette limite.
+1. Suivre les révocations pendant une séquence de plusieurs actions : cache
+   de rôles/groupes et Application réutilisée par un worker ; distinguer la
+   fenêtre de requête documentée d'un maintien durable de privilèges.
+2. Approfondir les attributions automatiques lors d'une évolution ultérieure
+   des rôles/groupes et les protections de concurrence, par lecture seule.
+3. Compléter les chemins de copie/déplacement et aperçus de contenu, puis
+   rapprocher la couverture des entrées sensibles inventoriées du lot 04.
 
-Nouveaux tests et sonde exécutés ensemble : **33 tests, 134 assertions**, aucun
-échec. La dépréciation est celle de `--do-not-cache-result` dans PHPUnit 13 ;
-utiliser désormais `--do-not-record-test-run-history`. La sonde de trois cas
-reste hors suite normale dans Evidence/LOT-04, car elle caractérise SEC-013.
-Les bases réelles, les paramètres d'hébergement et les permissions configurées
-en production ne sont pas examinés. Les tests à sélectionner sont ceux du
-contrat concerné, en priorité sans SQL ni navigateur.
-
-## Reprise immédiate
-
-Socle et Form lus, nouveaux tests et SEC-013 conservés. Poursuivre
-journal/notifications et catalogues, compléter contenu et relations de comptes.
-MCP : vérifier les ACL réelles, en tenant compte du contrat existant : le Space
-du jeton est **un défaut d'exécution**, pas une restriction aux ressources de
-ce seul Space (`MCP_AGENTIQUE.md`). Corriger le cadrage qui l'a décrit borné.
+Ne pas relancer les blocs déjà lus sans changement ou hypothèse précise.
+Mettre à jour [CONTINUATION.md](CONTINUATION.md) et les fiches à chaque piste.

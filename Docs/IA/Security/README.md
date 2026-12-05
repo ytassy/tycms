@@ -16,17 +16,13 @@ de routes dans 52 classes** et **2019 fichiers**. Les 263 déclarations hors
 Matrix/Test sont des candidates conditionnées au chargement des extensions,
 pas les routes observées sur l'installation hébergée.
 
-Cette actualisation est **documentaire** : elle repère les surfaces et les
-contrôles à éprouver, sans nouvel audit complet, test applicatif ni correction.
-Les inventaires courants remplacent les descriptions dépassées ; Git conserve
-leur historique. Les preuves utiles aux constats restent liées à leur révision.
-
-Le [lot 02](Reports/LOT-02.md) reste partiel ; ses avis et versions ne décrivent
-pas les dépendances actuelles. Le [lot 03](Reports/LOT-03.md) conserve ses preuves
-HTTP locales et les corrections SEC-008/011/012, sans couvrir les nouvelles
-routes ni garantir les contrôles du code modifié depuis. SEC-006, SEC-009,
-SEC-010 et DOC-003 restent à réexaminer. Les lots 04 à 17 restent à lancer ;
-**aucune conclusion de sécurité globale n'est acquise.**
+Le cadrage remplace les descriptions dépassées ; Git conserve leur historique.
+Les preuves utiles restent liées à leur révision. Le [lot 04](Reports/LOT-04.md)
+est en détection locale ; SEC-013 est déjà confirmé sur son périmètre et
+SEC-014 correspond à un effet global explicitement accepté. Les lots 02/03
+conservent leurs preuves limitées ; ils ne valident pas les sources modifiées
+depuis. Les lots 05 à 17 restent à lancer ; **aucune conclusion de sécurité
+globale n'est acquise**.
 
 Yann indique que sa propre installation est la seule production actuelle.
 Sa composition exacte reste à rapprocher du dépôt avec lui ;
@@ -81,6 +77,7 @@ signale les régressions nouvelles ; il ne produit pas de conclusion globale.
 | [Cadrage du lot 01](LOT-01.md) | Périmètre courant, décisions et limites de l'inventaire. |
 | [Rapport du lot 02](Reports/LOT-02.md), [point de reprise](Reports/CONTINUATION.md) | Résultats des dépendances, corrections vérifiées et compléments ouverts ; point de reprise courant partagé avec le lot 03. |
 | [Rapport du lot 03](Reports/LOT-03.md), [preuves](Evidence/LOT-03/README.md) | Preuves HTTP locales, trois corrections vérifiées et points ouverts à réexaminer avec les nouveaux usages. |
+| [Rapport du lot 04](Reports/LOT-04.md), [reprise](Reports/CONTINUATION.md) | Détection ACL/Spaces, pistes à confirmer et preuves locales déjà acquises. |
 | [Constats](Findings/README.md) | Fiches par cause, classées selon leur état ; un avis amont n'est pas une exploitation applicative démontrée. |
 | [Preuves du lot 02](Evidence/LOT-02/README.md), [inventaire initial](Inventories/DEPENDANCES-LOT-02.csv) | Audits, sondes et empreintes avant/après ; inventaire figé avant correction, pas une SBOM du déploiement. |
 | [Actualisation Composer du lot 02](Evidence/LOT-02/ComposerRefresh/README.md), [inventaire de cette analyse](Inventories/COMPOSER-CURRENT-LOT-02.csv) | Preuves liées au lot 02 ; malgré son nom, ce CSV n'est pas l'inventaire du verrou actuel. |
@@ -99,24 +96,35 @@ Le classement retenu est `Findings/{UnderReview,Confirmed,Resolved,AcceptedRisks
 l'index des constats et seront créées à leur première fiche. Les matrices du
 lot 01 restent à leur emplacement actuel pour préserver leurs références.
 
-## Méthode par sujet
+## Méthode par sujet : trois phases séparées
 
-1. Lire le lot, les guides et le suivi ; relever la révision et les fichiers
-   effectivement couverts, y compris les appels depuis d'autres points d'entrée.
-2. Suivre les données depuis l'entrée non fiable jusqu'à la lecture protégée,
-   l'écriture, la sortie HTML/JSON, l'accès fichier ou l'appel externe.
-3. Chercher aussi les contournements : invité, compte bloqué, autre utilisateur,
-   autre Space, parent/enfant, permission retirée, objet déplacé, appel direct,
-   concurrence, rejeu et dépassement des limites.
-4. Pour chaque problème, séparer preuve statique, reproduction isolée et
-   hypothèse. Examiner les protections en aval avant de conclure.
-5. Présenter les constats à Yann avec les options, leurs conséquences et une
-   recommandation. **L'analyse n'autorise pas la correction applicative.**
-6. Après sa décision, corriger le périmètre retenu, tester le refus de l'abus
-   et le parcours légitime, puis mettre à jour la fiche et le contrat concerné.
+Le mode courant demandé par Yann est **la détection seule** : réserver cette
+session à la recherche et au raisonnement de sécurité. La confirmation pourra
+être reprise avec une autre IA ou par Yann. Ne pas écrire ni lancer de nouveaux
+tests, sondes, campagnes ou environnements pour confirmer les pistes pendant
+cette phase. Les preuves et tests déjà produits restent disponibles.
 
-Une faiblesse urgente peut être signalée immédiatement sans attendre la fin
-du lot. Une mesure de confinement éventuelle reste soumise à la décision de Yann.
+| Phase | Travail et livrable | Limite |
+| --- | --- | --- |
+| D — Détection | Lire les contrats et le code, suivre entrée → contrôles → effet, rechercher les protections en aval et créer une fiche `UnderReview` exploitable. Consigner fichiers lus, révision, incertitudes et contrôle minimal à reprendre. | Une suspicion n'est pas une vulnérabilité confirmée. Pas de correction ni de reproduction active. |
+| C — Confirmation | Sur demande distincte, reprendre une fiche, tenter de l'invalider, préciser l'exposition et réaliser le contrôle minimal utile. Déplacer vers `Confirmed` si la preuve suffit, ou `Dismissed` si elle est réfutée. | Un résultat de test simulé ne prouve pas l'orchestration complète ni l'exposition en production. Une analyse statique complète peut suffire : la nature de la preuve doit être explicite. |
+| R — Correction et vérification | Après décision de Yann sur le périmètre, corriger, vérifier le refus de l'abus et le parcours légitime, mettre à jour le contrat puis classer `Resolved` sur le périmètre vérifié. | Confirmer un défaut ou choisir un comportement n'autorise pas implicitement son implémentation. |
+
+Chaque lot indique séparément ses phases D/C/R. La détection peut avancer
+pendant que des fiches attendent confirmation ; une phase D terminée ne clôt
+pas la sécurité du lot. Les tests cités dans le plan sont des pistes pour C/R,
+pas des commandes à exécuter automatiquement en D.
+
+Rechercher invité, compte bloqué, autre utilisateur ou Space, héritage,
+permission retirée, appel direct, concurrence et rejeu. Ne pas accumuler des
+alertes sur une simple absence de contrôle local sans suivre l'appelant et les
+protections en aval. Distinguer une hypothèse exploitable, une limite volontaire
+et une observation technique sans impact de sécurité établi.
+
+Une faiblesse grave crédible est signalée immédiatement, avec son incertitude.
+Les décisions fonctionnelles restent à Yann ; sa disponibilité n'impose pas de
+l'interrompre pour qualifier chaque piste. Aucune mesure de confinement ni
+correction applicative n'est autorisée par la seule détection.
 
 ## Ce que doit livrer chaque analyse
 
@@ -135,9 +143,10 @@ une décision produit sans constituer un défaut d'implémentation.
 
 ## Vérifications proportionnées
 
-Suivre le [guide de vérification](../VERIFICATION.md). Privilégier lecture du
-code, tests ciblés existants et petits scénarios reproductibles sur fixtures
-isolées. Réserver les nouveaux tests aux propriétés de sécurité utiles.
+En phase D, privilégier la lecture ciblée et noter les contrôles à confier
+à la phase C, sans les exécuter. En C/R, suivre le [guide de vérification](../VERIFICATION.md)
+et choisir des tests proportionnés sur fixtures isolées. Les contrôles légers
+de cohérence des documents restent possibles pendant D.
 
 La production, y compris `tests.yanntassy.fr`, n'est jamais une base de test.
 Ne pas lancer de reset SQL, d'updater, de charge ou de scan sur l'hébergement.

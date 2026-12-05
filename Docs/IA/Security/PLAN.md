@@ -47,6 +47,19 @@ Ordre conseillé pour la reprise, à décider avec Yann lors de son lancement :
 | 16 | Configuration et préparation du déploiement | Auditer les configurations versionnées et préparer la revue de l'hébergement avec Yann. | S, élevé ; A si ambiguïté |
 | 17 | Revue croisée et bilan | Rechercher les attaques combinées et fermer les trous de couverture. | A+ |
 
+## Phases de chaque lot
+
+Appliquer [la méthode D/C/R](README.md#méthode-par-sujet--trois-phases-séparées) :
+**D détection seule** est le mode courant ; C confirmation et R correction
+sont des reprises distinctes. Les matrices négatives, essais et « tests de
+départ » ci-dessous décrivent les vérifications à transmettre à C/R. Ne pas
+les lancer ni en développer pendant D. Maintenir une couverture par bloc et
+un point de reprise ; une fiche `UnderReview` n'empêche pas de poursuivre D.
+
+Pour le lot 04 : **04-D** recherche statique ACL/Spaces en cours ; **04-C**
+file de confirmation des fiches suspectes (non lancée dans cette reprise) ;
+**04-R** corrections décidées séparément (aucune en cours).
+
 ## 01 — Cartographie et modèle de menace
 
 - Partir de `src/public/index.php`, du bootstrap de release, de `Application`,
@@ -396,9 +409,19 @@ Pour actualiser de nouveau le cadrage :
 Pour un autre sujet :
 
 > Lance le lot NN de Docs/IA/Security/PLAN.md. Lis le suivi et les décisions
-> existantes, analyse le code et ses appels, vérifie les hypothèses en local
-> avec des contrôles proportionnés. Documente les preuves, les limites et les
-> options de correction. Ne modifie pas le code applicatif avant ma décision.
+> existantes, analyse le code et ses appels en phase D uniquement. Documente
+> les pistes
+> UnderReview, les protections et les étapes minimales de confirmation à
+> transmettre. Ne crée ni ne lance de tests ou sondes pendant cette détection.
+> Ne modifie pas le code applicatif avant ma décision.
+
+Pour confirmer une fiche dans une autre session :
+
+> Reprends SEC-NNN en phase C. Lis sa fiche, la méthode et les décisions. Vérifie
+> d'abord les protections qui pourraient invalider l'hypothèse ; utilise ensuite
+> le contrôle minimal isolé proposé si nécessaire. Documente preuve et limites,
+> puis classe Confirmed ou Dismissed avec motif, ou garde UnderReview si les
+> éléments manquent. Ne corrige pas et ne touche pas la production.
 
 Pour une correction décidée :
 
@@ -408,9 +431,10 @@ Pour une correction décidée :
 
 Pour commencer la reprise prioritaire :
 
-> Lance le lot 04 de Docs/IA/Security/PLAN.md en analyse seule. Lis SUIVI.md,
+> Poursuis le lot 04-D de Docs/IA/Security/PLAN.md en détection seule. Lis SUIVI.md,
 > Reports/CONTINUATION.md et les inventaires courants ; relève la révision.
 > Inclue Form, comptes de service/MCP, jobs, notifications/journal et catalogues.
 > Suis les ressources vers leur Space réel et les appels internes différés ou
-> transitoires. Documente preuves, limites et options sans corriger le code ni
-> les dépendances. Aucun accès actif à la production ni banc navigateur complexe.
+> transitoires. Documente pistes, protections et contrôles à transmettre sans
+> créer ni lancer de tests, ni corriger le code ou les dépendances. Aucun accès
+> actif à la production ni banc navigateur complexe.

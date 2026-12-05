@@ -1,80 +1,86 @@
 # Point de reprise de l'audit
 
-État : **lot 04 en cours**, analyse locale autorisée par Yann, sans correction.
-Révision analysée : `592753b396ca5170d97b48ee92e8e476735ae532`.
-Le [rapport LOT-04](LOT-04.md) porte la couverture et les limites courantes.
-Reprise immédiate : terminer journal/notifications, catalogues, contenu et
-relations de comptes. Socle et Form lus ; 59 tests existants/208 assertions et
-33 nouveaux cas/134 assertions réussis sur PHP hôte 8.5.4 (30 tests unitaires
-normaux, 3 sondes). Docker inaccessible (socket refusé). Dépréciation expliquée :
-utiliser `--do-not-record-test-run-history` au lieu de `--do-not-cache-result`.
-[SEC-013](../Findings/Confirmed/SEC-013.md) documente le compte auteur bloqué
-encore autorisé ; Yann exige sa suspension au blocage, aucune correction réalisée.
-[SEC-014](../Findings/UnderReview/SEC-014.md) décrit le retrait indirect de rôles
-hors MEMBER par suppression du compte : chaîne statique, politique à décider
-et cascade SQL non reproduite.
-Le Space du jeton MCP est un défaut, pas un confinement : le cadrage doit être
-rectifié suivant le contrat MCP existant. Ne pas en faire un faux constat.
-Le cadrage reste celui de `c1fe3c6` ; seul Security a changé depuis.
-Lire [le suivi](../SUIVI.md), [le plan](../PLAN.md), [les entrées](../ENTREES.md)
-et [les inventaires](../Inventories/CURRENT.json) avant de lancer un lot.
+## Instruction active
 
-## Périmètre actuel
+**Poursuivre 04-D en détection seule.** Yann réserve cette session à la recherche
+de problèmes ; la confirmation pourra être réalisée par une autre IA moins
+coûteuse. Ne pas écrire ni lancer de nouveaux tests, sondes ou environnements.
+Lire les contrats et suivre les protections avant de créer une piste ; fournir
+les étapes minimales pour la confirmer ou la réfuter. Les preuves déjà acquises
+restent conservées. Pas de correction applicative ni accès actif à la production.
 
-- 414 déclarations HTTP, dont 263 candidates hors Matrix/Test sous réserve
-  d'activation ; 2019 fichiers inventoriés. Routes de menus, hooks, jobs,
-  scénarios au rendu et moteurs autonomes sont à suivre séparément.
-- Nouveaux parcours à couvrir : Form/PoW, comptes de service/MCP, jobs,
-  journal/audiences/notifications, TyCatalog et client d'installation,
-  Google/iCal, HTML de scénario et préparation de formulaire.
-- Les inventaires remplacent l'ancien cadrage en place. Les rapports et preuves
-  02/03 servent aux constats existants ; leurs versions/avis et résultats de
-  tests ne constituent pas une validation du dépôt courant.
-- L'installation de Yann est la seule production connue ; elle reste à
-  préserver, y compris sur `tests.yanntassy.fr`. Aucun essai actif autorisé
-  sur cet hébergement par le cadrage.
+Révision de reprise : `362761f69ff3e567525b683edfdbb3609643a521` ; code applicatif
+identique à `592753b`, seules documentation et preuves/tests ont changé entre
+ces commits. Le [rapport LOT-04](LOT-04.md) précise les blocs déjà lus et les
+limites. Ne pas tout relire ni réexécuter les tests pour reprendre.
 
-## Ordre de reprise conseillé
+## Décisions et file de confirmation
 
-1. Lot 04 et comptes de service du 05 : objets/Space réels, délégation,
-   permissions actuelles et jetons. Inclure tous les nouveaux consommateurs.
-2. 12-MCP / 12-jobs et 08-formulaires : principaux, code délégué, worker public,
-   soumission, conditions, anti-rejeu, captcha et concurrence.
-3. 14-catalogues : capacités de publication, chaîne de confiance, signatures,
-   archive, installation/mise à jour/désinstallation et interruption.
-4. 13-notifications/journaux, 11-réseau et 09 : audiences/destinataires,
-   SSRF, secrets, données de réponses/runs/corps SMTP et rendu public transitoire.
-5. Compléments 02/03 sur les verrous, builds, routes et exceptions actuels,
-   puis lots restants et revue croisée. Avancer un contrôle transverse au besoin.
+| Fiche | État à respecter | Action suivante |
+| --- | --- | --- |
+| [SEC-013](../Findings/Confirmed/SEC-013.md) | Défaut déjà étayé : le blocage doit suspendre les scénarios auteur ; aucun correctif | À traiter dans une phase de correction distincte ; parcours complet non testé |
+| [SEC-014](../Findings/AcceptedRisks/SEC-014.md) | Yann conserve les conditions de suppression et leur effet global sur les autres rôles | Ne pas demander de nouveau ce choix ni étendre les contrôles de suppression |
+| [SEC-015](../Findings/UnderReview/SEC-015.md) | Nouvelle piste : réglages d'inscription pouvant transmettre des permissions non détenues | Priorité de confirmation : R/G non ROOT, acteur SPACE_ADMIN sans P, création d'un compte contrôlé ; scénario dans la fiche |
+| [SEC-016](../Findings/UnderReview/SEC-016.md) | Nouvelle piste : détachement du parent et retrait de droits hérités ; parentId omis devient 0 dans l'action | Qualifier le contrat de retrait puis confirmer WF/action ; scénario dans la fiche |
 
-Cet ordre est une proposition de travail, pas une autorisation de lancer les
-analyses ni un classement de vulnérabilités. Le [plan](../PLAN.md) détaille les
-points d'entrée et les tests disponibles à sélectionner selon l'hypothèse.
+Une fiche UnderReview n'est pas une faille confirmée. Garder la nature des
+preuves et les protections limitant l'impact. Aucun déplacement en Confirmed
+sur la seule base d'un niveau de confiance ou d'un test simulant le contrôle
+manquant. Les tests de SEC-013 caractérisent l'autorisation indésirable et
+restent hors suite normale ; ne pas en faire des tests d'acceptation conformes.
 
-## Constats et écarts à conserver
+## Reprise immédiate de la recherche
 
-- [SEC-006](../Findings/UnderReview/SEC-006.md) : applicabilité picomatch à
-  réexaminer avec les versions et entrées actuelles ; pas de fix forcé autorisé.
-- [SEC-009](../Findings/Confirmed/SEC-009.md) : logout GET confirmé sur son
-  périmètre, comportement à décider après réexamen.
-- [SEC-010](../Findings/UnderReview/SEC-010.md) : confiance Host/proxy,
-  protection de l'hébergement non attestée ; aucun risque accepté implicite.
-- SEC-008/011/012 : preuves de refus/correction dans
-  [Evidence/LOT-03/Fixes](../Evidence/LOT-03/Fixes/README.md) ; ne réexécuter
-  que si les changements ou les nouveaux usages le justifient.
-- [DOC-003](../CARTOGRAPHIE.md#résultats-de-lanalyse-http-locale) : en-têtes
-  FileResponse, nouveaux usages de téléchargement à examiner aussi.
-- DOC-002/004/005 : chemin Forms, conditions Form et effets du HTML de scénario,
-  décrits dans [la cartographie](../CARTOGRAPHIE.md#écarts-entre-documentation-et-code).
+1. Révocations dans une séquence de plusieurs actions : cache des groupes/rôles,
+   Application réutilisée par le worker ; distinguer fenêtre de requête et
+   autorisation durable. `JobWorker::executionApplication()` et AclHelper à suivre.
+2. Attributions automatiques : évolution ultérieure des rôles/groupes déjà
+   configurés, verrouillage des rôles lors de `enroll()` ; le helper de protection
+   ROOT lit les rôles sans verrou. Ne pas affirmer une course sans sa chaîne.
+3. Compléter copies/déplacements/aperçus de contenu et rapprocher la couverture
+   du lot 04 des entrées sensibles inventoriées, sans reprendre les blocs déjà lus.
 
-## Garde-fous de reprise
+Documenter chaque piste immédiatement, puis actualiser le rapport, le registre
+et ce point de reprise. La phase 04-C est une reprise distincte ; aucune
+confirmation active n'est en attente d'exécution dans la présente session D.
 
-Analyse locale sujet par sujet, puis choix de correction de Yann. Ne pas
-modifier le code, les dépendances ou les clés pour un inventaire. Pas de
-valeur sensible dans les preuves. Utiliser des fixtures isolées et des tests
-unitaires ciblés ; demander l'aide de Yann avant un banc navigateur complexe
-ou une vérification externe. Après deux tentatives infructueuses de démarrage,
-suspendre cette partie et proposer un contrôle plus simple.
+## Repères utiles
 
-`DERNIER_AUDIT` reste « aucun » : une actualisation documentaire ne constitue
-pas une référence d'audit complet pour le workflow automatique.
+- Cadrage : 414 déclarations HTTP, dont 263 candidates hors Matrix/Test sous
+  réserve d'activation, 2019 fichiers à la révision de cadrage ; voir
+  [CURRENT.json](../Inventories/CURRENT.json). Routes de menus, hooks, jobs et
+  moteurs autonomes sont suivis séparément.
+- Sources complémentaires de la reprise : [sources JSON](../Evidence/LOT-04/detection-sources.json).
+  Il s'agit des empreintes des fichiers centraux des nouvelles pistes, pas d'une
+  preuve de lecture intégrale ni d'un inventaire renouvelé de tout le dépôt.
+- [Preuves existantes](../Evidence/LOT-04/README.md) : 30 tests/146 assertions
+  et sonde SEC-013 3 tests/14 assertions sur PHP hôte 8.5.4, avant cette reprise.
+  Docker inaccessible (socket refusé). Aucun SQL réel, navigateur ou production.
+- Le Space du jeton MCP est un **défaut d'exécution**, pas un confinement ;
+  le cadrage a été corrigé selon MCP_AGENTIQUE.md. Les WF doivent autoriser
+  les ressources sur leur Space réel.
+- Notifications : audience à émission, permission de canal à configuration ;
+  pas de révocation systématique à livraison selon le contrat existant.
+- TyCatalog : observation fonctionnelle de DateTimeZone sans import dans
+  `TyCatalogTokenHelper::authenticate()`, à reprendre au lot 14 ; aucun bypass
+  d'authentification montré. L'identité du créateur d'un jeton peut être une
+  trace, pas forcément une autorisation à revérifier : contrat à qualifier.
+- Lots 02/03 : SEC-006 (picomatch), SEC-009 (logout GET), SEC-010 (Host/proxy)
+  et DOC-003 restent ouverts sur leur périmètre. DOC-002/004/005 sont dans la
+  [cartographie](../CARTOGRAPHIE.md#écarts-entre-documentation-et-code).
+
+## Périmètre et garde-fous
+
+L'installation de Yann est la seule production connue, y compris
+`tests.yanntassy.fr` : aucun scan, charge, reset ou essai actif sur cet hébergement.
+Les essais visuels simples sont confiés à Yann ; lui demander de l'aide avant
+une vérification complexe. Aucun changement de dépendance, clé ou configuration
+locale pour poursuivre la détection. Ne jamais copier de secrets dans les fiches.
+
+Après la détection du lot 04, l'ordre proposé reste 05 ciblé comptes de service,
+12-MCP/12-jobs et 08-Form, puis 14-catalogues et 13-notifications/11-réseau.
+Ce repère ne clôture pas le lot courant et ne lance pas automatiquement les
+suivants. [PLAN.md](../PLAN.md) définit leurs phases D/C/R.
+
+`DERNIER_AUDIT` reste « aucun » : ni le cadrage ni une détection partielle ne
+constituent une référence d'audit complet pour le workflow automatique.

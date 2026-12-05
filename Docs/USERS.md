@@ -204,6 +204,11 @@ espace principal, puis `USER_ROLES_CRUD` sur **tous** les espaces où `MEMBER`
 est effectif. Elle exige aussi `USER_GROUPS_ASSIGN` sur l'espace principal et
 sur chaque espace propriétaire d'un groupe direct, même si ce groupe n'accorde
 pas `MEMBER`. Le serveur recalcule ces espaces au moment de la suppression.
+Cette autorité de suppression porte sur le compte entier : elle retire aussi
+ses autres attributions, y compris un rôle dans un Space où il n'a pas MEMBER
+et que l'appelant ne pourrait pas retirer séparément. Ce fonctionnement est
+explicitement conservé ; il ne modifie pas les règles d'attribution unitaire
+ni les protections des comptes ROOT et réservés.
 La suppression de son propre compte est refusée.
 
 Le compte courant ne peut jamais se retirer lui-même du groupe système

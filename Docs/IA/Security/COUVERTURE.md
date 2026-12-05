@@ -75,7 +75,17 @@ Les matrices [ROUTES.csv](ROUTES.csv) et [PERIMETRE.csv](PERIMETRE.csv)
 décrivent le cadrage courant, identifié par [CURRENT.json](Inventories/CURRENT.json).
 Leur actualisation ne renouvelle ni les avis de dépendances ni les validations
 des lots 02/03. Les preuves conservées dans `Evidence` restent attachées à leur
-révision ; les nouvelles surfaces sont **inventoriées, non auditées**.
+révision ; les nouvelles surfaces sont inventoriées ; leur examen local partiel au lot 04
+est détaillé dans son rapport, sans validation globale.
+
+## Apport du lot 04 en cours
+
+Le [rapport LOT-04](Reports/LOT-04.md) sépare D (détection), C (confirmation)
+et R (correction). Les premières preuves unitaires sont conservées ; la reprise
+courante est en détection seule. SEC-013 reste confirmé sur son périmètre,
+SEC-014 accepté explicitement ; SEC-015/016 sont des pistes à confirmer.
+Aucun de ces états ne vérifie une exigence ASVS entière. Le cadrage ASVS et
+ses statuts non vérifiés restent inchangés.
 
 ## Surfaces à examiner et responsabilité
 

@@ -9,19 +9,18 @@ et [inventaires](Inventories/CURRENT.json). Il recense 414 déclarations dans
 52 classes annotées et 2019 fichiers ; 263 déclarations sont candidates hors
 Matrix/Test, sous réserve d'activation des extensions facultatives.
 
-Cette mise à jour est limitée au **cadrage documentaire**, sans nouvel audit
-complet ni correctif applicatif. Les preuves existantes conservent leur utilité
-pour les constats et leurs corrections, mais ne valident pas le code modifié
-depuis. Les versions et avis du lot 02 doivent être réexaminés avant toute
-conclusion sur les dépendances actuelles. Les nouveaux points d'entrée et
-consommateurs partagés doivent aussi être couverts au lot 03.
+Le cadrage est suivi d'une analyse ACL/Spaces locale. Le mode courant est
+**D : détection seule**, sans nouveaux tests ni confirmation active. Les phases
+C (confirmation) et R (correction décidée) seront reprises séparément, notamment
+avec une autre IA choisie par Yann. Les preuves existantes restent attachées
+à leur révision ; elles ne valident pas les sources ou usages modifiés depuis.
 
 | Lot | État de l'analyse | Travail courant à couvrir |
 | --- | --- | --- |
 | 01 — Modèle de menace et couverture | Cadrage local actualisé | Inventaires et frontières à éprouver, aucune validation de sécurité |
 | 02 — Dépendances et secrets exposés | Partielle ; preuves de l'analyse précédente conservées | Verrous actuels dont sabre/vobject et SDK, SEC-006, images/bundles/ZIP et scripts de build |
 | 03 — HTTP, routage, CSRF | Analyse précédente locale ; corrections SEC-008/011/012 vérifiées sur leur périmètre | Nouvelles routes/exemptions, consommateurs FileResponse, SEC-009/010 et DOC-003 |
-| 04 — ACL et Spaces | En cours — [rapport](Reports/LOT-04.md), révision `592753b` | Socle ACL puis délégation, Form/hôtes, MCP, jobs, journal/audiences et catalogues ; aucune conclusion globale |
+| 04 — ACL et Spaces | 04-D partielle en cours — [rapport](Reports/LOT-04.md), reprise `362761f` ; C différée, R non lancée | SEC-013 confirmé antérieurement, SEC-014 accepté, SEC-015/016 à confirmer ; poursuivre révocations/caches, attributions automatiques et contenu |
 | 05 — Comptes et authentification | À lancer | Parcours utilisateurs et comptes de service/jetons d'API |
 | 06 — Sessions | À lancer | PHP/SQL, révocation, contexte navigateur et RunSession |
 | 07 — SSO et OAuth | À lancer | Identités fédérées, jetons et retours externes |
@@ -36,7 +35,8 @@ consommateurs partagés doivent aussi être couverts au lot 03.
 | 16 — Configuration et déploiement | À lancer | Défauts versionnés, puis installation réelle de Yann avec lui |
 | 17 — Revue croisée | À lancer | Rapprocher révision finale, lots, constats et matrices |
 
-États d'analyse : à lancer, en cours, partielle, analysée. Pour chaque lot,
+États d'analyse : à lancer, en cours, partielle, analysée ; préciser D/C/R
+séparément selon [la méthode](README.md#méthode-par-sujet--trois-phases-séparées). Pour chaque lot,
 préciser la révision, le périmètre réellement couvert, les preuves et limites.
 Une analyse ancienne reste valable pour ses preuves ; elle ne se prolonge pas
 automatiquement aux nouveaux appels d'un service partagé.
@@ -70,7 +70,9 @@ PHP et leur exposition au navigateur/serveur sont qualifiés séparément au lot
 | [SEC-011](Findings/Resolved/SEC-011.md) | Redirection hors site sur URI ambiguë — 03/16 | Modérée potentielle | Contrat de réponse et repli testés ; chemin/query légitime préservés | Redirection interne par défaut, départ SSO explicite autorisés | Corrigée et vérifiée localement ; serveur non éprouvé |
 | [SEC-012](Findings/Resolved/SEC-012.md) | Entrée tableau dans un paramètre scalaire — 03/08 | Faible | Refus tableaux/objets et API 400 sans contrôleur ni SQL | Validation de forme et erreur client 400 autorisées | Corrigée et vérifiée localement |
 | [SEC-013](Findings/Confirmed/SEC-013.md) | Blocage du compte et exécution auteur — 04/05/06/12 | Élevée selon permissions/scénarios publiés | Chaîne statique et sonde unitaire ; autorisation encore accordée au compte bloqué, refus après retrait de permission | Yann exige la suspension des exécutions sous le compte bloqué | Défaut confirmé localement ; correctif non réalisé |
-| [SEC-014](Findings/UnderReview/SEC-014.md) | Suppression de compte et rôle direct hors des Spaces MEMBER — 04/08 | Modérée proposée | Chaîne statique ; pas de reproduction SQL ; contrat USERS actuel plus large que le retrait unitaire de rôle | Étendre les contrôles aux rôles directs ou conserver l'autorité de suppression globale à décider | En étude, aucune correction |
+| [SEC-014](Findings/AcceptedRisks/SEC-014.md) | Suppression de compte et rôle direct hors des Spaces MEMBER — 04/08 | Impact potentiel modéré | Chaîne statique ; cascade SQL non reproduite | Conserver les conditions actuelles et leur effet global sur les autres rôles | Effet global accepté explicitement ; aucun correctif demandé |
+| [SEC-015](Findings/UnderReview/SEC-015.md) | Délégation contournable via réglages d'inscription — 04/05/08 | Élevée potentielle selon droits transmis | Chaîne statique, aucune reproduction | Confirmation différée, aucune décision de correction | UnderReview |
+| [SEC-016](Findings/UnderReview/SEC-016.md) | Retrait de droits hérités par détachement d'un groupe — 04/12 | Modérée potentielle | Chaîne statique ; règle de retrait à qualifier ; parentId omis devient 0 dans l'action | Confirmation différée, aucune décision de correction | UnderReview |
 
 États d'une fiche : à confirmer, en attente de décision, correction autorisée,
 corrigée à vérifier, vérifiée, risque accepté, reportée ou écartée avec motif.
@@ -113,9 +115,10 @@ Préciser si le comportement est volontaire, documenté ou contraire au contrat.
 ## Preuves
 
 Chemins et lignes à la révision analysée, chaîne entrée → contrôle → effet.
-Reproduction locale minimale avec données factices, résultat attendu/observé.
+En D : étapes de confirmation minimale à transmettre, sans les exécuter.
+En C : reproduction minimale si utile, données factices, résultat attendu/observé.
 Protections en aval examinées et raisons de leur efficacité/insuffisance.
-Contre-exemple ou hypothèse qui pourrait invalider le constat.
+Incertitudes restantes, critère de confirmation et contrôle pouvant réfuter la piste.
 Aucune valeur sensible ni procédure visant la production.
 
 ## Options proposées
@@ -144,8 +147,11 @@ Risques résiduels et conditions de réouverture.
   n'est autorisé par le cadrage ; `tests.yanntassy.fr` reste à préserver.
 - Actualiser les documents et inventaires en place, sans copies historiques
   inutiles ; conserver les preuves utiles aux constats et à leurs corrections.
-- Analyse sujet par sujet sur demande, puis décision de Yann avant correction.
-  Aucune vulnérabilité nouvelle n'est qualifiée par cette actualisation.
+- Mode courant : détection seule, fiches UnderReview prêtes à reprendre ;
+  confirmation distincte par Yann ou une autre IA. Aucun nouveau test/sonde
+  pendant D. Conserver les preuves acquises, sans déclasser les défauts établis.
+- Décision de Yann avant correction ; SEC-014 conserve les conditions de
+  suppression actuelles et leur effet global. SEC-013 reste un défaut à corriger.
 - Contrôles proportionnés ; confier les essais visuels simples à Yann et lui
   demander son aide avant un banc navigateur complexe ou un contrôle externe.
 - Médias/HLS publics par URL ; administrateurs de Space et auteurs de scénarios

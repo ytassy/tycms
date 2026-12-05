@@ -6,8 +6,8 @@ limites du lot sont dans son rapport. Ne pas recopier la fiche dans chaque lot.
 
 | Catégorie | Signification |
 | --- | --- |
-| `UnderReview` | Applicabilité, preuve ou qualification encore incomplète ; ni risque accepté ni faux positif établi. |
-| `Confirmed` | Constat confirmé, en attente de décision ou de correction/vérification. |
+| `UnderReview` | Piste détectée : applicabilité, preuve ou qualification encore incomplète. À transmettre pour confirmation ; pas une faille établie. |
+| `Confirmed` | Défaut étayé par une preuve suffisante (statique et/ou reproduction, limites précisées), en attente de décision ou correction/vérification. |
 | `Resolved` | Périmètre de correction décidé et vérifié, avec ses limites et conditions de réouverture. Cela ne prouve pas le déploiement. |
 | `AcceptedRisks` | Acceptation **explicite** par Yann, avec motif, périmètre et conditions de réexamen. |
 | `Dismissed` | Hypothèse écartée avec preuve et raison conservées. |
@@ -17,6 +17,19 @@ fiche et actualiser les liens lors d'un changement d'état ; conserver son ID.
 Une dépendance affectée, un scénario applicatif joignable et une exploitation
 reproduite sont trois niveaux de preuve différents. La gravité amont n'est
 pas attribuée automatiquement au projet.
+
+## Passage de la détection à la confirmation
+
+Le mode courant est la détection seule, décrit dans [la méthode](../README.md#méthode-par-sujet--trois-phases-séparées).
+Les nouvelles suspicions vont dans `UnderReview`. Ne pas déclasser les constats
+déjà étayés pour refléter un changement d'organisation. En confirmation, chercher
+à réfuter la piste avant de la promouvoir ; ni un test simplement « vert », ni
+l'absence d'un contrôle dans une seule méthode ne suffisent.
+
+Chaque fiche à transmettre contient : acteur et préconditions, comportement
+attendu/observé, chaîne de code précise, protections en aval, impact supposé,
+ce qui reste inconnu, puis un scénario minimal avec critères de confirmation
+et de réfutation. Ne pas coder ce scénario pendant la détection.
 
 ## Lot 02
 
@@ -51,6 +64,10 @@ pas attribuée automatiquement au projet.
 - [SEC-013](Confirmed/SEC-013.md) : le compte bloqué conserve ses autorisations
   dans le parcours auteur ; Yann exige la suspension de ces exécutions. Preuve
   statique et sonde unitaire, aucun correctif dans le lot d'analyse.
-- [SEC-014](UnderReview/SEC-014.md) : suppression de compte retirant indirectement
-  des rôles dans un Space sans MEMBER ; contrat de suppression à décider,
-  chaîne statique, cascade SQL non reproduite.
+- [SEC-014](AcceptedRisks/SEC-014.md) : Yann conserve explicitement les conditions
+  actuelles de suppression et leur effet global sur les autres rôles. Cascade
+  SQL décrite statiquement ; aucun correctif demandé.
+
+- À confirmer : [SEC-015](UnderReview/SEC-015.md), délégation via réglages
+  d'inscription ; [SEC-016](UnderReview/SEC-016.md), retrait de droits hérités
+  par détachement d'un groupe. Chaînes statiques, aucun nouveau test exécuté.

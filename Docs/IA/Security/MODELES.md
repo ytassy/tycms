@@ -22,6 +22,17 @@ Si les modèles 6.2 ne sont pas proposés, utiliser les replis sans interrompre
 le chantier. Une table de correspondance propre à chaque lot figure dans
 [le plan](PLAN.md). Ne pas confondre nom de modèle, effort et mode de vitesse.
 
+## Répartition décidée par Yann
+
+Utiliser la session d'analyse pour **D : détecter et documenter**. Transmettre
+chaque fiche `UnderReview` à une session distincte pour **C : confirmer ou
+réfuter**, avec une IA choisie par Yann ; ne pas consommer la phase D à coder
+les tests. **R : corriger et vérifier** vient après décision séparée.
+La qualité des preuves, des cas de refus et des limites documentées reste le
+critère de classement, quel que soit le modèle utilisé. Une chaîne complexe
+ou un risque grave peut justifier une seconde lecture ciblée si la confirmation
+reste incertaine ; le prix du modèle ne constitue ni une preuve ni une garantie.
+
 ## Économiser le quota sans affaiblir l'analyse
 
 - Commencer par un lot délimité et une révision connue ; transmettre le suivi
