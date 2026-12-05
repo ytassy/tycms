@@ -21,6 +21,7 @@
 			<ty_catalog v-if="page == 'ty_catalog'"></ty_catalog>
 			<automation v-if="page == 'automation'"></automation>
 			<forms v-if="page == 'forms'"></forms>
+			<dataviz v-if="page == 'dataviz'"></dataviz>
 			<users v-if="page == 'users'"></users>
 			<user_assignments v-if="page == 'user_assignments'"></user_assignments>
 			<user_groups v-if="page == 'user_groups'"></user_groups>
@@ -60,12 +61,13 @@ import extensions from '../../components/administrator/extensions/index.vue'
 import ty_catalog from '../../components/administrator/ty_catalog/index.vue'
 import automation from '../../components/administrator/automation/index.vue'
 import forms from '../../components/administrator/forms/index.vue'
+import dataviz from '../../components/administrator/dataviz/index.vue'
 import service_accounts from '../../components/administrator/service_accounts/index.vue'
 import journal from '../../components/administrator/journal/index.vue'
 
 export default {
 
-	components: { dashboard, journal, fonts, info_system, users, user_assignments, user_groups, roles, spaces, languages, email_templates, sso_providers, admin_ai, pages, menus, medias, extensions, ty_catalog, automation, forms, service_accounts },
+	components: { dashboard, journal, fonts, info_system, users, user_assignments, user_groups, roles, spaces, languages, email_templates, sso_providers, admin_ai, pages, menus, medias, extensions, ty_catalog, automation, forms, dataviz, service_accounts },
 
 	props: {
 		id: { type: [String, Number], default: null },
@@ -98,6 +100,7 @@ export default {
 						{ page: 'spaces', label: 'Espaces', icon: 'fa-solid fa-building', permission: 'SPACE_EDIT' },
 						{ page: 'automation', label: 'Automatisations', icon: 'fa-solid fa-diagram-project', permission: 'plg_automation__VIEW' },
 						{ page: 'forms', label: 'Formulaires', icon: 'fa-solid fa-clipboard-question', permission: 'plg_form__VIEW' },
+						{ page: 'dataviz', label: 'Dataviz', icon: 'fa-solid fa-chart-column', permission: 'plg_dataviz__VIEW' },
 						{ page: 'languages', label: 'Traductions', icon: 'fa-solid fa-language', permission: 'LANG_OVERRIDE_CRUD' },
 						{ page: 'email_templates', label: 'Modèles d’e-mails', icon: 'fa-solid fa-envelope-open-text', permission: 'EMAIL_TEMPLATE_EDIT' },
 						{ page: 'ai', label: 'Assistance IA', icon: 'fa-solid fa-wand-magic-sparkles', permission: 'SPACE_ADMIN' },
@@ -106,7 +109,9 @@ export default {
 						{ page: 'pages', label: 'Pages', icon: 'fa-solid fa-file-lines', permission: 'PAGE_READ' },
 						{ page: 'fonts', label: 'Polices', icon: 'fa-solid fa-font', permission: 'FONT_ADD' },
 						{ page: 'medias', label: 'Médias', icon: 'fa-solid fa-images', permission: 'MEDIA_READ' },
-					].filter(item => item.page === 'dashboard' || (item.page === 'automation'
+					].filter(item => item.page === 'dashboard' || (item.page === 'dataviz'
+							? this.hasDataVizPermission
+							: item.page === 'automation'
 						? this.hasAutomationPermission
 						: item.page === 'ty_catalog'
 							? this.hasTyCatalogPermission
@@ -206,6 +211,11 @@ export default {
 			// Une extension désactivée ne reçoit ni contrôleur ni route.
 			return this.conf.getExtensions().includes('plg_form')
 				&& this.acl.hasGlobalPermission('plg_form__VIEW')
+		},
+		hasDataVizPermission() {
+			// Une extension désactivée ne reçoit ni contrôleur ni route.
+			return this.conf.getExtensions().includes('plg_dataviz')
+				&& this.acl.hasGlobalPermission('plg_dataviz__VIEW')
 		},
 	},
 	watch: {

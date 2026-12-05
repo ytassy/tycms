@@ -67,7 +67,7 @@ class ConfigurationBase
     // Laisser vide pour désactiver la route /queue-worker.
     public string $job_worker_token = '';
 
-    // Jeton qui autorise la création de datasets SQL libres dans Dataviz.
+    // Jeton de sécurité qui autorise la création de datasets SQL libres dans Dataviz.
     // Laisser vide pour désactiver l'éditeur SQL, même pour ROOT. Ce secret
     // n'est jamais stocké en base ni renvoyé au navigateur.
     public string $dataviz_sql_token = '';

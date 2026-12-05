@@ -100,6 +100,12 @@ if (roots.length > 0) {
 				routes: [
 					{ path: '/forms/:formId(\\d+)/edit', name: 'admin-form-edit', component: routePlaceholder, meta: { page: 'forms' } },
 					{ path: '/forms/:formId(\\d+)/responses', name: 'admin-form-responses', component: routePlaceholder, meta: { page: 'forms' } },
+					{ path: '/dataviz', name: 'admin-dataviz', component: routePlaceholder, meta: { page: 'dataviz' } },
+					{ path: '/dataviz/datasets', name: 'admin-dataviz-datasets', component: routePlaceholder, meta: { page: 'dataviz' } },
+					{ path: '/dataviz/datasets/new', name: 'admin-dataviz-dataset-new', component: routePlaceholder, meta: { page: 'dataviz' } },
+					{ path: '/dataviz/datasets/:datasetId(\\d+)/edit', name: 'admin-dataviz-dataset-edit', component: routePlaceholder, meta: { page: 'dataviz' } },
+					{ path: '/dataviz/charts', name: 'admin-dataviz-charts', component: routePlaceholder, meta: { page: 'dataviz' } },
+					{ path: '/dataviz/dashboards', name: 'admin-dataviz-dashboards', component: routePlaceholder, meta: { page: 'dataviz' } },
 					{ path: '/:page?', name: 'admin-page', component: routePlaceholder },
 					{ path: '/:pathMatch(.*)*', name: 'admin-unknown', component: routePlaceholder },
 				],

@@ -5,17 +5,18 @@ suit les décisions et les lots du [chantier Dataviz](IA/CurrentWorks/DATAVIZ.md
 
 ## État livré
 
-Le lot 0 fournit le socle serveur :
+Les lots 0 et 1a fournissent le socle serveur et l’éditeur de datasets :
 
 - trois tables (`dataviz_datasets`, `dataviz_charts`, `dataviz_dashboards`) ;
 - les permissions `VIEW`, `EDIT` et `SQL` ;
 - le registre des datasets fournis par les extensions ;
 - le moteur de requête en lecture seule ;
 - le moteur de variables SQL (`{{nom}}` et blocs optionnels `[[ ... ]]`) ;
-- les datasets `plg_tracking` (`pageviews`, `sessions`, `events`).
+- les datasets `plg_tracking` (`pageviews`, `sessions`, `events`) ;
+- l’écran **Dataviz** à trois onglets (Datasets, Graphiques, Tableaux de bord) et son API d’édition des datasets SQL ;
+- le contrôle du jeton de sécurité, mémorisé une heure dans la session serveur.
 
-Aucun écran d’administration n’est encore livré. Les graphiques, l’éditeur de
-dashboard et l’éditeur SQL arrivent aux lots suivants.
+Les graphiques et les tableaux de bord arrivent aux lots suivants.
 
 ## Fournir des datasets
 
@@ -119,12 +120,46 @@ Un dataset SQL est stocké dans `dataviz_datasets` et référencé par `sql:<id>
 Il peut joindre les tables directement, sans encapsulation, pour préserver les
 performances. Sa requête est exécutée en lecture seule.
 
-La création depuis l’administration appartient au lot suivant. Elle exigera :
+La création depuis l’administration exige :
 
 - la permission `plg_dataviz__SQL`, accordable uniquement par ROOT ;
 - le token `dataviz_sql_token` de `configuration.php`, vide pour désactiver
   la fonction ;
 - un `SELECT` ou un `WITH` unique, sans écriture, fichier, verrou ni procédure.
+
+Le jeton est saisi dans un champ mot de passe en haut de l’éditeur. Il n’est
+jamais enregistré et voyage dans l’en-tête `X-Dataviz-Sql-Token` des requêtes
+POST. Une validation réussie mémorise un déverrouillage de **une heure** dans
+la session serveur (cookie HttpOnly) : le jeton n’est jamais conservé dans le
+navigateur, et le champ disparaît tant que la session reste déverrouillée.
+
+L’éditeur est une pleine page routée, pas une modale :
+
+| Route | Usage |
+| --- | --- |
+| `#/dataviz/datasets` | Liste des datasets. |
+| `#/dataviz/datasets/new` | Nouveau dataset SQL. |
+| `#/dataviz/datasets/{id}/edit` | Modification d’un dataset SQL. |
+| `#/dataviz/charts` | Onglet des graphiques, à venir. |
+| `#/dataviz/dashboards` | Onglet des tableaux de bord, à venir. |
+
+Le bouton **Enregistrer** reste sur l’éditeur ; **Enregistrer et fermer**
+revient à la liste. Une création réussie bascule l’URL vers la route d’édition
+du dataset créé.
+
+L’API d’édition est servie sous `/administrator/api/dataviz` :
+
+| Route | Usage |
+| --- | --- |
+| `GET /` | Catalogue du Space courant et capacités du compte. |
+| `POST /datasets` | Créer un dataset SQL. |
+| `POST /datasets/{id}/update` | Modifier un dataset SQL. |
+| `POST /datasets/{id}/delete` | Supprimer un dataset SQL. |
+| `POST /test` | Tester un brouillon sans l’enregistrer. |
+
+Les écritures ne sont pas enveloppées dans une transaction HTTP : le moteur
+de lecture ouvre sa propre transaction `READ ONLY`. Une écriture reste une
+instruction unique ; l’introspection des colonnes précède l’enregistrement.
 
 Un dataset SQL peut lire hors du Space courant. C’est le risque assumé par ROOT
 en accordant la permission ; sa description le rappelle dans l’écran des rôles.
@@ -134,8 +169,8 @@ en accordant la permission ; sa description le rappelle dans l’écran des rôl
 `DatasetQueryEngine` expose :
 
 - `catalog($spaceId, $includeSql)` : datasets autorisés pour le compte ;
-- `run($datasetId, $spaceId, $limit)` : colonnes, lignes et indicateur de
-  troncature ;
+- `run($datasetId, $spaceId, $limit, $parameters)` : colonnes, lignes et
+  indicateur de troncature ;
 - `canAuthorSql($spaceId)` : vérification de la permission d’écriture SQL.
 
 Toute lecture passe par `ReadOnlyQueryRunner` :
@@ -170,17 +205,18 @@ php src/releases/vdev/vendor/bin/phpunit \
 ./docker/dev/php.sh tools/test_db_prepare.php --reset
 ./docker/dev/php.sh releases/vdev/vendor/bin/phpunit \
   --configuration releases/vdev/phpunit.xml --testsuite integration \
-  --filter 'DataVizQueryIntegrationTest|DataVizSchemaMigrationTest'
+  --filter 'DataViz'
 ```
 
 Les tests couvrent le garde SQL, les définitions, le registre, les permissions,
 l’absence de colonnes sensibles dans `plg_tracking`, le filtre Space, la
-lecture seule et la limite de lignes.
+lecture seule, la limite de lignes, le jeton de sécurité et le cycle création → test →
+modification → suppression d’un dataset SQL.
 
 ## Limites actuelles
 
-- Aucune interface d’administration.
-- Le token SQL n’est pas encore branché : il le sera avec l’éditeur du lot 1.
+- L’éditeur SQL est le seul écran livré ; les graphiques et les dashboards
+  restent à faire.
 - Les paramètres de dashboard ne sont pas encore reliés aux paramètres de
   dataset ; le moteur accepte déjà les valeurs par appel.
 - Pas de cache, de versionnement ni de planification.

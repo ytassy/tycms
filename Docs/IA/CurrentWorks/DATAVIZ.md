@@ -153,7 +153,7 @@ Chaque dataset de code ajoute sa propre permission de lecture, par exemple
 `plg_dataviz__SQL` ne conditionne que l’**écriture** du dataset, pas la lecture
 d’un chart qui l’utilise.
 
-## Token SQL
+## Jeton de sécurité
 
 `dataviz_sql_token` est défini dans `configuration.php`, sur le modèle de
 `cron_token`. Vide, la fonction est désactivée.
@@ -161,8 +161,10 @@ d’un chart qui l’utilise.
 - Longueur minimale, comparaison `hash_equals`.
 - Jamais journalisé, jamais renvoyé, jamais stocké en session ni en base.
 - Champ `password` en haut de l’éditeur, conservé en mémoire seulement.
+- Une validation réussie déverrouille la session serveur pendant une heure ;
+  le jeton n’est jamais conservé dans le navigateur.
 - Exigé pour tout le monde, y compris ROOT.
-- Requête HTTP en `POST`, CSRF commun, limitation des tentatives.
+- Requête HTTP en `POST`, en-tête `X-Dataviz-Sql-Token`, CSRF commun.
 
 Un échec de token est journalisé avec le compte et le Space, sans le secret ni
 le SQL.
@@ -196,9 +198,29 @@ un identifiant qualifié ou `sql:<id>`, sans clé étrangère.
 | Lot | Contenu | État |
 | --- | --- | --- |
 | 0. Socle | Extension, schéma, permissions, registre, garde SQL, moteur lecture seule, variables et blocs optionnels, datasets `plg_tracking`, tests. | Livré. |
-| 1. Explorateur | Catalogue des datasets, éditeur de chart, ECharts, aperçu, enregistrement. | À faire. |
+| 1a. Éditeur de datasets | Écran Dataviz à trois onglets, routes de pleine page, API, jeton de sécurité avec déverrouillage d’une heure, CRUD des datasets SQL, test, paramètres et introspection. | Livré. |
+| 1b. Graphiques | ECharts, types, agrégation serveur, aperçu et enregistrement. | À faire. |
 | 2. Dashboards | CRUD, onglets, paramètres, grille, rôle requis, consultation. | À faire. |
 | 3. Diffusion | Composant de page, partage, export, cache et cartes. | À faire. |
+
+## Éditeur SQL
+
+L’écran **Dataviz** du menu d’administration est organisé en trois onglets :
+Datasets, Graphiques et Tableaux de bord. Il liste les datasets du Space
+courant. Les datasets de code sont en lecture seule ; un compte qui détient
+`plg_dataviz__SQL` peut créer, tester, modifier et supprimer un dataset SQL.
+Le jeton est saisi dans un champ mot de passe, conservé en mémoire et transmis
+par l’en-tête `X-Dataviz-Sql-Token`. Une validation réussie le mémorise une
+heure dans la session serveur, sans stockage navigateur.
+
+L’édition utilise des routes de pleine page (`#/dataviz/datasets/new` et
+`#/dataviz/datasets/{id}/edit`) plutôt qu’une modale. Les boutons **Enregistrer**
+et **Enregistrer et fermer** partagent la même validation.
+
+L’API est servie sous `/administrator/api/dataviz` et les écritures ne sont
+pas enveloppées dans une transaction HTTP : le moteur de lecture ouvre sa
+propre transaction `READ ONLY`. Un jeton refusé est journalisé avec le compte
+et le Space, jamais avec le secret ni le SQL.
 
 ## Vérifications
 
@@ -212,22 +234,23 @@ php src/releases/vdev/vendor/bin/phpunit \
 ./docker/dev/php.sh tools/test_db_prepare.php --reset
 ./docker/dev/php.sh releases/vdev/vendor/bin/phpunit \
   --configuration releases/vdev/phpunit.xml --testsuite integration \
-  --filter 'DataVizQueryIntegrationTest|DataVizSchemaMigrationTest'
+  --filter 'DataViz'
 ```
 
 Les tests couvrent le garde SQL (dont les commentaires exécutables), les
 définitions, le registre, les permissions, l’absence de colonnes sensibles dans
-`plg_tracking`, le filtre Space, la lecture seule, la limite de lignes et le
-schéma migré.
+`plg_tracking`, le filtre Space, la lecture seule, la limite de lignes, le
+schéma migré, le jeton de sécurité et le cycle création → test → modification →
+suppression d’un dataset SQL.
 
 ## Limites et points ouverts
 
 - Le SQL libre n’est pas isolé par Space. ROOT assume ce risque en accordant
   `plg_dataviz__SQL`.
-- Le token SQL n’est pas encore vérifié : seule la permission est contrôlée.
-  L’éditeur du lot 1 ajoutera le champ et la comparaison serveur.
 - Le moteur ne doit pas être appelé dans une transaction d’écriture :
   `START TRANSACTION READ ONLY` clôt implicitement une transaction ouverte.
+- Le jeton de sécurité n’a pas encore de limitation de débit dédiée ; il est refusé et
+  journalisé, mais un compte autorisé peut enchaîner les tentatives.
 - La clé étrangère du rôle requis bloque la suppression d’un rôle référencé,
   mais le message de l’écran des rôles n’est pas encore raccordé ; à traiter
   avec les dashboards du lot 2.

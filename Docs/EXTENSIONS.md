@@ -855,14 +855,16 @@ serveur fournit trois tables, les permissions `VIEW`, `EDIT` et `SQL`, un
 registre de datasets alimenté par les extensions, un moteur de requête en
 lecture seule et un moteur de variables SQL. Les datasets `plg_tracking` sont
 les premiers exposés ; ils peuvent déclarer des paramètres et des blocs
-optionnels.
+optionnels. L’écran **Dataviz** liste les datasets du Space courant et permet
+à un compte autorisé de créer, tester et modifier un dataset SQL avec le jeton
+de sécurité `dataviz_sql_token`.
 
 Une extension fournit ses datasets en implémentant
 `DataViz\Dataset\IDatasetProvider` ; le registre qualifie chaque
 identifiant avec son propriétaire réel. Le SQL libre est une capacité séparée :
-la permission `plg_dataviz__SQL` n’est accordable que par ROOT et sera
-protégée par un token de `configuration.php`. Les écrans d’administration,
-graphiques et tableaux de bord ne sont pas encore livrés.
+la permission `plg_dataviz__SQL` n’est accordable que par ROOT et est
+protégée par le jeton de sécurité de `configuration.php`. Les graphiques et
+les tableaux de bord ne sont pas encore livrés.
 
 Le contrat d’usage est dans le [guide Dataviz](DATAVIZ.md) ; la conception et
 les lots sont dans le [chantier Dataviz](IA/CurrentWorks/DATAVIZ.md).

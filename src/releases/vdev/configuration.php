@@ -48,6 +48,9 @@ class Configuration extends ConfigurationBase
 
     public string $job_worker_token = "dev";
 
+    // Jeton DEV de l’éditeur SQL Dataviz. Ne pas réutiliser en production.
+    public string $dataviz_sql_token = 'dataviz-dev-sql-token-2f8c1a7e4b9d6c3f5a0e8b1d4c7a9e2f';
+
     // Limites spécifiques à cet environnement ; les autres options sont héritées.
     public int $page_max_size = 2_000_000;
     public int $page_diagram_max_size = 500_000;

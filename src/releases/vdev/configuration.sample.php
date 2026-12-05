@@ -26,7 +26,7 @@ class Configuration extends ConfigurationBase
     // Jeton du worker de la file de jobs, appelé par un second CRON.
     // public $job_worker_token = 'REMPLACER_PAR_UN_JETON_LONG_ET_ALEATOIRE';
 
-    // Jeton de l'éditeur SQL libre de Dataviz. Vide = fonction désactivée.
+    // Jeton de sécurité de l'éditeur SQL libre de Dataviz. Vide = fonction désactivée.
     // public $dataviz_sql_token = 'REMPLACER_PAR_UN_JETON_LONG_ET_ALEATOIRE';
 
     // Déclenchement de la file par le trafic du site. Actif par défaut ;

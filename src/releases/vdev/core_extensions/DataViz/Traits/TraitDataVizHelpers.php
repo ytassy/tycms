@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace YTassy\Tycms\CoreExts\DataViz\Traits;
 
 use YTassy\Tycms\CoreExts\DataViz\Dataset\SqlDatasetRepository;
+use YTassy\Tycms\CoreExts\DataViz\Query\DatasetQueryEngine;
 use YTassy\Tycms\CoreExts\DataViz\Query\ReadOnlyQueryRunner;
+use YTassy\Tycms\CoreExts\DataViz\Query\SqlAccessToken;
 
 /**
  * Accès typés aux services de Dataviz.
@@ -22,5 +24,13 @@ trait TraitDataVizHelpers
 
     protected ReadOnlyQueryRunner $datavizReadOnlyQueryRunner {
         get { return $this->getSharedExtensionsClass(ReadOnlyQueryRunner::class); }
+    }
+
+    protected SqlAccessToken $datavizSqlAccessToken {
+        get { return $this->getSharedExtensionsClass(SqlAccessToken::class); }
+    }
+
+    protected DatasetQueryEngine $datavizEngine {
+        get { return $this->getSharedExtensionsClass(DatasetQueryEngine::class); }
     }
 }

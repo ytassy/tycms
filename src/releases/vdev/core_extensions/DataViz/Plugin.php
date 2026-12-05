@@ -6,6 +6,7 @@ namespace YTassy\Tycms\CoreExts\DataViz;
 
 use Override;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\BasePermissions;
+use YTassy\Tycms\CoreExts\DataViz\Controller\DataVizAdminController;
 use YTassy\Tycms\CoreExts\DataViz\Dataset\DatasetRegistry;
 use YTassy\Tycms\CoreExts\DataViz\Dataset\IDatasetProvider;
 use YTassy\Tycms\CoreExts\DataViz\Migration\Mig_1_0_0;
@@ -55,6 +56,13 @@ final class Plugin extends BasePlugin
     public function coreOnRegisterAclPermissions(): ?BasePermissions
     {
         return new Permissions($this);
+    }
+
+    public function getControllers(): array
+    {
+        return [
+            new DataVizAdminController($this),
+        ];
     }
 
     public function coreRegisterConfigForm(): ?Form
