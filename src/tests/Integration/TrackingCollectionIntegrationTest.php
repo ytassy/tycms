@@ -9,6 +9,7 @@ use PHPUnit\Framework\TestCase;
 use YTassy\Tycms\Application;
 use YTassy\Tycms\CoreExts\Core\Cron\CronTick;
 use YTassy\Tycms\Request\Request;
+use YTassy\Tycms\Request\RequestMethod;
 use YTassy\Tycms\Tests\Support\Integration\TestDatabase;
 use YTassy\Tycms\Tests\Support\Integration\TestEnvironment;
 use YTassy\Tycms\Tests\Support\Integration\TestFixtures;
@@ -40,6 +41,8 @@ final class TrackingCollectionIntegrationTest extends TestCase
             'store_bots' => true,
             'retention_days' => 365,
             'bot_retention_days' => 90,
+            'respect_dnt' => true,
+            'respect_gpc' => true,
         ]);
     }
 
@@ -53,6 +56,8 @@ final class TrackingCollectionIntegrationTest extends TestCase
             'store_bots' => true,
             'retention_days' => 365,
             'bot_retention_days' => 90,
+            'respect_dnt' => true,
+            'respect_gpc' => true,
         ]);
     }
 
@@ -83,6 +88,12 @@ final class TrackingCollectionIntegrationTest extends TestCase
         self::assertSame((int) $session->id, (int) $pageview->session_id);
         self::assertSame('/fr/', (string) $pageview->path);
         self::assertSame(1, (int) $pageview->page_index);
+
+        // Le tag est injecté par MainTemplate via IPageScriptProvider.
+        self::assertStringContainsString(ASSETS_CORE_PATH . '/plg_tracking/client.js', (string) $response->body);
+        self::assertStringContainsString('data-session="' . $session->session_key . '"', (string) $response->body);
+        self::assertStringContainsString('data-page="' . $pageview->id . '"', (string) $response->body);
+        self::assertStringContainsString('data-scroll="25,50,75,100"', (string) $response->body);
     }
 
     #[Test]
@@ -92,6 +103,34 @@ final class TrackingCollectionIntegrationTest extends TestCase
 
         self::assertSame(200, $response->code, (string) $response->body);
         self::assertSame(0, $this->trackingSessionCount());
+    }
+
+
+    #[Test]
+    public function gpcIsRespectedByDefault(): void
+    {
+        $response = $this->request('/fr/', $this->htmlHeaders() + ['Sec-GPC' => '1']);
+
+        self::assertSame(200, $response->code, (string) $response->body);
+        self::assertStringNotContainsString(
+            ASSETS_CORE_PATH . '/plg_tracking/client.js',
+            (string) $response->body,
+        );
+    }
+
+    #[Test]
+    public function gpcCanBeIgnoredForThisSpace(): void
+    {
+        $this->configure(['enabled' => true, 'js_events_enabled' => true, 'respect_gpc' => false]);
+
+        $response = $this->request('/fr/', $this->htmlHeaders() + ['Sec-GPC' => '1']);
+
+        self::assertSame(200, $response->code, (string) $response->body);
+        self::assertStringContainsString(
+            ASSETS_CORE_PATH . '/plg_tracking/client.js',
+            (string) $response->body,
+        );
+        self::assertStringContainsString('data-respect-gpc="0"', (string) $response->body);
     }
 
     #[Test]
@@ -194,6 +233,119 @@ final class TrackingCollectionIntegrationTest extends TestCase
         self::assertSame(0, (int) $db->query(
             'SELECT COUNT(*) AS total FROM tracking_pageviews WHERE session_id = ' . $sessionId,
         )->fetch_object()->total);
+    }
+
+
+    #[Test]
+    public function theClientScriptIsPresentInCoreAssets(): void
+    {
+        $path = APP_ROOT . '/public' . ASSETS_CORE_PATH . '/plg_tracking/client.js';
+
+        self::assertFileExists($path);
+        $content = file_get_contents($path);
+        self::assertIsString($content);
+        self::assertStringContainsString('document.currentScript', $content);
+    }
+
+    #[Test]
+    public function theBeaconUpdatesTimeScrollAndEvents(): void
+    {
+        $pageResponse = $this->request('/fr/', $this->htmlHeaders());
+        self::assertSame(200, $pageResponse->code, (string) $pageResponse->body);
+
+        $session = $this->database->connection()->query(
+            'SELECT * FROM tracking_sessions WHERE space_id = ' . TestFixtures::SITE_SPACE_ID,
+        )->fetch_object();
+        $pageview = $this->database->connection()->query(
+            'SELECT * FROM tracking_pageviews WHERE space_id = ' . TestFixtures::SITE_SPACE_ID,
+        )->fetch_object();
+
+        self::assertNotFalse($session);
+        self::assertNotFalse($pageview);
+
+        $payload = [
+            'session' => (string) $session->session_key,
+            'page' => (int) $pageview->id,
+        ];
+
+        $time = $this->beacon($payload + ['type' => 'time', 'value' => 35, 'scroll' => 60]);
+        self::assertSame(204, $time->code);
+
+        $page = $this->database->connection()->query(
+            'SELECT time_on_page_sec, scroll_max_pct FROM tracking_pageviews WHERE id = ' . (int) $pageview->id,
+        )->fetch_object();
+        self::assertSame(35, (int) $page->time_on_page_sec);
+        self::assertSame(60, (int) $page->scroll_max_pct);
+
+        $sessionState = $this->database->connection()->query(
+            'SELECT duration_sec, score FROM tracking_sessions WHERE id = ' . (int) $session->id,
+        )->fetch_object();
+        self::assertSame(35, (int) $sessionState->duration_sec);
+        self::assertGreaterThan(25, (int) $sessionState->score);
+
+        // Un second temps cumulé ajoute seulement le delta, pas la valeur entière.
+        $this->beacon($payload + ['type' => 'time', 'value' => 40, 'scroll' => 80]);
+        $page = $this->database->connection()->query(
+            'SELECT time_on_page_sec, scroll_max_pct FROM tracking_pageviews WHERE id = ' . (int) $pageview->id,
+        )->fetch_object();
+        self::assertSame(40, (int) $page->time_on_page_sec);
+        self::assertSame(80, (int) $page->scroll_max_pct);
+        $sessionDuration = $this->database->connection()->query(
+            'SELECT duration_sec FROM tracking_sessions WHERE id = ' . (int) $session->id,
+        )->fetch_object();
+        self::assertSame(40, (int) $sessionDuration->duration_sec);
+
+        $click = $this->beacon($payload + ['type' => 'click', 'label' => 'Acheter']);
+        self::assertSame(204, $click->code);
+
+        $event = $this->database->connection()->query(
+            'SELECT * FROM tracking_events WHERE session_id = ' . (int) $session->id . ' ORDER BY id DESC LIMIT 1',
+        )->fetch_object();
+        self::assertNotFalse($event);
+        self::assertSame('click', (string) $event->event_type);
+        self::assertSame('Acheter', (string) $event->event_label);
+        self::assertSame((int) $pageview->id, (int) $event->pageview_id);
+        self::assertSame('/fr/', (string) $event->path);
+
+        // Une origine étrangère ou une clé inconnue ne modifie rien.
+        $wrongOrigin = $this->beacon($payload + ['type' => 'time', 'value' => 99], ['Origin' => 'https://evil.test']);
+        self::assertSame(204, $wrongOrigin->code);
+
+        $wrongKey = $this->beacon(['session' => str_repeat('f', 64), 'page' => (int) $pageview->id, 'type' => 'click', 'label' => 'X']);
+        self::assertSame(204, $wrongKey->code);
+
+        $page = $this->database->connection()->query(
+            'SELECT time_on_page_sec FROM tracking_pageviews WHERE id = ' . (int) $pageview->id,
+        )->fetch_object();
+        self::assertSame(40, (int) $page->time_on_page_sec);
+
+        self::assertSame(1, (int) $this->database->connection()->query(
+            'SELECT COUNT(*) AS total FROM tracking_events WHERE session_id = ' . (int) $session->id,
+        )->fetch_object()->total);
+    }
+
+    /**
+     * @param array<string, mixed> $body
+     * @param array<string, string> $headers
+     */
+    private function beacon(array $body, array $headers = []): object
+    {
+        $request = new Request(
+            method: RequestMethod::POST,
+            uri: '/tracking/api/event',
+            headers: array_merge([
+                'Accept' => 'application/json',
+                'Content-Type' => 'application/json',
+                'Origin' => 'http://' . TestFixtures::SITE_HOST,
+            ], $headers),
+            body: $body,
+            host: TestFixtures::SITE_HOST,
+        );
+
+        $application = new Application($this->environment->configuration());
+        $application->initialiseOrThrow($request);
+
+        return $application->executeAndGetResponse();
     }
 
     /** @return array<string, string> */

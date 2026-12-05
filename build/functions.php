@@ -84,7 +84,7 @@ function releaseSource(string $path): bool
             && !str_ends_with($relative, '.gitignore');
     }
 
-    return str_starts_with($relative, 'tpl_main/');
+    return str_starts_with($relative, 'tpl_main/') || str_starts_with($relative, 'plg_tracking/');
 }
 
 /** Éviter le shell pour les chemins, arguments et commandes des outils. */
@@ -422,6 +422,7 @@ function compileRelease(string $work, string $distribution): void
         "public/assets_core_v$suffix/plg_core/js/extension-api.js",
         "public/assets_core_v$suffix/plg_core/images/logo_tycms_1.webp",
         "public/assets_core_v$suffix/plg_core/.vite/manifest.json",
+        "public/assets_core_v$suffix/plg_tracking/client.js",
         "public/assets_core_v$suffix/plg_core/runtime/prod/vue.js",
         "public/assets_core_v$suffix/plg_core/mermaid/lib/mermaid.mjs",
         "public/assets_core_v$suffix/plg_core/mermaid/runtime.mjs"] as $file) {

@@ -102,6 +102,23 @@ final class ConfigurationForm
                                 . 'Désactivez uniquement si vous devez conserver l’IP complète pour une finalité documentée.',
                         ],
                         [
+                            'name' => 'respect_dnt',
+                            'type' => 'core.switch',
+                            'label' => 'Respecter l’en-tête DNT',
+                            'default' => $defaults['respect_dnt'],
+                            'description' => 'Lorsqu’il est actif, un navigateur qui envoie DNT: 1 n’est pas suivi et ne reçoit pas le tag. '
+                                . 'Le cookie de refus reste toujours respecté, même si cette option est désactivée.',
+                        ],
+                        [
+                            'name' => 'respect_gpc',
+                            'type' => 'core.switch',
+                            'label' => 'Respecter Global Privacy Control',
+                            'default' => $defaults['respect_gpc'],
+                            'description' => 'Brave envoie Sec-GPC: 1 par défaut. Désactiver cette option permet de mesurer ces navigateurs, '
+                                . 'mais affaiblit le signal de refus : à réserver à un test ou à une base légale adaptée. '
+                                . 'Le cookie de refus reste toujours respecté.',
+                        ],
+                        [
                             'name' => 'ip_source',
                             'type' => 'core.select',
                             'label' => 'Adresse IP du client',
@@ -159,6 +176,55 @@ final class ConfigurationForm
                                 ['value' => 'city', 'label' => 'Pays, région, ville et coordonnées'],
                             ],
                             'description' => 'Le niveau le plus détaillé augmente la précision et la quantité de données personnelles conservées.',
+                        ],
+                    ],
+                ],
+                [
+                    'id' => 'events',
+                    'label' => 'Événements navigateur',
+                    'fields' => [
+                        [
+                            'type' => 'core.note',
+                            'description' => 'Le script est chargé uniquement sur les pages publiques suivies, sans cookie supplémentaire. '
+                                . 'Il envoie le temps passé, la profondeur de scroll, les clics marqués, les téléchargements et, si activé, la lecture vidéo Bunny. '
+                                . 'Il respecte DNT et Global Privacy Control.',
+                        ],
+                        [
+                            'name' => 'js_events_enabled',
+                            'type' => 'core.switch',
+                            'label' => 'Activer les événements navigateur',
+                            'default' => $defaults['js_events_enabled'],
+                            'description' => 'Ajoute le tag et l’endpoint de beacon aux pages suivies. Sans ce réglage, seules les pages vues sont enregistrées.',
+                        ],
+                        [
+                            'name' => 'scroll_thresholds',
+                            'type' => 'core.text',
+                            'label' => 'Seuils de scroll (%)',
+                            'default' => $defaults['scroll_thresholds'],
+                            'validation' => ['maxLength' => 100],
+                            'description' => 'Valeurs séparées par des virgules, entre 1 et 100. Exemple : 25,50,75,100. '
+                                . 'Chaque seuil est envoyé une fois par page. Vide = aucun suivi du scroll.',
+                        ],
+                        [
+                            'name' => 'track_downloads',
+                            'type' => 'core.switch',
+                            'label' => 'Suivre les téléchargements',
+                            'default' => $defaults['track_downloads'],
+                            'description' => 'Détecte les liens de fichiers courants (PDF, documents, archives, médias) et les éléments data-track-download.',
+                        ],
+                        [
+                            'name' => 'track_outbound',
+                            'type' => 'core.switch',
+                            'label' => 'Suivre les liens sortants',
+                            'default' => $defaults['track_outbound'],
+                            'description' => 'Enregistre un clic vers un autre domaine. Désactivé par défaut pour éviter le bruit.',
+                        ],
+                        [
+                            'name' => 'track_video',
+                            'type' => 'core.switch',
+                            'label' => 'Suivre les vidéos Bunny',
+                            'default' => $defaults['track_video'],
+                            'description' => 'Écoute uniquement les messages de l’iframe Bunny attendue. Désactivé par défaut.',
                         ],
                     ],
                 ],

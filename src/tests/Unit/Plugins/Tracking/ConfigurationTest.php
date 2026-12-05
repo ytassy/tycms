@@ -26,6 +26,10 @@ final class ConfigurationTest extends TestCase
         self::assertSame($defaults['ignore_paths'], $normalized['ignore_paths']);
         self::assertSame($defaults['ip_source'], $normalized['ip_source']);
         self::assertSame($defaults['trusted_proxies'], $normalized['trusted_proxies']);
+        self::assertSame($defaults['js_events_enabled'], $normalized['js_events_enabled']);
+        self::assertSame($defaults['scroll_thresholds'], $normalized['scroll_thresholds']);
+        self::assertSame($defaults['respect_dnt'], $normalized['respect_dnt']);
+        self::assertSame($defaults['respect_gpc'], $normalized['respect_gpc']);
     }
 
     #[Test]
@@ -114,6 +118,24 @@ final class ConfigurationTest extends TestCase
     }
 
 
+
+
+    #[Test]
+    public function scrollThresholdsAreDeduplicatedAndSorted(): void
+    {
+        self::assertSame(
+            [25, 50, 100],
+            Configuration::normalize(['scroll_thresholds' => '100,25,50,25'])['scroll_thresholds'],
+        );
+    }
+
+    #[Test]
+    public function invalidScrollThresholdIsRejected(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+
+        Configuration::normalize(['scroll_thresholds' => '0,50,101']);
+    }
 
     #[Test]
     public function trustedProxiesAcceptAddressesAndCidrs(): void

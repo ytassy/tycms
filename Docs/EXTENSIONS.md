@@ -212,6 +212,54 @@ L’ancien `assets/page-components.js` découvert par `import.meta.glob` n’est
 plus incorporé au build Core : déplacer le frontend dans son projet, déclarer
 `getFrontendEntry()` et exporter `registerFrontend`.
 
+## Scripts globaux de page
+
+Une extension peut fournir des balises de script globales à la template
+principale sans que celle-ci connaisse l’extension. Implémenter
+`Page\IPageScriptProvider` de `YTassy\Tycms\CoreExts\Core\ExtensionApi` :
+
+```php
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\IPageScriptProvider;
+
+final class Plugin extends BasePlugin implements IPageScriptProvider
+{
+    public function corePageScriptTags(): string
+    {
+        return $this->tagForCurrentPage();
+    }
+}
+```
+
+- **Découverte** : la template principale parcourt les extensions chargées et
+  concatène les retours dans leur ordre de chargement, juste avant `</body>`
+  des réponses HTML qu’elle rend. Aucun enregistrement, service ou réglage Core
+  n’est nécessaire ; une extension désactivée n’est pas chargée et son tag est
+  absent.
+- **Périmètre** : retourner une chaîne vide quand la page courante ne doit pas
+  recevoir le tag. Le fournisseur décide à partir de son contexte de requête,
+  jamais d’un paramètre fourni par le navigateur.
+- **Confiance et échappement** : le retour est du HTML de confiance. Échapper
+  toute valeur dynamique avec `HtmlTools::escape()`, ne jamais y placer un
+  contenu utilisateur brut, une URL non validée ni un secret. La CSP et les
+  en-têtes de la template continuent de s’appliquer. Un script inline exige le
+  nonce de `FrontendAssets` ; ce contrat ne le fournit pas et privilégie un
+  fichier externe same-origin.
+- **Coût** : la méthode est appelée une fois par page HTML. Éviter les requêtes
+  SQL ou les calculs lourds ici : préparer le contexte pendant le traitement de
+  la requête, par exemple dans `onAfterResolveRoute`, puis le sérialiser.
+- **Ordre et doublons** : ne pas dépendre d’un autre fournisseur ni d’un ordre
+  précis. Si plusieurs balises sont nécessaires, les concaténer dans un seul
+  retour.
+- **Template personnalisée** : `MainTemplate::pageScriptTags()` est
+  l’implémentation de référence. Une template qui ne l’appelle pas ne reçoit
+  aucun script global ; elle doit parcourir les mêmes fournisseurs si elle veut
+  ce comportement.
+
+Exemple livré : `plg_tracking` retourne le tag de
+`ASSETS_CORE_PATH . '/plg_tracking/client.js'` uniquement après une page
+publique réellement suivie, avec la clé de session et l’identifiant de page en
+attributs `data-*`.
+
 ## Vue de configuration d’une extension
 
 L’écran **Extensions → Paramètres** est un shell générique : il choisit le
@@ -784,10 +832,20 @@ fichier ou sans IP exploitable, la session est conservée sans pays.
 
 Le composant de page `tracking.optout` (« Bouton de non-suivi ») pose le cookie
 `ty_tracking_optout` par la route technique `/tracking/optout` et le retire par
-un `POST /tracking/optin` protégé par le CSRF de session. Aucun écran de
-visualisation n’est fourni : les datasets
-destinés à une future extension de visualisation sont reportés. La conception,
-les décisions et les lots restants sont dans le
+un `POST /tracking/optin` protégé par le CSRF de session.
+
+Le tag de mesure est fourni via `IPageScriptProvider` ; le script client
+externe `ASSETS_CORE_PATH . '/plg_tracking/client.js'` envoie le temps, le
+scroll, les clics, les téléchargements et les vidéos Bunny à
+`/tracking/api/event`. DNT et Global Privacy Control sont respectés par défaut,
+mais restent configurables par Space ; le cookie d’opt-out reste prioritaire. La clé de session
+et la page sont vérifiées, l’origine contrôlée et les événements limités.
+
+Aucun écran de visualisation n’est fourni : les datasets
+destinés à une future extension de visualisation sont reportés.
+
+Le contrat d’usage est dans le [guide Suivi d’audience](TRACKING.md) ; la
+conception, les décisions et les lots restants sont dans le
 [chantier Suivi d’audience](IA/CurrentWorks/TRACKING.md).
 
 ## Périmètre restant

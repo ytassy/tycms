@@ -56,6 +56,9 @@ final class Configuration
     /** Opérateurs acceptés dans une condition. */
     public const RULE_OPERATORS = ['eq', 'neq', 'in', 'not_in', 'gt', 'gte', 'lt', 'lte', 'empty', 'not_empty'];
 
+    /** Seuils de profondeur de scroll par défaut. */
+    public const DEFAULT_SCROLL_THRESHOLDS = [25, 50, 75, 100];
+
     /** Préfixes de chemins ignorés par défaut : administration et routes techniques. */
     public const DEFAULT_IGNORE_PATHS = [
         '/administrator',
@@ -127,10 +130,17 @@ final class Configuration
 
             'visitor_cookie_enabled' => false,
             'anonymize_ip' => true,
+            'respect_dnt' => true,
+            'respect_gpc' => true,
             'ip_source' => 'remote',
             'trusted_proxies' => [],
             'store_user_id' => false,
             'store_social_ids' => false,
+            'js_events_enabled' => true,
+            'scroll_thresholds' => [25, 50, 75, 100],
+            'track_downloads' => true,
+            'track_outbound' => false,
+            'track_video' => false,
             'geo_enabled' => true,
             'geo_detail' => 'country',
 
@@ -173,6 +183,7 @@ final class Configuration
         $defaults = self::defaults();
         $defaults['ignore_paths'] = implode("\n", self::DEFAULT_IGNORE_PATHS);
         $defaults['trusted_proxies'] = '';
+        $defaults['scroll_thresholds'] = implode(',', self::DEFAULT_SCROLL_THRESHOLDS);
         $defaults['score_source_points'] = self::sourcePointsToText(self::DEFAULT_SOURCE_POINTS);
         $defaults['score_country_points'] = self::countryPointsToText(self::DEFAULT_COUNTRY_POINTS);
         $defaults['score_no_referrer_exempt'] = implode("\n", self::DEFAULT_NO_REFERRER_EXEMPT);
@@ -200,10 +211,17 @@ final class Configuration
 
             'visitor_cookie_enabled' => self::toBool($values['visitor_cookie_enabled'] ?? $defaults['visitor_cookie_enabled'], 'visitor_cookie_enabled'),
             'anonymize_ip' => self::toBool($values['anonymize_ip'] ?? $defaults['anonymize_ip'], 'anonymize_ip'),
+            'respect_dnt' => self::toBool($values['respect_dnt'] ?? $defaults['respect_dnt'], 'respect_dnt'),
+            'respect_gpc' => self::toBool($values['respect_gpc'] ?? $defaults['respect_gpc'], 'respect_gpc'),
             'ip_source' => self::toEnum($values['ip_source'] ?? $defaults['ip_source'], 'ip_source', self::IP_SOURCES),
             'trusted_proxies' => self::normalizeTrustedProxies($values['trusted_proxies'] ?? $defaults['trusted_proxies']),
             'store_user_id' => self::toBool($values['store_user_id'] ?? $defaults['store_user_id'], 'store_user_id'),
             'store_social_ids' => self::toBool($values['store_social_ids'] ?? $defaults['store_social_ids'], 'store_social_ids'),
+            'js_events_enabled' => self::toBool($values['js_events_enabled'] ?? $defaults['js_events_enabled'], 'js_events_enabled'),
+            'scroll_thresholds' => self::normalizeScrollThresholds($values['scroll_thresholds'] ?? $defaults['scroll_thresholds']),
+            'track_downloads' => self::toBool($values['track_downloads'] ?? $defaults['track_downloads'], 'track_downloads'),
+            'track_outbound' => self::toBool($values['track_outbound'] ?? $defaults['track_outbound'], 'track_outbound'),
+            'track_video' => self::toBool($values['track_video'] ?? $defaults['track_video'], 'track_video'),
             'geo_enabled' => self::toBool($values['geo_enabled'] ?? $defaults['geo_enabled'], 'geo_enabled'),
             'geo_detail' => self::toEnum($values['geo_detail'] ?? $defaults['geo_detail'], 'geo_detail', self::GEO_DETAILS),
 
@@ -246,6 +264,7 @@ final class Configuration
         $config = self::normalize($values);
         $config['ignore_paths'] = implode("\n", $config['ignore_paths']);
         $config['trusted_proxies'] = implode("\n", $config['trusted_proxies']);
+        $config['scroll_thresholds'] = implode(',', $config['scroll_thresholds']);
         $config['score_source_points'] = self::sourcePointsToText($config['score_source_points']);
         $config['score_country_points'] = self::countryPointsToText($config['score_country_points']);
         $config['score_no_referrer_exempt'] = implode("\n", $config['score_no_referrer_exempt']);
@@ -348,6 +367,50 @@ final class Configuration
         }
 
         return array_keys($result);
+    }
+
+
+    /**
+     * Seuils de scroll : entiers de 1 à 100, uniques et triés.
+     *
+     * @return list<int>
+     */
+    private static function normalizeScrollThresholds(mixed $value): array
+    {
+        if (is_string($value)) {
+            $value = preg_split('/[\s,]+/', trim($value)) ?: [];
+        }
+
+        if (!is_array($value)) {
+            throw new InvalidArgumentException('Les seuils de scroll doivent être une liste.');
+        }
+
+        $thresholds = [];
+        foreach ($value as $item) {
+            if ($item === '' || $item === null) {
+                continue;
+            }
+
+            if (!is_int($item) && !(is_string($item) && preg_match('/^\d{1,3}$/D', trim($item)) === 1)) {
+                throw new InvalidArgumentException('Chaque seuil de scroll doit être un entier.');
+            }
+
+            $threshold = (int) $item;
+            if ($threshold < 1 || $threshold > 100) {
+                throw new InvalidArgumentException('Chaque seuil de scroll doit être compris entre 1 et 100.');
+            }
+
+            $thresholds[$threshold] = true;
+        }
+
+        if (count($thresholds) > 20) {
+            throw new InvalidArgumentException('Le nombre de seuils de scroll est limité à 20.');
+        }
+
+        $result = array_keys($thresholds);
+        sort($result, SORT_NUMERIC);
+
+        return $result;
     }
 
     /** @param mixed $value */

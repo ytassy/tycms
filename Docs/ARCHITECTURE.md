@@ -223,6 +223,7 @@ L'API exposée est organisée ainsi (namespaces relatifs à
 | Classe de base des templates | `BaseTemplate` |
 | Événements généraux implémentés par les extensions | `IExtensionEvents` |
 | Fournisseurs et classes de composants de page | `Page\IPageComponentProvider`, `Page\PageComponent` |
+| Fournisseurs de balises de script globales | `Page\IPageScriptProvider` |
 | Fournisseurs de types d’événements et d’écouteurs | `Event\IEventProvider`, `Event\IEventListenerProvider`, `Event\IEventListener` |
 | Fournisseur de canaux de notification | `Notification\INotificationChannelProvider` |
 | Classe d’envoi et champ déclaratif d’un canal | `Notification\INotificationSender`, `Notification\NotificationChannelField` |

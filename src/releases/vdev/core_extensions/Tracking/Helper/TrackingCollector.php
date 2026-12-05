@@ -37,8 +37,13 @@ final class TrackingCollector extends BaseHelper
     /** Durée du cookie visiteur : 13 mois environ. */
     private const VISITOR_COOKIE_SECONDS = 390 * 86400;
 
+    /** @var array<string, mixed>|null Contexte du tag JS pour la page courante. */
+    private ?array $pageScriptContext = null;
+
     public function collect(Route $route): void
     {
+        $this->pageScriptContext = null;
+
         if ($this->request === null || $route->isApi) {
             return;
         }
@@ -64,7 +69,7 @@ final class TrackingCollector extends BaseHelper
             $spaceId = (int) $this->coreSpaceHelper->getCurrentSpace()->id;
             $config = $this->trackingConfigHelper->configuration($spaceId);
 
-            if (!$config['enabled'] || !$this->canTrack() || $this->isIgnoredPath($this->request->path, $config['ignore_paths'])) {
+            if (!$config['enabled'] || !$this->canTrack($config) || $this->isIgnoredPath($this->request->path, $config['ignore_paths'])) {
                 return;
             }
 
@@ -91,14 +96,14 @@ final class TrackingCollector extends BaseHelper
         }
     }
 
-    /** DNT, Global Privacy Control et cookie d'opt-out sont respectés avant tout stockage. */
-    private function canTrack(): bool
+    /** Le cookie d'opt-out reste toujours respecté ; DNT et GPC sont configurables. */
+    private function canTrack(array $config): bool
     {
-        if ($this->header('DNT') === '1') {
+        if ((bool) ($config['respect_dnt'] ?? true) && $this->header('DNT') === '1') {
             return false;
         }
 
-        if ($this->header('Sec-GPC') === '1') {
+        if ((bool) ($config['respect_gpc'] ?? true) && $this->header('Sec-GPC') === '1') {
             return false;
         }
 
@@ -161,7 +166,30 @@ final class TrackingCollector extends BaseHelper
             $sessionId = (int) $this->session->get('plg_tracking.session_id', 0);
         }
 
-        $this->insertPageView($spaceId, $sessionId, $pageIndex, $route, $nowSql);
+        $pageId = $this->insertPageView($spaceId, $sessionId, $pageIndex, $route, $nowSql);
+
+        if ($pageId > 0 && (bool) $config['js_events_enabled'] && $parsed['is_bot'] === false) {
+            $sessionKey = $this->session->get('plg_tracking.session_key', '');
+
+            if (is_string($sessionKey) && preg_match('/^[a-f0-9]{64}$/D', $sessionKey) === 1) {
+                $this->pageScriptContext = [
+                    'session' => $sessionKey,
+                    'page' => $pageId,
+                    'scroll' => implode(',', $config['scroll_thresholds']),
+                    'downloads' => (bool) $config['track_downloads'],
+                    'outbound' => (bool) $config['track_outbound'],
+                    'video' => (bool) $config['track_video'],
+                    'respect_dnt' => (bool) ($config['respect_dnt'] ?? true),
+                    'respect_gpc' => (bool) ($config['respect_gpc'] ?? true),
+                ];
+            }
+        }
+    }
+
+    /** @return array<string, mixed>|null */
+    public function getPageScriptContext(): ?array
+    {
+        return $this->pageScriptContext;
     }
 
     private function isExpiredSession(string $lastSeenAt, DateTimeImmutable $now): bool
@@ -371,7 +399,7 @@ final class TrackingCollector extends BaseHelper
         return $pageCount;
     }
 
-    private function insertPageView(int $spaceId, int $sessionId, int $pageIndex, Route $route, string $nowSql): void
+    private function insertPageView(int $spaceId, int $sessionId, int $pageIndex, Route $route, string $nowSql): int
     {
         $path = trim((string) $this->request->path);
         if ($path === '') {
@@ -394,6 +422,8 @@ final class TrackingCollector extends BaseHelper
                 $language,
             ],
         );
+
+        return $this->db->getLastInsertId();
     }
 
     private function resolveVisitorId(int $spaceId, bool $cookieEnabled, bool $isBot): string

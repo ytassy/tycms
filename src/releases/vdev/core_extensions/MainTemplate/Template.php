@@ -9,6 +9,7 @@ use YTassy\Tycms\Lib\Forms\Form;
 use YTassy\Tycms\CoreExts\Core\Helper\Page\Renderer\PageRenderResult;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\BasePermissions;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseTemplate;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\IPageScriptProvider;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Template\ContentTemplate;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\IExtensionEvents;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Traits\TraitCoreSharedHelpers;
@@ -218,6 +219,26 @@ class Template extends BaseTemplate implements IExtensionEvents
 
         ]);
 
+    }
+
+    /**
+     * Balises de script globales des extensions chargées.
+     *
+     * Le contrat IPageScriptProvider évite que la template connaisse une
+     * extension précise. Les extensions restent responsables de l'échappement
+     * de leurs valeurs et de la pertinence de leur tag pour la page courante.
+     */
+    public function pageScriptTags(): string
+    {
+        $tags = '';
+
+        foreach ($this->app->getExtensions() as $extension) {
+            if ($extension instanceof IPageScriptProvider) {
+                $tags .= $extension->corePageScriptTags();
+            }
+        }
+
+        return $tags;
     }
 
     public function renderEmail(

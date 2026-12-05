@@ -7,6 +7,7 @@ namespace YTassy\Tycms\CoreExts\Tracking\Traits;
 use YTassy\Tycms\CoreExts\Tracking\GeoIp\GeoIpLookup;
 use YTassy\Tycms\CoreExts\Tracking\Helper\TrackingCollector;
 use YTassy\Tycms\CoreExts\Tracking\Helper\TrackingConfigHelper;
+use YTassy\Tycms\CoreExts\Tracking\Helper\TrackingEventReceiver;
 use YTassy\Tycms\CoreExts\Tracking\Helper\TrackingRetention;
 use YTassy\Tycms\CoreExts\Tracking\Helper\TrackingSchema;
 use YTassy\Tycms\CoreExts\Tracking\MaxMind\MaxMindSettings;
@@ -27,6 +28,10 @@ trait TraitTrackingHelpers
 
     protected TrackingCollector $trackingCollector {
         get { return $this->getSharedExtensionsClass(TrackingCollector::class); }
+    }
+
+    protected TrackingEventReceiver $trackingEventReceiver {
+        get { return $this->getSharedExtensionsClass(TrackingEventReceiver::class); }
     }
 
     protected TrackingRetention $trackingRetention {

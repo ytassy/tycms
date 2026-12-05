@@ -12,12 +12,15 @@ use YTassy\Tycms\CoreExts\Core\ExtensionApi\ICronProvider;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\IExtensionEvents;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Menu\MenuItemDef;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\IPageComponentProvider;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\IPageScriptProvider;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Traits\TraitCronProvider;
 use YTassy\Tycms\CoreExts\Core\Helper\Page\PageComponentRegistry;
 use YTassy\Tycms\CoreExts\Tracking\Controller\TrackingAdminController;
+use YTassy\Tycms\CoreExts\Tracking\Controller\TrackingEventController;
 use YTassy\Tycms\CoreExts\Tracking\Controller\TrackingPublicController;
 use YTassy\Tycms\CoreExts\Tracking\Migration\Mig_1_0_0;
 use YTassy\Tycms\CoreExts\Tracking\PageComponents\OptOutButton;
+use YTassy\Tycms\CoreExts\Tracking\Script\TrackingScriptTag;
 use YTassy\Tycms\CoreExts\Tracking\Traits\TraitTrackingHelpers;
 use YTassy\Tycms\Exceptions\AccessDeniedException;
 use YTassy\Tycms\Extensions\BasePlugin;
@@ -32,7 +35,7 @@ use YTassy\Tycms\Routing\Route;
  * datasets seront consommés par une extension de visualisation générique.
  * Une erreur de collecte ne doit jamais interrompre la réponse publique.
  */
-final class Plugin extends BasePlugin implements IExtensionEvents, IPageComponentProvider, ICronProvider
+final class Plugin extends BasePlugin implements IExtensionEvents, IPageComponentProvider, IPageScriptProvider, ICronProvider
 {
     use TraitCronProvider;
     use TraitTrackingHelpers;
@@ -68,6 +71,7 @@ final class Plugin extends BasePlugin implements IExtensionEvents, IPageComponen
     {
         return [
             new TrackingAdminController($this),
+            new TrackingEventController($this),
             new TrackingPublicController($this),
         ];
     }
@@ -154,6 +158,14 @@ final class Plugin extends BasePlugin implements IExtensionEvents, IPageComponen
     public function onAfterResolveRoute(Route $route): void
     {
         $this->trackingCollector->collect($route);
+    }
+
+    /** Balise du script de mesure pour la page publique courante. */
+    public function corePageScriptTags(): string
+    {
+        $context = $this->trackingCollector->getPageScriptContext();
+
+        return $context === null ? '' : TrackingScriptTag::render($context);
     }
 
     public function coreOnRegisterPageComponents(PageComponentRegistry $registry): void

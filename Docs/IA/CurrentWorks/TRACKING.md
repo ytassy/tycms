@@ -3,15 +3,17 @@
 ## Statut et mode d’emploi
 
 Ce document fixe la conception de l’extension Core `plg_tracking`. Il sert de
-contrat d’implémentation et de repère pour les lots suivants : collecte
-serveur, score, GeoLite2, événements navigateur et futurs datasets.
+contrat d’implémentation et de repère pour ses lots : collecte serveur, score,
+GeoLite2, événements navigateur et futurs datasets. Le contrat d’usage du code
+livré est dans le [guide technique](../../TRACKING.md).
 
 Le socle livré couvre l’extension, la migration des trois tables, la permission
 de lecture, le formulaire de configuration par Space, la collecte des pages
 vues, le score paramétrable, la purge horaire, le cookie visiteur optionnel, le
 composant de page de non-suivi, la mise à jour du fichier GeoLite2 depuis les
-paramètres ou le CRON, sa lecture locale et la résolution de l’IP client
-(`remote`, Cloudflare ou X-Forwarded-For avec proxys de confiance).
+paramètres ou le CRON, sa lecture locale, la résolution de l’IP client
+(`remote`, Cloudflare ou X-Forwarded-For avec proxys de confiance), le tag de
+page fourni par `IPageScriptProvider` et le beacon des événements navigateur.
 
 Ne pas transformer ce document en journal de livraison : Git conserve
 l’historique. Mettre à jour les décisions, les limites et les lots restants
@@ -49,8 +51,9 @@ stockage est journalisée puis ignorée.
   cette couche.
 - Pas de définition de Dataset dans ce lot : elle est reportée. Les tables et
   le score sont stabilisés pour que la future couche puisse s’y brancher.
-- Pas de contournement des consentements : DNT, Global Privacy Control et le
-  cookie de refus sont respectés avant toute écriture.
+- Pas de contournement du cookie de refus. DNT et Global Privacy Control sont
+  respectés par défaut avant toute écriture ; deux options par Space permettent
+  de les ignorer explicitement, sans jamais désactiver le cookie de refus.
 - Pas de géolocalisation SQL : MaxMind est utilisé uniquement par fichier
   `.mmdb`.
 - Pas de redirection `/ciN` ni de suivi des en-têtes/meta de statut utilisateur
@@ -70,6 +73,8 @@ stockage est journalisée puis ignorée.
 | Rétention | Purge horaire par Space, par lots, cascade SQL. |
 | Geo | Fichier `var/geoip/GeoLite2-City.mmdb`, compte et clé dans la configuration du Space racine, clé chiffrée. Lecture locale pays/région/ville/coordonnées selon `geo_detail`. |
 | IP client | `ip_source` : `remote` par défaut, `cloudflare` (`CF-Connecting-IP`) ou `x_forwarded_for` avec une liste de proxys de confiance. Le préfixe 0 est refusé. |
+| Signaux de refus | DNT et Global Privacy Control sont respectés par défaut. Deux options par Space permettent de les ignorer ; le cookie d’opt-out reste toujours prioritaire. |
+| Événements navigateur | Tag fourni par `Page\IPageScriptProvider` et injecté par MainTemplate ; asset Core `ASSETS_CORE_PATH . '/plg_tracking/client.js'` ; endpoint `/tracking/api/event` sans CSRF, avec clé de session, page, origine, bornes et limite de débit. |
 | UI | Aucune visualisation. Seule la vue de configuration de l’extension est autorisée. |
 | Datasets | Reportés à un lot séparé, après stabilisation du stockage. |
 | Non-suivi | Composant de page serveur, routes techniques `optout`/`optin`, cookie HttpOnly. |
@@ -147,7 +152,8 @@ collecteur ignore :
 - les méthodes autres que GET et POST ;
 - les requêtes dont le navigateur n’attend pas de HTML ;
 - les chemins de la liste `ignore_paths` ;
-- les requêtes DNT, `Sec-GPC: 1` ou portant le cookie `ty_tracking_optout` ;
+- les requêtes DNT ou `Sec-GPC: 1` lorsque l’option correspondante est active,
+  ou portant le cookie `ty_tracking_optout` ;
 - les robots si `store_bots` est faux.
 
 ### 3.2 Session
@@ -205,6 +211,47 @@ actif ; le score des robots est `score_bot`, indépendant des règles éditorial
 
 ---
 
+### 3.7 Tag de page et beacon
+
+Le tag est fourni par `plg_tracking` à travers le contrat Core
+[`IPageScriptProvider`](../../EXTENSIONS.md#scripts-globaux-de-page) :
+MainTemplate parcourt les extensions chargées et insère les balises avant
+`</body>`. La template ne connaît donc pas `plg_tracking`.
+
+Le tag est un script externe `ASSETS_CORE_PATH . '/plg_tracking/client.js'`,
+sans inline, avec des attributs `data-*` échappés : clé de session, identifiant
+de page, seuils de scroll, options téléchargements/liens sortants/vidéo. Le
+fichier est un asset Core versionné, pas une route PHP. Il n’est émis que pour une
+page publique réellement suivie, jamais pour un robot, une page ignorée ou un
+visiteur en opt-out. Le script est mis en cache par le navigateur.
+
+Le script client respecte DNT et Global Privacy Control selon les options du Space ; le cookie d’opt-out reste toujours prioritaire. Il envoie :
+
+- l’écran une fois par session de navigation ;
+- chaque seuil de scroll atteint, une fois par page ;
+- le temps visible cumulé sur `visibilitychange` et `pagehide` ;
+- les clics marqués `data-track-cta`, les téléchargements et, si activé, les
+  liens sortants ;
+- la lecture vidéo Bunny uniquement depuis l’origine et l’iframe attendues.
+
+L’endpoint `POST /tracking/api/event` est public et sans CSRF. La capacité est
+la clé de session aléatoire ; la page doit appartenir à cette session. Le
+récepteur vérifie l’origine quand elle est fournie, borne le corps à 4 Ko, les
+types, le temps et le scroll, puis :
+
+- met à jour l’écran de la session s’il est encore vide ;
+- met à jour le temps de page au maximum connu et le scroll maximum ;
+- ajoute à la durée de session uniquement le delta de temps, ce qui rend un
+  beacon rejoué sans effet ;
+- recalcule le score avec la nouvelle durée ;
+- insère un `tracking_events` pour un clic, un téléchargement ou une vidéo,
+  limité à 120 événements par minute et par session.
+
+Les réglages sont dans la section **Événements navigateur** : activation,
+seuils de scroll, téléchargements, liens sortants et vidéo Bunny. Le temps et le
+scroll ne créent pas de ligne d’événement : ils alimentent la page et la
+session.
+
 ## 4. Score de pertinence
 
 ### 4.1 Principe
@@ -214,7 +261,7 @@ configuration normalisée et des signaux de session. Il est recalculé :
 
 - à la création de la session ;
 - à chaque page vue ;
-- au prochain beacon de temps du lot navigateur.
+- au beacon de temps du script navigateur.
 
 Il est borné entre 0 et 100. Plus bas signifie plus suspect. Ce n’est pas un
 contrôle de sécurité et il ne doit jamais autoriser ou refuser une requête.
@@ -392,9 +439,12 @@ générique des extensions. Sections :
 
 - **Général** : activation, rétention, robots, rétention des robots, chemins
   ignorés ;
-- **Confidentialité** : cookie visiteur, anonymisation IP, source de l’IP
-  (`remote`, Cloudflare ou X-Forwarded-For), proxys de confiance, identifiant
-  de compte, `fbclid`/`gclid`, géolocalisation et niveau de détail ;
+- **Confidentialité** : cookie visiteur, anonymisation IP, respect de DNT et de
+  Global Privacy Control, source de l’IP (`remote`, Cloudflare ou
+  X-Forwarded-For), proxys de confiance, identifiant de compte,
+  `fbclid`/`gclid`, géolocalisation et niveau de détail ;
+- **Événements navigateur** : activation, seuils de scroll, téléchargements,
+  liens sortants et vidéos Bunny ;
 - **Score de pertinence** : tous les poids, seuils, cartes, règles JSON et purge
   par score ;
 - **GeoLite2 (MaxMind)** : compte, clé, mise à jour automatique et intervalle.
@@ -413,11 +463,13 @@ visualisation de données.
   demande un site réellement derrière Cloudflare, et X-Forwarded-For exige une
   liste de proxys de confiance. Le préfixe 0 est refusé pour éviter de faire
   confiance à toutes les adresses.
-- DNT, GPC et cookie de refus vérifiés avant toute écriture.
+- DNT, GPC et cookie de refus vérifiés avant toute écriture. DNT et GPC sont
+  désactivables par Space, mais le cookie de refus reste toujours prioritaire.
 - Cookie visiteur optionnel et documenté ; sans lui, aucune identité persistante
   supplémentaire.
-- `session_key` généré par `random_bytes`, non exposé par une route pour
-  l’instant.
+- `session_key` généré par `random_bytes`. Il est exposé uniquement dans la
+  page suivie, comme capacité du beacon ; l’endpoint vérifie que la page
+  appartient à la session, contrôle l’origine et limite les événements.
 - Le collecteur attrape ses erreurs et journalise un code stable, sans données
   personnelles.
 - Le fichier MaxMind est hors racine HTTP ; la clé est chiffrée ; aucun secret
@@ -439,7 +491,7 @@ visualisation de données.
 | 3. Configuration MaxMind | Panneau, statut, téléchargement, archive, cron, API ROOT. | Livré. |
 | 4. Non-suivi | Composant de page, routes `optout`/`optin`. | Livré. |
 | 5. Géolocalisation | `geoip2/geoip2`, `GeoIpLookup`, remplissage selon `geo_detail`, pays dans le score, résolution IP `remote`/Cloudflare/X-Forwarded-For avec proxys de confiance. | Livré. |
-| 6. Événements navigateur | Script client, scroll, temps, clics, téléchargements, vidéo, endpoint borné. | À faire. |
+| 6. Événements navigateur | Tag via `IPageScriptProvider`, script client, scroll, temps, clics, téléchargements, vidéo, endpoint borné, recalcul du score. | Livré. |
 | 7. Datasets | Définition du contrat, vues/lecture, permission de lecture. | Reporté. |
 | 8. Visualisation | Extension générique distincte. | Hors périmètre de `plg_tracking`. |
 
@@ -449,9 +501,13 @@ visualisation de données.
 
 - **Datasets** : le format n’est pas encore décidé. Il doit être posé avec la
   future extension de visualisation, pas inventé dans `plg_tracking`.
-- **Événements navigateur** : sans script client, `duration_sec` reste 0 et une
-  page unique est pénalisée par `score_single_page_zero_penalty`. C’est
-  conforme au calcul actuel mais rend le score sévère avant le lot 6.
+- **Événements navigateur** : si le visiteur bloque le JavaScript, `duration_sec`
+  reste 0 et une page unique est pénalisée par
+  `score_single_page_zero_penalty`. C’est attendu ; le serveur ne peut pas
+  mesurer un temps qu’il ne reçoit pas. Le beacon de temps et de scroll n’est
+  pas limité par le compteur d’événements (120/min), seulement par les valeurs
+  maximales et les écritures idempotentes ; un visiteur qui rejoue sa propre
+  clé ne peut pas gonfler la durée.
 - **Géolocalisation** : elle dépend du fichier `.mmdb` et du mode IP. Sans
   fichier, les colonnes restent nulles. En mode Cloudflare, l’origine doit être
   restreinte aux adresses Cloudflare ; en mode X-Forwarded-For, la liste des
@@ -481,6 +537,9 @@ visualisation de données.
 ## 12. Vérifications
 
 - `php -l` sur tous les fichiers de l’extension.
+- Tests du tag de page, de l’asset client et du beacon : temps cumulé sans
+  double comptage, scroll, clic, origine étrangère, clé inconnue, type inconnu,
+  GPC respecté par défaut et GPC désactivable par Space.
 - Tests unitaires du parseur d’UA, de la source de trafic, de l’anonymisation
   IP, de la résolution `remote`/Cloudflare/X-Forwarded-For et des CIDR, de la
   projection GeoIP2, de la normalisation de configuration et du calculateur de

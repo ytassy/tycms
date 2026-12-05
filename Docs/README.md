@@ -18,6 +18,7 @@ documentée ou une piste de travail ne constitue pas une fonctionnalité livrée
 | Configurer les sources externes, les domaines d’iframe et le WAF par Space (ROOT) | [Sécurité HTTP](PLUGIN_SECURITE.md) |
 | Mener l'audit de sécurité par sujets et suivre les constats et décisions | [Audit de sécurité](IA/Security/README.md) |
 | Définir et valider un formulaire PHP, choisir un type de champ | [Formulaires](FORMS.md) |
+| Configurer le suivi d’audience, le tag, le beacon et GeoLite2 | [Suivi d’audience](TRACKING.md) |
 | Modifier l'atelier, les styles, les liens ou les composants Core | [Éditeur de pages](PAGE_EDITOR.md) |
 | Fournir un composant de page depuis Core ou une extension | [Bibliothèque de composants](PAGE_COMPONENTS.md) |
 | Choisir, téléverser ou servir des fichiers ; utiliser le lecteur HLS | [Médias](MEDIAS.md) |

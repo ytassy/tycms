@@ -234,6 +234,7 @@ if ($vueMode == VueMode::HEADER_ONLY) {
     <?php if ($global_conf->dev) { ?>
         <link rel="stylesheet" href="/templates/main/css">
     <?php }?>
+<?= $this->pageScriptTags() ?>
 </body>
 
 </html>
