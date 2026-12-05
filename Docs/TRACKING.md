@@ -27,6 +27,8 @@ beacon ne doit jamais bloquer une page publique.
   `Configuration.core_extensions_enabled['plg_tracking']`, `true` par défaut.
 - Migration `1.0.0` : `tracking_sessions`, `tracking_pageviews`,
   `tracking_events`, permission `plg_tracking__VIEW` accordée à ROOT.
+- Migration `1.0.1` : ajout de `beacon_count` et `beacon_window_start` à
+  `tracking_sessions` pour la limite globale des beacons.
 - Une collecte ne peut pas être activée avant la migration : le formulaire
   refuse l’enregistrement si les tables manquent.
 - La permission `plg_tracking__VIEW` est réservée aux futurs datasets ; aucun
@@ -45,7 +47,7 @@ Une ligne par session de mesure.
 - identité : `id`, `space_id`, `visitor_id` (32 hex), `session_key` (64 hex,
   unique) ;
 - temps : `started_at`, `started_date` générée, `last_seen_at`, `page_count`,
-  `duration_sec` ;
+  `duration_sec`, compteur de beacons `beacon_count` et `beacon_window_start` ;
 - qualité : `score` (0–100), `score_details` JSON ;
 - robot : `is_bot`, `bot_name`, `bot_type`, `bot_group` ;
 - client : navigateur, OS, appareil, langue, écran ;
@@ -221,7 +223,8 @@ Le script client :
 - envoie les clics `data-track-cta`, les téléchargements et, si activé, les
   liens sortants ;
 - écoute la lecture vidéo Bunny uniquement depuis
-  `https://iframe.mediadelivery.net` et l’iframe attendue.
+  `https://iframe.mediadelivery.net` et l’iframe émettrice, y compris plusieurs
+  vidéos sur une même page.
 
 ## Endpoint de beacon
 
@@ -241,8 +244,9 @@ Le récepteur :
 - met à jour le temps de page et le scroll au maximum connu ;
 - ajoute à la durée de session uniquement le delta de temps, ce qui rend un
   beacon rejoué sans effet ;
-- met à jour `last_seen_at` lors d’un temps ;
+- met à jour `last_seen_at` à chaque beacon autorisé ;
 - recalcule le score avec la nouvelle durée ;
+- limite tous les beacons à 240 par minute et par session ;
 - insère un `tracking_events` pour un clic, un téléchargement ou une vidéo,
   limité à 120 événements par minute et par session ;
 - renvoie 204 pour un événement inconnu ou une session inconnue, sans révéler
@@ -349,8 +353,10 @@ Deux options sont ouvertes :
 
 - Si le visiteur bloque JavaScript, `duration_sec` reste à 0 et une page unique
   est pénalisée par le score ; c’est attendu.
-- Le beacon de temps et de scroll n’est pas limité par le compteur
-  d’événements ; seules les valeurs maximales et l’idempotence le bornent.
+- Tous les beacons sont limités à 240 par minute et par session ; la limite
+  de 120 événements stockés reste séparée. Sans la migration `1.0.1`, le
+  beacon fonctionne sans plafond global mais met quand même à jour
+  `last_seen_at`.
 - Le bouton MaxMind est synchrone ; un hébergeur qui coupe la requête laisse le
   CRON reprendre, avec un délai de 24 h après échec.
 - Le score n’est pas recalculé globalement après un changement de
@@ -378,6 +384,7 @@ Contrôles ciblés utiles :
 - `GET /assets_core_vdev/plg_tracking/client.js` doit répondre 200 en DEV ;
 - avec `Sec-GPC: 1`, aucune session ni tag si `respect_gpc` est actif ;
 - avec `respect_gpc=false`, le tag contient `data-respect-gpc="0"` ;
+- deux temps et un clic doivent laisser `beacon_count = 3` sur la session ;
 - le bouton MaxMind ROOT et le statut ne doivent jamais renvoyer la clé ;
 - une page publique suivie contient le tag, une page d’administration non.
 

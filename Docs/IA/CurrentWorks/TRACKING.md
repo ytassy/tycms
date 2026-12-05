@@ -88,6 +88,7 @@ stockage est journalisée puis ignorée.
 Une ligne par session de mesure.
 
 - `id`, `space_id`, `visitor_id` (32 hex), `session_key` (64 hex, unique).
+- compteur de beacons : `beacon_count`, `beacon_window_start` (migration `1.0.1`).
 - `started_at`, `started_date` (colonne générée), `last_seen_at`.
 - `page_count`, `duration_sec`.
 - `score` (0–100) et `score_details` JSON.
@@ -244,6 +245,7 @@ types, le temps et le scroll, puis :
 - ajoute à la durée de session uniquement le delta de temps, ce qui rend un
   beacon rejoué sans effet ;
 - recalcule le score avec la nouvelle durée ;
+- limite tous les beacons à 240 par minute et par session ;
 - insère un `tracking_events` pour un clic, un téléchargement ou une vidéo,
   limité à 120 événements par minute et par session.
 
@@ -504,10 +506,9 @@ visualisation de données.
 - **Événements navigateur** : si le visiteur bloque le JavaScript, `duration_sec`
   reste 0 et une page unique est pénalisée par
   `score_single_page_zero_penalty`. C’est attendu ; le serveur ne peut pas
-  mesurer un temps qu’il ne reçoit pas. Le beacon de temps et de scroll n’est
-  pas limité par le compteur d’événements (120/min), seulement par les valeurs
-  maximales et les écritures idempotentes ; un visiteur qui rejoue sa propre
-  clé ne peut pas gonfler la durée.
+  mesurer un temps qu’il ne reçoit pas. Tous les beacons sont limités à
+  240/min/session, en plus du plafond de 120 événements stockés ; le temps
+  reste idempotent et borné.
 - **Géolocalisation** : elle dépend du fichier `.mmdb` et du mode IP. Sans
   fichier, les colonnes restent nulles. En mode Cloudflare, l’origine doit être
   restreinte aux adresses Cloudflare ; en mode X-Forwarded-For, la liste des
@@ -539,7 +540,8 @@ visualisation de données.
 - `php -l` sur tous les fichiers de l’extension.
 - Tests du tag de page, de l’asset client et du beacon : temps cumulé sans
   double comptage, scroll, clic, origine étrangère, clé inconnue, type inconnu,
-  GPC respecté par défaut et GPC désactivable par Space.
+  GPC respecté par défaut, GPC désactivable par Space et compteur global de
+  beacons.
 - Tests unitaires du parseur d’UA, de la source de trafic, de l’anonymisation
   IP, de la résolution `remote`/Cloudflare/X-Forwarded-For et des CIDR, de la
   projection GeoIP2, de la normalisation de configuration et du calculateur de

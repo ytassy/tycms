@@ -28,6 +28,8 @@ final class TrackingEventReceiver extends BaseHelper
 
     private const MAX_EVENT_STORED = 120;
 
+    private const MAX_BEACONS_PER_MINUTE = 240;
+
     /**
      * @return int Code HTTP à renvoyer.
      */
@@ -73,8 +75,11 @@ final class TrackingEventReceiver extends BaseHelper
             }
         }
 
+        $beaconReady = $this->trackingSchema->beaconRateReady();
+        $beaconColumns = $beaconReady ? ', beacon_count, beacon_window_start' : '';
+
         $session = $this->db->selectOneOrNull(
-            'SELECT id, space_id, started_at, page_count, duration_sec, is_bot,
+            'SELECT id, space_id, started_at, page_count, duration_sec' . $beaconColumns . ', is_bot,
                     bot_group, device_type, country_code, referrer_host, traffic_source
              FROM tracking_sessions
              WHERE session_key = %
@@ -95,6 +100,10 @@ final class TrackingEventReceiver extends BaseHelper
         }
 
         if (!$config['enabled'] || !$config['js_events_enabled']) {
+            return 204;
+        }
+
+        if (!$this->beaconAllowed($session, $beaconReady)) {
             return 204;
         }
 
@@ -141,6 +150,60 @@ final class TrackingEventReceiver extends BaseHelper
         return 204;
     }
 
+    /**
+     * Limite globale de tous les beacons d'une session.
+     *
+     * Le compteur et sa fenêtre sont ajoutés par la migration 1.0.1. Tant
+     * qu'elle n'est pas appliquée, le beacon fonctionne sans ce plafond mais
+     * touche quand même `last_seen_at`.
+     */
+    private function beaconAllowed(object $session, bool $rateReady): bool
+    {
+        $sessionId = (int) $session->id;
+
+        if (!$rateReady) {
+            $this->db->execute(
+                'UPDATE tracking_sessions SET last_seen_at = current_timestamp() WHERE id = %',
+                [$sessionId],
+            );
+
+            return true;
+        }
+
+        $windowStart = null;
+        if (is_string($session->beacon_window_start ?? null) && $session->beacon_window_start !== '') {
+            $windowStart = DateTimeImmutable::createFromFormat(
+                'Y-m-d H:i:s',
+                $session->beacon_window_start,
+                new DateTimeZone('UTC'),
+            );
+        }
+
+        if (!($windowStart instanceof DateTimeImmutable) || time() - $windowStart->getTimestamp() >= 60) {
+            $this->db->execute(
+                'UPDATE tracking_sessions
+                 SET beacon_count = 1, beacon_window_start = current_timestamp(), last_seen_at = current_timestamp()
+                 WHERE id = %',
+                [$sessionId],
+            );
+
+            return true;
+        }
+
+        if ((int) $session->beacon_count >= self::MAX_BEACONS_PER_MINUTE) {
+            return false;
+        }
+
+        $this->db->execute(
+            'UPDATE tracking_sessions
+             SET beacon_count = beacon_count + 1, last_seen_at = current_timestamp()
+             WHERE id = %',
+            [$sessionId],
+        );
+
+        return true;
+    }
+
     /** @param array<string, mixed> $data */
     private function updateScreen(object $session, array $data): void
     {
@@ -185,9 +248,7 @@ final class TrackingEventReceiver extends BaseHelper
         // La durée de session est la somme des deltas de temps par page : un
         // beacon rejoué avec la même valeur n'ajoute rien.
         $this->db->execute(
-            'UPDATE tracking_sessions
-             SET duration_sec = duration_sec + %, last_seen_at = current_timestamp()
-             WHERE id = %',
+            'UPDATE tracking_sessions SET duration_sec = duration_sec + % WHERE id = %',
             [$delta, (int) $session->id],
         );
 

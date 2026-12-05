@@ -19,6 +19,7 @@ use YTassy\Tycms\CoreExts\Tracking\Controller\TrackingAdminController;
 use YTassy\Tycms\CoreExts\Tracking\Controller\TrackingEventController;
 use YTassy\Tycms\CoreExts\Tracking\Controller\TrackingPublicController;
 use YTassy\Tycms\CoreExts\Tracking\Migration\Mig_1_0_0;
+use YTassy\Tycms\CoreExts\Tracking\Migration\Mig_1_0_1;
 use YTassy\Tycms\CoreExts\Tracking\PageComponents\OptOutButton;
 use YTassy\Tycms\CoreExts\Tracking\Script\TrackingScriptTag;
 use YTassy\Tycms\CoreExts\Tracking\Traits\TraitTrackingHelpers;
@@ -64,7 +65,10 @@ final class Plugin extends BasePlugin implements IExtensionEvents, IPageComponen
     #[Override]
     protected function _getMigrations(): array
     {
-        return ['1.0.0' => [Mig_1_0_0::class]];
+        return [
+            '1.0.0' => [Mig_1_0_0::class],
+            '1.0.1' => [Mig_1_0_1::class],
+        ];
     }
 
     public function getControllers(): array

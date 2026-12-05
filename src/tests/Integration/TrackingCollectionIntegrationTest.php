@@ -106,6 +106,7 @@ final class TrackingCollectionIntegrationTest extends TestCase
     }
 
 
+
     #[Test]
     public function gpcIsRespectedByDefault(): void
     {
@@ -322,6 +323,13 @@ final class TrackingCollectionIntegrationTest extends TestCase
         self::assertSame(1, (int) $this->database->connection()->query(
             'SELECT COUNT(*) AS total FROM tracking_events WHERE session_id = ' . (int) $session->id,
         )->fetch_object()->total);
+
+        // Deux temps et un clic : trois beacons autorisés, les refus n'ont pas
+        // incrémenté le compteur global.
+        $beacons = $this->database->connection()->query(
+            'SELECT beacon_count FROM tracking_sessions WHERE id = ' . (int) $session->id,
+        )->fetch_object();
+        self::assertSame(3, (int) $beacons->beacon_count);
     }
 
     /**

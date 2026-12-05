@@ -177,12 +177,20 @@
     if (trackVideo) {
         window.addEventListener('message', function (event) {
             if (event.origin !== 'https://iframe.mediadelivery.net') return;
-
-            var iframe = document.querySelector('iframe[src*="iframe.mediadelivery.net"]');
-            if (!iframe || event.source !== iframe.contentWindow) return;
             if (!event.data || event.data.event !== 'onplay') return;
 
-            send({ type: 'video', label: String(iframe.getAttribute('src') || '').slice(0, 200) });
+            // Une page peut contenir plusieurs vidéos Bunny : retrouver
+            // l'iframe qui a réellement envoyé le message.
+            var frames = document.querySelectorAll('iframe[src*="iframe.mediadelivery.net"]');
+            for (var i = 0; i < frames.length; i++) {
+                if (frames[i].contentWindow === event.source) {
+                    send({
+                        type: 'video',
+                        label: String(frames[i].getAttribute('src') || '').slice(0, 200)
+                    });
+                    return;
+                }
+            }
         });
     }
 })();
