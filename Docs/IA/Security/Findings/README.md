@@ -58,6 +58,10 @@ et de réfutation. Ne pas coder ce scénario pendant la détection.
 - Confirmée et ouverte : [SEC-009](Confirmed/SEC-009.md), logout GET, faible.
 - En étude : [SEC-010](UnderReview/SEC-010.md), Host/proxy, modérée potentielle ;
   protection du serveur non attestée. DOC-003 (en-têtes FileResponse) reste ouvert.
+- À confirmer : [SEC-048](UnderReview/SEC-048.md) sur le cache des
+  téléchargements authentifiés, [SEC-049](UnderReview/SEC-049.md) sur
+  la lecture du corps avant les plafonds métier et
+  [SEC-050](UnderReview/SEC-050.md) sur le contrôle d'origine du POST MCP.
 - Aucun risque accepté par l'hypothèse mutualisée ; aucun déploiement vérifié.
   Les preuves ne démontrent ni contournement ACL ni compromission de compte.
 

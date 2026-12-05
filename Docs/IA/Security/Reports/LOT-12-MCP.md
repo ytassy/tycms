@@ -73,10 +73,15 @@ effets SQL, les fichiers et les transports distants.
   pour le bootstrap, une requête SQL ou un handler bloquant. Le corps HTTP
   est lu et peut être décodé dans `WebRequest` avant l'authentification.
   Les limites du serveur et le volume cumulé des valeurs restent à vérifier.
+  La reprise HTTP suit cette frontière dans
+  [SEC-049](../Findings/UnderReview/SEC-049.md).
 - Le JSON-RPC envoie `Cache-Control: no-store`. Les documents GET passent
   par FileResponse avec des noms fixes. Le contrat de cache des téléchargements
-  privés rejoint DOC-003. Le WAF est exempté au niveau du contrôleur.
-  Les contrôles d'authentification, de format et de permission restent actifs.
+  privés rejoint DOC-003 et [SEC-048](../Findings/UnderReview/SEC-048.md).
+  Le WAF est exempté au niveau du contrôleur. Les contrôles
+  d'authentification, de format et de permission restent actifs.
+  L'écart de validation d'`Origin` sur le POST est dans
+  [SEC-050](../Findings/UnderReview/SEC-050.md).
 - `mcp_executions` conserve le hash de source, l'entrée, la sortie, le
   diagnostic et l'identité de service. Les entrées, sorties et diagnostics
   peuvent porter du contenu fourni par le client ou lu par une action.

@@ -21,7 +21,7 @@ Lire les contrats et suivre les protections avant de créer une piste ; fournir
 les étapes minimales pour la confirmer ou la réfuter. Les preuves acquises
 restent conservées. Pas de correction ni accès actif à la production.
 
-Révision de reprise : `a321d18ce4fc407388bb5418d6e2a3243a12d533`.
+Révision de reprise : `64750c2a9bf66e6658766df433da728792f4b543`.
 Les rapports et preuves restent liés à leur révision. Le dépôt a évolué
 depuis 08-Form, notamment sur Tracking, hors du sous-lot catalogues.
 Ce passage a modifié uniquement les documents de l'audit.
@@ -133,10 +133,17 @@ Les trois audits npm aboutissent sans avis actif et SEC-006 est écartée
 sur le périmètre de l'avis GitHub retiré. L'inspection d'un ZIP produit
 et des images réelles reste ouverte.
 
-La prochaine reprise de détection porte sur les exceptions du
-[lot 03](LOT-03.md), notamment les suites de SEC-009, SEC-010 et DOC-003,
-avec la révision courante et les nouveaux consommateurs du runner.
-Les sessions PHP effectives, la concurrence et le navigateur restent non vérifiés.
+La [reprise ciblée du lot 03](LOT-03.md#exceptions-http-et-téléchargements-courants)
+est terminée. SEC-009 reste confirmée, SEC-010 et DOC-003 restent ouverts.
+SEC-048 (cache des documents), SEC-049 (lecture du corps) et SEC-050
+(contrôle d'origine MCP) restent UnderReview. Les limites serveur,
+la confiance du proxy et la politique de cache effective attendent le
+lot 16. Aucune nouvelle preuve navigateur ou session PHP réelle.
+
+La prochaine reprise de détection porte sur le [lot 07](../PLAN.md#07--sso-et-oauth).
+Suivre le SSO et les intégrations OAuth depuis le départ jusqu'aux
+callbacks, en distinguant liaison de compte, état de session, URI
+configurées et chiffrement des jetons.
 
 La référence Evidence/LOT-05/detection-sources.json était absente du dépôt ;
 ne pas supposer ces empreintes disponibles. Le lot 06 a son propre relevé de

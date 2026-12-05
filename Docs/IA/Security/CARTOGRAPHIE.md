@@ -161,7 +161,8 @@ depuis ; ses annotations ne prolongent pas la validation du lot 03.
 **DOC-003 — Émission des en-têtes des FileResponse.** La branche spécialisée
 `ApplicationRouteRunner::sendResponse()` n’émet pas les httpHeaders ajoutés
 à l’objet par le plugin Security. Les Response normales passent par la branche
-générique qui les émet. L’usage repéré est la référence Markdown téléchargée
-d’Automation ; aucune exploitation démontrée. L’écart au contrat transversal
-d’en-têtes doit être traité explicitement, sans prétendre que les erreurs
-imprimées directement ou les fichiers statiques passent par ce même hook.
+générique qui les émet. Les usages incluent la référence administrative
+Automation, les documents MCP et les archives ou notes publiques TyCatalog.
+[SEC-048](Findings/UnderReview/SEC-048.md) suit le cas du cache des
+téléchargements authentifiés. Les erreurs imprimées directement et les
+fichiers statiques ont leur propre circuit d'émission.

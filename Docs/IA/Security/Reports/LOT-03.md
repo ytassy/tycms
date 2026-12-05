@@ -2,12 +2,15 @@
 
 ## Conclusion et périmètre
 
-**Analyse locale terminée ; SEC-008, SEC-011 et SEC-012 corrigées avec
-autorisation puis vérifiées localement. Aucune dépendance modifiée.**
-Restent ouverts la déconnexion par GET (SEC-009, faible), le contexte proxy
-falsifiable dans PHP (SEC-010, exposition réelle non attestée) et le renforcement
-d'émission des en-têtes FileResponse (DOC-003). Aucune compromission, prise de compte ou
-lecture inter-Space indue n'est démontrée par ces essais.
+Le [passage ciblé sur les exceptions HTTP](#exceptions-http-et-téléchargements-courants)
+est terminé. SEC-009, SEC-010 et DOC-003 restent ouverts. SEC-048,
+SEC-049 et SEC-050 documentent les téléchargements authentifiés,
+le traitement du corps HTTP et le contrôle d'origine MCP.
+La qualification reste partielle.
+
+La campagne précédente a corrigé SEC-008, SEC-011 et SEC-012 avec
+autorisation et vérification locale. Les révisions et preuves de
+ces corrections sont conservées ci-dessous.
 
 Révision de l'analyse initiale : `1aff26d92a78bccc5d66b067f13dd7614f58e6bc`, arbre propre au départ.
 L'hébergement mutualisé est la cible indiquée par Yann. Il considère les
@@ -21,6 +24,75 @@ les flux OAuth complets, les moteurs autonomes et l'hébergement effectif ne
 sont pas déclarés audités en profondeur ici. Ils restent aux lots responsables.
 Les dépendances et le packaging Google relèvent du
 [lot 02](LOT-02.md#verrous-et-build-courants).
+
+## Exceptions HTTP et téléchargements courants
+
+Détection statique à la révision `64750c2a9bf66e6658766df433da728792f4b543`.
+Le diff depuis `a321d18ce4fc407388bb5418d6e2a3243a12d533` ne comporte
+aucun changement sous `src`. Les preuves historiques et l'inventaire
+des routes restent rattachés à leurs révisions.
+
+| Fiche | Observation sur le code actuel | À qualifier |
+| --- | --- | --- |
+| [SEC-048](../Findings/UnderReview/SEC-048.md) | Les réponses documentaires authentifiées ne fixent pas de politique de cache explicite et la branche `FileResponse` ignore les en-têtes ajoutés. | Politique du cache réel, en particulier en mode session. |
+| [SEC-049](../Findings/UnderReview/SEC-049.md) | La lecture et le décodage du corps HTTP se font avant les contrôles de taille métier, le WAF et les contrôles du runner. | Plafonds déployés et compatibilité avec les gros envois légitimes. |
+| [SEC-050](../Findings/UnderReview/SEC-050.md) | Le POST JSON-RPC MCP exige le jeton Bearer. Il ne valide pas `Origin` selon le contrat Streamable HTTP. | Politique d'origines selon les clients et l'hébergement. |
+
+### Déconnexion et contexte proxy
+
+Le menu `logout` est toujours enregistré en GET. `UserController::logout()`
+supprime l'utilisateur courant et détruit sa session. La fiche
+[SEC-009](../Findings/Confirmed/SEC-009.md) conserve sa preuve historique.
+Le contrat de déconnexion reste à décider avant toute correction. Le repli
+pour un verbe inconnu reste GET dans `WebRequest`. Le routeur compare
+ensuite les verbes par égalité, sur la valeur déjà normalisée.
+
+`WebRequest` continue de déduire le passage par proxy de la présence
+d'en-têtes et de donner la priorité à l'autorité transférée. Lorsqu'aucun
+Space valide n'est déjà sélectionné, cet hôte peut orienter le choix
+initial, qui alimente ensuite la sélection de la politique WAF.
+`DatabaseSession` utilise le HTTPS de la requête pour l'attribut
+`Secure`. Le transport de publication TyCatalog s'appuie lui aussi
+sur cette valeur en production. Le défaut de confiance et ses
+préconditions restent dans [SEC-010](../Findings/UnderReview/SEC-010.md).
+
+Les liens locaux de distribution TyCatalog sont construits depuis
+l'autorité de la requête. Le client vérifie séparément le manifeste,
+la taille et l'empreinte signée, et n'envoie sa licence d'archive qu'à
+l'origine configurée. Aucun transfert de clé ni publication sans
+jeton n'a été établi.
+
+### Autorisations et exemptions
+
+| Route ou groupe | Contrôle d'entrée relu |
+| --- | --- |
+| `/cron` et `/queue-worker` | `TokenGuard` sur les GET et POST, avec secrets de configuration distincts, avant hooks ou worker. |
+| `/api/jobs/ping` | POST anonyme. Filtre Fetch Metadata lorsqu'il est fourni par le navigateur et budget `traffic` au worker. Voir [SEC-027](../Findings/UnderReview/SEC-027.md) pour le réglage de désactivation. |
+| Webhook Automation | Le mode query accepte GET et POST avec jeton. Les modes d'en-tête et HMAC exigent POST. Les limites métier interviennent après `WebRequest`. |
+| MCP | POST avec Bearer pour JSON-RPC. GET réservé à ROOT ou à un jeton de compte de service pour les documents. Le WAF est exempté au niveau du contrôleur. |
+| TyCatalog | Publication par Bearer et capacité de publier dans le catalogue demandé. Les lectures publiques filtrent catalogue activé, statut publié et canal. |
+| Suivi d'audience | GET de refus modifie les cookies de suivi. La réactivation est un POST avec vérification explicite du CSRF. |
+| HLS | GET de diffusion publique prévu par le guide. Les chemins et types de fichiers acceptés sont vérifiés par le helper. Le flux utilise une réponse générique avec `no-store`. |
+
+L'exemption de motifs WAF repose sur l'attribut de classe ou de méthode.
+Le CSRF API et les permissions métier sont appliqués par leurs propres
+contrôles. Le périmètre des ACL de chaque endpoint reste dans les lots métier.
+
+### Émission des fichiers
+
+La branche `FileResponse` du runner écrit le type, le nom de pièce jointe
+et la longueur. Les en-têtes ajoutés par `onBeforeSendResponse` ne
+sont pas émis par cette branche (DOC-003). Les usages recensés sont la
+référence administrative Automation, le guide et la référence MCP,
+ainsi que les archives locales et notes publiques TyCatalog. Le lien
+vers une archive TyCatalog externe suit une branche de redirection
+distincte. Les fichiers statiques et le moteur Updater ont leur propre
+frontière HTTP.
+
+Aucun test applicatif, requête vers Tycms, essai navigateur ou contrôle
+d'hébergement n'a été exécuté pendant cette reprise. Les cas de cache, les
+plafonds de corps et les réglages de proxy restent au lot 16 pour la
+vérification de déploiement.
 
 ## Correctifs autorisés et état courant
 
@@ -50,7 +122,7 @@ ni navigateur, ni SSO réel vérifiés. Les ACL de Space restent au lot 04.
 L'intégration Google Sheets ajoutée depuis l'analyse initiale n'est pas auditée
 par ces corrections ; elle reste à examiner aux lots 11/12/13.
 
-## Inventaire HTTP actualisé
+## Inventaire HTTP de la campagne précédente
 
 [ROUTES.csv](../ROUTES.csv) contient **315 déclarations méthode/verbe** dans
 36 classes annotées. L'instantané de 308 lignes du lot 01 est conservé dans
@@ -59,7 +131,7 @@ sont détaillés dans [routes-delta.json](../Evidence/LOT-03/routes-delta.json).
 L'extraction utilise la réflexion sur les métadonnées et arguments
 sans démarrer Application ni instancier contrôleurs ou attributs.
 
-| Ensemble | Déclarations courantes | Portée |
+| Ensemble | Déclarations à cette révision | Portée |
 | --- | --- | --- |
 | Core | 141 | Socle obligatoire, dont GET/POST `/cron`. |
 | MainTemplate | 2 | CSS public et POST d'essai d'e-mail. |
@@ -125,11 +197,10 @@ Aucun risque n'est accepté implicitement par le choix du mutualisé.
 sur chaque Response. Le plugin les ajoute à l'objet FileResponse, mais
 `ApplicationRouteRunner::sendResponse()` utilise une branche qui émet seulement
 ses propres Content-Type/Disposition/Length. Les autres `httpHeaders`, dont
-ceux de Security, ne sont pas envoyés par cette branche. L'usage actuel repéré
-est la référence Markdown d'Automation, téléchargée en pièce jointe et protégée
-par le WF ; aucun contenu secret, XSS ou fuite de cache n'est prouvé ici.
-Harmoniser ce contrat d'émission constitue un renforcement à décider ; il ne
-justifie pas de modifier le guide pour présenter la protection comme acquise.
+ceux de Security, ne sont pas envoyés par cette branche. La reprise
+[sur les téléchargements](#émission-des-fichiers) recense les usages
+actuels. [SEC-048](../Findings/UnderReview/SEC-048.md) suit le contrat de
+cache des documents protégés, sans preuve de réutilisation par un cache réel.
 
 Le bootstrap public peut émettre un 500 texte sans le plugin ; ErrorPages
 écrit directement son HTML échappé et termine le script. Le contrat de

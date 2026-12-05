@@ -19,7 +19,7 @@ avec une autre IA choisie par Yann. Les preuves existantes restent attachées
 | --- | --- | --- |
 | 01 — Modèle de menace et couverture | Cadrage local actualisé | Inventaires et frontières à éprouver, aucune validation de sécurité |
 | 02 — Dépendances et secrets exposés | [Reprise ciblée des verrous et du build](Reports/LOT-02.md#verrous-et-build-courants) terminée | SEC-046/047 à confirmer, SEC-006 écartée sur l'avis retiré. Images réelles, transitives embarquées, ZIP et secrets restent partiels |
-| 03 — HTTP, routage, CSRF | Analyse précédente locale ; corrections SEC-008/011/012 vérifiées sur leur périmètre | Nouvelles routes/exemptions, consommateurs FileResponse, SEC-009/010 et DOC-003 |
+| 03 — HTTP, routage, CSRF | [Passage ciblé des exceptions terminé](Reports/LOT-03.md#exceptions-http-et-téléchargements-courants) | SEC-048/049/050 UnderReview. SEC-009/010 et DOC-003 restent ouverts, vérification de déploiement au lot 16 |
 | 04 — ACL et Spaces | 04-D passage ciblé terminé — [rapport](Reports/LOT-04.md), reprise `9e6a389` ; C différée, R non lancée | SEC-013 confirmé sur son périmètre ; SEC-014 accepté ; SEC-015/016/017 UnderReview. Caches, attributions automatiques et contenu complétés ; SQL/concurrence/orchestration/hébergement non vérifiés |
 | 05 — Comptes et authentification | 05-D passage ciblé terminé — [rapport](Reports/LOT-05.md), révision `9e6a389` ; C/R différées | SEC-018 à SEC-022 UnderReview, priorité ROOT/SMTP ; confirmations isolées à transmettre. SSO complet, sessions et hébergement non validés |
 | 06 — Sessions | 06-D passage ciblé terminé — [rapport](Reports/LOT-06.md), révision `8fd311b` ; C/R différées | SEC-023 UnderReview : session SQL inactive rafraîchie avant purge. SEC-013/021 rapprochés ; PHP effectif, concurrence, navigateur et hébergement non vérifiés |
@@ -104,6 +104,9 @@ PHP et leur exposition au navigateur/serveur sont qualifiés séparément au lot
 | [SEC-045](Findings/UnderReview/SEC-045.md) | Clé d'un fournisseur IA compatible OpenAI conservée après changement d'hôte — 11/13 | Dépend des droits de la clé | Mise à jour et construction de l'appel lues | Confirmer la liaison à l'origine | UnderReview |
 | [SEC-046](Findings/UnderReview/SEC-046.md) | Conversion HTML coûteuse avant SMTP — 02/11 | Dépend de la maîtrise du HTML rendu | PHPMailer 7.0.0 et appel `html2text()` relevés | Examiner les origines et limites du HTML | UnderReview |
 | [SEC-047](Findings/UnderReview/SEC-047.md) | Résultat SMTP potentiellement erroné avec STARTTLS — 02/11/13 | Faible amont, dépend du déploiement | PHPMailer 7.0.0 et chemin STARTTLS lus | Vérifier le mode déployé | UnderReview |
+| [SEC-048](Findings/UnderReview/SEC-048.md) | Politique de cache des téléchargements authentifiés — 03/12/16 | Dépend du cache et du mode d'authentification | Autorisation des documents et émission FileResponse lues | Vérifier le contrat HTTP | UnderReview |
+| [SEC-049](Findings/UnderReview/SEC-049.md) | Lecture et décodage du corps HTTP avant les plafonds métier — 03/08/12/16 | Dépend des plafonds du serveur | Trajet de construction de la requête relu | Qualifier les plafonds d'entrée | UnderReview |
+| [SEC-050](Findings/UnderReview/SEC-050.md) | Contrôle d'Origin manquant sur le POST MCP — 03/12 | Écart de protocole, impact dépendant du client | Parcours Bearer et spécification Streamable HTTP lus | Qualifier les origines reconnues | UnderReview |
 
 États d'une fiche : à confirmer, en attente de décision, correction autorisée,
 corrigée à vérifier, vérifiée, risque accepté, reportée ou écartée avec motif.
