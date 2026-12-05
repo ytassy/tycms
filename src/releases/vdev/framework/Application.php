@@ -15,6 +15,7 @@ use YTassy\Tycms\CoreExts\Matrix\Plugin as PluginMatrix;
 use YTassy\Tycms\CoreExts\TyCatalog\Plugin as PluginTyCatalog;
 use YTassy\Tycms\CoreExts\Automation\Plugin as PluginAutomation;
 use YTassy\Tycms\CoreExts\Form\Plugin as PluginForm;
+use YTassy\Tycms\CoreExts\Tracking\Plugin as PluginTracking;
 use YTassy\Tycms\CoreExts\Test\Plugin as PluginTest;
 
 use YTassy\Tycms\DB\Database;
@@ -319,6 +320,14 @@ class Application
         // d'une soumission devient alors indisponible.
         if ($this->conf->core_extensions_enabled['plg_form'] ?? true) {
             $this->loadExtention('plg_form', PluginForm::class, $migration, true);
+        }
+
+        // Le suivi d'audience est chargé par défaut, mais sa collecte reste
+        // désactivée dans la configuration de chaque Space. Il est chargé après
+        // les formulaires pour que ses outils et son formulaire de configuration
+        // soient prêts avant la template principale.
+        if ($this->conf->core_extensions_enabled['plg_tracking'] ?? true) {
+            $this->loadExtention('plg_tracking', PluginTracking::class, $migration, true);
         }
 
         $this->loadExtention('tpl_main', TemplateMain::class, $migration, true);
