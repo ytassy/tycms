@@ -99,3 +99,15 @@ et de réfutation. Ne pas coder ce scénario pendant la détection.
   Détection statique uniquement, aucun rejeu de session ni SQL exécuté.
 - SEC-013 et SEC-021 restent suivis dans leurs fiches : statut bloqué/PHP et
   changement administratif du mot de passe. Aucun nouveau constat en doublon.
+
+## Lot 12-MCP
+
+- [SEC-024](UnderReview/SEC-024.md) : l'échéance UTC d'un jeton est relue dans
+  le fuseau PHP, avec un refus potentiellement tardif ou prématuré.
+- [SEC-025](UnderReview/SEC-025.md) : la création autorisée d'un compte peut
+  déclencher son e-mail de bienvenue dans l'exécution MCP.
+- [SEC-026](UnderReview/SEC-026.md) : les modifications de fichiers médias
+  ne participent pas au rollback SQL d'un programme MCP.
+
+Les trois pistes restent à confirmer. Le [rapport](../Reports/LOT-12-MCP.md)
+précise la couverture et les limites.

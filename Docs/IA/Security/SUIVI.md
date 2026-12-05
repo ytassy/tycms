@@ -28,7 +28,7 @@ avec une autre IA choisie par Yann. Les preuves existantes restent attachées
 | 09 — Contenus et frontend | À lancer | Éditeur, historique, HTML de scénario, Form et rendus de journaux/e-mails |
 | 10 — Médias et fichiers | À lancer | Chemins, fichiers actifs, polices et archives d'extensions |
 | 11 — Réseau, IA et e-mails | À lancer | Notifications, Google/iCal, catalogues et clients existants |
-| 12 — Automatisation, MCP et jobs | À lancer | Sous-lots MCP, jobs et transitoire ; webhook/CRON, actions et principaux |
+| 12 — Automatisation, MCP et jobs | 12-MCP-D passage ciblé terminé — [rapport](Reports/LOT-12-MCP.md), révision `52c6c00` | SEC-024 à SEC-026 UnderReview. 12-jobs, transitoire, déclencheurs, catalogue complet des actions et vérifications SQL en concurrence restent ouverts |
 | 13 — Chiffrement et confidentialité | À lancer | Sous-lot notifications/journal, audiences, connexions, corps SMTP, traces et secrets |
 | 14 — Build et distribution | À lancer | Sous-lot catalogues : publication, installation/mise à jour/désinstallation PHP |
 | 15 — Updater et récupération | À lancer | Moteur autonome, sauvegardes, états et interruptions |
@@ -80,6 +80,9 @@ PHP et leur exposition au navigateur/serveur sont qualifiés séparément au lot
 | [SEC-021](Findings/UnderReview/SEC-021.md) | Mot de passe administratif et sessions existantes — 05/06 | Modérée à élevée conditionnelle | Appel de révocation non repéré ; session SQL complète non exercée | Confirmation et garantie de confinement à qualifier | UnderReview |
 | [SEC-022](Findings/UnderReview/SEC-022.md) | Changement d'e-mail sous USERS_CRUD → récupération sans USERS_ADMIN — 05/04 | Élevée potentielle, ROOT protégé | Chaîne statique ; compte local non ROOT porteur de droits supérieurs | Confirmation et frontière profil/sécurité à qualifier | UnderReview |
 | [SEC-023](Findings/UnderReview/SEC-023.md) | Session SQL inactive chargée et rafraîchie avant purge — 06/05/16 | Modérée potentielle, compte privilégié possible | Chaîne statique ; clé déjà connue et ligne non purgée nécessaires ; aucun SQL exécuté | Confirmation différée, aucune correction décidée | UnderReview |
+| [SEC-024](Findings/UnderReview/SEC-024.md) | Expiration des jetons lue dans le fuseau PHP — 05/12/16 | Modérée potentielle | Horodatage écrit en UTC et relu dans le fuseau PHP. Exposition selon le fuseau | Confirmation différée | UnderReview |
+| [SEC-025](Findings/UnderReview/SEC-025.md) | Envoi de bienvenue synchrone depuis une action MCP d'écriture — 11/12 | Modérée potentielle | Création de compte autorisée et SMTP actif. Chaîne statique jusqu'au helper de mail | Comportement MCP à décider séparément | UnderReview |
+| [SEC-026](Findings/UnderReview/SEC-026.md) | Modifications de fichiers hors rollback SQL MCP — 10/12 | Faible à modérée potentielle | Droits médias requis. Appels immédiats au système de fichiers | Portée de la garantie d'atomicité à préciser | UnderReview |
 
 États d'une fiche : à confirmer, en attente de décision, correction autorisée,
 corrigée à vérifier, vérifiée, risque accepté, reportée ou écartée avec motif.

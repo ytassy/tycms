@@ -108,6 +108,14 @@ Le stockage/GC PHP effectif, la concurrence, le navigateur et l'hébergement
 restent non vérifiés. Aucune exigence ASVS entière n'est validée par ce passage ;
 les statuts de la matrice restent inchangés.
 
+## Apport du passage ciblé 12-MCP
+
+Le [rapport LOT-12-MCP](Reports/LOT-12-MCP.md) couvre le transport, le jeton,
+le principal, les contrôles du registre et les effets observés sur comptes et
+médias. SEC-024 à SEC-026 restent UnderReview. Le quota sous concurrence,
+la rétention des traces, les effets différés et les autres actions restent à
+examiner dans leurs lots. Les statuts ASVS restent inchangés.
+
 ## Surfaces à examiner et responsabilité
 
 Chaque fichier présent suivi ou non ignoré hors `Docs/IA/Security` est affecté

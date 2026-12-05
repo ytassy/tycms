@@ -6,7 +6,8 @@
 lire [LOT-05](LOT-05.md) et [LOT-06](LOT-06.md) pour la couverture et les limites.
 La demande courante est de poursuivre l'audit et de maintenir les documents
 au fil du travail pour permettre une reprise en cas de coupure de quota.
-Prochaine détection proposée : **12-MCP**, puis 12-jobs et 08-Form.
+Le passage ciblé **12-MCP-D est terminé**, avec couverture consignée dans
+[LOT-12-MCP](LOT-12-MCP.md). Le prochain passage est **12-jobs-D**, puis 08-Form.
 La confirmation reste une session distincte que Yann peut confier à une autre IA.
 
 Ne pas écrire ni lancer de nouveaux tests, sondes ou environnements pendant D.
@@ -14,9 +15,9 @@ Lire les contrats et suivre les protections avant de créer une piste ; fournir
 les étapes minimales pour la confirmer ou la réfuter. Les preuves acquises
 restent conservées. Pas de correction ni accès actif à la production.
 
-Révision de reprise : `8fd311b10c12045493e9cb58b1f67598c203a452` ; diff de `src`
-vide depuis `9e6a3892da689785213099a2832c0242d9cb7141`. Le lot 06 ne change que
-les documents de l'audit et les empreintes des sources lues, sans nouveau test.
+Révision de reprise : `52c6c00668ec3296541c1e1e169332f9da38ad7e`. Le diff de
+`src` depuis la révision du lot 06 (`8fd311b`) est vide. Ces passages n'ont
+changé que les documents de l'audit et le relevé de sources du lot 06.
 Les rapports précisent les blocs déjà lus ; ne pas tout relire ni réexécuter
 les anciennes preuves pour reprendre. Voir aussi les limites du lot 04.
 
@@ -78,10 +79,14 @@ SQL inactive est chargée et rafraîchie avant sa purge ; clé déjà connue et 
 encore présente nécessaires. Aucune réutilisation SQL effectuée. Les variantes
 PHP/compte bloqué et changement administratif restent SEC-013/021.
 
-À reprendre sans refaire ces lectures : ouvrir le périmètre 12-MCP dans PLAN,
-suivre authentification → compte actif → principal/Space → autorisations des
-actions → effets et budgets. Les points de construction RunSession sont déjà
-repérés dans LOT-06 ; le protocole et l'exécution MCP n'y sont pas audités.
+Le [lot 12-MCP](LOT-12-MCP.md) couvre l'identité, les outils, les protections
+au dispatch, les effets SQL/SMTP/médias, le quota et la trace d'exécution.
+SEC-024 (échéance des jetons), SEC-025 (bienvenue synchrone) et SEC-026
+(fichiers hors rollback) restent UnderReview. Ne pas répéter ces lectures.
+Suivre ensuite les trois déclencheurs du worker, les principaux, la
+réservation et la reprise depuis [JOBS](../../../JOBS.md) et le périmètre
+12-jobs du plan. Rapprocher les notifications enfilées par un run MCP au
+lot 13 et les accès réseau iCal au lot 11.
 Les sessions PHP effectives, la concurrence et le navigateur restent non vérifiés.
 
 La référence Evidence/LOT-05/detection-sources.json était absente du dépôt ;
@@ -122,8 +127,8 @@ Les essais visuels simples sont confiés à Yann ; lui demander de l'aide avant
 une vérification complexe. Aucun changement de dépendance, clé ou configuration
 locale pour poursuivre la détection. Ne jamais copier de secrets dans les fiches.
 
-Après les passages ciblés 05-D/06-D, l'ordre proposé reste
-12-MCP/12-jobs et 08-Form, puis 14-catalogues et 13-notifications/11-réseau.
+Après 12-MCP-D, l'ordre proposé reste 12-jobs et 08-Form, puis 14-catalogues
+et 13-notifications/11-réseau.
 Ce repère ne clôture pas le lot courant et ne lance pas automatiquement les
 suivants. [PLAN.md](../PLAN.md) définit leurs phases D/C/R.
 
