@@ -24,11 +24,11 @@ avec une autre IA choisie par Yann. Les preuves existantes restent attachées
 | 05 — Comptes et authentification | 05-D passage ciblé terminé — [rapport](Reports/LOT-05.md), révision `9e6a389` ; C/R différées | SEC-018 à SEC-022 UnderReview, priorité ROOT/SMTP ; confirmations isolées à transmettre. SSO complet, sessions et hébergement non validés |
 | 06 — Sessions | 06-D passage ciblé terminé — [rapport](Reports/LOT-06.md), révision `8fd311b` ; C/R différées | SEC-023 UnderReview : session SQL inactive rafraîchie avant purge. SEC-013/021 rapprochés ; PHP effectif, concurrence, navigateur et hébergement non vérifiés |
 | 07 — SSO et OAuth | À lancer | Identités fédérées, jetons et retours externes |
-| 08 — Entrées serveur et persistance | À lancer | Sous-lot Form : soumission, conditions, versions/migrations, réponses et PoW |
+| 08 — Entrées serveur et persistance | Passage ciblé [08-Form-D](Reports/LOT-08-FORM.md) terminé | SEC-030 à SEC-032 UnderReview. Hôtes tiers, concurrence, migration complète et reste des entrées/SQL à examiner |
 | 09 — Contenus et frontend | À lancer | Éditeur, historique, HTML de scénario, Form et rendus de journaux/e-mails |
 | 10 — Médias et fichiers | À lancer | Chemins, fichiers actifs, polices et archives d'extensions |
 | 11 — Réseau, IA et e-mails | À lancer | Notifications, Google/iCal, catalogues et clients existants |
-| 12 — Automatisation, MCP et jobs | 12-MCP-D passage ciblé terminé — [rapport](Reports/LOT-12-MCP.md), révision `52c6c00` | SEC-024 à SEC-026 UnderReview. 12-jobs, transitoire, déclencheurs, catalogue complet des actions et vérifications SQL en concurrence restent ouverts |
+| 12 — Automatisation, MCP et jobs | Passages ciblés [12-MCP-D](Reports/LOT-12-MCP.md) et [12-jobs-D](Reports/LOT-12-JOBS.md) terminés | SEC-024 à SEC-029 UnderReview. Transitoire, déclencheurs d'automatisation, catalogue complet des actions et vérifications SQL en concurrence restent ouverts |
 | 13 — Chiffrement et confidentialité | À lancer | Sous-lot notifications/journal, audiences, connexions, corps SMTP, traces et secrets |
 | 14 — Build et distribution | À lancer | Sous-lot catalogues : publication, installation/mise à jour/désinstallation PHP |
 | 15 — Updater et récupération | À lancer | Moteur autonome, sauvegardes, états et interruptions |
@@ -83,6 +83,12 @@ PHP et leur exposition au navigateur/serveur sont qualifiés séparément au lot
 | [SEC-024](Findings/UnderReview/SEC-024.md) | Expiration des jetons lue dans le fuseau PHP — 05/12/16 | Modérée potentielle | Horodatage écrit en UTC et relu dans le fuseau PHP. Exposition selon le fuseau | Confirmation différée | UnderReview |
 | [SEC-025](Findings/UnderReview/SEC-025.md) | Envoi de bienvenue synchrone depuis une action MCP d'écriture — 11/12 | Modérée potentielle | Création de compte autorisée et SMTP actif. Chaîne statique jusqu'au helper de mail | Comportement MCP à décider séparément | UnderReview |
 | [SEC-026](Findings/UnderReview/SEC-026.md) | Modifications de fichiers hors rollback SQL MCP — 10/12 | Faible à modérée potentielle | Droits médias requis. Appels immédiats au système de fichiers | Portée de la garantie d'atomicité à préciser | UnderReview |
+| [SEC-027](Findings/UnderReview/SEC-027.md) | Ping public actif après désactivation du déclenchement par trafic — 12/16 | Faible à modérée potentielle | Le réglage agit sur le script. Contrôleur lu sans garde équivalente | Confirmation différée | UnderReview |
+| [SEC-028](Findings/UnderReview/SEC-028.md) | Annulation et plafond de tentatives ignorés à la reprise de bail — 12 | Modérée potentielle | Transitions SQL lues, effet conditionné à l'interruption et au handler | Contrat de reprise et de relance à confirmer | UnderReview |
+| [SEC-029](Findings/UnderReview/SEC-029.md) | Diagnostic de transport non masqué dans l'état du job — 11/12/13 | Faible à modérée potentielle | Copie du texte d'exception jusque dans un champ ROOT. Contenu sensible non observé | Confirmation différée | UnderReview |
+| [SEC-030](Findings/UnderReview/SEC-030.md) | Hôte du formulaire non revalidé à la soumission — 04/08 | Faible à modérée potentielle | Jeton valide déjà émis et version encore publiée | Politique lors du retrait de l'instance à qualifier | UnderReview |
+| [SEC-031](Findings/UnderReview/SEC-031.md) | Réponses lisibles via l'historique Automation — 04/08/12/13 | Modérée potentielle | Scénario de soumission et lecteur Automation du Space | Frontière entre les deux permissions à qualifier | UnderReview |
+| [SEC-032](Findings/UnderReview/SEC-032.md) | Résultat masqué mais présent dans l'API de soumission — 08/12 | Faible à modérée potentielle | Sortie ou message fourni par le scénario configuré | Contrat d'affichage et de confidentialité à qualifier | UnderReview |
 
 États d'une fiche : à confirmer, en attente de décision, correction autorisée,
 corrigée à vérifier, vérifiée, risque accepté, reportée ou écartée avec motif.

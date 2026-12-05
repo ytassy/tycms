@@ -116,6 +116,22 @@ médias. SEC-024 à SEC-026 restent UnderReview. Le quota sous concurrence,
 la rétention des traces, les effets différés et les autres actions restent à
 examiner dans leurs lots. Les statuts ASVS restent inchangés.
 
+## Apport du passage ciblé 12-jobs
+
+Le [rapport LOT-12-JOBS](Reports/LOT-12-JOBS.md) couvre les déclencheurs,
+le principal, le verrou, la reprise de bail et les handlers Core.
+SEC-027 à SEC-029 restent UnderReview. Le cache de principal reste suivi
+dans SEC-013. Concurrence réelle et transports non exercés. Les statuts
+ASVS restent inchangés.
+
+## Apport du passage ciblé 08-Form
+
+Le [rapport LOT-08-FORM](Reports/LOT-08-FORM.md) couvre le formulaire
+public, le jeton, le captcha, la persistance et les frontières de lecture.
+SEC-030 à SEC-032 restent UnderReview. Les hôtes tiers, la concurrence
+et les garanties d'hébergement restent à examiner. La matrice ASVS
+conserve ses états.
+
 ## Surfaces à examiner et responsabilité
 
 Chaque fichier présent suivi ou non ignoré hors `Docs/IA/Security` est affecté

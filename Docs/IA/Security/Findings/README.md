@@ -111,3 +111,27 @@ et de réfutation. Ne pas coder ce scénario pendant la détection.
 
 Les trois pistes restent à confirmer. Le [rapport](../Reports/LOT-12-MCP.md)
 précise la couverture et les limites.
+
+## Lot 12-jobs
+
+- [SEC-027](UnderReview/SEC-027.md) : le ping public reste accessible lorsque
+  le déclenchement par le trafic est désactivé.
+- [SEC-028](UnderReview/SEC-028.md) : la reprise d'un bail peut relancer un
+  job dont l'annulation est demandée ou dont le plafond est atteint.
+- [SEC-029](UnderReview/SEC-029.md) : un diagnostic de transport peut être
+  conservé sans le masquage du journal mail.
+
+Le [rapport](../Reports/LOT-12-JOBS.md) consigne les protections et les
+limites. Les trois pistes restent à confirmer.
+
+## Lot 08-Form
+
+- [SEC-030](UnderReview/SEC-030.md) : le POST ne revalide pas la page ou
+  le composant qui a délivré le jeton.
+- [SEC-031](UnderReview/SEC-031.md) : le détail d'un run peut exposer des
+  valeurs de réponse avec les seuls droits de lecture Automation.
+- [SEC-032](UnderReview/SEC-032.md) : masquer la sortie dans le formulaire
+  ne retire pas cette sortie de la réponse API.
+
+Les limites de la lecture statique et les protections prises en compte
+figurent dans le [rapport](../Reports/LOT-08-FORM.md).
