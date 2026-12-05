@@ -29,7 +29,7 @@ avec une autre IA choisie par Yann. Les preuves existantes restent attachées
 | 10 — Médias et fichiers | À lancer | Chemins, fichiers actifs, polices et archives d'extensions |
 | 11 — Réseau, IA et e-mails | À lancer | Notifications, Google/iCal, catalogues et clients existants |
 | 12 — Automatisation, MCP et jobs | Passages ciblés [12-MCP-D](Reports/LOT-12-MCP.md) et [12-jobs-D](Reports/LOT-12-JOBS.md) terminés | SEC-024 à SEC-029 UnderReview. Transitoire, déclencheurs d'automatisation, catalogue complet des actions et vérifications SQL en concurrence restent ouverts |
-| 13 — Chiffrement et confidentialité | À lancer | Sous-lot notifications/journal, audiences, connexions, corps SMTP, traces et secrets |
+| 13 — Chiffrement et confidentialité | Passage ciblé [13-notifications-D](Reports/LOT-13-NOTIFICATIONS.md) terminé | SEC-037 à SEC-040 UnderReview, révocation API prioritaire. Rotation, traces autonomes, rétention effective et réseau restent à examiner |
 | 14 — Build et distribution | Passage ciblé [14-catalogues-D](Reports/LOT-14-CATALOGUES.md) terminé | SEC-033 à SEC-036 UnderReview. Concurrence et interruptions, build complet, distribution système et hébergement à examiner |
 | 15 — Updater et récupération | À lancer | Moteur autonome, sauvegardes, états et interruptions |
 | 16 — Configuration et déploiement | À lancer | Défauts versionnés, puis installation réelle de Yann avec lui |
@@ -93,6 +93,10 @@ PHP et leur exposition au navigateur/serveur sont qualifiés séparément au lot
 | [SEC-034](Findings/UnderReview/SEC-034.md) | Éléments de restauration supprimés malgré un échec — 14 | Modérée à élevée potentielle | Branche de restauration incomplète et nettoyage avant commit lus | Confirmation et stratégie de reprise différées | UnderReview |
 | [SEC-035](Findings/UnderReview/SEC-035.md) | Immuabilité de publication fragilisée par le dépôt concurrent — 14 | Modérée potentielle | Contrôles d'état séparés des écritures et du verrou de dépôt | Concurrence SQL à qualifier | UnderReview |
 | [SEC-036](Findings/UnderReview/SEC-036.md) | Licence conservée après changement d'origine — 11/14 | Modérée potentielle | Modification ROOT puis consultation avec licence préexistante | Politique de liaison à la base à préciser | UnderReview |
+| [SEC-037](Findings/UnderReview/SEC-037.md) | Préférence désactivée ignorée pour une livraison dont l'acteur manque — 12/13 | Faible à modérée potentielle | Livraison déjà enfilée et connexion encore active | Distinguer acteur anonyme et journal purgé | UnderReview |
+| [SEC-038](Findings/UnderReview/SEC-038.md) | Secret de notification non lié à la destination — 11/13 | Modérée potentielle | Connexion appartenant au compte. Aucun transfert observé | Liaison du secret et origine fixe à qualifier | UnderReview |
+| [SEC-039](Findings/UnderReview/SEC-039.md) | Nombre de livraisons non borné par événement — 12/13 | Faible à modérée potentielle | Connexions et préférences actives. Charge non mesurée | Plafonds à qualifier | UnderReview |
+| [SEC-040](Findings/UnderReview/SEC-040.md) | La clé du journal peut annuler la révocation d'un jeton de service — 05/12/13 | Élevée potentielle si jeton compromis | Contrat du validateur et transaction de route lus. Aucun jeton réel utilisé | Confirmation prioritaire | UnderReview |
 
 États d'une fiche : à confirmer, en attente de décision, correction autorisée,
 corrigée à vérifier, vérifiée, risque accepté, reportée ou écartée avec motif.

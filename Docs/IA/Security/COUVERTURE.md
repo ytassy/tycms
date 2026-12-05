@@ -141,6 +141,14 @@ les interruptions, la configuration réseau et web et le reste de la
 chaîne de build et de distribution restent à examiner. La matrice ASVS
 conserve ses états.
 
+## Apport du passage ciblé 13-notifications
+
+Le [rapport LOT-13-NOTIFICATIONS](Reports/LOT-13-NOTIFICATIONS.md) suit les
+audiences, les journaux, les connexions et la livraison. SEC-037 à SEC-040
+restent UnderReview, avec priorité à la révocation des jetons. Réseau,
+rotation des clés et rétention effective restent à vérifier. Les états
+ASVS restent inchangés.
+
 ## Surfaces à examiner et responsabilité
 
 Chaque fichier présent suivi ou non ignoré hors `Docs/IA/Security` est affecté

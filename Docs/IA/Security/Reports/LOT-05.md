@@ -88,6 +88,11 @@ et stockés sous SHA-256 ; la liste ne les relit pas. La révocation est un UPDA
 conditionnel ; resolve refuse inconnu/révoqué/expiré. L'expiration facultative
 est le contrat existant, pas une anomalie déduite automatiquement.
 
+La lecture du journal au lot 13 a relevé un risque distinct sur les POST
+administratifs. Une clé refusée dans l'événement de création ou de révocation
+peut annuler leur transaction. La priorité de confirmation est la révocation
+d'un jeton encore valide. Voir [SEC-040](../Findings/UnderReview/SEC-040.md).
+
 La résolution MCP vérifie ensuite type service et blocked=0 ; le helper de
 jeton seul n'atteste pas l'éligibilité du compte. Les refus interactifs local,
 récupération, Mon compte et SSO ont été rapprochés. Le Space du jeton est un

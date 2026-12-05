@@ -149,3 +149,17 @@ figurent dans le [rapport](../Reports/LOT-08-FORM.md).
 
 Les quatre pistes restent à confirmer. Le [rapport](../Reports/LOT-14-CATALOGUES.md)
 précise leurs préconditions et le reste de la couverture.
+
+## Lot 13-notifications
+
+- [SEC-040](UnderReview/SEC-040.md) : le validateur des événements peut faire
+  annuler la révocation d'un jeton de service. Confirmation prioritaire.
+- [SEC-037](UnderReview/SEC-037.md) : une livraison peut ignorer la
+  désactivation d'une préférence quand l'acteur manque.
+- [SEC-038](UnderReview/SEC-038.md) : le secret peut suivre une destination
+  modifiée ou rendue dynamiquement.
+- [SEC-039](UnderReview/SEC-039.md) : le plafond d'audience ne borne pas le
+  nombre total des livraisons d'un événement.
+
+Le [rapport](../Reports/LOT-13-NOTIFICATIONS.md) consigne les protections
+existantes et les limites de la détection.
