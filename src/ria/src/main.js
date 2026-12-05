@@ -140,6 +140,7 @@ registerPublicPageComponent('core/automation-button', defineAsyncComponent(() =>
 registerPublicPageComponent('core/notification-bell', defineAsyncComponent(() => import('./components/page/NotificationBell.vue')))
 registerPublicPageComponent('core/notification-preferences', defineAsyncComponent(() => import('./components/page/NotificationPreferences.vue')))
 registerPublicPageComponent('form/user-form', defineAsyncComponent(() => import('./components/page/UserForm.vue')))
+registerPublicPageComponent('dataviz/dashboard', defineAsyncComponent(() => import('./components/page/DatavizDashboard.vue')))
 mountPublicPageComponents()
 mountMermaidComponents()
 installPageImageLightbox()

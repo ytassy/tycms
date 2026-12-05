@@ -24,6 +24,17 @@ final class DashboardRepository extends BaseHelper
         return array_map(fn (object $row): Dashboard => $this->hydrate($row), $rows);
     }
 
+    public function findById(int $id): ?Dashboard
+    {
+        $row = $this->db->selectOneOrNull(
+            'SELECT id, space_id, title, description, config_json, required_role_id, updated '
+            . 'FROM dataviz_dashboards WHERE id = %',
+            [$id],
+        );
+
+        return $row === null ? null : $this->hydrate($row);
+    }
+
     public function find(int $id, int $spaceId): ?Dashboard
     {
         $row = $this->db->selectOneOrNull(

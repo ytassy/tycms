@@ -7,9 +7,18 @@ namespace YTassy\Tycms\Tests\Integration;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use YTassy\Tycms\Application;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageDataMode;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageEditContext;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageNormalizationContext;
+use YTassy\Tycms\CoreExts\Core\Helper\Page\PageComponentRegistry;
 use YTassy\Tycms\CoreExts\DataViz\WF\WFDataVizChart;
 use YTassy\Tycms\CoreExts\DataViz\WF\WFDataVizDashboard;
+use YTassy\Tycms\CoreExts\DataViz\WF\WFDataVizDataset;
+use YTassy\Tycms\CoreExts\DataViz\Controller\DataVizPublicController;
+use YTassy\Tycms\CoreExts\DataViz\Dashboard\DashboardPublicToken;
+use YTassy\Tycms\CoreExts\DataViz\PageComponents\DashboardPageComponent;
 use YTassy\Tycms\Request\Request;
+use YTassy\Tycms\Response\ExceptionResponse;
 use YTassy\Tycms\Request\RequestMethod;
 use YTassy\Tycms\Session\Session;
 use YTassy\Tycms\Tests\Support\Integration\TestDatabase;
@@ -39,6 +48,8 @@ final class DataVizDashboardIntegrationTest extends TestCase
     private ?int $chartId = null;
 
     private ?int $sessionId = null;
+
+    private ?int $unauthorizedUserId = null;
 
     protected function setUp(): void
     {
@@ -83,6 +94,10 @@ final class DataVizDashboardIntegrationTest extends TestCase
         if ($this->sessionId !== null) {
             $db->query('DELETE FROM tracking_sessions WHERE id = ' . $this->sessionId);
         }
+
+        if ($this->unauthorizedUserId !== null) {
+            $db->query('DELETE FROM users WHERE id = ' . $this->unauthorizedUserId);
+        }
     }
 
     #[Test]
@@ -111,6 +126,7 @@ final class DataVizDashboardIntegrationTest extends TestCase
             'administrator_api_dataviz_dashboard_delete',
             'administrator_api_dataviz_dashboard_preview',
             'administrator_api_dataviz_dashboard_data',
+            'dataviz_public_dashboard_data',
         ] as $name) {
             self::assertArrayHasKey($name, $routes);
         }
@@ -144,7 +160,15 @@ final class DataVizDashboardIntegrationTest extends TestCase
 
         $dashboardConfig = [
             'tabs' => [['id' => 'main', 'title' => 'Vue d’ensemble']],
-            'parameters' => [['name' => 'date_begin', 'label' => 'Du', 'type' => 'date']],
+            'parameters' => [
+                ['name' => 'date_begin', 'label' => 'Du', 'type' => 'date'],
+                [
+                    'name' => 'type',
+                    'label' => 'Type',
+                    'type' => 'select',
+                    'choices' => [['value' => 'direct', 'label' => 'Direct']],
+                ],
+            ],
             'widgets' => [[
                 'id' => 'w1',
                 'chart_id' => $this->chartId,
@@ -183,12 +207,202 @@ final class DataVizDashboardIntegrationTest extends TestCase
         self::assertSame($this->dashboardId, $data['dashboard']['id']);
         self::assertNotEmpty($data['widgets'][0]['rows']);
 
+        $public = $this->dashboardWf->findPublic($this->dashboardId);
+        self::assertNotNull($public);
+        self::assertTrue($this->dashboardWf->canViewPublicDashboard($public));
+
+        $publicData = $this->dashboardWf->getPublicDataById($this->dashboardId, $values);
+        self::assertSame('Tableau de bord test', $publicData['dashboard']['title']);
+        self::assertNotEmpty($publicData['widgets'][0]['rows']);
+
+        $plugin = $this->app->getExtensions()['plg_dataviz'] ?? null;
+        self::assertNotNull($plugin);
+
+        $publicController = null;
+        foreach ($plugin->getControllers() as $controller) {
+            if ($controller instanceof DataVizPublicController) {
+                $publicController = $controller;
+            }
+        }
+
+        self::assertNotNull($publicController);
+
+        $token = (new DashboardPublicToken((string) $this->app->getConf()->secret))
+            ->issue($this->dashboardId, TestFixtures::ROOT_SPACE_ID, 1);
+        $response = $publicController->dashboardData((object) [
+            'token' => $token,
+            'values' => (object) ['date_begin' => $values['date_begin'], 'type' => ''],
+        ]);
+        $payload = json_decode((string) $response->body, true);
+
+        self::assertSame($values['date_begin'], $payload['values']['date_begin']);
+        self::assertArrayNotHasKey('type', $payload['values']);
+        self::assertNotEmpty($payload['widgets'][0]['rows']);
+
+        $registry = $this->app->getOrAddSharedExtensionsClass(PageComponentRegistry::class);
+        self::assertSame(DashboardPageComponent::class, $registry->get('dataviz.dashboard'));
+
+        $component = $registry->create('dataviz.dashboard');
+        $editContext = new PageEditContext(TestFixtures::ROOT_SPACE_ID);
+        $editContext->add('plg_dataviz', $component->getEditContext($editContext));
+        self::assertArrayHasKey('plg_dataviz_dashboards', $editContext->toArray());
+
+        // Un composant fraîchement ajouté n’a pas encore de dashboard choisi.
+        $component->validateData(
+            (object) ['dashboard_id' => null],
+            new PageNormalizationContext(TestFixtures::ROOT_SPACE_ID, PageDataMode::INPUT),
+        );
+        self::assertTrue(true);
+
         $directory = $this->dashboardWf->getDirectory();
         self::assertContains($this->dashboardId, array_column($directory['dashboards'], 'id'));
         self::assertSame(1, $directory['dashboards'][0]['tabs_count']);
 
         $this->dashboardWf->deleteDashboard($this->dashboardId);
         $this->dashboardId = null;
+    }
+
+    #[Test]
+    public function anAccountWithoutDatavizPermissionCannotReadChartOrDashboardData(): void
+    {
+        $path = '/dataviz-security-' . bin2hex(random_bytes(4));
+        $this->sessionId = $this->session();
+        $this->pageview($this->sessionId, $path);
+
+        $chart = $this->chartWf->createChart((object) [
+            'title' => 'Chart sécurisé',
+            'description' => '',
+            'dataset_ref' => 'plg_tracking.pageviews',
+            'config' => [
+                'type' => 'line',
+                'dimension' => 'visited_date',
+                'date_granularity' => 'day',
+                'metrics' => [['column' => '*', 'aggregation' => 'count', 'label' => 'Vues']],
+                'filters' => [['column' => 'path', 'operator' => 'eq', 'value' => $path]],
+                'sort' => null,
+                'limit' => 20,
+                'options' => ['stacked' => false, 'show_legend' => true],
+                'parameters' => [],
+            ],
+        ]);
+        $this->chartId = (int) $chart['id'];
+
+        $dashboard = $this->dashboardWf->createDashboard((object) [
+            'title' => 'Dashboard sécurisé',
+            'description' => '',
+            'required_role_id' => 4,
+            'config' => [
+                'tabs' => [['id' => 'main', 'title' => 'Vue']],
+                'parameters' => [],
+                'widgets' => [[
+                    'id' => 'w1',
+                    'chart_id' => $this->chartId,
+                    'tab_id' => 'main',
+                    'width' => 12,
+                    'bindings' => [],
+                ]],
+            ],
+        ]);
+        $this->dashboardId = (int) $dashboard['id'];
+
+        $this->unauthorizedUserId = $this->createUnauthorizedUser();
+
+        $app = new Application($this->environment->configuration());
+        $session = $this->createStub(Session::class);
+        $session->method('getUserId')->willReturn($this->unauthorizedUserId);
+        $session->method('getSpaceId')->willReturn(TestFixtures::ROOT_SPACE_ID);
+
+        $app->initialiseOrThrow(
+            new Request(method: RequestMethod::GET, uri: '/'),
+            initializeSession: false,
+            session: $session,
+            registerRoutes: false,
+        );
+
+        /** @var WFDataVizChart $chartWf */
+        $chartWf = $app->getOrAddSharedExtensionsClass(WFDataVizChart::class);
+
+        try {
+            $chartWf->previewChart((object) [
+                'dataset_ref' => 'plg_tracking.pageviews',
+                'config' => [],
+            ]);
+            self::fail('Le chart a été lu sans permission Dataviz.');
+        } catch (ExceptionResponse) {
+            self::assertTrue(true);
+        }
+
+        /** @var WFDataVizDataset $datasetWf */
+        $datasetWf = $app->getOrAddSharedExtensionsClass(WFDataVizDataset::class);
+
+        try {
+            $datasetWf->getEditorDirectory();
+            self::fail('Le catalogue des datasets a été lu sans permission Dataviz.');
+        } catch (ExceptionResponse) {
+            self::assertTrue(true);
+        }
+
+        try {
+            $datasetWf->testSqlDataset((object) ['sql' => 'SELECT 1', 'parameters' => []], null);
+            self::fail('Un dataset SQL a été exécuté sans permission SQL ni jeton.');
+        } catch (ExceptionResponse) {
+            self::assertTrue(true);
+        }
+
+        /** @var WFDataVizDashboard $dashboardWf */
+        $dashboardWf = $app->getOrAddSharedExtensionsClass(WFDataVizDashboard::class);
+
+        try {
+            $dashboardWf->getData($this->dashboardId, (object) ['values' => []]);
+            self::fail('Le dashboard a été lu sans permission Dataviz.');
+        } catch (ExceptionResponse) {
+            self::assertTrue(true);
+        }
+
+        $plugin = $app->getExtensions()['plg_dataviz'] ?? null;
+        self::assertNotNull($plugin);
+
+        $publicController = null;
+        foreach ($plugin->getControllers() as $controller) {
+            if ($controller instanceof DataVizPublicController) {
+                $publicController = $controller;
+            }
+        }
+
+        self::assertNotNull($publicController);
+
+        $token = (new DashboardPublicToken((string) $app->getConf()->secret))
+            ->issue($this->dashboardId, TestFixtures::ROOT_SPACE_ID, 1);
+
+        try {
+            $publicController->dashboardData((object) [
+                'token' => $token,
+                'values' => (object) [],
+            ]);
+            self::fail('Le dashboard public a été lu sans le rôle requis.');
+        } catch (ExceptionResponse) {
+            self::assertTrue(true);
+        }
+    }
+
+    private function createUnauthorizedUser(): int
+    {
+        $db = $this->database->connection();
+        $email = 'no-access-' . bin2hex(random_bytes(4)) . '@integration.test';
+
+        $statement = $db->prepare(
+            'INSERT INTO users (space_id, first_name, last_name, email, password, timezone, blocked, send_email, type, params, created)
+             VALUES (?, ?, ?, ?, ?, ?, 0, 0, "user", "{}", NOW())',
+        );
+        $spaceId = TestFixtures::ROOT_SPACE_ID;
+        $firstName = 'Sans';
+        $lastName = 'Accès';
+        $password = '';
+        $timezone = 'Europe/Paris';
+        $statement->bind_param('isssss', $spaceId, $firstName, $lastName, $email, $password, $timezone);
+        $statement->execute();
+
+        return (int) $statement->insert_id;
     }
 
     private function session(): int

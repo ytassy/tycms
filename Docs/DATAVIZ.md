@@ -158,6 +158,7 @@ L’API d’édition est servie sous `/administrator/api/dataviz` :
 | Route | Usage |
 | --- | --- |
 | `GET /` | Catalogue du Space courant et capacités du compte. |
+| `POST /dataviz/api/dashboard` | Données publiques d’un dashboard, avec jeton de page. |
 | `POST /datasets` | Créer un dataset SQL. |
 | `POST /datasets/{id}/update` | Modifier un dataset SQL. |
 | `POST /datasets/{id}/delete` | Supprimer un dataset SQL. |
@@ -248,6 +249,48 @@ L’API est servie sous `/administrator/api/dataviz/dashboards` : liste, lecture
 création, modification, suppression, aperçu de brouillon et données d’un
 dashboard enregistré.
 
+## Diffusion dans une page
+
+Le composant de page **Tableau de bord Dataviz** (`dataviz.dashboard`) affiche
+un dashboard dans une page du site. L’éditeur de page choisit le dashboard parmi
+ceux du Space.
+
+Le rendu PHP applique la visibilité de la page puis le rôle requis du dashboard.
+Le composant Vue reçoit la configuration, les données initiales et un jeton
+signé d’une heure. Le changement de paramètre recharge les données via
+`POST /dataviz/api/dashboard`, sans exposer les routes d’administration et sans
+exiger `plg_dataviz__VIEW`. Le rôle du dashboard est revérifié à chaque appel ;
+le jeton atteste seulement que la page a rendu ce dashboard. ROOT et les
+éditeurs disposant de `plg_dataviz__VIEW` peuvent prévisualiser hors rôle dans
+l’éditeur de page, mais la consultation publique applique la règle.
+
+## Contrôle d’accès aux données
+
+| Point d’entrée | Condition |
+| --- | --- |
+| API d’administration Dataviz | `plg_dataviz__VIEW` ; écritures `plg_dataviz__EDIT` |
+| Aperçu d’un graphique | `plg_dataviz__VIEW` et dataset autorisé |
+| Données d’un dashboard, administration | `plg_dataviz__VIEW` |
+| Données d’un dashboard, page publique | visibilité de la page, rôle requis et jeton signé |
+| Test d’un dataset SQL | `plg_dataviz__SQL` et jeton de sécurité |
+| Route publique de chart ou de dataset | inexistante |
+
+Le mode page du moteur (`compile`/`preview` avec `authorizedForPage`) n’est
+appelé que par le composant de page et le contrôleur public, après contrôle de
+la page et du rôle. Il ne contourne ni `space_id`, ni le mode lecture seule, ni
+les colonnes déclarées, ni les filtres du dataset.
+
+Un dashboard sans rôle requis est volontairement public dès qu’une page visible
+l’affiche : la visibilité de la page est alors le seul filtre. Pour réserver un
+dashboard, définis un rôle requis. Le jeton public dure une heure ; le rôle est
+revérifié à chaque rafraîchissement, mais la visibilité de la page n’est pas
+réévaluée pendant cette durée.
+
+Un test d’intégration vérifie qu’un compte sans permission Dataviz ne peut lire
+ni le catalogue, ni l’aperçu d’un chart, ni les données d’un dashboard, ni
+exécuter un dataset SQL, et qu’un porteur de jeton sans le rôle requis est
+refusé sur le dashboard public.
+
 ## Permissions
 
 | Permission | Usage | Attribution |
@@ -279,6 +322,9 @@ paramètre mappé.
 
 ## Limites actuelles
 
-- Pas encore de composant de page, de partage public ni de cache.
-- Pas de versionnement ni de planification.
+La v1 est clôturée ; les éléments ci-dessous sont hors périmètre.
+
+- Pas encore de cache des dashboards.
+- Pas de limitation de débit sur les routes publiques ni sur les tentatives de jeton SQL.
+- Pas de partage par lien direct en dehors d’une page, ni de versionnement ou de planification.
 - Pas de cartes géographiques ni d’export propre aux dashboards.

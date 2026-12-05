@@ -66,11 +66,16 @@ final class DatasetQueryEngine extends BaseHelper
      * SQL déjà filtré par le Space et les paramètres du dataset.
      *
      * @param array<string, mixed> $parameters
+     * @param bool $authorizedForPage Le composant de page a déjà contrôlé la page et le rôle.
      * @return array{sql: string, mode: string, max_rows: int, columns: list<array{name: string, label: string, type: string}>, parameters: list<array<string, mixed>>, dataset_id: string, label: string, origin: string}
      */
-    public function compile(string $datasetId, int $spaceId, array $parameters = []): array
+    public function compile(string $datasetId, int $spaceId, array $parameters = [], bool $authorizedForPage = false): array
     {
-        $this->assertView($spaceId);
+        if (!$authorizedForPage) {
+            $this->assertView($spaceId);
+        } elseif ($spaceId <= 0) {
+            throw new InvalidArgumentException('Space invalide.');
+        }
 
         $datasetId = trim($datasetId);
 
@@ -87,9 +92,9 @@ final class DatasetQueryEngine extends BaseHelper
      * @param array<string, mixed> $parameters Valeurs des variables du modèle.
      * @return array{id: string, columns: list<array<string, mixed>>, rows: list<array<string, mixed>>, truncated: bool}
      */
-    public function run(string $datasetId, int $spaceId, int $limit = 5000, array $parameters = []): array
+    public function run(string $datasetId, int $spaceId, int $limit = 5000, array $parameters = [], bool $authorizedForPage = false): array
     {
-        $compiled = $this->compile($datasetId, $spaceId, $parameters);
+        $compiled = $this->compile($datasetId, $spaceId, $parameters, $authorizedForPage);
 
         $result = $this->datavizReadOnlyQueryRunner->run(
             $compiled['sql'],

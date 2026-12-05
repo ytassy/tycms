@@ -20,14 +20,16 @@ final class ChartQueryEngine extends BaseHelper
 
     /**
      * @param array<string, mixed> $config Configuration normalisée.
+     * @param bool $authorizedForPage Le composant de page a déjà contrôlé la page et le rôle.
      * @return array{columns: list<array<string, mixed>>, rows: list<array<string, mixed>>, truncated: bool}
      */
-    public function preview(string $datasetRef, array $config, int $spaceId): array
+    public function preview(string $datasetRef, array $config, int $spaceId, bool $authorizedForPage = false): array
     {
         $compiled = $this->datavizEngine->compile(
             $datasetRef,
             $spaceId,
             is_array($config['parameters'] ?? null) ? $config['parameters'] : [],
+            $authorizedForPage,
         );
 
         $chart = (new ChartSqlBuilder())->build(

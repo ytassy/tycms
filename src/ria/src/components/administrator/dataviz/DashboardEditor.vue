@@ -250,7 +250,13 @@ export default {
 			for (const parameter of this.form.parameters) {
 				const name = String(parameter.name ?? '').trim()
 				const raw = this.values[name]
-				if (name === '' || raw === '' || raw === null || raw === undefined) continue
+				if (name === '') continue
+
+				if (raw === '' || raw === null || raw === undefined) {
+					// Effacement explicite, sans revenir au défaut du paramètre.
+					values[name] = ''
+					continue
+				}
 
 				if (parameter.type === 'list') {
 					values[name] = String(raw).split(',').map(item => item.trim()).filter(Boolean)

@@ -200,6 +200,81 @@ final class WFDataVizDashboard extends BaseWF
         ];
     }
 
+    /**
+     * Dashboard consultable par un composant de page.
+     *
+     * Le composant de page a déjà appliqué la visibilité de la page. On
+     * n’exige donc pas les permissions Dataviz d’administration : le rôle du
+     * dashboard reste la barrière d’accès aux données.
+     */
+    public function findPublic(int $id): ?Dashboard
+    {
+        return $this->datavizDashboardRepository->findById($id);
+    }
+
+    public function canViewPublicDashboard(Dashboard $dashboard, bool $allowAdminPreview = false): bool
+    {
+        if ($dashboard->requiredRoleId === null) {
+            return true;
+        }
+
+        if ($this->coreAclHelper->isRoot()) {
+            return true;
+        }
+
+        if ($allowAdminPreview
+            && $this->coreAclHelper->hasGlobalPermission(Permissions::VIEW, $dashboard->spaceId)) {
+            return true;
+        }
+
+        return $this->coreAclHelper->hasGlobalRole($dashboard->requiredRoleId, $dashboard->spaceId);
+    }
+
+    /**
+     * Données publiques d’un dashboard déjà autorisé.
+     *
+     * @param array<string, mixed> $values
+     * @return array<string, mixed>
+     */
+    public function getPublicDataForDashboard(
+        Dashboard $dashboard,
+        array $values = [],
+        bool $allowAdminPreview = false,
+    ): array {
+        if (!$this->canViewPublicDashboard($dashboard, $allowAdminPreview)) {
+            ExceptionResponse::throwDanger('Ce dashboard est réservé à un rôle.');
+        }
+
+        $config = $this->validateConfig($dashboard->config, $dashboard->spaceId, true);
+        $rendered = $this->renderDashboard($config, $dashboard->spaceId, $values, true);
+
+        return [
+            'dashboard' => [
+                'id' => $dashboard->id,
+                'title' => $dashboard->title,
+                'description' => $dashboard->description,
+            ],
+            ...$rendered,
+        ];
+    }
+
+    /**
+     * Point d’entrée du rafraîchissement public par paramètres.
+     *
+     * @param array<string, mixed> $values
+     * @return array<string, mixed>
+     */
+    public function getPublicDataById(int $id, array $values = []): array
+    {
+        $dashboard = $this->datavizDashboardRepository->findById($id);
+
+        if ($dashboard === null) {
+            ExceptionResponse::throwWarning('Dashboard introuvable.');
+        }
+
+        return $this->getPublicDataForDashboard($dashboard, $values, false);
+    }
+
     private function currentSpaceId(): int
     {
         return (int) $this->coreSpaceHelper->getCurrentSpace()->id;
@@ -300,9 +375,9 @@ final class WFDataVizDashboard extends BaseWF
     }
 
     /** @param array<string, mixed> $configRaw */
-    private function validateConfig(array $configRaw, int $spaceId): DashboardConfig
+    private function validateConfig(array $configRaw, int $spaceId, bool $authorizedForPage = false): DashboardConfig
     {
-        $charts = $this->resolveCharts($configRaw, $spaceId);
+        $charts = $this->resolveCharts($configRaw, $spaceId, $authorizedForPage);
 
         try {
             return DashboardConfig::fromArray($configRaw, $charts);
@@ -315,7 +390,7 @@ final class WFDataVizDashboard extends BaseWF
      * @param array<string, mixed> $configRaw
      * @return array<int, array{title: string, parameters: list<array<string, mixed>>}>
      */
-    private function resolveCharts(array $configRaw, int $spaceId): array
+    private function resolveCharts(array $configRaw, int $spaceId, bool $authorizedForPage = false): array
     {
         $widgets = is_array($configRaw['widgets'] ?? null) ? $configRaw['widgets'] : [];
         $charts = [];
@@ -340,7 +415,7 @@ final class WFDataVizDashboard extends BaseWF
             $parameters = is_array($chart->config['parameters'] ?? null) ? $chart->config['parameters'] : [];
 
             try {
-                $compiled = $this->datavizEngine->compile($chart->datasetRef, $spaceId, $parameters);
+                $compiled = $this->datavizEngine->compile($chart->datasetRef, $spaceId, $parameters, $authorizedForPage);
             } catch (AccessDeniedException) {
                 ExceptionResponse::throwDanger('Vous ne disposez pas des droits pour un dataset du dashboard.');
             } catch (InvalidArgumentException $exception) {
@@ -360,14 +435,14 @@ final class WFDataVizDashboard extends BaseWF
      * @param array<string, mixed> $values
      * @return array<string, mixed>
      */
-    private function renderDashboard(DashboardConfig $config, int $spaceId, array $values): array
+    private function renderDashboard(DashboardConfig $config, int $spaceId, array $values, bool $authorizedForPage = false): array
     {
         $data = $config->toArray();
         $parameterValues = $this->resolveParameterValues($data['parameters'], $values);
         $widgets = [];
 
         foreach ($data['widgets'] as $widget) {
-            $widgets[] = $this->renderWidget($widget, $parameterValues, $spaceId);
+            $widgets[] = $this->renderWidget($widget, $parameterValues, $spaceId, $authorizedForPage);
         }
 
         return [
@@ -390,8 +465,16 @@ final class WFDataVizDashboard extends BaseWF
             $parameter = DatasetParameter::fromArray($parameterData);
 
             if (array_key_exists($parameter->name, $values)) {
+                $raw = $values[$parameter->name];
+
+                // Une valeur vide est un effacement explicite : elle ne doit
+                // pas retomber sur la valeur par défaut du paramètre.
+                if ($raw === null || $raw === '' || (is_array($raw) && $raw === [])) {
+                    continue;
+                }
+
                 try {
-                    $normalized = $parameter->normalize($values[$parameter->name]);
+                    $normalized = $parameter->normalize($raw);
                 } catch (InvalidArgumentException $exception) {
                     ExceptionResponse::throwWarning($exception->getMessage());
                 }
@@ -419,7 +502,7 @@ final class WFDataVizDashboard extends BaseWF
      * @param array<string, mixed> $parameterValues
      * @return array<string, mixed>
      */
-    private function renderWidget(array $widget, array $parameterValues, int $spaceId): array
+    private function renderWidget(array $widget, array $parameterValues, int $spaceId, bool $authorizedForPage = false): array
     {
         $base = [
             'id' => $widget['id'],
@@ -457,7 +540,7 @@ final class WFDataVizDashboard extends BaseWF
         }
 
         try {
-            $result = $this->datavizChartEngine->preview($chart->datasetRef, $config, $spaceId);
+            $result = $this->datavizChartEngine->preview($chart->datasetRef, $config, $spaceId, $authorizedForPage);
             $base['columns'] = $result['columns'];
             $base['rows'] = $result['rows'];
             $base['truncated'] = $result['truncated'];

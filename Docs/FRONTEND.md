@@ -339,6 +339,20 @@ d'envoi affiche un succès ou un avertissement à partir du code stable renvoyé
 par l'API, jamais le secret. Aucun appel de cette section ne doit être protégé
 par un `v-html` : titres et corps sont du texte brut.
 
+## Tableau de bord Dataviz
+
+Le composant d'éditeur de page `dataviz.dashboard` monte le composant public
+`dataviz/dashboard`, enregistré dans `main.js` par
+`registerPublicPageComponent`. Le PHP applique la visibilité de la page puis le
+rôle requis du dashboard, et transmet la configuration, les données initiales,
+un jeton signé d'une heure et l'indicateur `refresh_enabled`.
+
+Le composant public affiche les onglets, les paramètres et les widgets dans une
+grille de 12 colonnes. Le changement d'un paramètre appelle
+`POST /dataviz/api/dashboard` avec le jeton ; le serveur revérifie le rôle et
+renvoie les données. Aucune route publique de chart ou de dataset n'existe. Le
+jeton n'est jamais conservé dans le stockage du navigateur.
+
 ## Administration du journal
 
 La page `journal` du shell d'administration est une page dédiée, pas un onglet

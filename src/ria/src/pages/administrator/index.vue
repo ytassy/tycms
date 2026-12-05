@@ -5,7 +5,7 @@
 				<div class="administrator-menu-title">{{ menu.title }}</div>
 				<router-link v-for="item in menu.items" :key="item.page" class="menu-item"
 					:class="{active: item.page === page}"
-					:to="{ name: 'admin-page', params: { page: item.page } }">
+					:to="menuTarget(item)">
 					<i :class="item.icon"></i>
 					<span class="ms-1" >{{ item.label }}</span>
 				</router-link>
@@ -264,6 +264,12 @@ export default {
 	},
 
 	methods: {
+		menuTarget(item) {
+			// Dataviz ouvre toujours son onglet d'entrée, jamais le dernier sous-onglet.
+			if (item.page === 'dataviz') return { name: 'admin-dataviz-dashboards' }
+
+			return { name: 'admin-page', params: { page: item.page } }
+		},
 		defaultPage() {
 			return this.availablePages[0] ?? ''
 		},

@@ -6,10 +6,14 @@ namespace YTassy\Tycms\CoreExts\DataViz;
 
 use Override;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\BasePermissions;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\IPageComponentProvider;
+use YTassy\Tycms\CoreExts\Core\Helper\Page\PageComponentRegistry;
 use YTassy\Tycms\CoreExts\DataViz\Controller\DataVizAdminController;
+use YTassy\Tycms\CoreExts\DataViz\Controller\DataVizPublicController;
 use YTassy\Tycms\CoreExts\DataViz\Dataset\DatasetRegistry;
 use YTassy\Tycms\CoreExts\DataViz\Dataset\IDatasetProvider;
 use YTassy\Tycms\CoreExts\DataViz\Migration\Mig_1_0_0;
+use YTassy\Tycms\CoreExts\DataViz\PageComponents\DashboardPageComponent;
 use YTassy\Tycms\Extensions\BasePlugin;
 use YTassy\Tycms\Lib\Forms\Form;
 
@@ -20,7 +24,7 @@ use YTassy\Tycms\Lib\Forms\Form;
  * les leurs via `IDatasetProvider`. Le registre est complet avant les routes et
  * n’exécute aucune requête métier au chargement.
  */
-final class Plugin extends BasePlugin
+final class Plugin extends BasePlugin implements IPageComponentProvider
 {
     private ?DatasetRegistry $datasetRegistry = null;
 
@@ -62,6 +66,7 @@ final class Plugin extends BasePlugin
     {
         return [
             new DataVizAdminController($this),
+            new DataVizPublicController($this),
         ];
     }
 
@@ -99,6 +104,13 @@ final class Plugin extends BasePlugin
 
             $this->datasetRegistry->registerProvider((string) $ownerId, $extension);
         }
+    }
+
+    public function coreOnRegisterPageComponents(PageComponentRegistry $registry): void
+    {
+        $registry->withOwner('plg_dataviz', static function () use ($registry): void {
+            $registry->register(DashboardPageComponent::class);
+        });
     }
 
     public function getDatasetRegistry(): ?DatasetRegistry

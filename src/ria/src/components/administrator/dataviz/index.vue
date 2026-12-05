@@ -115,18 +115,25 @@ export default {
 	},
 	watch: {
 		'$route.name'(name) {
-			if (name === 'admin-dataviz') {
-				this.$router.replace({ name: 'admin-dataviz-dashboards' })
-			}
+			this.redirectToDefaultTab(name)
+		},
+		'$route.params.page'() {
+			this.redirectToDefaultTab(this.$route.name)
 		},
 	},
 	async mounted() {
 		await this.load()
-		if (this.$route.name === 'admin-dataviz') {
-			this.$router.replace({ name: 'admin-dataviz-dashboards' })
-		}
+		this.redirectToDefaultTab(this.$route.name)
 	},
 	methods: {
+		redirectToDefaultTab(name) {
+			const genericDataviz = name === 'admin-page'
+				&& this.$route.params.page === 'dataviz'
+
+			if (name === 'admin-dataviz' || genericDataviz) {
+				this.$router.replace({ name: 'admin-dataviz-dashboards' })
+			}
+		},
 		async load(silent = false) {
 			if (!silent) this.loading = true
 			try {

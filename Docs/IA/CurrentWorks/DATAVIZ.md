@@ -4,6 +4,9 @@ Extension Core de visualisation de données : datasets, graphiques et tableaux
 de bord. Le contrat d’usage est dans [le guide Dataviz](../../DATAVIZ.md) ;
 ce document garde les décisions, les lots et les points encore ouverts.
 
+**Statut : v1 livrée et clôturée.** La diffusion avancée (cache, partage par
+lien, cartes, export) et la limitation de débit sont hors périmètre.
+
 ## Objectif
 
 Offrir dans TyCMS une chaîne proche de Superset ou Metabase, à l’échelle d’un
@@ -177,22 +180,34 @@ le SQL.
 2. si un rôle est requis, vérifier `hasGlobalRole($roleId, $spaceId)` ;
 3. ne jamais faire confiance au filtrage du navigateur.
 
-Sans rôle requis, `plg_dataviz__VIEW` suffit. Les comptes `EDIT` et ROOT peuvent
-prévisualiser un dashboard hors rôle avec un bandeau ; la consultation réelle
-applique la règle. Le futur composant de page ajoute son propre filtre et les
-deux se cumulent.
+Sans rôle requis, `plg_dataviz__VIEW` suffit pour l’administration. Les comptes
+`EDIT` et ROOT peuvent prévisualiser un dashboard hors rôle ; la consultation
+publique passe par le composant de page, qui applique la visibilité de la page
+puis le rôle du dashboard, sans exiger `plg_dataviz__VIEW`. Un jeton signé
+d’une heure autorise le rafraîchissement des paramètres ; le rôle est revérifié
+à chaque appel.
+
+Le mode page du moteur n’est utilisé que par le composant de page et le
+contrôleur public. Les routes publiques ne donnent accès qu’à des dashboards ;
+il n’existe pas de route publique de chart ou de dataset. Un dashboard sans rôle
+reste volontairement public via une page visible.
+
+Un test d’intégration avec un compte sans permission vérifie le refus du
+catalogue, de l’aperçu d’un chart, des données d’un dashboard, du test SQL et du
+dashboard public protégé par rôle. Le jeton public n’est pas réévalué contre la
+visibilité de la page pendant son heure de validité ; le rôle, lui, l’est.
 
 ## Paramètres de dashboard et mappings
 
-Un dashboard déclarera ses propres paramètres et, pour chaque widget, le
-mapping vers le paramètre du dataset du chart. Le chart conserve ses valeurs
+Un dashboard déclare ses propres paramètres et, pour chaque widget, le mapping
+vers le paramètre du dataset du chart. Le chart conserve ses valeurs
 comme **valeurs de repli** ; le dashboard les surcharge sans modifier le chart.
 
 ```json
 {
   "parameters": [
-    {"key": "date_begin", "label": "Du", "type": "date", "default": null},
-    {"key": "bots", "label": "Robots", "type": "boolean", "default": null}
+    {"name": "date_begin", "label": "Du", "type": "date", "default": null},
+    {"name": "bots", "label": "Robots", "type": "boolean", "default": null}
   ],
   "widgets": [
     {
@@ -264,6 +279,15 @@ Les mappings associent chaque paramètre déclaré par le dataset du graphique �
 un paramètre du dashboard. L’aperçu appelle l’endpoint de brouillon, qui valide
 la configuration et exécute chaque widget ; les erreurs sont isolées par widget.
 
+### Composant de page
+
+Le composant `dataviz.dashboard` est enregistré par le plugin Dataviz. L’éditeur
+de page choisit un dashboard du Space. Le PHP applique la visibilité de la page
+puis le rôle requis ; le composant Vue reçoit la configuration, les données
+initiales et un jeton signé d’une heure. Le rafraîchissement des paramètres
+passe par `POST /dataviz/api/dashboard`, qui revérifie le rôle et n’exige pas
+les permissions d’administration Dataviz.
+
 ## Stockage
 
 Trois tables, toutes rattachées au Space :
@@ -284,7 +308,8 @@ un identifiant qualifié ou `sql:<id>`, sans clé étrangère.
 | 1b. Graphiques | ECharts, types, agrégation serveur, aperçu et enregistrement. | Livré. |
 | 2a. Socle dashboards | Configuration validée, onglets, paramètres, widgets, largeur 1–12, mappings, API, données et rôle requis. | Livré. |
 | 2b. Éditeur dashboards | Liste, éditeur visuel, grille 12 colonnes, largeur 1–12, onglets, paramètres, mappings et aperçu. | Livré. |
-| 3. Diffusion | Composant de page, partage, export, cache et cartes. | À faire. |
+| 3a. Composant de page | `dataviz.dashboard`, rôle requis, jeton de page, rafraîchissement public des paramètres. | Livré. |
+| 3b. Diffusion avancée | Cache, partage par lien, cartes, export, limitation de débit. | Hors périmètre v1. |
 
 ## Graphiques
 
@@ -352,16 +377,16 @@ configurations de graphique, la compilation SQL et le cycle graphique.
   `plg_dataviz__SQL`.
 - Le moteur ne doit pas être appelé dans une transaction d’écriture :
   `START TRANSACTION READ ONLY` clôt implicitement une transaction ouverte.
-- Le jeton de sécurité n’a pas encore de limitation de débit dédiée ; il est refusé et
-  journalisé, mais un compte autorisé peut enchaîner les tentatives.
-- Les tableaux de bord restent à faire.
+- Le jeton de sécurité et la route publique du dashboard n’ont pas de
+  limitation de débit dédiée ; un compte autorisé peut enchaîner les requêtes.
+- Le jeton public dure une heure ; la visibilité de la page n’est pas réévaluée
+  pendant cette durée, contrairement au rôle du dashboard.
 - La clé étrangère du rôle requis bloque la suppression d’un rôle référencé,
-  mais le message de l’écran des rôles n’est pas encore raccordé ; à traiter
-  avec les dashboards du lot 2.
+  mais le message de l’écran des rôles n’est pas encore raccordé.
 - Le délai `max_statement_time` est propre à MariaDB ; sur un autre moteur, il
   est ignoré sans casser la requête.
-- Les paramètres de dashboard ne sont pas encore reliés aux paramètres de
-  dataset ; le moteur accepte déjà les valeurs par appel.
+- Les paramètres de dashboard sont reliés aux paramètres de dataset et
+  surchargent les valeurs du chart sans les modifier.
 - Le cache, le versionnement et la planification sont hors v1.
 - ECharts n’est pas encore ajouté au build Core ; il le sera au lot 1, en
   import dynamique.
