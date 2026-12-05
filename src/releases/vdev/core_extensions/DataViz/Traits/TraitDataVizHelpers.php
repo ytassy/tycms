@@ -6,6 +6,7 @@ namespace YTassy\Tycms\CoreExts\DataViz\Traits;
 
 use YTassy\Tycms\CoreExts\DataViz\Chart\ChartQueryEngine;
 use YTassy\Tycms\CoreExts\DataViz\Chart\ChartRepository;
+use YTassy\Tycms\CoreExts\DataViz\Dashboard\DashboardRepository;
 use YTassy\Tycms\CoreExts\DataViz\Dataset\SqlDatasetRepository;
 use YTassy\Tycms\CoreExts\DataViz\Query\DatasetQueryEngine;
 use YTassy\Tycms\CoreExts\DataViz\Query\ReadOnlyQueryRunner;
@@ -42,5 +43,9 @@ trait TraitDataVizHelpers
 
     protected ChartQueryEngine $datavizChartEngine {
         get { return $this->getSharedExtensionsClass(ChartQueryEngine::class); }
+    }
+
+    protected DashboardRepository $datavizDashboardRepository {
+        get { return $this->getSharedExtensionsClass(DashboardRepository::class); }
     }
 }

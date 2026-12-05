@@ -106,6 +106,58 @@ final class DataVizAdminController extends BaseController
         return new ApiResponse($this->wfDataVizChart->previewChart($data));
     }
 
+
+    #[ControllerMethod(name: 'dashboards_directory', path: 'dashboards')]
+    public function dashboardsDirectory(): ApiResponse
+    {
+        return new ApiResponse($this->wfDataVizDashboard->getDirectory());
+    }
+
+    #[ControllerMethod(name: 'dashboard_read', path: 'dashboards/{id}', where: ['id' => '\d+'])]
+    public function dashboardRead(int $id): ApiResponse
+    {
+        return new ApiResponse($this->wfDataVizDashboard->getDashboard($id));
+    }
+
+    #[NoTransaction]
+    #[ControllerMethod(name: 'dashboard_create', path: 'dashboards', methods: [RequestMethod::POST])]
+    #[ControllerParam1(name: 'data', required: true, varType: VarType::JSON)]
+    public function dashboardCreate(object $data): ApiResponse
+    {
+        return new ApiResponse($this->wfDataVizDashboard->createDashboard($data));
+    }
+
+    #[NoTransaction]
+    #[ControllerMethod(name: 'dashboard_update', path: 'dashboards/{id}/update', methods: [RequestMethod::POST], where: ['id' => '\d+'])]
+    #[ControllerParam1(name: 'data', required: true, varType: VarType::JSON)]
+    public function dashboardUpdate(int $id, object $data): ApiResponse
+    {
+        return new ApiResponse($this->wfDataVizDashboard->updateDashboard($id, $data));
+    }
+
+    #[NoTransaction]
+    #[ControllerMethod(name: 'dashboard_delete', path: 'dashboards/{id}/delete', methods: [RequestMethod::POST], where: ['id' => '\d+'])]
+    public function dashboardDelete(int $id): ApiResponse
+    {
+        return new ApiResponse($this->wfDataVizDashboard->deleteDashboard($id));
+    }
+
+    #[NoTransaction]
+    #[ControllerMethod(name: 'dashboard_preview', path: 'dashboards/preview', methods: [RequestMethod::POST])]
+    #[ControllerParam1(name: 'data', required: true, varType: VarType::JSON)]
+    public function dashboardPreview(object $data): ApiResponse
+    {
+        return new ApiResponse($this->wfDataVizDashboard->previewDashboard($data));
+    }
+
+    #[NoTransaction]
+    #[ControllerMethod(name: 'dashboard_data', path: 'dashboards/{id}/data', methods: [RequestMethod::POST], where: ['id' => '\d+'])]
+    #[ControllerParam1(name: 'data', required: true, varType: VarType::JSON)]
+    public function dashboardData(int $id, object $data): ApiResponse
+    {
+        return new ApiResponse($this->wfDataVizDashboard->getData($id, $data));
+    }
+
     /**
      * Le jeton voyage par en-tête pour ne pas être confondu avec un champ
      * métier ni recopié dans un journal de paramètres.

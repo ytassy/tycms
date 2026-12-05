@@ -235,6 +235,22 @@ Les futurs composants de page et le mode consultation transmettront les
 valeurs des paramètres après validation serveur ; aucune valeur de paramètre
 ne sera interprétée comme un identifiant SQL.
 
+## Tableaux de bord
+
+Un dashboard contient des onglets, des paramètres et des widgets. Chaque
+widget pointe un chart du même Space, occupe une largeur de **1 à 12** colonnes
+et peut mapper les paramètres de son dataset vers ceux du dashboard.
+
+La validation vérifie : chart et dataset autorisés, onglet cible, paramètres
+déclarés, types compatibles, `space_id` interdit, doublons et limites de
+taille. Le rendu fusionne les valeurs du dashboard dans la configuration du
+chart, puis appelle le moteur de graphique. Le rôle requis est contrôlé par le
+serveur ; ROOT et les éditeurs peuvent prévisualiser hors rôle.
+
+L’API est servie sous `/administrator/api/dataviz/dashboards` : liste, lecture,
+création, modification, suppression, aperçu de brouillon et données d’un
+dashboard enregistré.
+
 ## Stockage
 
 Trois tables, toutes rattachées au Space :
@@ -253,7 +269,8 @@ un identifiant qualifié ou `sql:<id>`, sans clé étrangère.
 | 0. Socle | Extension, schéma, permissions, registre, garde SQL, moteur lecture seule, variables et blocs optionnels, datasets `plg_tracking`, tests. | Livré. |
 | 1a. Éditeur de datasets | Écran Dataviz à trois onglets, routes de pleine page, API, jeton de sécurité avec déverrouillage d’une heure, CRUD des datasets SQL, test, paramètres et introspection. | Livré. |
 | 1b. Graphiques | ECharts, types, agrégation serveur, aperçu et enregistrement. | Livré. |
-| 2. Dashboards | CRUD, onglets, paramètres, grille, rôle requis, consultation. | À faire. |
+| 2a. Socle dashboards | Configuration validée, onglets, paramètres, widgets, largeur 1–12, mappings, API, données et rôle requis. | Livré. |
+| 2b. Éditeur dashboards | Liste, éditeur visuel, grille, onglets, paramètres, mappings et aperçu. | À faire. |
 | 3. Diffusion | Composant de page, partage, export, cache et cartes. | À faire. |
 
 ## Graphiques

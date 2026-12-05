@@ -225,6 +225,15 @@ liste, lecture, création, modification, suppression et aperçu. L’aperçu exi
 `VIEW` et un dataset autorisé ; les écritures exigent `EDIT`. Le jeton SQL
 n’est pas demandé pour un graphique.
 
+## Tableaux de bord
+
+Le socle serveur est livré : onglets, paramètres, widgets, largeur de 1 à 12
+colonnes, mappings des paramètres du dataset vers ceux du dashboard et contrôle
+du rôle requis. L’API est servie sous `/administrator/api/dataviz/dashboards`.
+
+L’éditeur visuel (liste, grille, aperçu) arrive au lot 2b. Les widgets sont
+affichés dans l’ordre du tableau et chaque widget occupe la largeur déclarée.
+
 ## Permissions
 
 | Permission | Usage | Attribution |

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace YTassy\Tycms\CoreExts\DataViz\Traits;
 
 use YTassy\Tycms\CoreExts\DataViz\WF\WFDataVizChart;
+use YTassy\Tycms\CoreExts\DataViz\WF\WFDataVizDashboard;
 use YTassy\Tycms\CoreExts\DataViz\WF\WFDataVizDataset;
 
 /**
@@ -18,5 +19,9 @@ trait TraitDataVizWF
 
     protected WFDataVizChart $wfDataVizChart {
         get { return $this->getSharedExtensionsClass(WFDataVizChart::class); }
+    }
+
+    protected WFDataVizDashboard $wfDataVizDashboard {
+        get { return $this->getSharedExtensionsClass(WFDataVizDashboard::class); }
     }
 }

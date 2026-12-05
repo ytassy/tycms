@@ -1,0 +1,524 @@
+<?php
+
+declare(strict_types=1);
+
+namespace YTassy\Tycms\CoreExts\DataViz\WF;
+
+use InvalidArgumentException;
+use Throwable;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\Traits\TraitCoreSharedHelpers;
+use YTassy\Tycms\CoreExts\DataViz\Dashboard\Dashboard;
+use YTassy\Tycms\CoreExts\DataViz\Dashboard\DashboardConfig;
+use YTassy\Tycms\CoreExts\DataViz\Dataset\DatasetParameter;
+use YTassy\Tycms\CoreExts\DataViz\Permissions;
+use YTassy\Tycms\CoreExts\DataViz\Traits\TraitDataVizHelpers;
+use YTassy\Tycms\Exceptions\AccessDeniedException;
+use YTassy\Tycms\Response\ExceptionResponse;
+use YTassy\Tycms\WF\BaseWF;
+
+/**
+ * Édition et consultation des dashboards.
+ *
+ * Le WF valide la configuration contre les charts et les paramètres réels des
+ * datasets, puis fusionne les paramètres du dashboard dans les charts pour
+ * produire les données de chaque widget.
+ */
+final class WFDataVizDashboard extends BaseWF
+{
+    use TraitCoreSharedHelpers;
+    use TraitDataVizHelpers;
+
+    private const MAX_TITLE_LENGTH = 255;
+    private const MAX_DESCRIPTION_LENGTH = 2000;
+
+    /** @return array<string, mixed> */
+    public function getDirectory(): array
+    {
+        $spaceId = $this->currentSpaceId();
+        $this->assertView($spaceId);
+
+        $dashboards = array_map(
+            fn (Dashboard $dashboard): array => $this->presentDashboard($dashboard, false),
+            $this->datavizDashboardRepository->listForSpace($spaceId),
+        );
+
+        $spaceIds = $this->coreSpaceHelper->getSpaceIdsWithParents($spaceId);
+        $roles = [];
+
+        foreach ($this->coreAclHelper->getAllRoles() as $role) {
+            if (!in_array((int) $role->space_id, $spaceIds, true)) {
+                continue;
+            }
+
+            $roles[] = [
+                'id' => (int) $role->id,
+                'name' => (string) $role->name,
+                'space_id' => (int) $role->space_id,
+                'space_title' => (string) ($role->space_title ?? ''),
+            ];
+        }
+
+        return [
+            'dashboards' => $dashboards,
+            'can_edit' => $this->coreAclHelper->hasGlobalPermission(Permissions::EDIT, $spaceId),
+            'roles' => $roles,
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    public function getDashboard(int $id): array
+    {
+        $spaceId = $this->currentSpaceId();
+        $this->assertView($spaceId);
+
+        return $this->presentDashboard($this->requireDashboard($id, $spaceId), true);
+    }
+
+    /** @return array<string, mixed> */
+    public function createDashboard(object $data): array
+    {
+        $spaceId = $this->currentSpaceId();
+        $this->assertEdit($spaceId);
+
+        $payload = $this->normalizePayload($data);
+        $this->assertRoleAllowed($payload['required_role_id'], $spaceId);
+        $config = $this->validateConfig($payload['config'], $spaceId);
+
+        $id = $this->datavizDashboardRepository->insert(
+            $spaceId,
+            $payload['title'],
+            $payload['description'],
+            $config->toArray(),
+            $payload['required_role_id'],
+            $this->currentUserId(),
+        );
+
+        $this->logInfo(
+            'Dashboard Dataviz créé.',
+            ['dashboard_id' => $id, 'space_id' => $spaceId],
+            'DATAVIZ_DASHBOARD_CREATED',
+            'dataviz',
+        );
+
+        return $this->presentDashboard($this->requireDashboard($id, $spaceId), true);
+    }
+
+    /** @return array<string, mixed> */
+    public function updateDashboard(int $id, object $data): array
+    {
+        $spaceId = $this->currentSpaceId();
+        $this->assertEdit($spaceId);
+        $this->requireDashboard($id, $spaceId);
+
+        $payload = $this->normalizePayload($data);
+        $this->assertRoleAllowed($payload['required_role_id'], $spaceId);
+        $config = $this->validateConfig($payload['config'], $spaceId);
+
+        $this->datavizDashboardRepository->update(
+            $id,
+            $spaceId,
+            $payload['title'],
+            $payload['description'],
+            $config->toArray(),
+            $payload['required_role_id'],
+            $this->currentUserId(),
+        );
+
+        $this->logInfo(
+            'Dashboard Dataviz modifié.',
+            ['dashboard_id' => $id, 'space_id' => $spaceId],
+            'DATAVIZ_DASHBOARD_UPDATED',
+            'dataviz',
+        );
+
+        return $this->presentDashboard($this->requireDashboard($id, $spaceId), true);
+    }
+
+    /** @return array{deleted: bool} */
+    public function deleteDashboard(int $id): array
+    {
+        $spaceId = $this->currentSpaceId();
+        $this->assertEdit($spaceId);
+        $this->requireDashboard($id, $spaceId);
+
+        $this->datavizDashboardRepository->delete($id, $spaceId);
+
+        $this->logInfo(
+            'Dashboard Dataviz supprimé.',
+            ['dashboard_id' => $id, 'space_id' => $spaceId],
+            'DATAVIZ_DASHBOARD_DELETED',
+            'dataviz',
+        );
+
+        return ['deleted' => true];
+    }
+
+    /**
+     * Aperçu d’un brouillon de dashboard, sans rôle requis imposé.
+     *
+     * @return array<string, mixed>
+     */
+    public function previewDashboard(object $data): array
+    {
+        $spaceId = $this->currentSpaceId();
+        $this->assertView($spaceId);
+
+        $raw = $this->normalizeData($data);
+        $configRaw = is_array($raw['config'] ?? null) ? $raw['config'] : [];
+        $values = is_array($raw['values'] ?? null) ? $raw['values'] : [];
+
+        $config = $this->validateConfig($configRaw, $spaceId);
+
+        return $this->renderDashboard($config, $spaceId, $values);
+    }
+
+    /**
+     * Données d’un dashboard enregistré, avec contrôle du rôle requis.
+     *
+     * @return array<string, mixed>
+     */
+    public function getData(int $id, object $data): array
+    {
+        $spaceId = $this->currentSpaceId();
+        $this->assertView($spaceId);
+        $dashboard = $this->requireDashboard($id, $spaceId);
+        $this->assertCanViewDashboard($dashboard, $spaceId);
+
+        $raw = $this->normalizeData($data);
+        $values = is_array($raw['values'] ?? null) ? $raw['values'] : [];
+        $config = $this->validateConfig($dashboard->config, $spaceId);
+        $rendered = $this->renderDashboard($config, $spaceId, $values);
+
+        return [
+            'dashboard' => [
+                'id' => $dashboard->id,
+                'title' => $dashboard->title,
+                'description' => $dashboard->description,
+                'required_role_id' => $dashboard->requiredRoleId,
+            ],
+            ...$rendered,
+        ];
+    }
+
+    private function currentSpaceId(): int
+    {
+        return (int) $this->coreSpaceHelper->getCurrentSpace()->id;
+    }
+
+    private function assertView(int $spaceId): void
+    {
+        if (!$this->coreAclHelper->hasGlobalPermission(Permissions::VIEW, $spaceId)) {
+            ExceptionResponse::throwDanger('Vous ne disposez pas des droits pour consulter Dataviz.');
+        }
+    }
+
+    private function assertEdit(int $spaceId): void
+    {
+        if (!$this->coreAclHelper->hasGlobalPermission(Permissions::EDIT, $spaceId)) {
+            ExceptionResponse::throwDanger('Vous ne disposez pas des droits pour modifier un dashboard.');
+        }
+    }
+
+    private function currentUserId(): int
+    {
+        $userId = $this->session->getUserId();
+
+        if ($userId === null || $userId <= 0) {
+            ExceptionResponse::throwDanger('Vous devez être connecté.');
+        }
+
+        return $userId;
+    }
+
+    /** @return array<string, mixed> */
+    private function normalizeData(object $data): array
+    {
+        $decoded = json_decode(
+            json_encode($data, JSON_THROW_ON_ERROR),
+            true,
+            512,
+            JSON_THROW_ON_ERROR,
+        );
+
+        if (!is_array($decoded)) {
+            ExceptionResponse::throwWarning('Données invalides.');
+        }
+
+        return $decoded;
+    }
+
+    /**
+     * @return array{title: string, description: string, required_role_id: ?int, config: array<string, mixed>}
+     */
+    private function normalizePayload(object $data): array
+    {
+        $raw = $this->normalizeData($data);
+
+        $title = trim((string) ($raw['title'] ?? ''));
+        if ($title === '' || mb_strlen($title) > self::MAX_TITLE_LENGTH) {
+            ExceptionResponse::throwWarning('Le titre est obligatoire et limité à 255 caractères.');
+        }
+
+        $description = trim((string) ($raw['description'] ?? ''));
+        if (mb_strlen($description) > self::MAX_DESCRIPTION_LENGTH) {
+            ExceptionResponse::throwWarning('La description est limitée à 2000 caractères.');
+        }
+
+        if (!is_array($raw['config'] ?? null)) {
+            ExceptionResponse::throwWarning('La configuration du dashboard est invalide.');
+        }
+
+        $roleId = null;
+        if (($raw['required_role_id'] ?? null) !== null && $raw['required_role_id'] !== '') {
+            $roleId = (int) $raw['required_role_id'];
+        }
+
+        return [
+            'title' => $title,
+            'description' => $description,
+            'required_role_id' => $roleId,
+            'config' => $raw['config'],
+        ];
+    }
+
+    private function assertRoleAllowed(?int $roleId, int $spaceId): void
+    {
+        if ($roleId === null) {
+            return;
+        }
+
+        if ($roleId <= 0) {
+            ExceptionResponse::throwWarning('Rôle requis invalide.');
+        }
+
+        $spaceIds = $this->coreSpaceHelper->getSpaceIdsWithParents($spaceId);
+        $role = $this->coreAclHelper->getAllRoles()[$roleId] ?? null;
+
+        if ($role === null || !in_array((int) $role->space_id, $spaceIds, true)) {
+            ExceptionResponse::throwWarning('Le rôle requis n’appartient pas à ce Space.');
+        }
+    }
+
+    /** @param array<string, mixed> $configRaw */
+    private function validateConfig(array $configRaw, int $spaceId): DashboardConfig
+    {
+        $charts = $this->resolveCharts($configRaw, $spaceId);
+
+        try {
+            return DashboardConfig::fromArray($configRaw, $charts);
+        } catch (InvalidArgumentException $exception) {
+            ExceptionResponse::throwWarning($exception->getMessage());
+        }
+    }
+
+    /**
+     * @param array<string, mixed> $configRaw
+     * @return array<int, array{title: string, parameters: list<array<string, mixed>>}>
+     */
+    private function resolveCharts(array $configRaw, int $spaceId): array
+    {
+        $widgets = is_array($configRaw['widgets'] ?? null) ? $configRaw['widgets'] : [];
+        $charts = [];
+
+        foreach ($widgets as $widget) {
+            if (!is_array($widget)) {
+                continue;
+            }
+
+            $chartId = (int) ($widget['chart_id'] ?? 0);
+
+            if ($chartId <= 0 || isset($charts[$chartId])) {
+                continue;
+            }
+
+            $chart = $this->datavizChartRepository->find($chartId, $spaceId);
+
+            if ($chart === null) {
+                ExceptionResponse::throwWarning('Chart de widget introuvable : ' . $chartId);
+            }
+
+            $parameters = is_array($chart->config['parameters'] ?? null) ? $chart->config['parameters'] : [];
+
+            try {
+                $compiled = $this->datavizEngine->compile($chart->datasetRef, $spaceId, $parameters);
+            } catch (AccessDeniedException) {
+                ExceptionResponse::throwDanger('Vous ne disposez pas des droits pour un dataset du dashboard.');
+            } catch (InvalidArgumentException $exception) {
+                ExceptionResponse::throwWarning($exception->getMessage());
+            }
+
+            $charts[$chartId] = [
+                'title' => $chart->title,
+                'parameters' => $compiled['parameters'],
+            ];
+        }
+
+        return $charts;
+    }
+
+    /**
+     * @param array<string, mixed> $values
+     * @return array<string, mixed>
+     */
+    private function renderDashboard(DashboardConfig $config, int $spaceId, array $values): array
+    {
+        $data = $config->toArray();
+        $parameterValues = $this->resolveParameterValues($data['parameters'], $values);
+        $widgets = [];
+
+        foreach ($data['widgets'] as $widget) {
+            $widgets[] = $this->renderWidget($widget, $parameterValues, $spaceId);
+        }
+
+        return [
+            'config' => $data,
+            'values' => $parameterValues,
+            'widgets' => $widgets,
+        ];
+    }
+
+    /**
+     * @param list<array<string, mixed>> $parameters
+     * @param array<string, mixed> $values
+     * @return array<string, mixed>
+     */
+    private function resolveParameterValues(array $parameters, array $values): array
+    {
+        $resolved = [];
+
+        foreach ($parameters as $parameterData) {
+            $parameter = DatasetParameter::fromArray($parameterData);
+
+            if (array_key_exists($parameter->name, $values)) {
+                try {
+                    $normalized = $parameter->normalize($values[$parameter->name]);
+                } catch (InvalidArgumentException $exception) {
+                    ExceptionResponse::throwWarning($exception->getMessage());
+                }
+
+                if ($normalized !== null) {
+                    $resolved[$parameter->name] = $normalized;
+                }
+
+                continue;
+            }
+
+            if ($parameter->default !== null) {
+                $normalized = $parameter->normalize($parameter->default);
+                if ($normalized !== null) {
+                    $resolved[$parameter->name] = $normalized;
+                }
+            }
+        }
+
+        return $resolved;
+    }
+
+    /**
+     * @param array<string, mixed> $widget
+     * @param array<string, mixed> $parameterValues
+     * @return array<string, mixed>
+     */
+    private function renderWidget(array $widget, array $parameterValues, int $spaceId): array
+    {
+        $base = [
+            'id' => $widget['id'],
+            'chart_id' => $widget['chart_id'],
+            'tab_id' => $widget['tab_id'],
+            'title' => $widget['title'],
+            'width' => $widget['width'],
+            'type' => 'table',
+            'columns' => [],
+            'rows' => [],
+            'truncated' => false,
+            'error' => null,
+        ];
+
+        $chart = $this->datavizChartRepository->find((int) $widget['chart_id'], $spaceId);
+
+        if ($chart === null) {
+            $base['error'] = 'Chart introuvable.';
+            return $base;
+        }
+
+        $base['type'] = (string) ($chart->config['type'] ?? 'table');
+
+        $config = $chart->config;
+        $config['parameters'] = is_array($chart->config['parameters'] ?? null)
+            ? $chart->config['parameters']
+            : [];
+
+        foreach ($widget['bindings'] as $target => $source) {
+            if (array_key_exists($source, $parameterValues)) {
+                $config['parameters'][$target] = $parameterValues[$source];
+            }
+        }
+
+        try {
+            $result = $this->datavizChartEngine->preview($chart->datasetRef, $config, $spaceId);
+            $base['columns'] = $result['columns'];
+            $base['rows'] = $result['rows'];
+            $base['truncated'] = $result['truncated'];
+        } catch (AccessDeniedException) {
+            $base['error'] = 'Dataset non autorisé.';
+        } catch (Throwable $exception) {
+            $this->logException($exception);
+            $base['error'] = 'Le graphique n’a pas pu être exécuté.';
+        }
+
+        return $base;
+    }
+
+    private function assertCanViewDashboard(Dashboard $dashboard, int $spaceId): void
+    {
+        if ($dashboard->requiredRoleId === null) {
+            return;
+        }
+
+        if ($this->coreAclHelper->isRoot()) {
+            return;
+        }
+
+        // Les éditeurs peuvent prévisualiser un dashboard hors rôle.
+        if ($this->coreAclHelper->hasGlobalPermission(Permissions::EDIT, $spaceId)) {
+            return;
+        }
+
+        if ($this->coreAclHelper->hasGlobalRole($dashboard->requiredRoleId, $spaceId)) {
+            return;
+        }
+
+        ExceptionResponse::throwDanger('Ce dashboard est réservé à un rôle.');
+    }
+
+    /** @return array<string, mixed> */
+    private function presentDashboard(Dashboard $dashboard, bool $full): array
+    {
+        $data = [
+            'id' => $dashboard->id,
+            'title' => $dashboard->title,
+            'description' => $dashboard->description,
+            'required_role_id' => $dashboard->requiredRoleId,
+            'updated' => $dashboard->updated,
+            'tabs_count' => is_array($dashboard->config['tabs'] ?? null) ? count($dashboard->config['tabs']) : 0,
+            'widgets_count' => is_array($dashboard->config['widgets'] ?? null) ? count($dashboard->config['widgets']) : 0,
+        ];
+
+        if ($full) {
+            $data['config'] = $dashboard->config;
+        }
+
+        return $data;
+    }
+
+    private function requireDashboard(int $id, int $spaceId): Dashboard
+    {
+        $dashboard = $this->datavizDashboardRepository->find($id, $spaceId);
+
+        if ($dashboard === null) {
+            ExceptionResponse::throwWarning('Dashboard introuvable.');
+        }
+
+        return $dashboard;
+    }
+}

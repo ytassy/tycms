@@ -18,17 +18,17 @@
 		</div>
 
 		<nav class="nav nav-tabs mt-3 mb-3">
-			<router-link class="nav-link" :class="{ active: activeTab === 'datasets' }"
-				:to="{ name: 'admin-dataviz-datasets' }">
-				<i class="fa-solid fa-database me-1"></i>Datasets
+			<router-link class="nav-link" :class="{ active: activeTab === 'dashboards' }"
+				:to="{ name: 'admin-dataviz-dashboards' }">
+				<i class="fa-solid fa-table-columns me-1"></i>Tableaux de bord
 			</router-link>
 			<router-link class="nav-link" :class="{ active: activeTab === 'charts' }"
 				:to="{ name: 'admin-dataviz-charts' }">
 				<i class="fa-solid fa-chart-line me-1"></i>Graphiques
 			</router-link>
-			<router-link class="nav-link" :class="{ active: activeTab === 'dashboards' }"
-				:to="{ name: 'admin-dataviz-dashboards' }">
-				<i class="fa-solid fa-table-columns me-1"></i>Tableaux de bord
+			<router-link class="nav-link" :class="{ active: activeTab === 'datasets' }"
+				:to="{ name: 'admin-dataviz-datasets' }">
+				<i class="fa-solid fa-database me-1"></i>Datasets
 			</router-link>
 		</nav>
 
@@ -52,7 +52,7 @@
 			<div v-else class="card">
 				<div class="card-body text-body-secondary">
 					<i class="fa-solid fa-table-columns me-1"></i>
-					Les tableaux de bord seront disponibles après les graphiques.
+					Le socle des tableaux de bord est prêt ; l’éditeur visuel arrive au prochain lot.
 				</div>
 			</div>
 		</template>
@@ -108,14 +108,14 @@ export default {
 	watch: {
 		'$route.name'(name) {
 			if (name === 'admin-dataviz') {
-				this.$router.replace({ name: 'admin-dataviz-datasets' })
+				this.$router.replace({ name: 'admin-dataviz-dashboards' })
 			}
 		},
 	},
 	async mounted() {
 		await this.load()
 		if (this.$route.name === 'admin-dataviz') {
-			this.$router.replace({ name: 'admin-dataviz-datasets' })
+			this.$router.replace({ name: 'admin-dataviz-dashboards' })
 		}
 	},
 	methods: {

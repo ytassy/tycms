@@ -66,7 +66,7 @@ final class DatasetQueryEngine extends BaseHelper
      * SQL déjà filtré par le Space et les paramètres du dataset.
      *
      * @param array<string, mixed> $parameters
-     * @return array{sql: string, mode: string, max_rows: int, columns: list<array{name: string, label: string, type: string}>, dataset_id: string, label: string, origin: string}
+     * @return array{sql: string, mode: string, max_rows: int, columns: list<array{name: string, label: string, type: string}>, parameters: list<array<string, mixed>>, dataset_id: string, label: string, origin: string}
      */
     public function compile(string $datasetId, int $spaceId, array $parameters = []): array
     {
@@ -112,7 +112,7 @@ final class DatasetQueryEngine extends BaseHelper
 
     /**
      * @param array<string, mixed> $parameters
-     * @return array{sql: string, mode: string, max_rows: int, columns: list<array{name: string, label: string, type: string}>, dataset_id: string, label: string, origin: string}
+     * @return array{sql: string, mode: string, max_rows: int, columns: list<array{name: string, label: string, type: string}>, parameters: list<array<string, mixed>>, dataset_id: string, label: string, origin: string}
      */
     private function compileNativeDataset(string $datasetId, int $spaceId, array $parameters): array
     {
@@ -143,6 +143,10 @@ final class DatasetQueryEngine extends BaseHelper
                 static fn (DatasetColumn $column): array => $column->toArray(),
                 $definition->columns,
             ),
+            'parameters' => array_map(
+                static fn (DatasetParameter $parameter): array => $parameter->toArray(),
+                $definition->parameters,
+            ),
             'dataset_id' => $datasetId,
             'label' => $definition->label,
             'origin' => 'code',
@@ -151,7 +155,7 @@ final class DatasetQueryEngine extends BaseHelper
 
     /**
      * @param array<string, mixed> $parameters
-     * @return array{sql: string, mode: string, max_rows: int, columns: list<array{name: string, label: string, type: string}>, dataset_id: string, label: string, origin: string}
+     * @return array{sql: string, mode: string, max_rows: int, columns: list<array{name: string, label: string, type: string}>, parameters: list<array<string, mixed>>, dataset_id: string, label: string, origin: string}
      */
     private function compileSqlDataset(int $id, int $spaceId, array $parameters): array
     {
@@ -181,6 +185,10 @@ final class DatasetQueryEngine extends BaseHelper
             'mode' => $dataset->mode,
             'max_rows' => $dataset->maxRows,
             'columns' => $columns,
+            'parameters' => array_map(
+                static fn (DatasetParameter $parameter): array => $parameter->toArray(),
+                $dataset->parameters,
+            ),
             'dataset_id' => 'sql:' . $dataset->id,
             'label' => $dataset->title,
             'origin' => 'sql',
