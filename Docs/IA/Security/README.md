@@ -33,8 +33,10 @@ Le [sous-lot 08-Form](Reports/LOT-08-FORM.md) a documenté SEC-030 à SEC-032.
 Le [sous-lot 14-catalogues](Reports/LOT-14-CATALOGUES.md) a documenté
 SEC-033 à SEC-036. Le [sous-lot 13-notifications](Reports/LOT-13-NOTIFICATIONS.md)
 a documenté SEC-037 à SEC-040, dont la révocation des jetons de service à
-confirmer en priorité. Le reste des lots 08 et 12 à 14, ainsi que les lots 07,
-09 à 11 et 15 à 17 restent à étudier.
+confirmer en priorité. Le [sous-lot 11-réseau](Reports/LOT-11-RESEAU.md)
+a documenté SEC-041 à SEC-045, dont la réutilisation du mot de passe SMTP
+à confirmer en priorité. Les lots 07, 09, 10 et 15 à 17 et les parties
+restantes des lots 08 et 11 à 14 restent à étudier.
 **Aucune conclusion de sécurité globale n'est acquise.**
 
 Yann indique que sa propre installation est la seule production actuelle.
@@ -98,6 +100,7 @@ signale les régressions nouvelles ; il ne produit pas de conclusion globale.
 | [Rapport du lot 08-Form](Reports/LOT-08-FORM.md) | Soumission publique, captcha, anti-rejeu et réponses. SEC-030 à SEC-032 à confirmer. |
 | [Rapport du lot 14-catalogues](Reports/LOT-14-CATALOGUES.md) | Confiance, publication, ZIP, installation, mise à jour et désinstallation. SEC-033 à SEC-036 à confirmer. |
 | [Rapport du lot 13-notifications](Reports/LOT-13-NOTIFICATIONS.md) | Audiences, préférences, transports, journal et confidentialité. SEC-037 à SEC-040 à confirmer. |
+| [Rapport du lot 11-réseau](Reports/LOT-11-RESEAU.md) | SMTP, destinations HTTP, iCal, SDK Google et fournisseurs IA. SEC-041 à SEC-045 à confirmer. |
 | [Constats](Findings/README.md) | Fiches par cause, classées selon leur état ; un avis amont n'est pas une exploitation applicative démontrée. |
 | [Preuves du lot 02](Evidence/LOT-02/README.md), [inventaire initial](Inventories/DEPENDANCES-LOT-02.csv) | Audits, sondes et empreintes avant/après ; inventaire figé avant correction, pas une SBOM du déploiement. |
 | [Actualisation Composer du lot 02](Evidence/LOT-02/ComposerRefresh/README.md), [inventaire de cette analyse](Inventories/COMPOSER-CURRENT-LOT-02.csv) | Preuves liées au lot 02 ; malgré son nom, ce CSV n'est pas l'inventaire du verrou actuel. |

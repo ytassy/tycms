@@ -163,3 +163,19 @@ précise leurs préconditions et le reste de la couverture.
 
 Le [rapport](../Reports/LOT-13-NOTIFICATIONS.md) consigne les protections
 existantes et les limites de la détection.
+
+## Lot 11-réseau
+
+- [SEC-041](UnderReview/SEC-041.md) — Réutilisation du mot de passe SMTP
+  quand la destination d'essai change. Confirmation prioritaire.
+- [SEC-042](UnderReview/SEC-042.md) — Destination SMTP acceptée sans
+  politique de relais côté serveur.
+- [SEC-043](UnderReview/SEC-043.md) — Résolution confiée à un éventuel
+  proxy malgré l'épinglage côté client.
+- [SEC-044](UnderReview/SEC-044.md) — Texte d'erreur distant renvoyé pour
+  une génération d'image.
+- [SEC-045](UnderReview/SEC-045.md) — Clé IA réutilisée après changement
+  d'hôte d'un fournisseur compatible OpenAI.
+
+Le [rapport](../Reports/LOT-11-RESEAU.md) consigne les conditions et la
+couverture de ces cinq pistes à confirmer.

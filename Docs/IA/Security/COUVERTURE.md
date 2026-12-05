@@ -145,9 +145,17 @@ conserve ses états.
 
 Le [rapport LOT-13-NOTIFICATIONS](Reports/LOT-13-NOTIFICATIONS.md) suit les
 audiences, les journaux, les connexions et la livraison. SEC-037 à SEC-040
-restent UnderReview, avec priorité à la révocation des jetons. Réseau,
-rotation des clés et rétention effective restent à vérifier. Les états
-ASVS restent inchangés.
+restent UnderReview, avec priorité à la révocation des jetons. La
+rotation des clés et la rétention effective restent à vérifier.
+Les états ASVS restent inchangés.
+
+## Apport du passage ciblé 11-réseau
+
+Le [rapport LOT-11-RESEAU](Reports/LOT-11-RESEAU.md) suit les clients
+SMTP, iCal, notifications, catalogues et IA, ainsi que les adaptateurs
+Google et MaxMind. SEC-041 à SEC-045 restent UnderReview. Les règles
+réseau en déploiement, le SDK Google, les effets des outils IA et les autres
+clients sortants restent à examiner. La couverture ASVS reste partielle.
 
 ## Surfaces à examiner et responsabilité
 

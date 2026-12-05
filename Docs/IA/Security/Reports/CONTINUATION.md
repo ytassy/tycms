@@ -12,8 +12,8 @@ dans [LOT-12-JOBS](LOT-12-JOBS.md). Le passage ciblé **08-Form-D est terminé**
 dans [LOT-08-FORM](LOT-08-FORM.md). Le passage ciblé **14-catalogues-D**
 est terminé dans [LOT-14-CATALOGUES](LOT-14-CATALOGUES.md).
 Le passage ciblé **13-notifications-D** est terminé dans
-[LOT-13-NOTIFICATIONS](LOT-13-NOTIFICATIONS.md). La suite prévue est
-**11-réseau-D**.
+[LOT-13-NOTIFICATIONS](LOT-13-NOTIFICATIONS.md). **11-réseau-D est terminé**
+dans [LOT-11-RESEAU](LOT-11-RESEAU.md).
 La confirmation reste une session distincte que Yann peut confier à une autre IA.
 
 Ne pas écrire ni lancer de nouveaux tests, sondes ou environnements pendant D.
@@ -21,7 +21,7 @@ Lire les contrats et suivre les protections avant de créer une piste ; fournir
 les étapes minimales pour la confirmer ou la réfuter. Les preuves acquises
 restent conservées. Pas de correction ni accès actif à la production.
 
-Révision de reprise : `a3529eb83df9abdc2f79397a95bdc8bd6aa63909`.
+Révision de reprise : `caf30d34e4f5b4c1cfa8042a43d46f8e0d8ebc68`.
 Les rapports et preuves restent liés à leur révision. Le dépôt a évolué
 depuis 08-Form, notamment sur Tracking, hors du sous-lot catalogues.
 Ce passage a modifié uniquement les documents de l'audit.
@@ -118,10 +118,18 @@ et SEC-040 (révocation des jetons annulée par le journal)
 restent UnderReview. **SEC-040 est prioritaire pour confirmation**.
 Les constats sur les traces de Form et de jobs restent SEC-031 et SEC-029.
 
-Reprendre par 11-réseau dans [PLAN](../PLAN.md). Suivre les URL libres,
-les gardes partagées, les clients de catalogues, l'iCal et le SMTP.
-Conserver la priorité de confirmation de SEC-018 et SEC-040 dans
-leur phase distincte. Consigner les lectures et limites au fil du travail.
+Le [lot 11-réseau](LOT-11-RESEAU.md) suit les clients SMTP, iCal, IA,
+notifications et catalogues. SEC-041 (mot de passe SMTP), SEC-042
+(relais SMTP), SEC-043 (proxy), SEC-044 (erreur distante) et SEC-045
+(clé IA après changement d'hôte) restent UnderReview. Prioriser
+SEC-041 pour la confirmation, avec SEC-018 et SEC-040, dans la phase
+distincte. Le SDK Google, la politique réseau effective et les autres
+clients du lot restent ouverts.
+
+Pour la prochaine reprise de détection, reprendre le lot 02 sur les
+dépendances et artefacts courants. Comparer les manifestes, verrous et
+fichiers du build avec le [rapport du lot 02](LOT-02.md). Poursuivre
+ensuite par les exceptions du lot 03 selon le [plan](../PLAN.md).
 Les sessions PHP effectives, la concurrence et le navigateur restent non vérifiés.
 
 La référence Evidence/LOT-05/detection-sources.json était absente du dépôt ;
@@ -162,9 +170,7 @@ Les essais visuels simples sont confiés à Yann ; lui demander de l'aide avant
 une vérification complexe. Aucun changement de dépendance, clé ou configuration
 locale pour poursuivre la détection. Ne jamais copier de secrets dans les fiches.
 
-Après 13-notifications-D, le prochain passage ciblé est 11-réseau.
-Ce repère ne clôture pas le lot courant et ne lance pas automatiquement les
-suivants. [PLAN.md](../PLAN.md) définit leurs phases D/C/R.
+[PLAN.md](../PLAN.md) définit les phases D/C/R et les conditions de clôture.
 
 `DERNIER_AUDIT` reste « aucun » : ni le cadrage ni une détection partielle ne
 constituent une référence d'audit complet pour le workflow automatique.

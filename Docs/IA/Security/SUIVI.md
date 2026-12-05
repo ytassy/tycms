@@ -27,7 +27,7 @@ avec une autre IA choisie par Yann. Les preuves existantes restent attachées
 | 08 — Entrées serveur et persistance | Passage ciblé [08-Form-D](Reports/LOT-08-FORM.md) terminé | SEC-030 à SEC-032 UnderReview. Hôtes tiers, concurrence, migration complète et reste des entrées/SQL à examiner |
 | 09 — Contenus et frontend | À lancer | Éditeur, historique, HTML de scénario, Form et rendus de journaux/e-mails |
 | 10 — Médias et fichiers | À lancer | Chemins, fichiers actifs, polices et archives d'extensions |
-| 11 — Réseau, IA et e-mails | À lancer | Notifications, Google/iCal, catalogues et clients existants |
+| 11 — Réseau, IA et e-mails | Passage ciblé [11-réseau-D](Reports/LOT-11-RESEAU.md) terminé | SEC-041 à SEC-045 UnderReview, SMTP prioritaire. SDK Google, effets IA, politiques de déploiement et autres clients à couvrir |
 | 12 — Automatisation, MCP et jobs | Passages ciblés [12-MCP-D](Reports/LOT-12-MCP.md) et [12-jobs-D](Reports/LOT-12-JOBS.md) terminés | SEC-024 à SEC-029 UnderReview. Transitoire, déclencheurs d'automatisation, catalogue complet des actions et vérifications SQL en concurrence restent ouverts |
 | 13 — Chiffrement et confidentialité | Passage ciblé [13-notifications-D](Reports/LOT-13-NOTIFICATIONS.md) terminé | SEC-037 à SEC-040 UnderReview, révocation API prioritaire. Rotation, traces autonomes, rétention effective et réseau restent à examiner |
 | 14 — Build et distribution | Passage ciblé [14-catalogues-D](Reports/LOT-14-CATALOGUES.md) terminé | SEC-033 à SEC-036 UnderReview. Concurrence et interruptions, build complet, distribution système et hébergement à examiner |
@@ -97,6 +97,11 @@ PHP et leur exposition au navigateur/serveur sont qualifiés séparément au lot
 | [SEC-038](Findings/UnderReview/SEC-038.md) | Secret de notification non lié à la destination — 11/13 | Modérée potentielle | Connexion appartenant au compte. Aucun transfert observé | Liaison du secret et origine fixe à qualifier | UnderReview |
 | [SEC-039](Findings/UnderReview/SEC-039.md) | Nombre de livraisons non borné par événement — 12/13 | Faible à modérée potentielle | Connexions et préférences actives. Charge non mesurée | Plafonds à qualifier | UnderReview |
 | [SEC-040](Findings/UnderReview/SEC-040.md) | La clé du journal peut annuler la révocation d'un jeton de service — 05/12/13 | Élevée potentielle si jeton compromis | Contrat du validateur et transaction de route lus. Aucun jeton réel utilisé | Confirmation prioritaire | UnderReview |
+| [SEC-041](Findings/UnderReview/SEC-041.md) | Le mot de passe SMTP enregistré peut suivre la destination du test — 11/13 | Élevée potentielle si le compte SMTP est partagé ou sensible | Parcours du POST au transport lu | Confirmation prioritaire | UnderReview |
+| [SEC-042](Findings/UnderReview/SEC-042.md) | Destination SMTP choisie depuis le test — 11 | Dépend des accès réseau du serveur | Contrats de destination et d'autorisation lus | Politique de relais à qualifier | UnderReview |
+| [SEC-043](Findings/UnderReview/SEC-043.md) | Résolution distante via un éventuel proxy hérité — 11/14 | Dépend du proxy de déploiement | Options des clients et contrat libcurl lus | Vérifier l'egress effectif | UnderReview |
+| [SEC-044](Findings/UnderReview/SEC-044.md) | Détail distant dans la réponse de génération d'image — 11/13 | Dépend des données d'erreur du fournisseur | Parcours des erreurs d'appel et de suivi lu | Vérifier le contrat de réponse | UnderReview |
+| [SEC-045](Findings/UnderReview/SEC-045.md) | Clé d'un fournisseur IA compatible OpenAI conservée après changement d'hôte — 11/13 | Dépend des droits de la clé | Mise à jour et construction de l'appel lues | Confirmer la liaison à l'origine | UnderReview |
 
 États d'une fiche : à confirmer, en attente de décision, correction autorisée,
 corrigée à vérifier, vérifiée, risque accepté, reportée ou écartée avec motif.
