@@ -55,6 +55,7 @@ final class SqlDatasetRepository extends BaseHelper
 
                 $normalized[] = [
                     'name' => (string) $column['name'],
+                    'label' => (string) ($column['label'] ?? $column['name']),
                     'type' => (string) $column['type'],
                 ];
             }

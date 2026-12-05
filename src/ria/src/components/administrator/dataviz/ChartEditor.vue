@@ -1,245 +1,73 @@
 <template>
-	<div>
-		<div class="d-flex align-items-center gap-2 flex-wrap mb-3">
-			<div>
-				<h2 class="h4 mb-1">{{ isEditing ? 'Modifier le graphique' : 'Nouveau graphique' }}</h2>
-				<p class="text-body-secondary mb-0">
-					Le graphique est calculé par le serveur à partir des colonnes du dataset.
-				</p>
-			</div>
-			<button type="button" class="btn btn-outline-secondary ms-auto" @click="$emit('close')">
-				<i class="fa-solid fa-arrow-left me-1"></i>Retour
+	<section class="chart-editor">
+		<header class="chart-editor-header d-flex flex-wrap align-items-start gap-2">
+			<button type="button" class="btn btn-outline-secondary btn-sm" @click="$emit('close')">
+				<i class="fa-solid fa-arrow-left me-1"></i>Liste
 			</button>
-		</div>
+			<div class="min-width-0 flex-grow-1">
+				<h1 class="h5 mb-0 text-truncate">{{ form.title || 'Nouveau graphique' }}</h1>
+				<small class="text-body-secondary">
+					{{ dataset?.label || 'Aucun dataset' }}<template v-if="dataset"> · {{ typeLabel }}</template>
+				</small>
+			</div>
+			<div class="d-flex flex-wrap gap-2 align-items-center">
+				<button v-if="isEditing" type="button" class="btn btn-outline-danger btn-sm"
+					:disabled="saving" @click="remove">Supprimer</button>
+				<button type="button" class="btn btn-primary btn-sm ctrl-s"
+					:disabled="saving || !canSubmit" @click="save(false)">
+					<span v-if="saving" class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+					Enregistrer
+				</button>
+				<button type="button" class="btn btn-outline-primary btn-sm"
+					:disabled="saving || !canSubmit" @click="save(true)">Enregistrer et fermer</button>
+			</div>
+		</header>
 
 		<div v-if="error" class="alert alert-danger" role="alert">{{ error }}</div>
 
 		<div v-if="loadingChart" class="py-3"><spinner /></div>
 
-		<template v-else>
-			<div class="card">
-				<div class="card-body">
-					<div class="row g-3">
-						<div class="col-md-5">
-							<label class="form-label" for="chart-title">Titre</label>
-							<input id="chart-title" v-model="form.title" class="form-control" maxlength="255">
-						</div>
-						<div class="col-md-7">
-							<label class="form-label" for="chart-description">Description</label>
-							<input id="chart-description" v-model="form.description" class="form-control" maxlength="2000">
-						</div>
-						<div class="col-md-6">
-							<label class="form-label" for="chart-dataset">Dataset</label>
-							<select id="chart-dataset" v-model="form.dataset_ref" class="form-select" @change="applyDataset">
-								<option value="" disabled>Choisir un dataset</option>
-								<option v-for="dataset in directory.datasets" :key="dataset.id" :value="dataset.id">
-									{{ dataset.label }} ({{ dataset.origin === 'sql' ? 'SQL' : 'code' }})
-								</option>
-							</select>
-						</div>
-						<div class="col-md-3">
-							<label class="form-label" for="chart-type">Type</label>
-							<select id="chart-type" v-model="form.type" class="form-select" @change="onTypeChange">
-								<option v-for="type in availableTypes" :key="type.value" :value="type.value">{{ type.label }}</option>
-							</select>
-						</div>
-						<div class="col-md-3">
-							<label class="form-label" for="chart-limit">Limite de points</label>
-							<input id="chart-limit" v-model.number="form.limit" type="number" min="1" max="500"
-								class="form-control">
-						</div>
-					</div>
+		<div v-else ref="workspaceBody" class="chart-editor-workspace"
+			:class="{ 'chart-editor-workspace--resizing': resizingSidebar }"
+			:style="{ '--chart-sidebar-width': `${sidebarWidth}px` }">
+			<chart-sidebar class="chart-editor-sidebar-slot" v-model:active-tab="activeTab"
+				:form="form" :directory="directory" :dataset="dataset" :columns="columns"
+				:dataset-parameters="datasetParameters" :available-types="availableTypes"
+				:available-aggregations="availableAggregations"
+				:is-aggregate-dataset="isAggregateDataset" :is-temporal-dimension="isTemporalDimension"
+				@apply-dataset="applyDataset" @set-type="setType" />
 
-					<template v-if="form.type !== 'number'">
-						<hr>
-						<div class="row g-3">
-							<div class="col-md-6">
-								<label class="form-label" for="chart-dimension">Dimension</label>
-								<select id="chart-dimension" v-model="form.dimension" class="form-select">
-									<option value="" disabled>Choisir une colonne</option>
-									<option v-for="column in columns" :key="column.name" :value="column.name">
-										{{ column.label }} ({{ column.type }})
-									</option>
-								</select>
-							</div>
-							<div v-if="isTemporalDimension" class="col-md-3">
-								<label class="form-label" for="chart-granularity">Granularité</label>
-								<select id="chart-granularity" v-model="form.date_granularity" class="form-select">
-									<option value="day">Jour</option>
-									<option value="week">Semaine</option>
-									<option value="month">Mois</option>
-									<option value="year">Année</option>
-								</select>
-							</div>
-						</div>
-					</template>
+			<div class="chart-editor-resizer" role="separator" tabindex="0"
+				aria-label="Largeur du panneau de gauche" title="Glisser pour agrandir le panneau"
+				aria-orientation="vertical" :aria-valuenow="sidebarWidth" aria-valuemin="340"
+				:aria-valuemax="sidebarMax"
+				@pointerdown="startSidebarResize" @pointermove="moveSidebarResize"
+				@pointerup="stopSidebarResize" @pointercancel="stopSidebarResize"
+				@keydown="resizeSidebarWithKeyboard" />
 
-					<hr>
-
-					<div class="d-flex align-items-center">
-						<h3 class="h5 mb-0">Métriques</h3>
-						<button type="button" class="btn btn-outline-secondary btn-sm ms-auto"
-							:disabled="!canAddMetric" @click="addMetric">
-							<i class="fa-solid fa-plus me-1"></i>Ajouter
-						</button>
-					</div>
-
-					<div v-for="(metric, index) in form.metrics" :key="'metric-' + index"
-						class="row g-2 align-items-end mt-1">
-						<div class="col-md-3">
-							<label class="form-label">Colonne</label>
-							<select v-model="metric.column" class="form-select form-select-sm"
-								:disabled="metric.aggregation === 'count'" @change="metricColumnChanged(metric)">
-								<option v-for="column in metricColumnOptions(metric)" :key="column.name"
-									:value="column.name">{{ column.label }}</option>
-							</select>
-						</div>
-						<div class="col-md-3">
-							<label class="form-label">Agrégation</label>
-							<select v-model="metric.aggregation" class="form-select form-select-sm"
-								@change="metricColumnChanged(metric)">
-								<option v-for="aggregation in availableAggregations" :key="aggregation.value"
-									:value="aggregation.value">{{ aggregation.label }}</option>
-							</select>
-						</div>
-						<div class="col-md-3">
-							<label class="form-label">Libellé</label>
-							<input v-model="metric.label" class="form-control form-control-sm" maxlength="100"
-								placeholder="Automatique">
-						</div>
-						<div class="col-md-2">
-							<button type="button" class="btn btn-outline-danger btn-sm w-100"
-								:disabled="form.metrics.length <= 1" @click="removeMetric(index)">Retirer</button>
-						</div>
-					</div>
-
-					<hr>
-
-					<div class="d-flex align-items-center">
-						<h3 class="h5 mb-0">Filtres</h3>
-						<button type="button" class="btn btn-outline-secondary btn-sm ms-auto"
-							:disabled="form.filters.length >= 10" @click="addFilter">
-							<i class="fa-solid fa-plus me-1"></i>Ajouter
-						</button>
-					</div>
-
-					<p v-if="!form.filters.length" class="text-body-secondary mt-2 mb-0">Aucun filtre.</p>
-
-					<div v-for="(filter, index) in form.filters" :key="'filter-' + index"
-						class="row g-2 align-items-end mt-1">
-						<div class="col-md-3">
-							<label class="form-label">Colonne</label>
-							<select v-model="filter.column" class="form-select form-select-sm">
-								<option v-for="column in columns" :key="column.name" :value="column.name">
-									{{ column.label }}
-								</option>
-							</select>
-						</div>
-						<div class="col-md-2">
-							<label class="form-label">Opérateur</label>
-							<select v-model="filter.operator" class="form-select form-select-sm">
-								<option v-for="operator in filterOperators" :key="operator.value"
-									:value="operator.value">{{ operator.label }}</option>
-							</select>
-						</div>
-						<div class="col-md-5">
-							<label class="form-label">Valeur</label>
-							<input v-model="filter.value" class="form-control form-control-sm"
-								:placeholder="filterPlaceholder(filter)">
-						</div>
-						<div class="col-md-2">
-							<button type="button" class="btn btn-outline-danger btn-sm w-100"
-								@click="removeFilter(index)">Retirer</button>
-						</div>
-					</div>
-
-					<template v-if="datasetParameters.length">
-						<hr>
-						<h3 class="h5">Paramètres du dataset</h3>
-						<div class="row g-2">
-							<div v-for="parameter in datasetParameters" :key="parameter.name" class="col-md-3">
-								<label class="form-label">{{ parameter.label }}</label>
-								<select v-if="parameter.type === 'boolean'"
-									v-model="form.parameters[parameter.name]" class="form-select form-select-sm">
-									<option value="">Non renseigné</option>
-									<option value="1">Oui</option>
-									<option value="0">Non</option>
-								</select>
-								<select v-else-if="parameter.type === 'select'"
-									v-model="form.parameters[parameter.name]" class="form-select form-select-sm">
-									<option value="">Non renseigné</option>
-									<option v-for="choice in parameter.choices" :key="choice.value"
-										:value="choice.value">{{ choice.label }}</option>
-								</select>
-								<input v-else-if="parameter.type === 'date'"
-									v-model="form.parameters[parameter.name]" type="date"
-									class="form-control form-control-sm">
-								<input v-else-if="parameter.type === 'datetime'"
-									v-model="form.parameters[parameter.name]" type="datetime-local"
-									class="form-control form-control-sm">
-								<input v-else-if="parameter.type === 'number'"
-									v-model="form.parameters[parameter.name]" type="number"
-									class="form-control form-control-sm">
-								<input v-else v-model="form.parameters[parameter.name]"
-									class="form-control form-control-sm"
-									:placeholder="parameter.type === 'list' ? 'a, b' : ''">
-							</div>
-						</div>
-					</template>
-
-					<hr>
-
-					<div class="d-flex flex-wrap gap-3 align-items-center">
-						<div class="form-check" v-if="['line', 'bar', 'area'].includes(form.type)">
-							<input id="chart-stacked" v-model="form.options.stacked" class="form-check-input"
-								type="checkbox">
-							<label class="form-check-label" for="chart-stacked">Empilé</label>
-						</div>
-						<div class="form-check">
-							<input id="chart-legend" v-model="form.options.show_legend" class="form-check-input"
-								type="checkbox">
-							<label class="form-check-label" for="chart-legend">Légende</label>
-						</div>
-						<button type="button" class="btn btn-outline-secondary btn-sm ms-auto"
-							:disabled="previewing || !canPreview" @click="preview">
-							<span v-if="previewing" class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
-							Aperçu
-						</button>
-					</div>
-
-					<div v-if="testResult" class="mt-3">
-						<div v-if="testResult.truncated" class="alert alert-info py-1">
-							Résultat tronqué à {{ testResult.rows.length }} points.
-						</div>
-						<chart-renderer :type="form.type" :columns="testResult.columns" :rows="testResult.rows"
-							:options="form.options" />
-					</div>
-				</div>
-
-				<div class="card-footer d-flex flex-wrap gap-2 align-items-center">
-					<button type="button" class="btn btn-outline-secondary" :disabled="saving || previewing"
-						@click="$emit('close')">Retour</button>
-					<button v-if="isEditing" type="button" class="btn btn-outline-danger"
-						:disabled="saving || previewing" @click="remove">Supprimer</button>
-					<div class="ms-auto d-flex gap-2">
-						<button type="button" class="btn btn-outline-primary ctrl-s"
-							:disabled="saving || previewing || !canSubmit" @click="save(false)">
-							<span v-if="saving" class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
-							Enregistrer
-						</button>
-						<button type="button" class="btn btn-primary"
-							:disabled="saving || previewing || !canSubmit" @click="save(true)">
-							Enregistrer et fermer
-						</button>
-					</div>
-				</div>
-			</div>
-		</template>
-	</div>
+			<chart-preview class="chart-editor-preview-slot" :form="form" :dataset="dataset"
+				:type-label="typeLabel" :available-types="availableTypes" :test-result="testResult"
+				:previewing="previewing" :preview-error="previewError" :can-preview="canPreview"
+				:preview-height="previewHeight"
+				@set-type="setType" @refresh="runPreview" />
+		</div>
+	</section>
 </template>
 
 <script>
-import ChartRenderer from './ChartRenderer.vue'
+import ChartPreview from './ChartPreview.vue'
+import ChartSidebar from './ChartSidebar.vue'
+
+const sidebarWidthStorageKey = 'tycms.admin.dataviz.chartSidebarWidth'
+
+function loadSidebarWidth() {
+	try {
+		const width = Number(window.localStorage.getItem(sidebarWidthStorageKey))
+		return Number.isInteger(width) && width >= 340 && width <= 720 ? width : 420
+	} catch (_) {
+		return 420
+	}
+}
 
 function emptyForm() {
 	return {
@@ -254,17 +82,20 @@ function emptyForm() {
 		limit: 100,
 		options: { stacked: false, show_legend: true },
 		parameters: {},
+		columns: [],
 	}
 }
 
 export default {
-	components: { ChartRenderer },
+	components: { ChartPreview, ChartSidebar },
 	props: {
 		directory: { type: Object, required: true },
 		chartId: { type: Number, default: null },
 	},
 	emits: ['saved', 'close'],
 	data() {
+		const sidebarWidth = loadSidebarWidth()
+
 		return {
 			loadingChart: true,
 			form: emptyForm(),
@@ -272,32 +103,26 @@ export default {
 			saving: false,
 			testResult: null,
 			error: '',
-			savedChartId: null,
-			aggregationOptions: [
-				{ value: 'count', label: 'Nombre de lignes' },
-				{ value: 'count_distinct', label: 'Valeurs distinctes' },
-				{ value: 'sum', label: 'Somme' },
-				{ value: 'avg', label: 'Moyenne' },
-				{ value: 'min', label: 'Minimum' },
-				{ value: 'max', label: 'Maximum' },
-			],
-			filterOperators: [
-				{ value: 'eq', label: 'Égal à' },
-				{ value: 'neq', label: 'Différent de' },
-				{ value: 'in', label: 'Dans la liste' },
-				{ value: 'contains', label: 'Contient' },
-				{ value: 'gte', label: 'Supérieur ou égal' },
-				{ value: 'lte', label: 'Inférieur ou égal' },
-				{ value: 'between', label: 'Entre' },
-			],
+			previewError: '',
+			previewRequestId: 0,
+			previewTimer: null,
+			suppressPreview: false,
+			disposed: false,
+			previewHeight: 480,
+			activeTab: 'general',
 			typeOptions: [
-				{ value: 'line', label: 'Courbe' },
-				{ value: 'bar', label: 'Barres' },
-				{ value: 'area', label: 'Aire' },
-				{ value: 'pie', label: 'Camembert' },
-				{ value: 'table', label: 'Tableau' },
-				{ value: 'number', label: 'Nombre' },
+				{ value: 'line', label: 'Courbe', icon: 'fa-solid fa-chart-line' },
+				{ value: 'bar', label: 'Barres', icon: 'fa-solid fa-chart-column' },
+				{ value: 'area', label: 'Aire', icon: 'fa-solid fa-chart-area' },
+				{ value: 'pie', label: 'Camembert', icon: 'fa-solid fa-chart-pie' },
+				{ value: 'table', label: 'Tableau', icon: 'fa-solid fa-table' },
+				{ value: 'number', label: 'Nombre', icon: 'fa-solid fa-hashtag' },
 			],
+			sidebarWidth,
+			preferredSidebarWidth: sidebarWidth,
+			sidebarMax: 720,
+			resizingSidebar: false,
+			resizeOffset: 0,
 		}
 	},
 	computed: {
@@ -316,39 +141,68 @@ export default {
 		isAggregateDataset() {
 			return this.dataset?.mode === 'aggregate'
 		},
+		isTemporalDimension() {
+			const column = this.columns.find(item => item.name === this.form.dimension)
+			return column?.type === 'date' || column?.type === 'datetime'
+		},
+		isRawTable() {
+			return this.form.type === 'table' && !this.form.dimension
+		},
 		availableTypes() {
 			return this.typeOptions.filter(type => !(this.isAggregateDataset && type.value === 'number'))
 		},
 		availableAggregations() {
 			return this.isAggregateDataset
 				? [{ value: 'none', label: 'Colonne' }]
-				: this.aggregationOptions
+				: [
+					{ value: 'count', label: 'Nombre de lignes' },
+					{ value: 'count_distinct', label: 'Valeurs distinctes' },
+					{ value: 'sum', label: 'Somme' },
+					{ value: 'avg', label: 'Moyenne' },
+					{ value: 'min', label: 'Minimum' },
+					{ value: 'max', label: 'Maximum' },
+				]
 		},
-		isTemporalDimension() {
-			const column = this.columns.find(item => item.name === this.form.dimension)
-			return column?.type === 'date' || column?.type === 'datetime'
-		},
-		canAddMetric() {
-			return this.form.metrics.length < 6
-				&& this.form.type !== 'number'
-				&& this.form.type !== 'pie'
+		typeLabel() {
+			return this.typeOptions.find(type => type.value === this.form.type)?.label ?? this.form.type
 		},
 		canPreview() {
-			return this.form.dataset_ref !== '' && this.form.metrics.length > 0
+			return this.form.dataset_ref !== ''
+				&& (this.isRawTable || this.form.metrics.length > 0)
 		},
 		canSubmit() {
 			return this.form.title.trim() !== ''
 				&& this.form.dataset_ref !== ''
-				&& this.form.metrics.length > 0
+				&& (this.isRawTable || this.form.metrics.length > 0)
+		},
+		configSignature() {
+			return JSON.stringify(this.buildConfig())
+		},
+	},
+	watch: {
+		configSignature() {
+			this.schedulePreview()
 		},
 	},
 	async mounted() {
+		window.addEventListener('resize', this.updateSidebarBounds)
+		window.addEventListener('resize', this.updatePreviewHeight)
+		this.updatePreviewHeight()
+		this.updateSidebarBounds()
 		await this.loadChart()
+	},
+	beforeUnmount() {
+		this.disposed = true
+		window.removeEventListener('resize', this.updateSidebarBounds)
+		window.removeEventListener('resize', this.updatePreviewHeight)
+		window.clearTimeout(this.previewTimer)
 	},
 	methods: {
 		async loadChart() {
+			this.suppressPreview = true
 			this.loadingChart = true
 			this.error = ''
+			this.previewError = ''
 			this.testResult = null
 
 			try {
@@ -369,7 +223,10 @@ export default {
 					description: chart.description ?? '',
 					dataset_ref: chart.dataset_ref ?? '',
 					type: config.type ?? 'line',
-					dimension: config.dimension ?? null,
+					// Le select du tableau brut utilise la valeur vide pour « Aucune
+					// dimension ». Le serveur enregistre null : normaliser ici évite
+					// un select sans option sélectionnée à l’ouverture.
+					dimension: config.dimension ?? (config.type === 'table' ? '' : null),
 					date_granularity: config.date_granularity ?? 'day',
 					metrics: (config.metrics ?? []).map(metric => ({
 						column: metric.column ?? '*',
@@ -387,11 +244,33 @@ export default {
 						show_legend: config.options?.show_legend !== false,
 					},
 					parameters: { ...(config.parameters ?? {}) },
+					columns: (config.columns ?? []).map(column => ({
+						name: column.name ?? '',
+						label: column.label ?? column.name ?? '',
+						type: column.type ?? 'string',
+						visible: column.visible !== false,
+						align: column.align ?? 'left',
+						format: column.format ?? 'text',
+						decimals: column.decimals ?? 2,
+						prefix: column.prefix ?? '',
+						suffix: column.suffix ?? '',
+						bar: column.bar === true,
+						bar_max: column.bar_max ?? null,
+						date_format: column.date_format ?? '',
+					})),
+				}
+
+				// Préparer la configuration des colonnes même hors tableau brut :
+				// elle sera prête si l’utilisateur bascule en mode brut.
+				if (this.form.columns.length === 0 && this.columns.length) {
+					this.form.columns = this.defaultColumns(this.columns)
 				}
 			} catch (error) {
 				this.error = 'Impossible de charger le graphique.'
 			} finally {
 				this.loadingChart = false
+				this.suppressPreview = false
+				this.$nextTick(() => this.schedulePreview())
 			}
 		},
 		applyDataset() {
@@ -414,7 +293,7 @@ export default {
 			this.form.parameters = this.defaultParameters(dataset)
 			this.form.limit = 100
 			this.form.options = { stacked: false, show_legend: true }
-			this.testResult = null
+			this.form.columns = this.defaultColumns(columns)
 		},
 		firstDimension(columns) {
 			const temporal = columns.find(column => column.type === 'date' || column.type === 'datetime')
@@ -427,14 +306,37 @@ export default {
 
 			return { column: '*', aggregation: 'count', label: '' }
 		},
+		defaultColumns(columns) {
+			return columns.map(column => ({
+				name: column.name,
+				label: column.label,
+				type: column.type,
+				visible: true,
+				align: column.type === 'number' ? 'right' : 'left',
+				format: column.type === 'number' ? 'number' : (['date', 'datetime'].includes(column.type) ? 'date' : 'text'),
+				decimals: 2,
+				prefix: '',
+				suffix: '',
+				bar: false,
+				bar_max: null,
+				date_format: column.type === 'datetime' ? 'DD/MM/YYYY HH:mm' : 'DD/MM/YYYY',
+			}))
+		},
 		defaultParameters(dataset) {
 			const values = {}
 			for (const parameter of dataset.parameters ?? []) {
 				const value = parameter.default
 				if (value === null || value === undefined) continue
-				values[parameter.name] = Array.isArray(value) ? value.join(', ') : (typeof value === 'boolean' ? (value ? '1' : '0') : String(value))
+				values[parameter.name] = Array.isArray(value)
+					? value.join(', ')
+					: (typeof value === 'boolean' ? (value ? '1' : '0') : String(value))
 			}
 			return values
+		},
+		setType(value) {
+			if (this.form.type === value) return
+			this.form.type = value
+			this.onTypeChange()
 		},
 		onTypeChange() {
 			if (this.form.type === 'number' || this.form.type === 'pie') {
@@ -446,44 +348,6 @@ export default {
 			} else if (!this.form.dimension) {
 				this.form.dimension = this.firstDimension(this.columns)
 			}
-		},
-		addMetric() {
-			if (!this.canAddMetric) return
-			this.form.metrics.push(this.defaultMetric())
-		},
-		removeMetric(index) {
-			if (this.form.metrics.length <= 1) return
-			this.form.metrics.splice(index, 1)
-		},
-		metricColumnOptions(metric) {
-			if (metric.aggregation === 'count') return [{ name: '*', label: 'Toutes les lignes' }]
-			if (metric.aggregation === 'sum' || metric.aggregation === 'avg') {
-				return this.columns.filter(column => column.type === 'number')
-			}
-			return this.columns
-		},
-		metricColumnChanged(metric) {
-			if (metric.aggregation === 'count') {
-				metric.column = '*'
-				return
-			}
-
-			const options = this.metricColumnOptions(metric)
-			if (!options.some(option => option.name === metric.column)) {
-				metric.column = options[0]?.name ?? ''
-			}
-		},
-		addFilter() {
-			if (this.form.filters.length >= 10) return
-			this.form.filters.push({ column: this.columns[0]?.name ?? '', operator: 'eq', value: '' })
-		},
-		removeFilter(index) {
-			this.form.filters.splice(index, 1)
-		},
-		filterPlaceholder(filter) {
-			if (filter.operator === 'in') return 'a, b, c'
-			if (filter.operator === 'between') return 'min, max'
-			return ''
 		},
 		filterValueToInput(value) {
 			return Array.isArray(value) ? value.join(', ') : String(value ?? '')
@@ -516,9 +380,10 @@ export default {
 		buildConfig() {
 			return {
 				type: this.form.type,
-				dimension: this.form.type === 'number' ? null : this.form.dimension,
-				date_granularity: this.isTemporalDimension ? this.form.date_granularity : null,
-				metrics: this.form.metrics.map(metric => ({
+				dimension: this.isRawTable || this.form.type === 'number' ? null : this.form.dimension,
+				date_granularity: this.isRawTable || !this.isTemporalDimension ? null : this.form.date_granularity,
+				raw: this.isRawTable,
+				metrics: this.isRawTable ? [] : this.form.metrics.map(metric => ({
 					column: metric.aggregation === 'count' ? '*' : metric.column,
 					aggregation: metric.aggregation,
 					label: metric.label,
@@ -535,22 +400,47 @@ export default {
 					show_legend: this.form.options.show_legend !== false,
 				},
 				parameters: this.buildParameters(),
+				columns: this.isRawTable ? (this.form.columns ?? []).map(column => ({
+					name: column.name,
+					label: column.label,
+					type: column.type,
+					visible: column.visible !== false,
+					align: column.align === 'right' ? 'right' : 'left',
+					format: column.format,
+					decimals: Number(column.decimals ?? 2),
+					prefix: column.prefix ?? '',
+					suffix: column.suffix ?? '',
+					bar: column.bar === true,
+					bar_max: column.bar_max ?? null,
+					date_format: column.date_format ?? '',
+				})) : [],
 			}
 		},
-		async preview() {
-			if (!this.canPreview) return
+		schedulePreview() {
+			window.clearTimeout(this.previewTimer)
+			if (this.suppressPreview || !this.canPreview) return
+			this.previewTimer = window.setTimeout(() => this.runPreview(), 700)
+		},
+		async runPreview() {
+			if (!this.canPreview || this.loadingChart) return
+
+			const requestId = ++this.previewRequestId
 			this.previewing = true
-			this.testResult = null
-			this.error = ''
+			this.previewError = ''
+
 			try {
-				this.testResult = await this.api.post('/administrator/api/dataviz/charts/preview', {
+				const result = await this.api.post('/administrator/api/dataviz/charts/preview', {
 					data: { dataset_ref: this.form.dataset_ref, config: this.buildConfig() },
-				})
+				}, false, { silent: true })
+
+				if (this.disposed || requestId !== this.previewRequestId) return
+				this.testResult = result
 			} catch (error) {
+				if (this.disposed || requestId !== this.previewRequestId) return
 				this.testResult = null
-				this.error = error?.response?.data?.message || 'L’aperçu a échoué.'
+				this.previewError = error?.response?.data?.message || error?.message || 'L’aperçu a échoué.'
 			} finally {
-				this.previewing = false
+				if (!this.disposed && requestId === this.previewRequestId) this.previewing = false
 			}
 		},
 		async save(closeAfter) {
@@ -569,10 +459,9 @@ export default {
 					: '/administrator/api/dataviz/charts'
 				const result = await this.api.post(url, { data: payload }, false)
 
-				this.savedChartId = result.id
+				this.$emit('saved', result)
 
 				if (closeAfter) {
-					this.$emit('saved', result)
 					this.$emit('close')
 					return
 				}
@@ -580,8 +469,6 @@ export default {
 				if (!this.isEditing) {
 					this.$router.replace({ name: 'admin-dataviz-chart-edit', params: { chartId: result.id } })
 				}
-
-				this.$emit('saved', result)
 			} catch (error) {
 				this.error = error?.response?.data?.message || 'L’enregistrement a échoué.'
 			} finally {
@@ -604,6 +491,127 @@ export default {
 				this.saving = false
 			}
 		},
+		updateSidebarBounds() {
+			const width = this.$refs.workspaceBody?.clientWidth ?? 0
+			if (width <= 900) return
+			this.sidebarMax = Math.max(340, Math.min(720, width - 360))
+			this.sidebarWidth = Math.min(this.preferredSidebarWidth, this.sidebarMax)
+		},
+		saveSidebarWidth() {
+			try {
+				window.localStorage.setItem(sidebarWidthStorageKey, String(this.preferredSidebarWidth))
+			} catch (_) {
+				// La largeur reste utilisable pendant cette session.
+			}
+		},
+		startSidebarResize(event) {
+			if (event.button !== 0) return
+			this.updateSidebarBounds()
+			this.resizeOffset = event.clientX - this.$refs.workspaceBody.getBoundingClientRect().left - this.sidebarWidth
+			this.resizingSidebar = true
+			event.currentTarget.setPointerCapture(event.pointerId)
+			event.preventDefault()
+		},
+		moveSidebarResize(event) {
+			if (!this.resizingSidebar) return
+			const width = event.clientX - this.$refs.workspaceBody.getBoundingClientRect().left - this.resizeOffset
+			this.sidebarWidth = Math.max(340, Math.min(this.sidebarMax, Math.round(width)))
+			this.preferredSidebarWidth = this.sidebarWidth
+		},
+		stopSidebarResize(event) {
+			if (this.resizingSidebar) this.saveSidebarWidth()
+			this.resizingSidebar = false
+			if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+				event.currentTarget.releasePointerCapture(event.pointerId)
+			}
+		},
+		resizeSidebarWithKeyboard(event) {
+			const steps = { ArrowLeft: -20, ArrowRight: 20 }
+			if (!(event.key in steps) && event.key !== 'Home' && event.key !== 'End') return
+			event.preventDefault()
+			this.updateSidebarBounds()
+			const width = event.key === 'Home'
+				? 340
+				: event.key === 'End'
+					? this.sidebarMax
+					: this.sidebarWidth + steps[event.key]
+			this.sidebarWidth = Math.max(340, Math.min(this.sidebarMax, width))
+			this.preferredSidebarWidth = this.sidebarWidth
+			this.saveSidebarWidth()
+		},
+		updatePreviewHeight() {
+			this.previewHeight = Math.max(300, Math.min(720, window.innerHeight - 330))
+		},
 	},
 }
 </script>
+
+<style scoped>
+.chart-editor-header {
+	padding-bottom: .75rem;
+	border-bottom: 1px solid var(--bs-border-color, #d9e0e8);
+	margin-bottom: 1rem;
+}
+
+.chart-editor-workspace {
+	display: grid;
+	grid-template-columns: min(var(--chart-sidebar-width, 420px), calc(100% - 360px)) 12px minmax(0, 1fr);
+	min-height: calc(100vh - 190px);
+	overflow: hidden;
+	background: var(--bs-body-bg, #fff);
+	border: 1px solid var(--bs-border-color, #d9e0e8);
+	border-radius: .65rem;
+}
+
+.chart-editor-workspace--resizing {
+	cursor: col-resize;
+	user-select: none;
+}
+
+.chart-editor-resizer {
+	position: relative;
+	background: var(--bs-tertiary-bg, #e9eef5);
+	cursor: col-resize;
+	touch-action: none;
+}
+
+.chart-editor-resizer::after {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	width: 3px;
+	height: 48px;
+	border-radius: 2px;
+	background: var(--bs-secondary-color, #9ba9ba);
+	content: '';
+	transform: translate(-50%, -50%);
+}
+
+.chart-editor-resizer:hover,
+.chart-editor-resizer:focus-visible {
+	background: var(--bs-primary-bg-subtle, #dceafc);
+}
+
+.chart-editor-resizer:focus-visible {
+	outline: 2px solid var(--bs-primary, #0d6efd);
+	outline-offset: -2px;
+}
+
+@media (max-width: 900px) {
+	.chart-editor-workspace {
+		grid-template-columns: 1fr;
+	}
+
+	.chart-editor-resizer {
+		display: none;
+	}
+
+	.chart-editor-sidebar-slot {
+		border-bottom: 1px solid var(--bs-border-color, #d9e0e8);
+	}
+
+	.chart-editor-preview-slot {
+		min-height: 420px;
+	}
+}
+</style>

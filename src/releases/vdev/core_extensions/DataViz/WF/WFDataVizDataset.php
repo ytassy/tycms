@@ -472,7 +472,11 @@ final class WFDataVizDataset extends BaseWF
             'mode' => $dataset->mode,
             'max_rows' => $dataset->maxRows,
             'sql' => $dataset->sql,
-            'columns' => $dataset->columns,
+            'columns' => array_map(static fn (array $column): array => [
+                'name' => (string) ($column['name'] ?? ''),
+                'label' => (string) ($column['label'] ?? $column['name'] ?? ''),
+                'type' => (string) ($column['type'] ?? 'string'),
+            ], $dataset->columns),
             'parameters' => array_map(
                 static fn (DatasetParameter $parameter): array => $parameter->toArray() + [
                     'required' => in_array($parameter->name, $required, true),

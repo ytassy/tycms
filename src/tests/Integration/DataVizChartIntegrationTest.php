@@ -103,6 +103,38 @@ final class DataVizChartIntegrationTest extends TestCase
     }
 
     #[Test]
+    public function aRawTableDisplaysDatasetRowsWithoutDimension(): void
+    {
+        $path = '/dataviz-raw-' . bin2hex(random_bytes(4));
+        $this->sessionId = $this->session();
+        $this->pageview($this->sessionId, $path);
+
+        $preview = $this->wf->previewChart((object) [
+            'dataset_ref' => 'plg_tracking.pageviews',
+            'config' => [
+                'type' => 'table',
+                'dimension' => null,
+                'metrics' => [],
+                'columns' => [
+                    ['name' => 'scroll_max_pct', 'format' => 'percent', 'bar' => true, 'decimals' => 0],
+                ],
+                'filters' => [['column' => 'path', 'operator' => 'eq', 'value' => $path]],
+                'sort' => null,
+                'limit' => 20,
+                'options' => ['stacked' => false, 'show_legend' => true],
+                'parameters' => [],
+            ],
+        ]);
+
+        $columns = array_column($preview['columns'], null, 'key');
+        self::assertArrayHasKey('path', $columns);
+        self::assertSame('percent', $columns['scroll_max_pct']['format']);
+        self::assertTrue($columns['scroll_max_pct']['bar']);
+        self::assertNotEmpty($preview['rows']);
+        self::assertSame($path, $preview['rows'][0]['path']);
+    }
+
+    #[Test]
     public function theChartUpdateRouteResolvesThePathIdAndTheJsonPayload(): void
     {
         $app = new Application($this->environment->configuration());

@@ -177,10 +177,24 @@ final class DataVizDatasetAdminIntegrationTest extends TestCase
         $this->datasetId = (int) substr((string) $created['id'], 4);
         self::assertSame('Dataset admin test', $created['label']);
         self::assertCount(2, $created['columns']);
+        self::assertSame('space_id', $created['columns'][0]['label']);
+        self::assertSame('path', $created['columns'][1]['label']);
 
         $directory = $this->wf->getEditorDirectory();
         $ids = array_column($directory['datasets'], 'id');
         self::assertContains($created['id'], $ids);
+
+        $sqlDataset = null;
+        foreach ($directory['datasets'] as $item) {
+            if ($item['id'] === $created['id']) {
+                $sqlDataset = $item;
+                break;
+            }
+        }
+
+        self::assertNotNull($sqlDataset);
+        self::assertSame('space_id', $sqlDataset['columns'][0]['label']);
+        self::assertSame('path', $sqlDataset['columns'][1]['label']);
 
         $test = $this->wf->testSqlDataset((object) [
             'sql' => 'SELECT {{space_id}} AS space_id, {{path}} AS path',

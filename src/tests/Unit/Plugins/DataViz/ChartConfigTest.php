@@ -112,6 +112,100 @@ final class ChartConfigTest extends TestCase
     }
 
     #[Test]
+    public function aTableCanBeRawWithoutDimensionOrMetrics(): void
+    {
+        $config = ChartConfig::fromArray([
+            'type' => 'table',
+            'dimension' => null,
+            'metrics' => [],
+            'filters' => [['column' => 'path', 'operator' => 'eq', 'value' => '/x']],
+            'limit' => 20,
+        ], self::COLUMNS, 'detail');
+
+        $data = $config->toArray();
+
+        self::assertTrue($data['raw']);
+        self::assertNull($data['dimension']);
+        self::assertSame([], $data['metrics']);
+        self::assertCount(5, $data['columns']);
+        self::assertTrue($data['columns'][0]['visible']);
+    }
+
+    #[Test]
+    public function rawTableColumnsKeepTheirDisplayOptions(): void
+    {
+        $config = ChartConfig::fromArray([
+            'type' => 'table',
+            'dimension' => null,
+            'metrics' => [],
+            'columns' => [
+                ['name' => 'path', 'visible' => false],
+                [
+                    'name' => 'page_count',
+                    'visible' => true,
+                    'align' => 'right',
+                    'format' => 'percent',
+                    'decimals' => 1,
+                    'suffix' => '%',
+                    'bar' => true,
+                    'bar_max' => 100,
+                ],
+            ],
+        ], self::COLUMNS, 'detail');
+
+        $columns = $config->toArray()['columns'];
+
+        self::assertFalse($columns[0]['visible']);
+        self::assertSame('right', $columns[1]['align']);
+        self::assertSame('percent', $columns[1]['format']);
+        self::assertSame(1, $columns[1]['decimals']);
+        self::assertSame('%', $columns[1]['suffix']);
+        self::assertTrue($columns[1]['bar']);
+        self::assertSame(100.0, $columns[1]['bar_max']);
+    }
+
+    #[Test]
+    public function aRawTableMustKeepAtLeastOneVisibleColumn(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        ChartConfig::fromArray([
+            'type' => 'table',
+            'dimension' => null,
+            'metrics' => [],
+            'columns' => [
+                ['name' => 'visited_date', 'visible' => false],
+                ['name' => 'is_bot', 'visible' => false],
+                ['name' => 'session_id', 'visible' => false],
+                ['name' => 'page_count', 'visible' => false],
+                ['name' => 'path', 'visible' => false],
+            ],
+        ], self::COLUMNS, 'detail');
+    }
+
+    #[Test]
+    public function anIncompatibleColumnFormatIsRefused(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        ChartConfig::fromArray([
+            'type' => 'table',
+            'dimension' => null,
+            'metrics' => [],
+            'columns' => [['name' => 'path', 'format' => 'number']],
+        ], self::COLUMNS, 'detail');
+    }
+
+    #[Test]
+    public function aRawTableRefusesMetrics(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        ChartConfig::fromArray([
+            'type' => 'table',
+            'dimension' => null,
+            'metrics' => [['column' => '*', 'aggregation' => 'count', 'label' => 'Total']],
+        ], self::COLUMNS, 'detail');
+    }
+
+    #[Test]
     public function aPieChartRequiresExactlyOneMetric(): void
     {
         $this->expectException(InvalidArgumentException::class);

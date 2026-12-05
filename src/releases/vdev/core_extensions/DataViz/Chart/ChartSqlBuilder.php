@@ -23,6 +23,10 @@ final class ChartSqlBuilder
      */
     public function build(array $config, array $compiled, callable $quote): array
     {
+        if (($config['raw'] ?? false) === true) {
+            return $this->buildRawTable($config, $compiled, $quote);
+        }
+
         $columns = [];
         foreach ($compiled['columns'] as $column) {
             $columns[(string) $column['name']] = $column;
@@ -82,6 +86,78 @@ final class ChartSqlBuilder
         $sql .= ' LIMIT ' . max(1, min(500, (int) $config['limit']));
 
         return ['sql' => $sql, 'columns' => $outputColumns];
+    }
+
+    /**
+     * Tableau brut : toutes les colonnes du dataset, sans regroupement.
+     *
+     * @param array<string, mixed> $config
+     * @param array{sql: string, mode: string, columns: list<array{name: string, label: string, type: string}>} $compiled
+     * @param callable(string|int|float|bool): string $quote
+     * @return array{sql: string, columns: list<array{key: string, label: string, type: string, role: string}>}
+     */
+    private function buildRawTable(array $config, array $compiled, callable $quote): array
+    {
+        $configured = is_array($config['columns'] ?? null) ? $config['columns'] : [];
+
+        if ($configured === []) {
+            $configured = array_map(static fn (array $column): array => [
+                'name' => (string) $column['name'],
+                'label' => (string) ($column['label'] ?? $column['name']),
+                'type' => (string) ($column['type'] ?? 'string'),
+                'visible' => true,
+                'align' => ($column['type'] ?? '') === 'number' ? 'right' : 'left',
+                'format' => ($column['type'] ?? '') === 'number' ? 'number' : 'text',
+                'decimals' => 2,
+                'prefix' => '',
+                'suffix' => '',
+                'bar' => false,
+                'bar_max' => null,
+                'date_format' => '',
+            ], $compiled['columns']);
+        }
+
+        $select = [];
+        $output = [];
+
+        foreach ($configured as $column) {
+            if (($column['visible'] ?? true) !== true) {
+                continue;
+            }
+
+            $name = (string) $column['name'];
+            $select[] = 'ds.`' . $name . '`';
+            $output[] = [
+                'key' => $name,
+                'label' => (string) ($column['label'] ?? $name),
+                'type' => (string) ($column['type'] ?? 'string'),
+                'role' => 'column',
+                'align' => (string) ($column['align'] ?? 'left'),
+                'format' => (string) ($column['format'] ?? 'text'),
+                'decimals' => (int) ($column['decimals'] ?? 2),
+                'prefix' => (string) ($column['prefix'] ?? ''),
+                'suffix' => (string) ($column['suffix'] ?? ''),
+                'bar' => ($column['bar'] ?? false) === true,
+                'bar_max' => $column['bar_max'] ?? null,
+                'date_format' => (string) ($column['date_format'] ?? ''),
+            ];
+        }
+
+        if ($select === []) {
+            throw new InvalidArgumentException('Le tableau brut doit afficher au moins une colonne.');
+        }
+
+        $sql = 'SELECT ' . implode(', ', $select)
+            . ' FROM (' . $compiled['sql'] . ') AS ds';
+
+        $where = $this->filterExpressions($config['filters'] ?? [], $quote);
+        if ($where !== []) {
+            $sql .= ' WHERE ' . implode(' AND ', $where);
+        }
+
+        $sql .= ' LIMIT ' . max(1, min(500, (int) $config['limit']));
+
+        return ['sql' => $sql, 'columns' => $output];
     }
 
     /**

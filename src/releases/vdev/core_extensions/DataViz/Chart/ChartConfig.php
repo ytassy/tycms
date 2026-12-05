@@ -52,6 +52,10 @@ final class ChartConfig
 
     public const GRANULARITIES = ['day', 'week', 'month', 'year'];
 
+    public const COLUMN_FORMATS = ['text', 'number', 'percent', 'scientific', 'currency', 'duration', 'date'];
+
+    public const DATE_FORMATS = ['DD/MM/YYYY', 'DD/MM/YYYY HH:mm', 'YYYY-MM-DD', 'YYYY-MM-DD HH:mm', 'HH:mm'];
+
     private const MAX_METRICS = 6;
     private const MAX_FILTERS = 10;
     private const MAX_LIMIT = 500;
@@ -104,11 +108,23 @@ final class ChartConfig
 
         [$dimension, $granularity] = self::normalizeDimension($raw, $type, $byName, $datasetMode);
 
-        $metrics = self::normalizeMetrics($raw['metrics'] ?? [], $type, $datasetMode, $byName);
+        // Un tableau sans dimension affiche les lignes du dataset, sans
+        // agrégation. Il ne peut donc pas porter de métriques.
+        $isRawTable = $type === self::TYPE_TABLE && $dimension === null;
+
+        if ($isRawTable && ($raw['metrics'] ?? []) !== []) {
+            throw new InvalidArgumentException('Un tableau brut n’utilise pas de métriques.');
+        }
+
+        $metrics = $isRawTable
+            ? []
+            : self::normalizeMetrics($raw['metrics'] ?? [], $type, $datasetMode, $byName);
+
+        $columnsConfig = $isRawTable ? self::normalizeRawColumns($raw['columns'] ?? [], $byName) : [];
 
         $filters = self::normalizeFilters($raw['filters'] ?? [], $byName);
 
-        $sort = self::normalizeSort($raw['sort'] ?? null, $metrics, $type);
+        $sort = $isRawTable ? null : self::normalizeSort($raw['sort'] ?? null, $metrics, $type);
 
         return new self([
             'type' => $type,
@@ -120,6 +136,8 @@ final class ChartConfig
             'limit' => $limit,
             'options' => ['stacked' => $stacked, 'show_legend' => $showLegend],
             'parameters' => $parameters,
+            'raw' => $isRawTable,
+            'columns' => $columnsConfig,
         ]);
     }
 
@@ -149,6 +167,11 @@ final class ChartConfig
                 throw new InvalidArgumentException('Un graphique de type nombre doit utiliser un dataset de détail.');
             }
 
+            return [null, null];
+        }
+
+        // Une table sans dimension est un tableau brut de lignes.
+        if ($type === self::TYPE_TABLE && $dimension === null) {
             return [null, null];
         }
 
@@ -340,6 +363,134 @@ final class ChartConfig
         }
 
         return ['metric' => $metric, 'direction' => $direction];
+    }
+
+    /**
+     * Colonnes d’un tableau brut : ordre, visibilité et format d’affichage.
+     *
+     * @param mixed $raw
+     * @param array<string, array{name: string, label: string, type: string}> $columns
+     * @return list<array<string, mixed>>
+     */
+    private static function normalizeRawColumns(mixed $raw, array $columns): array
+    {
+        if ($raw !== null && !is_array($raw)) {
+            throw new InvalidArgumentException('La configuration des colonnes est invalide.');
+        }
+
+        $configured = [];
+
+        foreach ($raw ?? [] as $item) {
+            if (!is_array($item)) {
+                throw new InvalidArgumentException('Une colonne du tableau est invalide.');
+            }
+
+            $name = trim((string) ($item['name'] ?? ''));
+
+            if ($name === '' || !isset($columns[$name])) {
+                throw new InvalidArgumentException('Colonne de tableau inconnue : ' . $name);
+            }
+
+            if (isset($configured[$name])) {
+                throw new InvalidArgumentException('Colonne de tableau en double : ' . $name);
+            }
+
+            $configured[$name] = self::normalizeRawColumn($name, $item, $columns[$name]);
+        }
+
+        // Une colonne ajoutée au dataset après l’enregistrement doit rester
+        // visible par défaut, sans casser l’ancienne configuration.
+        foreach ($columns as $name => $column) {
+            if (!isset($configured[$name])) {
+                $configured[$name] = self::normalizeRawColumn($name, [], $column);
+            }
+        }
+
+        if (!array_filter($configured, static fn (array $column): bool => $column['visible'] === true)) {
+            throw new InvalidArgumentException('Un tableau brut doit afficher au moins une colonne.');
+        }
+
+        return array_values($configured);
+    }
+
+    /**
+     * @param array<string, mixed> $item
+     * @param array{name: string, label: string, type: string} $column
+     * @return array<string, mixed>
+     */
+    private static function normalizeRawColumn(string $name, array $item, array $column): array
+    {
+        $type = $column['type'];
+        $visible = ($item['visible'] ?? true) !== false;
+        $label = trim((string) ($item['label'] ?? ''));
+        $label = $label === '' ? $column['label'] : $label;
+
+        if (mb_strlen($label) > 100) {
+            throw new InvalidArgumentException('Libellé de colonne trop long.');
+        }
+
+        $align = strtolower((string) ($item['align'] ?? ($type === 'number' ? 'right' : 'left')));
+        if (!in_array($align, ['left', 'right'], true)) {
+            throw new InvalidArgumentException('Alignement de colonne inconnu.');
+        }
+
+        $allowedFormats = match ($type) {
+            'number' => ['text', 'number', 'percent', 'scientific', 'currency', 'duration'],
+            'date', 'datetime' => ['text', 'date'],
+            default => ['text'],
+        };
+
+        $format = (string) ($item['format'] ?? ($type === 'number' ? 'number' : ($type === 'date' || $type === 'datetime' ? 'date' : 'text')));
+        if (!in_array($format, $allowedFormats, true)) {
+            throw new InvalidArgumentException('Format de colonne incompatible avec son type.');
+        }
+
+        $decimals = (int) ($item['decimals'] ?? 2);
+        if ($decimals < 0 || $decimals > 6) {
+            throw new InvalidArgumentException('Le nombre de décimales doit être compris entre 0 et 6.');
+        }
+
+        $prefix = (string) ($item['prefix'] ?? '');
+        $suffix = (string) ($item['suffix'] ?? '');
+        if (mb_strlen($prefix) > 10 || mb_strlen($suffix) > 10) {
+            throw new InvalidArgumentException('Le préfixe et le suffixe sont limités à 10 caractères.');
+        }
+
+        $bar = ($item['bar'] ?? false) === true;
+        if ($bar && !($type === 'number' && in_array($format, ['number', 'percent', 'currency'], true))) {
+            throw new InvalidArgumentException('La mini barre exige une colonne numérique avec un format adapté.');
+        }
+
+        $barMax = $bar && isset($item['bar_max']) && $item['bar_max'] !== ''
+            ? (float) $item['bar_max']
+            : null;
+
+        if ($barMax !== null && $barMax <= 0) {
+            throw new InvalidArgumentException('Le maximum de la mini barre doit être positif.');
+        }
+
+        $dateFormat = '';
+        if (($type === 'date' || $type === 'datetime') && $format === 'date') {
+            $dateFormat = (string) ($item['date_format'] ?? ($type === 'datetime' ? 'DD/MM/YYYY HH:mm' : 'DD/MM/YYYY'));
+            if (!in_array($dateFormat, self::DATE_FORMATS, true)) {
+                throw new InvalidArgumentException('Format de date inconnu.');
+            }
+        }
+
+        return [
+            'name' => $name,
+            'label' => $label,
+            'type' => $type,
+            'visible' => $visible,
+            'align' => $align,
+            'format' => $format,
+            'decimals' => $decimals,
+            'prefix' => $prefix,
+            'suffix' => $suffix,
+            'bar' => $bar,
+            'bar_max' => $barMax,
+            'date_format' => $dateFormat,
+        ];
     }
 
     /** @return array<string, mixed> */

@@ -16,6 +16,7 @@ import { css } from '@codemirror/lang-css'
 import { html } from '@codemirror/lang-html'
 import { javascript } from '@codemirror/lang-javascript'
 import { json } from '@codemirror/lang-json'
+import { sql, MySQL } from '@codemirror/lang-sql'
 import { sass } from '@codemirror/lang-sass'
 import { scenarioLanguage } from './scenarioLanguage.js'
 import { createScenarioSignatureHelp } from './scenarioSignatureHelp.js'
@@ -37,6 +38,7 @@ function getLanguageExtension(syntax) {
 		case 'scss': return sass()
 		case 'json': return json()
 		case 'mermaid': return mermaid()
+		case 'sql': return sql({ dialect: MySQL })
 		case 'scenario': return scenarioLanguage
 		default: return javascript()
 	}

@@ -63,6 +63,50 @@ final class ChartSqlBuilderTest extends TestCase
     }
 
     #[Test]
+    public function aRawTableSelectsAllColumnsWithoutGrouping(): void
+    {
+        $config = $this->config([
+            'type' => 'table',
+            'dimension' => null,
+            'metrics' => [],
+            'filters' => [['column' => 'path', 'operator' => 'eq', 'value' => '/x']],
+            'limit' => 10,
+        ]);
+
+        $chart = $this->builder()->build($config->toArray(), $this->compiled('detail'), $this->quote(...));
+
+        self::assertStringContainsString('SELECT ds.`visited_date`, ds.`is_bot`, ds.`session_id`, ds.`path`', $chart['sql']);
+        self::assertStringContainsString("ds.`path` = '/x'", $chart['sql']);
+        self::assertStringNotContainsString('GROUP BY', $chart['sql']);
+        self::assertSame('path', $chart['columns'][3]['key']);
+    }
+
+    #[Test]
+    public function aRawTableOnlySelectsVisibleColumnsWithTheirDisplayOptions(): void
+    {
+        $config = $this->config([
+            'type' => 'table',
+            'dimension' => null,
+            'metrics' => [],
+            'columns' => [
+                ['name' => 'visited_date', 'visible' => false],
+                ['name' => 'is_bot', 'visible' => false],
+                ['name' => 'session_id', 'visible' => true, 'format' => 'percent', 'bar' => true],
+                ['name' => 'path', 'visible' => true],
+            ],
+            'limit' => 10,
+        ]);
+
+        $chart = $this->builder()->build($config->toArray(), $this->compiled('detail'), $this->quote(...));
+
+        self::assertStringContainsString('SELECT ds.`session_id`, ds.`path`', $chart['sql']);
+        self::assertStringNotContainsString('ds.`visited_date`', $chart['sql']);
+        self::assertSame(['session_id', 'path'], array_column($chart['columns'], 'key'));
+        self::assertTrue($chart['columns'][0]['bar']);
+        self::assertSame('percent', $chart['columns'][0]['format']);
+    }
+
+    #[Test]
     public function anAggregateDatasetIsProjectedWithoutGroupBy(): void
     {
         $config = $this->config([

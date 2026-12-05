@@ -7,7 +7,60 @@
 			<div class="text-body-secondary">{{ metricColumns[0]?.label }}</div>
 		</div>
 
-		<div v-else-if="type === 'table'" class="table-responsive">
+		<div v-else-if="type === 'table' && isRawTable" key="raw-table" class="chart-raw-table">
+			<div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+				<input v-model="rawSearch" type="search" class="form-control form-control-sm chart-raw-search"
+					placeholder="Filtrer les lignes…" aria-label="Filtrer les lignes du tableau">
+				<select v-model.number="rawPerPage" class="form-select form-select-sm chart-raw-page-size"
+					aria-label="Lignes par page">
+					<option :value="20">20 / page</option>
+					<option :value="50">50 / page</option>
+					<option :value="100">100 / page</option>
+				</select>
+				<span class="small text-body-secondary ms-auto">
+					{{ rawRangeStart }}–{{ rawRangeEnd }} / {{ filteredRawRows.length }}
+				</span>
+			</div>
+
+			<div class="table-responsive" style="max-height: 60vh;">
+				<table class="table table-sm table-bordered align-middle mb-0">
+					<thead>
+						<tr>
+							<th v-for="column in rawColumns" :key="column.key"
+								:class="column.align === 'right' ? 'text-end' : ''">{{ column.label }}</th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr v-for="(row, index) in pagedRawRows" :key="index">
+							<td v-for="column in rawColumns" :key="column.key"
+								:class="column.align === 'right' ? 'text-end' : ''">
+								<span v-if="column.bar" class="chart-table-cell"
+									:class="{ 'chart-table-cell--right': column.align === 'right' }">
+									<span class="chart-table-cell__value">{{ formatValue(row[column.key], column) }}</span>
+									<span class="chart-table-cell__bar" aria-hidden="true">
+										<span :style="{ width: barWidth(row[column.key], column) + '%' }" />
+									</span>
+								</span>
+								<span v-else>{{ formatValue(row[column.key], column) }}</span>
+							</td>
+						</tr>
+						<tr v-if="!pagedRawRows.length">
+							<td :colspan="rawColumns.length" class="text-body-secondary">Aucune ligne.</td>
+						</tr>
+					</tbody>
+				</table>
+			</div>
+
+			<div v-if="rawPageCount > 1" class="d-flex justify-content-end align-items-center gap-2 mt-2">
+				<button type="button" class="btn btn-sm btn-outline-secondary"
+					:disabled="rawPage <= 1" @click="rawPage--">Précédent</button>
+				<span class="small">Page {{ rawPage }} / {{ rawPageCount }}</span>
+				<button type="button" class="btn btn-sm btn-outline-secondary"
+					:disabled="rawPage >= rawPageCount" @click="rawPage++">Suivant</button>
+			</div>
+		</div>
+
+		<div v-else-if="type === 'table'" key="grouped-table" class="table-responsive">
 			<table class="table table-sm table-bordered align-middle mb-0">
 				<thead>
 					<tr>
@@ -22,11 +75,13 @@
 			</table>
 		</div>
 
-		<div v-else ref="canvas" :style="{ height: height + 'px', width: '100%' }" />
+		<div v-else key="echarts" ref="canvas" :style="{ height: height + 'px', width: '100%' }" />
 	</div>
 </template>
 
 <script>
+import moment from 'moment'
+
 export default {
 	props: {
 		type: { type: String, default: 'line' },
@@ -39,21 +94,57 @@ export default {
 		return {
 			chart: null,
 			renderVersion: 0,
+			sizeRetry: 0,
+			rawSearch: '',
+			rawPage: 1,
+			rawPerPage: 20,
 		}
 	},
 	computed: {
 		metricColumns() {
 			return this.columns.filter(column => column.role === 'metric')
 		},
+		rawColumns() {
+			return this.columns.filter(column => column.role === 'column')
+		},
+		isRawTable() {
+			return this.type === 'table' && this.rawColumns.length > 0
+		},
 		needsEcharts() {
 			return ['line', 'bar', 'area', 'pie'].includes(this.type)
+		},
+		filteredRawRows() {
+			const query = this.rawSearch.trim().toLowerCase()
+			if (query === '') return this.rows
+
+			return this.rows.filter(row => this.rawColumns.some(column =>
+				String(row[column.key] ?? '').toLowerCase().includes(query)))
+		},
+		pagedRawRows() {
+			const start = (this.rawPage - 1) * this.rawPerPage
+			return this.filteredRawRows.slice(start, start + this.rawPerPage)
+		},
+		rawPageCount() {
+			return Math.max(1, Math.ceil(this.filteredRawRows.length / this.rawPerPage))
+		},
+		rawRangeStart() {
+			return this.filteredRawRows.length === 0 ? 0 : (this.rawPage - 1) * this.rawPerPage + 1
+		},
+		rawRangeEnd() {
+			if (this.filteredRawRows.length === 0) return 0
+			return Math.min(this.filteredRawRows.length, this.rawRangeStart + this.pagedRawRows.length - 1)
 		},
 	},
 	watch: {
 		type() { this.scheduleRender() },
-		rows() { this.scheduleRender() },
+		rows() {
+			if (this.rawPage > this.rawPageCount) this.rawPage = this.rawPageCount
+			this.scheduleRender()
+		},
 		columns() { this.scheduleRender() },
 		options() { this.scheduleRender() },
+		rawSearch() { this.rawPage = 1 },
+		rawPerPage() { this.rawPage = 1 },
 	},
 	mounted() {
 		window.addEventListener('resize', this.resize)
@@ -70,7 +161,7 @@ export default {
 		},
 		async renderChart() {
 			if (!this.needsEcharts || !this.rows.length || !this.$refs.canvas) {
-				this.chart?.dispose()
+				if (this.chart && !this.chart.isDisposed()) this.chart.dispose()
 				this.chart = null
 				return
 			}
@@ -78,7 +169,19 @@ export default {
 			const echarts = await import('echarts')
 
 			if (!this.$refs.canvas) return
-			if (this.chart === null) this.chart = echarts.init(this.$refs.canvas)
+
+			// Une cellule de largeur nulle (panneau en cours de mise en page)
+			// ne doit pas initialiser un graphique dans un conteneur vide.
+			if (this.$refs.canvas.clientWidth === 0 || this.$refs.canvas.clientHeight === 0) {
+				if (this.sizeRetry < 3) {
+					this.sizeRetry += 1
+					window.setTimeout(() => this.renderChart(), 120)
+				}
+				return
+			}
+
+			this.sizeRetry = 0
+			if (this.chart === null || this.chart.isDisposed()) this.chart = echarts.init(this.$refs.canvas)
 
 			this.chart.setOption(this.buildOption(), true)
 		},
@@ -121,6 +224,75 @@ export default {
 				})),
 			}
 		},
+		formatValue(value, column) {
+			if (value === null || value === undefined || value === '') return '—'
+
+			const format = column?.format ?? 'text'
+
+			if (format === 'date') return this.formatDate(value, column?.date_format)
+			if (format === 'text') return String(value)
+
+			const number = Number(value)
+			if (!Number.isFinite(number)) return String(value)
+
+			let formatted
+
+			if (format === 'scientific') {
+				formatted = number.toExponential(this.clampDecimals(column?.decimals))
+			} else if (format === 'duration') {
+				formatted = this.formatDuration(number)
+			} else {
+				const decimals = this.clampDecimals(column?.decimals)
+				formatted = new Intl.NumberFormat('fr-FR', {
+					minimumFractionDigits: decimals,
+					maximumFractionDigits: decimals,
+				}).format(number)
+
+				if (format === 'percent') formatted += ' %'
+			}
+
+			return `${column?.prefix ?? ''}${formatted}${column?.suffix ?? ''}`
+		},
+		formatDate(value, format) {
+			const parsed = moment(value)
+			return parsed.isValid() ? parsed.format(format || 'DD/MM/YYYY') : String(value)
+		},
+		formatDuration(seconds) {
+			const total = Math.max(0, Math.round(seconds))
+			const hours = Math.floor(total / 3600)
+			const minutes = Math.floor((total % 3600) / 60)
+			const remaining = total % 60
+			const parts = []
+
+			if (hours > 0) parts.push(hours + ' h')
+			if (minutes > 0) parts.push(minutes + ' min')
+			if (remaining > 0 || parts.length === 0) parts.push(remaining + ' s')
+
+			return parts.join(' ')
+		},
+		clampDecimals(value) {
+			const decimals = Number(value)
+			return Number.isInteger(decimals) ? Math.max(0, Math.min(6, decimals)) : 2
+		},
+		barWidth(value, column) {
+			const number = Number(value)
+			if (!Number.isFinite(number)) return 0
+			const max = this.barMax(column)
+			return Math.max(0, Math.min(100, (number / max) * 100))
+		},
+		barMax(column) {
+			const configured = Number(column?.bar_max)
+			if (Number.isFinite(configured) && configured > 0) return configured
+			if (column?.format === 'percent') return 100
+
+			let max = 0
+			for (const row of this.rows) {
+				const value = Number(row[column.key])
+				if (Number.isFinite(value) && value > max) max = value
+			}
+
+			return max > 0 ? max : 1
+		},
 		toNumber(value) {
 			const number = Number(value)
 			return Number.isFinite(number) ? number : null
@@ -137,8 +309,56 @@ export default {
 			return value === null || value === undefined || value === '' ? '—' : value
 		},
 		resize() {
-			this.chart?.resize()
+			if (!this.chart || this.chart.isDisposed()) return
+			try {
+				this.chart.resize()
+			} catch (_) {
+				// Le conteneur peut être momentanément masqué pendant un rendu.
+			}
 		},
 	},
 }
 </script>
+
+<style scoped>
+.chart-raw-search {
+	max-width: 280px;
+}
+
+.chart-raw-page-size {
+	width: auto;
+}
+
+.chart-table-cell {
+	display: inline-flex;
+	align-items: center;
+	gap: .5rem;
+	width: 100%;
+	min-width: 120px;
+}
+
+.chart-table-cell--right {
+	flex-direction: row-reverse;
+}
+
+.chart-table-cell__value {
+	flex: none;
+	font-variant-numeric: tabular-nums;
+}
+
+.chart-table-cell__bar {
+	flex: 1;
+	min-width: 40px;
+	height: 6px;
+	border-radius: 999px;
+	background: var(--bs-tertiary-bg, #e9ecef);
+	overflow: hidden;
+}
+
+.chart-table-cell__bar > span {
+	display: block;
+	height: 100%;
+	border-radius: inherit;
+	background: var(--bs-primary, #0d6efd);
+}
+</style>

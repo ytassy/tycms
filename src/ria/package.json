@@ -21,6 +21,7 @@
 		"@codemirror/lang-javascript": "^6.2.5",
 		"@codemirror/lang-json": "^6.0.2",
 		"@codemirror/lang-sass": "^6.0.2",
+		"@codemirror/lang-sql": "^6.10.0",
 		"axios": "^1.20.0",
 		"bootstrap": "^5.3.8",
 		"codemirror": "^6.0.2",

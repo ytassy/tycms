@@ -182,6 +182,59 @@ prévisualiser un dashboard hors rôle avec un bandeau ; la consultation réelle
 applique la règle. Le futur composant de page ajoute son propre filtre et les
 deux se cumulent.
 
+## Paramètres de dashboard et mappings
+
+Un dashboard déclarera ses propres paramètres et, pour chaque widget, le
+mapping vers le paramètre du dataset du chart. Le chart conserve ses valeurs
+comme **valeurs de repli** ; le dashboard les surcharge sans modifier le chart.
+
+```json
+{
+  "parameters": [
+    {"key": "date_begin", "label": "Du", "type": "date", "default": null},
+    {"key": "bots", "label": "Robots", "type": "boolean", "default": null}
+  ],
+  "widgets": [
+    {
+      "chart_id": 12,
+      "bindings": {
+        "date_begin": "date_begin",
+        "is_bot": "bots"
+      }
+    }
+  ]
+}
+```
+
+`bindings` se lit **paramètre du dataset → clé du paramètre de dashboard**.
+
+À l’exécution, la valeur effective d’un paramètre de dataset est, dans l’ordre :
+
+1. la valeur courante du paramètre de dashboard ;
+2. son éventuelle valeur par défaut ;
+3. la valeur enregistrée dans la configuration du chart ;
+4. la valeur par défaut déclarée par le dataset.
+
+Règles de validation au moment d’enregistrer un dashboard :
+
+- le chart existe dans le même Space ;
+- le dataset du chart est toujours disponible pour le compte ;
+- la cible du mapping est un paramètre déclaré par le dataset ;
+- la source est un paramètre déclaré par le dashboard ;
+- `space_id` ne peut jamais être mappé ;
+- une même cible ne peut pas être mappée deux fois dans un widget ;
+- les types source et cible doivent être compatibles : identiques, ou `select`
+  vers `string`/`number` selon les choix.
+
+Le dashboard ne réécrit pas `dataviz_charts.config_json` : il construit une
+copie de la configuration du chart avec les paramètres fusionnés, puis appelle
+`ChartQueryEngine::preview()`. Un chart utilisé hors dashboard garde donc ses
+valeurs enregistrées.
+
+Les futurs composants de page et le mode consultation transmettront les
+valeurs des paramètres après validation serveur ; aucune valeur de paramètre
+ne sera interprétée comme un identifiant SQL.
+
 ## Stockage
 
 Trois tables, toutes rattachées au Space :
@@ -208,7 +261,12 @@ un identifiant qualifié ou `sql:<id>`, sans clé étrangère.
 Un graphique porte un dataset, un type (courbe, barres, aire, camembert,
 tableau, nombre) et une configuration JSON. `ChartConfig` valide les colonnes,
 les agrégations, les opérateurs, le tri et la limite contre les métadonnées du
-dataset. `ChartSqlBuilder` compile l’agrégation ; un dataset `aggregate` est
+dataset. Une table sans dimension est un tableau brut : le builder sélectionne
+les colonnes visibles du dataset, sans `GROUP BY`, et applique seulement les
+filtres et la limite. Chaque colonne brute porte sa visibilité, son ordre, son alignement,
+son format (nombre, pourcentage, scientifique, devise, durée, date), ses
+décimales, son préfixe/suffixe et une mini-barre facultative. L’aperçu propose
+une recherche et une pagination côté navigateur. `ChartSqlBuilder` compile l’agrégation ; un dataset `aggregate` est
 projeté sans regroupement, un dataset `detail` est agrégé par le serveur.
 `ChartQueryEngine` exécute le tout dans `ReadOnlyQueryRunner`.
 

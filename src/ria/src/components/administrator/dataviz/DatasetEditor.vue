@@ -55,8 +55,9 @@
 					</div>
 					<div class="col-12">
 						<label class="form-label" for="dataviz-sql">Requête SQL</label>
-						<textarea id="dataviz-sql" v-model="form.sql" class="form-control font-monospace"
-							rows="14" spellcheck="false" placeholder="SELECT ..."></textarea>
+						<code_editor v-model="form.sql" syntax="sql" input-id="dataviz-sql"
+							wrap-lines :max-bytes="20000" aria-label="Requête SQL"
+							class="dataviz-sql-editor" />
 						<div class="form-text">
 							Variables : <code v-text="'{{nom}}'"></code>, blocs optionnels <code>[[ ... ]]</code>.
 							Exemple : <code v-text="'[[ AND space_id={{space_id}} ]]'"></code>.
@@ -486,3 +487,9 @@ export default {
 	},
 }
 </script>
+
+<style scoped>
+.dataviz-sql-editor :deep(.cm-editor) {
+	min-height: 22rem;
+}
+</style>

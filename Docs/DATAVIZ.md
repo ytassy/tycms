@@ -200,7 +200,13 @@ configuration JSON. L’éditeur est une pleine page routée :
 Types : courbe, barres, aire, camembert, tableau et nombre. La configuration
 est validée contre les colonnes déclarées du dataset :
 
-- une dimension, avec granularité jour/semaine/mois/année pour une date ;
+- une dimension pour courbe, barres, aire et camembert ; une table peut être
+  brute, sans dimension, et affiche alors les colonnes choisies du dataset ;
+- une granularité jour/semaine/mois/année pour une dimension temporelle ;
+- en tableau brut, chaque colonne peut être masquée, réordonnée, alignée, formatée
+  (nombre, pourcentage, scientifique, devise, durée, date), avec décimales,
+  préfixe/suffixe et mini-barre ; l’aperçu propose une recherche et une
+  pagination légères ;
 - une à six métriques (`count`, `count_distinct`, `sum`, `avg`, `min`, `max`) ;
 - jusqu’à dix filtres (`eq`, `neq`, `in`, `contains`, `gte`, `lte`, `between`) ;
 - un tri, une limite de 1 à 500 points et les options empilé/légende.

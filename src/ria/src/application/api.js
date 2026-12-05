@@ -54,6 +54,8 @@ export default {
 
 			request: async (url, method = "get", formData = null, fileResponseExptected = false, options = {}) => {
 
+				const silent = options.silent === true
+
 				if (fileResponseExptected && method != 'get') throw new Error("Invalid API Args");
 
 				if (formData && !(formData instanceof FormData))
@@ -168,7 +170,7 @@ export default {
 						.then(function (response) {
 							if (isMessageOrErrorResponse(response.data))
 							{
-								processMessageOrErrorResponse(response.data)
+								if (!silent) processMessageOrErrorResponse(response.data)
 								reject(new Error(response.data.message || 'La requête a échoué.'))
 								return
 							}
@@ -182,7 +184,7 @@ export default {
 							console.log(error);
 							nextApiUiError();
 
-							if (error.response?.data?.message) appStore.showModaleError(error.response.data.message)
+							if (!silent && error.response?.data?.message) appStore.showModaleError(error.response.data.message)
 							reject(error);
 						})
 						.finally(function () {
