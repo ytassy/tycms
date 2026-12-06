@@ -35,7 +35,7 @@ avec une autre IA choisie par Yann. Les preuves existantes restent attachées
 | 14 — Build et distribution | Passage ciblé [14-catalogues-D](Reports/LOT-14-CATALOGUES.md) terminé | SEC-033 à SEC-036 UnderReview. Concurrence et interruptions, build complet, distribution système et hébergement à examiner |
 | 15 — Updater et récupération | [Passages ciblés sur l'activation et la récupération SQL](Reports/LOT-15-UPDATER.md) | SEC-080 à SEC-086 UnderReview. Récupération après interruption, identité de base et conditions effectives de déploiement à qualifier |
 | 16 — Configuration et déploiement | [Passage local terminé](Reports/LOT-16-DEPLOIEMENT.md) | SEC-087 à SEC-089 UnderReview. Vérification de l'installation réelle avec Yann encore ouverte |
-| 17 — Revue croisée | À lancer | Rapprocher révision finale, lots, constats et matrices |
+| 17 — Revue croisée | [Bilan local de détection terminé](Reports/LOT-17-BILAN.md) | 89 fiches rapprochées du registre. Confirmations, corrections et vérification de l'hébergement encore ouvertes |
 
 États d'analyse : à lancer, en cours, partielle, analysée ; préciser D/C/R
 séparément selon [la méthode](README.md#méthode-par-sujet--trois-phases-séparées). Pour chaque lot,

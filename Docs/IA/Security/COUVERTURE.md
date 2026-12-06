@@ -265,7 +265,9 @@ exigences dont il est responsable. Remplacer le statut courant au lieu d'ajouter
 une chronologie de résultats. Distinguer : vérifiée, écart constaté, non applicable
 justifiée, reportée avec motif, et non vérifiée faute de preuve.
 
-Le lot 17 vérifiera que rien n'est resté « inventorié » sans examen ou report
-motivé, que les corrections n'ont pas ajouté d'entrée oubliée, et que chaque
-risque accepté l'a été explicitement. Il rapprochera les empreintes de départ
-de l'état final pour demander une nouvelle analyse des changements pertinents.
+Le [bilan du lot 17](Reports/LOT-17-BILAN.md#couverture-restante) rapproche les
+inventaires, les preuves ACL et le registre de la révision actuelle. Il indique
+les familles encore partielles et les vérifications qu'elles requièrent.
+Les 345 statuts ASVS restent non vérifiés, avec 63 entrées qui référencent
+des preuves locales partielles. SEC-014 reste la seule acceptation explicite
+de risque du registre.

@@ -193,11 +193,14 @@ UnderReview. Les deux valeurs d'exemple utilisées en production par
 héritage sont prioritaires à qualifier sur les installations neuves. La
 vérification de l'hébergement est distincte et reste à faire avec Yann.
 
-À la prochaine reprise, ouvrir le [lot 17](../PLAN.md#17--revue-croisée-et-bilan).
-Rapprocher les changements de sources depuis les révisions d'analyse des
-matrices des lots 01/04 et des preuves associées aux fiches. Relire les
-chaînes combinées du plan, puis consigner les constats encore applicables,
-les preuves en attente et les priorités du bilan local.
+Le [lot 17](LOT-17-BILAN.md) clôt la revue croisée locale de la phase D à
+la révision `41b34e13cf75b0fc944f1aff5683ad6f3279ff33`. Les 89 fiches
+conservent leurs états. La couverture ASVS reste non vérifiée par exigence.
+La prochaine reprise dépend du chantier choisi avec Yann. SEC-013 attend
+une correction dont le périmètre reste à préciser, les autres priorités de
+confirmation figurent dans le [bilan](LOT-17-BILAN.md#priorités-de-reprise).
+La [vérification de l'hébergement](LOT-16-DEPLOIEMENT.md#vérifications-dhébergement-à-faire-avec-yann)
+reste ouverte.
 
 La référence Evidence/LOT-05/detection-sources.json était absente du dépôt ;
 ne pas supposer ces empreintes disponibles. Le lot 06 a son propre relevé de

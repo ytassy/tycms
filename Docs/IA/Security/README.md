@@ -46,6 +46,10 @@ SEC-087 à SEC-089 portent sur le premier compte ROOT, le secret
 d'installation et le HTTPS de l'Updater. L'hébergement reste à vérifier
 avec Yann.
 
+Le [bilan local du lot 17](Reports/LOT-17-BILAN.md) rapproche les 89 fiches
+des changements depuis le cadrage et indique les priorités de confirmation.
+La matrice ASVS reste non vérifiée à l'échelle de chaque exigence.
+
 Le cadrage remplace les descriptions dépassées ; Git conserve leur historique.
 Les preuves utiles restent liées à leur révision. Le [lot 04](Reports/LOT-04.md)
 a terminé son passage ciblé de détection locale ; SEC-013 est confirmé sur
