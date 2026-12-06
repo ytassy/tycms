@@ -157,6 +157,16 @@ Google et MaxMind. SEC-041 à SEC-045 restent UnderReview. Les règles
 réseau en déploiement, le SDK Google, les effets des outils IA et les autres
 clients sortants restent à examiner. La couverture ASVS reste partielle.
 
+## Cadrage complémentaire de Tracking et DataViz
+
+Les inventaires [Tracking](Inventories/TRACKING.csv) et
+[DataViz](Inventories/DATAVIZ.csv) relèvent les sources à la révision `0d83f07`.
+Ils complètent les inventaires historiques. Le
+[cadrage](Reports/LOT-13-TRACKING-DATAVIZ.md) relie les entrées HTTP, hooks,
+datasets et sorties publiques aux lots 03, 04, 08, 09, 11 à 14 et 16. L'analyse
+reste à lancer, y compris les contrôles d'ACL, de séparation des Spaces et de
+divulgation de données à travers les tableaux de bord.
+
 ## Surfaces à examiner et responsabilité
 
 Chaque fichier présent suivi ou non ignoré hors `Docs/IA/Security` est affecté

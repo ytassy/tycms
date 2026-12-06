@@ -329,6 +329,26 @@ file de confirmation des fiches suspectes (non lancée dans cette reprise) ;
   `MailLogHelperTest` ; intégrations Journal, Notification et MailLog selon
   le contrat ciblé, sans appel SMTP/HTTP réel.
 
+### 13-tracking — Collecte d'audience, rétention et géolocalisation
+
+- Suivre collecte au rendu, cookie de refus, événements navigateur et capacités
+  de session jusqu'au stockage et à la purge par Space.
+- Examiner la provenance de l'IP, les réglages ROOT, la licence et le cycle de
+  mise à jour GeoLite2, le chargement du script et ses effets sur le cache.
+- Suivre les données d'audience fournies à DataViz. Rattachements 03, 04, 08,
+  09, 11, 12, 14 et 16.
+  [Périmètre et entrées](Reports/LOT-13-TRACKING-DATAVIZ.md#tracking)
+
+### 13-dataviz — Requêtes et diffusion de tableaux de bord
+
+- Suivre les permissions et le Space des datasets, graphiques et dashboards,
+  les conditions de création de SQL libre et les limites de lecture seule.
+- Vérifier la visibilité au rendu, les rôles, les jetons de page, le
+  rafraîchissement et les sorties Vue/ECharts jusqu'au navigateur.
+- Comparer les droits et les données renvoyées dans le catalogue administratif,
+  les aperçus et les pages publiées. Rattachements 03, 04, 06, 08, 09 et 16.
+  [Périmètre et entrées](Reports/LOT-13-TRACKING-DATAVIZ.md#dataviz)
+
 ## 14 — Build, distribution et extensions
 
 - Examiner `build`, `build_extensions`, `update_server`, leurs protocoles,

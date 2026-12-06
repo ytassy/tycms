@@ -30,6 +30,8 @@ avec une autre IA choisie par Yann. Les preuves existantes restent attachées
 | 11 — Réseau, IA et e-mails | Passage ciblé [11-réseau-D](Reports/LOT-11-RESEAU.md) terminé | SEC-041 à SEC-045 UnderReview, SMTP prioritaire. SDK Google, effets IA, politiques de déploiement et autres clients à couvrir |
 | 12 — Automatisation, MCP et jobs | Passages ciblés [12-MCP-D](Reports/LOT-12-MCP.md) et [12-jobs-D](Reports/LOT-12-JOBS.md) terminés | SEC-024 à SEC-029 UnderReview. Transitoire, déclencheurs d'automatisation, catalogue complet des actions et vérifications SQL en concurrence restent ouverts |
 | 13 — Chiffrement et confidentialité | Passage ciblé [13-notifications-D](Reports/LOT-13-NOTIFICATIONS.md) terminé | SEC-037 à SEC-040 UnderReview, révocation API prioritaire. Rotation, traces autonomes, rétention effective et réseau restent à examiner |
+| 13-tracking — Collecte d'audience | [Cadrage établi](Reports/LOT-13-TRACKING-DATAVIZ.md#tracking), D à lancer | Capacités navigateur et opt-out, Space, données et purge, confiance proxy et GeoLite2 |
+| 13-dataviz — Requêtes et publication | [Cadrage établi](Reports/LOT-13-TRACKING-DATAVIZ.md#dataviz), D à lancer | ACL et Space, SQL libre, rôle et jeton des pages, diffusion des données Tracking |
 | 14 — Build et distribution | Passage ciblé [14-catalogues-D](Reports/LOT-14-CATALOGUES.md) terminé | SEC-033 à SEC-036 UnderReview. Concurrence et interruptions, build complet, distribution système et hébergement à examiner |
 | 15 — Updater et récupération | À lancer | Moteur autonome, sauvegardes, états et interruptions |
 | 16 — Configuration et déploiement | À lancer | Défauts versionnés, puis installation réelle de Yann avec lui |

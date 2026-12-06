@@ -16,6 +16,12 @@ de routes dans 52 classes** et **2019 fichiers**. Les 263 déclarations hors
 Matrix/Test sont des candidates conditionnées au chargement des extensions,
 pas les routes observées sur l'installation hébergée.
 
+Les extensions Core Tracking et DataViz ont un cadrage complémentaire sur la
+révision `0d83f07`. Il recense leurs fichiers et 24 déclarations HTTP, et situe
+la frontière entre collecte d'audience, requêtes et diffusion de tableaux de
+bord. L'analyse de détection de ces deux sous-lots reste à faire.
+[Cadrage Tracking et DataViz](Reports/LOT-13-TRACKING-DATAVIZ.md)
+
 Le cadrage remplace les descriptions dépassées ; Git conserve leur historique.
 Les preuves utiles restent liées à leur révision. Le [lot 04](Reports/LOT-04.md)
 a terminé son passage ciblé de détection locale ; SEC-013 est confirmé sur

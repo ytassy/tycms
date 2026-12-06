@@ -21,10 +21,11 @@ Lire les contrats et suivre les protections avant de créer une piste ; fournir
 les étapes minimales pour la confirmer ou la réfuter. Les preuves acquises
 restent conservées. Pas de correction ni accès actif à la production.
 
-Révision de reprise : `24f7b781959de766ba34a605901c5cbe552fd7db`.
-Les rapports et preuves restent liés à leur révision. Le dépôt a évolué
-depuis 08-Form, notamment sur Tracking, hors du sous-lot catalogues.
-Ce passage a modifié uniquement les documents de l'audit.
+Révision de cadrage de Tracking et DataViz `0d83f07eff4e926986361b552fc06dc37f4e454b`.
+Leur périmètre, leurs routes et les contrôles à suivre sont consignés dans
+le [cadrage 13-tracking / 13-dataviz](LOT-13-TRACKING-DATAVIZ.md). Yann prévoit
+de committer ces documents avant la reprise de l'analyse en D. Les rapports et
+preuves existants restent attachés à leur révision.
 Les rapports précisent les blocs déjà lus ; ne pas tout relire ni réexécuter
 les anciennes preuves pour reprendre. Voir aussi les limites du lot 04.
 
@@ -160,10 +161,12 @@ polices) et SEC-065 (lecture des clés HLS) restent UnderReview.
 SEC-056 reste prioritaire pour la confirmation distincte.
 Les règles statiques et les limites déployées restent au lot 16.
 
-La prochaine reprise de détection porte sur le [lot 15](../PLAN.md),
-l'Updater, les migrations et la récupération après échec. Suivre
-les paquets vérifiés depuis la préparation jusqu'à l'activation,
-en distinguant état de l'opération et sauvegardes.
+À la prochaine reprise, comparer les sources de Tracking et DataViz à leur
+révision de cadrage et commencer par la frontière entre les datasets Tracking
+et la diffusion DataViz. Suivre ensuite la collecte et la rétention, les ACL
+et les Spaces, les requêtes SQL et la publication. Le [lot 15](../PLAN.md#15--updater-migrations-sauvegarde-et-restauration)
+reste à lancer sur l'Updater, des paquets vérifiés à l'activation et à la
+récupération après échec.
 
 La référence Evidence/LOT-05/detection-sources.json était absente du dépôt ;
 ne pas supposer ces empreintes disponibles. Le lot 06 a son propre relevé de

@@ -105,6 +105,16 @@ permissions listées suffisent pour toutes les opérations.
 Les préfixes de ce tableau sont des regroupements : utiliser le CSV pour les
 URL littérales, notamment `medias`/`menus` et les routes d'administration IA/SSO.
 
+## Extensions Tracking et DataViz
+
+Le [cadrage complémentaire](Reports/LOT-13-TRACKING-DATAVIZ.md) relève les
+déclarations à la révision `0d83f07`. Tracking ajoute 5 routes pour le choix
+de suivi, les événements navigateur et GeoLite2, ainsi que la collecte au rendu
+et le CRON horaire. DataViz ajoute 18 routes de gestion et d'aperçu sous
+`/administrator/api/dataviz`, le composant de page et la route publique de
+rafraîchissement `POST /dataviz/api/dashboard`. Les 414 déclarations du CSV
+historique correspondent à leur révision d'origine.
+
 ## Exceptions CSRF et méthodes à effet possible
 
 | Entrée | Protection repérée / limite | Suite |
