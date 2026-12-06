@@ -61,7 +61,7 @@ initial. Sa réévaluation après émission du jeton fait partie de la revue.
 | Reprise de détection | Contrat à suivre | Lots liés |
 | --- | --- | --- |
 | ACL et Spaces | Vérifier `plg_dataviz__VIEW`, `plg_dataviz__EDIT`, `plg_dataviz__SQL`, dont l'attribution est réservée à ROOT, et le Space réel des objets référencés dans les workflows et dépôts. Suivre le CSRF des POST, le jeton SQL d'administration et le déverrouillage en session. | 03, 04, 06, 13 |
-| Exécution SQL | Suivre les paramètres jusqu'à la requête préparée, le garde SQL et la transaction en lecture seule. Vérifier l'accès aux tables et aux colonnes, l'exécution différée d'un dataset enregistré, les erreurs, les budgets et la capacité déclarée du SQL libre à lire hors Space. | 08, 13, 16 |
+| Exécution SQL | Suivre les paramètres jusqu'à leur rendu en littéraux SQL, le garde SQL et la transaction en lecture seule. Vérifier l'accès aux tables et aux colonnes, l'exécution d'un dataset enregistré, les erreurs et les budgets. | 08, 13, 16 |
 | Publication et rendu | Rapprocher catalogue, aperçu, page publiée et rafraîchissement. Examiner la révocation de l'accès à la page, le rôle au moment de la lecture, les caches, les paramètres, les résultats envoyés au navigateur et le rendu Vue/ECharts. | 03, 04, 09, 13 |
 
 ## Détection D — Diffusion et réception des événements
@@ -107,11 +107,8 @@ Space du dashboard et suit l'héritage des rôles des Spaces parents. Le
 composant Vue reçoit les lignes de tous les widgets calculés, y compris ceux
 des onglets inactifs. L'onglet filtre l'affichage, pas l'audience des données.
 
-Le moteur limite chaque résultat à 5 000 lignes au maximum et tente de limiter
-la durée de chaque instruction. Le workflow peut calculer jusqu'à 30 widgets
-par lecture. La limite globale de travail et les limites en déploiement
-restent à qualifier lors de la revue du moteur SQL. Le guide indique l'absence
-de limitation de débit sur les routes publiques DataViz.
+Le moteur limite chaque résultat et tente de limiter la durée de chaque
+instruction. Le coût total du calcul des widgets est détaillé dans SEC-074.
 
 ### Réception Tracking
 
@@ -169,9 +166,67 @@ le temps de page et la purge d'une session ancienne avec ses pages. Relecture
 statique uniquement. Les chevauchements, plafonds de charge et échecs partiels
 du CRON restent à confirmer. [Tests existants](../../../../src/tests/Integration/TrackingCollectionIntegrationTest.php)
 
-La reprise porte sur le déverrouillage du SQL d'administration DataViz, la
-validation SQL et les budgets de requête. La confiance proxy, GeoLite2, le
-rendu ECharts installé et les règles de cache en déploiement restent ouverts.
+## Détection D — Édition et exécution SQL DataViz
+
+Lecture statique sur `a2dd43effb37782d35250c897e1e0005fc2ee351`. Les sources
+DataViz examinées sont identiques à celles du cadrage.
+
+| Fiche | Observation statique | Limite de la preuve |
+| --- | --- | --- |
+| [SEC-072](../Findings/UnderReview/SEC-072.md) | La position des variables et blocs optionnels est analysée sans le contexte lexical du SQL. | Dépend d'un modèle enregistré dans un contexte incorrect. Aucun effet de divulgation reproduit. |
+| [SEC-073](../Findings/UnderReview/SEC-073.md) | Le rendu initial publie les données du dashboard via un moteur qui ouvre une transaction de lecture sur la connexion de la page. MariaDB clôt alors la transaction HTTP en cours. | Frontière transactionnelle établie statiquement. Écritures métier antérieures et conséquences à qualifier. |
+| [SEC-074](../Findings/UnderReview/SEC-074.md) | Les références sont résolues avant la borne de widgets. Le rendu accepté cumule les lectures, avec des limites par instruction et par résultat. | Taille du résultat, coût SQL et limites effectives à qualifier en déploiement. |
+
+### Déverrouillage de l'éditeur SQL
+
+Le runner contrôle le CSRF des POST. `WFDataVizDataset` lit le Space courant
+côté serveur et exige `EDIT` et `SQL` pour tester, créer, modifier ou supprimer
+un dataset SQL. L'attribution de `SQL` est réservée à ROOT. Le jeton est lu
+dans `X-Dataviz-Sql-Token` et comparé en temps constant. Il est vide par
+défaut, ce qui ferme l'éditeur. Le déverrouillage d'une heure est lié à
+l'identifiant utilisateur et à l'empreinte du jeton configuré. Un changement
+de la valeur configurée invalide une session déjà déverrouillée. Les ACL
+sont revérifiées sur le Space courant à chaque opération. La session mémorise
+un déverrouillage pour le jeton d'installation, commun aux Spaces autorisés.
+Le navigateur conserve la saisie dans l'état du formulaire, puis la vide après
+un test ou un enregistrement réussi. Les refus journalisent l'acteur et le
+Space. Le guide signale l'absence de limitation spécifique des tentatives.
+La configuration d'exemple recommande un jeton long et aléatoire. La force
+du secret et les limites d'entrée en déploiement restent à qualifier.
+[Jeton serveur](../../../../src/releases/vdev/core_extensions/DataViz/Query/SqlAccessToken.php) · [Contrôles du workflow](../../../../src/releases/vdev/core_extensions/DataViz/WF/WFDataVizDataset.php#L235)
+
+### Compilation et lecture
+
+La validation du modèle impose des noms déclarés et un `space_id` issu du
+serveur. Le moteur normalise les valeurs et rend des littéraux via
+`Database::quote()` sur la connexion UTF-8. La position des marqueurs dans le
+SQL reste le point à traiter dans SEC-072. `SqlGuard` vérifie la forme de la
+requête, bloque les commentaires exécutables et refuse plusieurs catégories
+d'instructions et de fonctions. La lecture utilise le compte de base de
+données de l'application et une transaction `READ ONLY`. Les capacités de ce
+compte, les routines installées et le SQL libre enregistré déterminent encore
+la portée de lecture. Voir SEC-067 pour la diffusion des résultats.
+
+La validation à l'enregistrement introspecte les colonnes sur un rendu avec
+des valeurs d'exemple. Le test d'un brouillon exécute aussi une lecture
+bornée. La sélection des colonnes du graphique vérifie leur présence dans
+les métadonnées du dataset. Les alias SQL introspectés sont réutilisés comme
+identifiants dans le constructeur de graphiques. Le traitement des caractères
+spéciaux d'identifiant reste à qualifier. Le parcours de page ouvre une
+transaction avant le rendu du composant. Les routes DataViz qui exécutent
+des datasets portent `NoTransaction`. Le moteur ouvre une transaction de
+lecture explicite pour chaque requête exécutée (SEC-073).
+[Comportement des transactions MariaDB](https://mariadb.com/docs/server/reference/sql-statements/transactions/start-transaction)
+
+Les tests existants ont été relus pour la normalisation des valeurs,
+l'identifiant de Space réservé, le garde SQL, le déverrouillage et son
+expiration, le cycle d'édition et les plafonds de lignes. Aucun essai SQL ou
+HTTP n'a été exécuté. La couverture des transactions de rendu, des limites
+cumulées et des modèles à contexte ambigu reste à confirmer.
+
+La reprise porte sur la confiance proxy et le cycle GeoLite2 de Tracking,
+puis les sorties publiques qui restent à qualifier dans DataViz. Le rendu
+ECharts et la configuration installée restent ouverts.
 
 ## Documentation et limites
 

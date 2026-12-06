@@ -25,8 +25,9 @@ Révision de cadrage de Tracking et DataViz `0d83f07eff4e926986361b552fc06dc37f4
 Le premier passage D a suivi la diffusion des datasets et la réception des
 événements à la révision `a8d184bb44494a1f4e7f2def10094c0ae8a8aa6b`.
 Le passage suivant a suivi la concurrence et la rétention Tracking à la
-révision `6bf989f726cdce20caff11bf54c4fbacde5e7fa3`. SEC-066 à SEC-071 sont
-UnderReview. Le périmètre lu et les limites figurent dans le
+révision `6bf989f726cdce20caff11bf54c4fbacde5e7fa3`. L'édition et l'exécution
+SQL DataViz ont été relues à la révision `a2dd43effb37782d35250c897e1e0005fc2ee351`.
+SEC-066 à SEC-074 sont UnderReview. Le périmètre lu et les limites figurent dans le
 [rapport 13-tracking / 13-dataviz](LOT-13-TRACKING-DATAVIZ.md).
 Les rapports et preuves existants restent attachés à leur révision.
 Les rapports précisent les blocs déjà lus ; ne pas tout relire ni réexécuter
@@ -170,10 +171,10 @@ polices) et SEC-065 (lecture des clés HLS) restent UnderReview.
 SEC-056 reste prioritaire pour la confirmation distincte.
 Les règles statiques et les limites déployées restent au lot 16.
 
-À la prochaine reprise, suivre le déverrouillage du SQL d'administration,
-la validation SQL et les budgets DataViz. Les plafonds concurrents et la purge
-Tracking ont fait l'objet d'une relecture statique. La confiance proxy et
-GeoLite2 restent à approfondir. Le [lot 15](../PLAN.md#15--updater-migrations-sauvegarde-et-restauration)
+À la prochaine reprise, suivre la provenance de l'IP client et la mise à jour
+GeoLite2 de Tracking. Le déverrouillage, la compilation et les budgets SQL de
+DataViz font l'objet du rapport. Les sorties publiques et les réglages de
+déploiement restent à approfondir. Le [lot 15](../PLAN.md#15--updater-migrations-sauvegarde-et-restauration)
 reste à lancer sur l'Updater, des paquets vérifiés à l'activation et à la
 récupération après échec.
 

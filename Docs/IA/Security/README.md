@@ -24,6 +24,8 @@ révocation de la visibilité des pages, la diffusion des datasets SQL et
 l'application du refus ou de l'inactivité à la réception des événements.
 Le passage suivant documente SEC-069 à SEC-071 sur les plafonds concurrents,
 la cohérence des temps de visite et la reprise de la purge Tracking.
+La lecture du moteur SQL DataViz documente SEC-072 à SEC-074 sur le contexte
+des paramètres, les transactions de rendu et le coût cumulé des dashboards.
 [Cadrage et détection Tracking/DataViz](Reports/LOT-13-TRACKING-DATAVIZ.md)
 
 Le cadrage remplace les descriptions dépassées ; Git conserve leur historique.
