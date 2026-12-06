@@ -21,6 +21,7 @@ use YTassy\Tycms\Lib\Forms\FormFactory;
 use YTassy\Tycms\Lib\Forms\FormFieldType;
 use YTassy\Tycms\CoreExts\Core\Controller\ControllerManager;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\IPageComponentProvider;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\IPageScriptProvider;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Security\SecurityCheckRegistry;
 use YTassy\Tycms\CoreExts\Core\Security\Checks\ApiTokensCheck;
 use YTassy\Tycms\CoreExts\Core\Security\Checks\CronTokenCheck;
@@ -117,7 +118,7 @@ use YTassy\Tycms\Routing\Controller\BaseController;
 use YTassy\Tycms\Routing\Route;
 use YTassy\Tycms\Routing\Router;
 
-class Plugin extends BasePlugin implements IExtensionEvents, IEmailTemplateProvider, \YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\IPageComponentProvider, IAutomationProvider, IJobProvider, ICronProvider, IEventProvider, IEventListenerProvider, INotificationChannelProvider
+class Plugin extends BasePlugin implements IExtensionEvents, IEmailTemplateProvider, IPageComponentProvider, IPageScriptProvider, IAutomationProvider, IJobProvider, ICronProvider, IEventProvider, IEventListenerProvider, INotificationChannelProvider
 {
     use TraitAllHelpers;
     use TraitCronProvider;
@@ -551,6 +552,16 @@ class Plugin extends BasePlugin implements IExtensionEvents, IEmailTemplateProvi
         if (isset($route->routeData['menu'], $route->routeData['menu_item'])) {
             $this->corePublicLocaleHelper->rememberPublicRoute();
         }
+
+        // Les scripts personnalisés sont préparés une seule fois par page HTML :
+        // le rendu de la template ne relit ni la configuration ni le dossier.
+        $this->coreCustomScriptsHelper->prepare();
+    }
+
+    /** Scripts publics personnalisés du Space courant, avant la fermeture du body. */
+    public function corePageScriptTags(): string
+    {
+        return $this->coreCustomScriptsHelper->tags();
     }
 
      /**

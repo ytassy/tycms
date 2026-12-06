@@ -2,6 +2,7 @@
 
 namespace YTassy\Tycms\CoreExts\Core\Helper\Config;
 
+use RuntimeException;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\Permissions;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
 use YTassy\Tycms\CoreExts\Core\Helper\Notification\NotificationSiteSettingsHelper;
@@ -64,6 +65,15 @@ final class ConfigurationHelper extends BaseHelper
         if (!$this->canManageCaptcha($spaceId)) {
             foreach (self::CAPTCHA_FIELDS as $field) unset($params[$field]);
         }
+
+        // Le dossier public doit exister et rester hors des médias avant d'être
+        // enregistré. Le normaliser ici évite qu'une valeur équivalente avec
+        // des slashs superflus soit stockée telle quelle.
+        $customJsDirectory = $params['custom_js_directory'] ?? '';
+        if (!is_string($customJsDirectory)) {
+            throw new RuntimeException('Le dossier de scripts personnalisés est invalide.');
+        }
+        $params['custom_js_directory'] = $this->coreCustomScriptsHelper->validateDirectory($customJsDirectory);
 
         $params = $this->coreShortCodeHelper->prepareConfiguration($spaceId, $params);
 

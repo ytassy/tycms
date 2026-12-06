@@ -3,6 +3,7 @@
 namespace YTassy\Tycms\CoreExts\Core\ExtensionApi\Traits;
 
 use YTassy\Tycms\TraitFrameworkSharedExtensions;
+use YTassy\Tycms\CoreExts\Core\Helper\Frontend\CustomScriptsHelper;
 use YTassy\Tycms\CoreExts\Core\Helper\Frontend\FrontendAssets;
 use YTassy\Tycms\CoreExts\Core\JobQueue\JobQueue;
 use YTassy\Tycms\CoreExts\Core\JobQueue\JobTrafficTrigger;
@@ -54,6 +55,11 @@ trait TraitCoreSharedHelpers
 
     protected FrontendAssets $coreFrontendAssets {
         get { return $this->getSharedExtensionsClass(FrontendAssets::class); }
+    }
+
+    /** Scripts publics personnalisés déclarés dans la configuration du plugin Core. */
+    protected CustomScriptsHelper $coreCustomScriptsHelper {
+        get { return $this->getSharedExtensionsClass(CustomScriptsHelper::class); }
     }
 
     protected JobTrafficTrigger $coreJobTrafficTrigger {

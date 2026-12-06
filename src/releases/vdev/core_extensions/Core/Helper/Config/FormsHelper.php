@@ -15,11 +15,12 @@ class FormsHelper extends BaseHelper
         ];
 
         // Centraliser ici les sections du formulaire du plugin Core.
-        // Version 4 : difficulté du captcha PoW, jeton du bot Telegram de site et
-        // rétention du journal et des notifications. Une valeur absente reprend le
-        // défaut du champ ; pour les rétentions, ce défaut est `0`, qui ne
-        // supprime rien : une installation existante ne perd aucun historique.
-        return new Form($this, ['id' => 'plugin.core.config', 'version' => 4, 'sections' => [
+        // Version 5 : scripts publics personnalisés, en plus du captcha PoW, du
+        // jeton du bot Telegram de site et des rétentions. Une valeur absente
+        // reprend le défaut du champ ; pour les rétentions, ce défaut est `0`,
+        // qui ne supprime rien : une installation existante ne perd aucun
+        // historique. Un dossier de scripts vide désactive l'ajout.
+        return new Form($this, ['id' => 'plugin.core.config', 'version' => 5, 'sections' => [
             ['id' => 'mermaid', 'label' => 'Shortcodes', 'fields' => [
                 ['type' => 'core.note', 'description' => 'Syntaxe : [[DIAGRAM,width=600px,theme=forest]] puis le code Mermaid, puis [[/DIAGRAM]]. Les options du diagramme remplacent les valeurs par défaut.'],
                 ['name' => 'mermaid_default_width', 'type' => 'core.text', 'label' => 'Largeur', 'default' => '95%', 'validation' => ['pattern' => '^((?:10000|[1-9][0-9]{0,3})px|100%|[1-9][0-9]?%)$']],
@@ -62,6 +63,11 @@ class FormsHelper extends BaseHelper
                     'description' => 'Notifications de la boîte de réception. 0 = aucune limite.'],
                 ['name' => 'notification_delivery_retention_days', 'type' => 'core.number', 'label' => 'Conservation des livraisons de notification (jours)', 'default' => 0, 'validation' => ['type' => 'integer', 'minimum' => 0, 'maximum' => 3650],
                     'description' => 'Historique des envois externes (email, Telegram, Slack, Discord). 0 = aucune limite.'],
+            ]],
+            ['id' => 'custom_scripts', 'label' => 'Scripts personnalisés', 'fields' => [
+                ['type' => 'core.note', 'description' => 'Le dossier doit déjà exister dans la racine publique du site, par exemple « scripts » pour /scripts/. Seuls les fichiers .js qu’il contient directement sont ajoutés, dans l’ordre alphabétique naturel, avant la fermeture du body. Les suffixes .module.js et .defer.js ajoutent type="module" ou defer. Le dossier ne peut pas être un dossier de médias et doit rester hors de tout lien symbolique. Laissez vide pour ne rien ajouter.'],
+                ['name' => 'custom_js_directory', 'type' => 'core.text', 'label' => 'Dossier des scripts', 'default' => '', 'validation' => ['maxLength' => 200],
+                    'description' => 'Chemin relatif à la racine publique, sans « .. ». La modification est réservée au super administrateur.'],
             ]],
         ]]);
     }
