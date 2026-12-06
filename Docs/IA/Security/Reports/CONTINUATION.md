@@ -30,6 +30,12 @@ Les rapports et preuves existants restent attachés à leur révision.
 Les rapports précisent les blocs déjà lus ; ne pas tout relire ni réexécuter
 les anciennes preuves pour reprendre. Voir aussi les limites du lot 04.
 
+Le [lot 04](LOT-04.md#configuration-des-extensions) intègre le passage à
+`plg_core__ROOT` par défaut pour les paramètres d'extension. Tenir compte du
+contrat actuel pour les réglages Tracking et des permissions dédiées pour les
+templates et Automation. La migration Core `1.1.21` supprime le droit
+historique. Son état en déploiement relève du lot 16.
+
 ## Décisions et file de confirmation
 
 | Fiche | État à respecter | Action suivante |

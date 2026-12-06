@@ -76,7 +76,7 @@ permissions listées suffisent pour toutes les opérations.
 | `/administrator/api/medias/*` | `WFMedia` ; MEDIA_READ/MEDIA_CRUD | Space et racine réelle ; listing, upload, édition et suppression | 10, 04 |
 | `/administrator/api/fonts/*` | `WFFont` ; FONT_ADD/FONT_MANAGE | Polices globales et sélection par Space ; réseau, disque et SQL | 10, 11, 04 |
 | `/administrator/api/languages/*` | `WFLanguage` ; LANG_OVERRIDE_CRUD et droits de sélection | Space, langue et héritage ; surcharges et texte riche | 04, 08, 09 |
-| `/administrator/api/ext/*` | `WFExtensions` ; contrat de l'extension, ROOT pour Security | Space cible et extension chargée ; configuration potentiellement sensible | 04, 03, 13 |
+| `GET /administrator/api/ext`, `POST /administrator/api/ext/save` | `WFExtensions` ; `plg_core__ROOT` par défaut, permission propre si l'extension la redéfinit ; CSRF sur le POST | Lecture filtrée par extension et Space ; écriture contrôlée pour l'extension chargée et le Space cible | 04, 03, 13 |
 | `/administrator/api/ext/migrations*`, `/ext/uninstall`, `/ext/updates` | `WFExtensions` ; ROOT pour la gestion | Extension chargée, migrations, désinstallation et consultation des mises à jour | 14, 04, 08 |
 | `/administrator/api/extension-sources/*` | `WFExtensionSource` ; ROOT, CSRF, confiance et signatures | Sources, licence chiffrée, installation, mise à jour, finalisation/rollback et code PHP | 14, 04, 10, 11, 13 |
 | `/administrator/api/ty-catalog/*` | `WFTyCatalogAdmin`, `WFTyCatalogPublication` ; droits catalogue et ROOT selon action | Catalogue et versions réels, ZIP, canaux, jetons et rétention | 14, 04, 10, 13 |
@@ -104,6 +104,10 @@ permissions listées suffisent pour toutes les opérations.
 
 Les préfixes de ce tableau sont des regroupements : utiliser le CSV pour les
 URL littérales, notamment `medias`/`menus` et les routes d'administration IA/SSO.
+
+Les ACL de configuration d'extension ci-dessus suivent le contrat courant.
+Le CSV des routes décrit les déclarations de la révision de cadrage.
+[Relecture du lot 04](Reports/LOT-04.md#configuration-des-extensions)
 
 ## Extensions Tracking et DataViz
 

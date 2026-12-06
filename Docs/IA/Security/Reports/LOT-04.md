@@ -140,6 +140,35 @@ Les médias/HLS publics par URL ne deviennent pas privés par un contrôle d'éd
 La revue ne prétend pas couvrir chaque consommateur d'extension ni tout le HTML
 et ses effets : lots 09/10/12 et contrôle de l'hébergement restent nécessaires.
 
+## Configuration des extensions
+
+Relecture statique à la révision `089b5bf5ec9d40838cdf96ec364c48129c315766b`,
+après le changement `a4c2850`. `BaseExtension::getConfigEditPermissions()`
+retourne par défaut `plg_core__ROOT` pour la consultation et la sauvegarde du
+formulaire dans `WFExtensions`. ROOT est vérifié sur le Space 1 comme droit de
+l'installation. Les autres permissions sont évaluées sur le Space cible selon
+l'héritage des ACL. [Permission par défaut](../../../../src/releases/vdev/framework/Extensions/BaseExtension.php#L43) · [ACL dans le workflow](../../../../src/releases/vdev/core_extensions/Core/WF/Admin/WFExtensions.php#L575)
+
+| Contrôle | Effet observé |
+| --- | --- |
+| Lecture de `GET /administrator/api/ext` | `getDatas()` calcule les Spaces autorisés pour chaque extension et filtre les configurations transmises. `canEditAnyConfiguration()` utilise la même sélection pour exposer l'accès dans la navigation. |
+| Écriture de `POST /administrator/api/ext/save` | `saveConfiguration()` exige une extension chargée et une des permissions qu'elle déclare sur le Space demandé, puis applique les contrôles du formulaire et de l'extension. Le runner applique le CSRF du POST. |
+| Permissions propres | Security déclare explicitement `plg_core__ROOT`. Les templates déclarent `plg_core__TEMPLATE_EDIT`, dont MainTemplate. Automation déclare `plg_automation__ADMIN`. Une extension peut déclarer une liste dédiée. Les champs HLS de Core conservent leur garde d'écriture `plg_core__SPACE_ADMIN` en plus de l'accès au formulaire. |
+| Migration Core `1.1.21` | Supprime dans `acl_permissions` les anciennes lignes `plg_core__EXTENSION_EDIT`. La migration retire le droit historique sans attribuer ROOT aux rôles concernés. |
+
+Le parcours des réglages SMTP utilise `WFSpace` et `AdminSpaceController`.
+Il relève des permissions de Space. Les constats SMTP SEC-018, SEC-041 et
+SEC-042 restent applicables à leurs préconditions. SEC-068 porte sur une
+capacité Tracking déjà émise et sur le refus individuel à la réception. Le
+passage à ROOT resserre l'administration de Tracking.
+[SEC-018](../Findings/UnderReview/SEC-018.md) · [SEC-041](../Findings/UnderReview/SEC-041.md) · [SEC-042](../Findings/UnderReview/SEC-042.md) · [SEC-068](../Findings/UnderReview/SEC-068.md)
+
+Les tests existants de configuration d'extension ont été relus pour les
+permissions par défaut, le filtrage par Space, les refus d'écriture et le
+contrôle HLS. Ils n'ont pas été exécutés pendant cette relecture. L'application
+de la migration sur les installations déployées reste à vérifier au lot 16.
+[Migration](../../../../src/releases/vdev/core_extensions/Core/Migration/Mig_1_1_21.php) · [Tests existants](../../../../src/tests/Unit/Plugins/Core/ExtensionConfigurationPermissionsTest.php)
+
 ## Suite et limites de clôture
 
 Ce passage ciblé de 04-D est terminé ; les pistes ne sont pas toutes confirmées

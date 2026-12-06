@@ -23,7 +23,11 @@ chargées. Tracking fournit `pageviews`, `sessions` et `events` en mode détail.
 | `GET /administrator/api/tracking/maxmind/status` | État du référentiel GeoLite2, ACL ROOT sur le Space 1. |
 | `POST /administrator/api/tracking/maxmind/update` | Mise à jour GeoLite2, ACL ROOT sur le Space 1 et CSRF de l'API. |
 
-La configuration passe par les routes Core de gestion des extensions.
+La configuration de Tracking passe par les routes Core de gestion des
+extensions. Elle hérite du contrôle `plg_core__ROOT` de `BaseExtension` depuis
+`a4c2850`. Les paramètres MaxMind restent limités au Space racine.
+[ACL de configuration des extensions](LOT-04.md#configuration-des-extensions)
+
 `onAfterResolveRoute` collecte les visites. `IPageScriptProvider` et le
 template principal rendent la capacité de collecte dans la page qui charge
 `client.js`. Le composant `OptOutButton` expose le retrait. Le CRON horaire
