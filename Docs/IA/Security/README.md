@@ -35,6 +35,11 @@ Le code des scripts JavaScript personnalisés a été intégré à la cartograph
 et relu. SEC-078 couvre l'exclusion de l'administration lorsqu'une entrée
 d'accueil change de type. [Passage du lot 09](Reports/LOT-09.md#scripts-javascript-personnalisés)
 
+Le [premier passage sur l'Updater](Reports/LOT-15-UPDATER.md) couvre le lien
+autonome, la préparation, l'activation et les fichiers publics locaux.
+SEC-080 à SEC-082 restent à confirmer. Les sauvegardes et restaurations SQL
+font partie du travail restant du lot 15.
+
 Le cadrage remplace les descriptions dépassées ; Git conserve leur historique.
 Les preuves utiles restent liées à leur révision. Le [lot 04](Reports/LOT-04.md)
 a terminé son passage ciblé de détection locale ; SEC-013 est confirmé sur
@@ -64,8 +69,8 @@ identités fédérées, le transport et les autorisations OAuth. Le
 les scénarios de rendu et les styles publics. Le
 [lot 10](Reports/LOT-10.md) a documenté SEC-061 à SEC-065 sur les
 chemins, les écritures média, la livraison des polices et le flux HLS.
-Les lots 15 à 17 et les parties
-restantes des lots 08 et 11 à 14 restent à étudier.
+Les lots 16 et 17 et les parties restantes des lots 08 et 11 à 15 restent à
+étudier.
 **Aucune conclusion de sécurité globale n'est acquise.**
 
 Yann indique que sa propre installation est la seule production actuelle.

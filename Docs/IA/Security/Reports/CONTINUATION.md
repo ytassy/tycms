@@ -179,11 +179,14 @@ polices) et SEC-065 (lecture des clés HLS) restent UnderReview.
 SEC-056 reste prioritaire pour la confirmation distincte.
 Les règles statiques et les limites déployées restent au lot 16.
 
-À la prochaine reprise, lancer le [lot 15](../PLAN.md#15--updater-migrations-sauvegarde-et-restauration)
-sur l'Updater, des paquets vérifiés à l'activation et à la récupération après
-échec. Inclure la préservation des dossiers publics gérés sur le serveur,
-dont les scripts personnalisés. Les règles effectives de cache, les proxies,
-le réseau sortant et le service des fichiers restent au lot 16.
+Le [premier passage du lot 15](LOT-15-UPDATER.md) couvre le paquet vérifié,
+le lien autonome, la publication, l'activation et les scripts publics locaux
+à la révision `ee60eae094cf4cf711ff4b7dc75b61ba12b9d9dc`. SEC-080 à SEC-082
+restent UnderReview. À la prochaine reprise, suivre les sauvegardes SQL, les
+migrations et les restaurations internes ou externes, dont la coordination
+avec les processus déjà en cours lors de la maintenance. Les règles effectives
+de cache, les proxies, le réseau sortant et le service des fichiers restent
+au lot 16.
 
 La référence Evidence/LOT-05/detection-sources.json était absente du dépôt ;
 ne pas supposer ces empreintes disponibles. Le lot 06 a son propre relevé de

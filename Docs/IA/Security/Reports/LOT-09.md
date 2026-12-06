@@ -104,7 +104,7 @@ l'inclusion. [Guide frontend](../../../FRONTEND.md#scripts-publics-personnalisé
 | Rendu | `IPageScriptProvider` et `MainTemplate::pageScriptTags()` insèrent les balises en fin de document. Les segments de l'URL sont encodés et l'attribut est échappé. Le paramètre de version dérive de la date de modification. Les scripts sont des ressources de même origine admises par `script-src 'self'`. |
 | Frontière de publication | Le dossier est choisi par ROOT et géré sur le serveur. Toute personne capable d'écrire un fichier `.js` directement dans le dossier peut modifier le JavaScript servi. Le contrôle des médias compare à leur racine installée. Les racines de Space déjà résolues hors de cette racine relèvent de SEC-061. |
 | Administration | L'exclusion cible le chemin `/administrator`. Le cas d'une entrée d'accueil qui change de type reste ouvert. [SEC-078](../Findings/UnderReview/SEC-078.md) |
-| Distribution | La sélection du build inclut le helper Core et exclut le dossier `src/public/scripts` de l'exemple. Le dossier et ses fichiers sont à gérer sur le serveur. La conservation des dossiers locaux à l'activation d'une release relève du lot 15. |
+| Distribution | La sélection du build inclut le helper Core et exclut le dossier `src/public/scripts` de l'exemple. L'Updater vise les assets de versions et du moteur. Un dossier indépendant comme `public/scripts` reste hors de ces cibles. [SEC-082](../Findings/UnderReview/SEC-082.md) |
 
 L'exclusion d'une vue d'administration réduit la diffusion des scripts sur
 cette vue. Les scripts retenus s'exécutent avec les droits de l'origine de la
