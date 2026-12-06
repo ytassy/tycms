@@ -95,7 +95,7 @@ export default {
 						{ page: 'dashboard', label: 'Tableau de bord', icon: 'fa-solid fa-table-cells-large' },
 						{ page: 'info_system', label: 'Système', icon: 'fa-solid fa-gears', permission: 'ROOT' },
 						{ page: 'journal', label: 'Journal', icon: 'fa-solid fa-clipboard-list', permission: 'SYS_EVENT_READ' },
-						{ page: 'extensions', label: 'Extensions', icon: 'fa-solid fa-plug', permission: 'EXTENSION_EDIT' },
+						{ page: 'extensions', label: 'Extensions', icon: 'fa-solid fa-plug', permission: 'ROOT' },
 						{ page: 'ty_catalog', label: 'Catalogues TyCMS', icon: 'fa-solid fa-book-open', permission: 'plg_ty_catalog__VIEW' },
 						{ page: 'spaces', label: 'Espaces', icon: 'fa-solid fa-building', permission: 'SPACE_EDIT' },
 						{ page: 'automation', label: 'Automatisations', icon: 'fa-solid fa-diagram-project', permission: 'plg_automation__VIEW' },

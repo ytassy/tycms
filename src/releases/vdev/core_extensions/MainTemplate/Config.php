@@ -29,7 +29,6 @@ class Config extends BaseApplicationItem
     ];
 
     public function getConfigForm(): ?Form{
-        //if ($this->coreAclHelper->hasGlobalPermission(Permissions::EXTENSION_EDIT) == false) return null;
 
         $includeScssCompilerDetails = $this->in_dev || $this->in_debug;
         

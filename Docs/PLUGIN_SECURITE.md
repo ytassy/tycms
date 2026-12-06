@@ -5,7 +5,8 @@ via `onBeforeSendResponse()` et contrôle les motifs du WAF après résolution d
 la route. Les domaines, les iframes et la CSP restent propres à chaque Space ;
 seul le WAF peut reprendre la configuration du Space Root. Seule la permission
 `ROOT` donne accès au formulaire, à ses valeurs et à l’API d’enregistrement ;
-`EXTENSION_EDIT` ne suffit pas. Les contrôles restent dans `WFExtensions`.
+aucune permission générique d’édition des extensions ne suffit. Les contrôles
+restent dans `WFExtensions`.
 
 ## Réglages et format des listes
 

@@ -533,11 +533,12 @@ $params = $form->getInitialValues(get_object_vars($result->value));
 
 L'accès au formulaire et à ses paramètres est vérifié par `WFExtensions` sur
 le Space ciblé. `BaseExtension::getConfigEditPermissions()` renvoie par défaut
-`EXTENSION_EDIT` ; `BaseTemplate` le surcharge avec `TEMPLATE_EDIT` pour toutes
-les Templates. Une extension peut renvoyer plusieurs permissions : une seule
-suffit. Le plugin Sécurité exige `ROOT` ; `EXTENSION_EDIT` seul ne donne accès
-ni à son formulaire, ni à ses paramètres, ni à son enregistrement. Une liste
-vide ferme l'édition. Le serveur filtre les configurations
+`ROOT` : une extension doit déclarer ses propres permissions si elle délègue
+l'édition de sa configuration. `BaseTemplate` le surcharge avec `TEMPLATE_EDIT`
+pour toutes les Templates. Une extension peut renvoyer plusieurs permissions :
+une seule suffit. Le plugin Sécurité exige `ROOT` ; aucune permission générique
+d'édition des extensions n'existe. Une liste vide ferme l'édition. Le serveur
+filtre les configurations
 et les Spaces transmis selon la permission de chaque extension ; le workflow
 revérifie ce droit avant l'enregistrement. L'API de l'essai e-mail de la
 Template MainTemplate demande elle aussi `TEMPLATE_EDIT`. Le formulaire et les

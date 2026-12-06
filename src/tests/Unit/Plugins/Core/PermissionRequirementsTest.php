@@ -34,7 +34,7 @@ final class PermissionRequirementsTest extends FrameworkTestCase
         self::assertContains(Permissions::GROUP_ROLES_ASSIGN, $root);
 
         foreach ([Permissions::ROOT, Permissions::USERS_ADMIN, Permissions::SSO_CRUD,
-            Permissions::EXTENSION_EDIT, Permissions::FONT_MANAGE] as $sensitive) {
+            Permissions::FONT_MANAGE] as $sensitive) {
             self::assertNotContains($sensitive, $graph->forPermission(Permissions::SPACE_ADMIN));
         }
         self::assertNotContains(Permissions::USERS_READ, $graph->forPermission(Permissions::USER_ROLES_READ));

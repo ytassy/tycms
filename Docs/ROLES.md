@@ -191,7 +191,7 @@ veulent déléguer leur gestion.
 Core marque `MEMBER`, `AI_USE`, `AI_GENERATE_IMAGE`, `LANG_OVERRIDE_CRUD`,
 `FONT_ADD`, `EMAIL_TEMPLATE_EDIT`, `TEMPLATE_EDIT`, `MEDIA_READ`, `MEDIA_CRUD`, `MENU_READ`,
 `MENU_CRUD`, `PAGE_READ` et `PAGE_CRUD`. `ROOT`, les droits de comptes, rôles,
-espaces, SSO et `EXTENSION_EDIT` restent réservés au super administrateur. Le rôle 5
+espaces et SSO restent réservés au super administrateur. Le rôle 5
 doit toujours conserver `MEMBER`, son type global et son rattachement racine ;
 le workflow rejette une soumission contraire, même si elle contourne Vue.
 Le rôle système 2 conserve également `ROOT` pour éviter de retirer le dernier

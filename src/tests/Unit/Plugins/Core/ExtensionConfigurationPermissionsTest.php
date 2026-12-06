@@ -22,15 +22,16 @@ use YTassy\Tycms\Tests\Support\FrameworkTestCase;
 
 final class ExtensionConfigurationPermissionsTest extends FrameworkTestCase
 {
-    public function testHlsConfigurationRequiresSpaceAdminEvenForAnExtensionEditor(): void
+    public function testHlsConfigurationRequiresSpaceAdminEvenForRoot(): void
     {
         $app = $this->createApplication();
         $plugin = new AppPlugin($app);
         (new ReflectionProperty(Application::class, 'extensions'))->setValue($app, ['plg_core' => $plugin]);
 
+        // ROOT donne accès au formulaire générique, jamais aux champs réservés à SPACE_ADMIN.
         $acl = $this->createStub(AclHelper::class);
         $acl->method('hasGlobalPermission')->willReturnCallback(
-            static fn (string $permission): bool => $permission === Permissions::EXTENSION_EDIT,
+            static fn (string $permission): bool => $permission === Permissions::ROOT,
         );
         $extensionsHelper = $this->createStub(ExtensionsHelper::class);
         $extensionsHelper->method('getExtensionsConfForSpaces')->willReturn([
@@ -76,6 +77,7 @@ final class ExtensionConfigurationPermissionsTest extends FrameworkTestCase
     public function testDefaultsAndConfigurationListRespectEachExtensionPermission(): void
     {
         $app = $this->createApplication();
+        $core = new AppPlugin($app);
         $security = new SecurityPlugin($app);
         $template = new Template($app);
         $custom = new class($app) extends SecurityPlugin {
@@ -90,6 +92,7 @@ final class ExtensionConfigurationPermissionsTest extends FrameworkTestCase
             'plg_custom' => $custom,
         ]);
 
+        self::assertSame([Permissions::ROOT], $core->getConfigEditPermissions());
         self::assertSame([Permissions::ROOT], $security->getConfigEditPermissions());
         self::assertSame([Permissions::TEMPLATE_EDIT], $template->getConfigEditPermissions());
         self::assertSame(['plg_core__CUSTOM_CONFIG', Permissions::TEMPLATE_EDIT], $custom->getConfigEditPermissions());
@@ -156,7 +159,7 @@ final class ExtensionConfigurationPermissionsTest extends FrameworkTestCase
         // Un droit sur l'autre extension ne permet pas d'écrire sa configuration.
         try {
             $workflow->saveConfiguration(1, 'tpl_main', (object) []);
-            self::fail('La configuration de Template ne doit pas accepter EXTENSION_EDIT.');
+            self::fail('La configuration de Template ne doit pas accepter ROOT.');
         } catch (AccessDeniedException) {
             self::assertTrue(true);
         }
@@ -172,11 +175,11 @@ final class ExtensionConfigurationPermissionsTest extends FrameworkTestCase
             $plugin = new SecurityPlugin($app);
             (new ReflectionProperty(Application::class, 'extensions'))->setValue($app, ['plg_security' => $plugin]);
 
-            // Le même compte conserve EXTENSION_EDIT ; seul ROOT change entre les deux cas.
+            // Le même compte conserve SPACE_ADMIN ; seul ROOT change entre les deux cas.
             $acl = $this->createStub(AclHelper::class);
             $acl->method('hasGlobalPermission')->willReturnCallback(
                 static fn (string $permission, int $spaceId): bool => $spaceId === 1
-                    && ($permission === Permissions::EXTENSION_EDIT || ($root && $permission === Permissions::ROOT)),
+                    && ($permission === Permissions::SPACE_ADMIN || ($root && $permission === Permissions::ROOT)),
             );
             $acl->method('getSpacesHavingGlobalPermission')->willReturnCallback(
                 static fn (array $permissions): array => $root && $permissions === [Permissions::ROOT] ? [1] : [],
@@ -222,10 +225,10 @@ final class ExtensionConfigurationPermissionsTest extends FrameworkTestCase
     public static function nonRootPermissions(): iterable
     {
         yield 'aucune permission' => [[]];
-        yield 'éditeur extensions' => [[Permissions::EXTENSION_EDIT]];
+        yield 'lecteur du journal' => [[Permissions::SYS_EVENT_READ]];
         yield 'administrateur de Space' => [[Permissions::SPACE_ADMIN]];
         yield 'administrateur avec tous les droits éditoriaux' => [[
-            Permissions::EXTENSION_EDIT, Permissions::SPACE_ADMIN, Permissions::SPACE_EDIT,
+            Permissions::SPACE_ADMIN, Permissions::SPACE_EDIT,
             Permissions::TEMPLATE_EDIT, Permissions::PAGE_READ, Permissions::PAGE_CRUD,
         ]];
     }

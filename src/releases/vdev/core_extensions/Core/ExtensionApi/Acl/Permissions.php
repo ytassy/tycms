@@ -10,7 +10,6 @@ class Permissions extends BasePermissions
     #[RequiresPermissions(
         self::SPACE_ADMIN,
         self::USERS_ADMIN,
-        self::EXTENSION_EDIT,
         self::SSO_CRUD,
         self::FONT_MANAGE,
         self::AI_GENERATE_IMAGE,
@@ -33,10 +32,6 @@ class Permissions extends BasePermissions
     #[PermDef('Utiliser un webhook de notification', 'Créer une connexion de notification vers une URL HTTPS externe')]
     #[UiGroup('Administration', 'Notifications')]
     public const NOTIFICATION_CHANNEL_WEBHOOK = 'plg_core__NOTIFICATION_CHANNEL_WEBHOOK';
-
-    #[PermDef('Edition des extensions', '')]
-    #[UiGroup('Administration', 'Extensions et SSO')]
-    public const EXTENSION_EDIT = 'plg_core__EXTENSION_EDIT';
 
     #[PermDef('Administration des SSO', '')]
     #[UiGroup('Administration', 'Extensions et SSO')]

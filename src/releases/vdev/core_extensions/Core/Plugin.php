@@ -89,6 +89,7 @@ use YTassy\Tycms\CoreExts\Core\Migration\Mig_1_1_17;
 use YTassy\Tycms\CoreExts\Core\Migration\Mig_1_1_18;
 use YTassy\Tycms\CoreExts\Core\Migration\Mig_1_1_19;
 use YTassy\Tycms\CoreExts\Core\Migration\Mig_1_1_20;
+use YTassy\Tycms\CoreExts\Core\Migration\Mig_1_1_21;
 use YTassy\Tycms\CoreExts\Core\Notification\NotificationFanoutJobHandler;
 use YTassy\Tycms\CoreExts\Core\Notification\NotificationFanoutListener;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Job\IJobProvider;
@@ -269,6 +270,7 @@ class Plugin extends BasePlugin implements IExtensionEvents, IEmailTemplateProvi
             '1.1.18' => [Mig_1_1_18::class],
             '1.1.19' => [Mig_1_1_19::class],
             '1.1.20' => [Mig_1_1_20::class],
+            '1.1.21' => [Mig_1_1_21::class],
         ];
 	}
 
