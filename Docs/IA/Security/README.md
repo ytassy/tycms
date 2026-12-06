@@ -40,6 +40,12 @@ autonome, la préparation, l'activation et les fichiers publics locaux.
 Le second passage suit les sauvegardes, migrations et restaurations SQL.
 SEC-080 à SEC-086 restent à confirmer.
 
+Le [passage local sur le déploiement](Reports/LOT-16-DEPLOIEMENT.md) couvre
+la configuration livrée, le build, Apache et la séparation DEV/production.
+SEC-087 à SEC-089 portent sur le premier compte ROOT, le secret
+d'installation et le HTTPS de l'Updater. L'hébergement reste à vérifier
+avec Yann.
+
 Le cadrage remplace les descriptions dépassées ; Git conserve leur historique.
 Les preuves utiles restent liées à leur révision. Le [lot 04](Reports/LOT-04.md)
 a terminé son passage ciblé de détection locale ; SEC-013 est confirmé sur

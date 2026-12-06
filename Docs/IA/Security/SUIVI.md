@@ -34,7 +34,7 @@ avec une autre IA choisie par Yann. Les preuves existantes restent attachées
 | 13-dataviz — Requêtes et publication | [Détection ciblée, sorties et alias SQL relus](Reports/LOT-13-TRACKING-DATAVIZ.md#détection-d--sorties-publiques-dataviz) | SEC-066/067, SEC-072 à SEC-074 et SEC-079 UnderReview. Bundle et règles de déploiement à qualifier |
 | 14 — Build et distribution | Passage ciblé [14-catalogues-D](Reports/LOT-14-CATALOGUES.md) terminé | SEC-033 à SEC-036 UnderReview. Concurrence et interruptions, build complet, distribution système et hébergement à examiner |
 | 15 — Updater et récupération | [Passages ciblés sur l'activation et la récupération SQL](Reports/LOT-15-UPDATER.md) | SEC-080 à SEC-086 UnderReview. Récupération après interruption, identité de base et conditions effectives de déploiement à qualifier |
-| 16 — Configuration et déploiement | À lancer | Défauts versionnés, puis installation réelle de Yann avec lui |
+| 16 — Configuration et déploiement | [Passage local terminé](Reports/LOT-16-DEPLOIEMENT.md) | SEC-087 à SEC-089 UnderReview. Vérification de l'installation réelle avec Yann encore ouverte |
 | 17 — Revue croisée | À lancer | Rapprocher révision finale, lots, constats et matrices |
 
 États d'analyse : à lancer, en cours, partielle, analysée ; préciser D/C/R
@@ -145,6 +145,9 @@ PHP et leur exposition au navigateur/serveur sont qualifiés séparément au lot
 | [SEC-084](Findings/UnderReview/SEC-084.md) | Clé AUTO_INCREMENT explicite à zéro pouvant changer à la restauration — 15 | Intégrité des identifiants et références si la valeur existe | Modes SQL et chemins de réinsertion relus | Qualifier la fidélité des deux restaurations | UnderReview |
 | [SEC-085](Findings/UnderReview/SEC-085.md) | Identité de restauration dérivée de la configuration de connexion — 15/16 | Mauvaise cible possible après un changement de routage | Comparaisons de la configuration et du schéma relues | Qualifier l'identité de la base logique | UnderReview |
 | [SEC-086](Findings/UnderReview/SEC-086.md) | Retour externe indisponible après interruption laissant `restore_running` — 15/16 | Récupération bloquée si la restauration interne ne peut pas finir | Phases, verrou et API relus | Qualifier la reprise après interruption définitive | UnderReview |
+| [SEC-087](Findings/UnderReview/SEC-087.md) | Identifiants hérités pour le premier compte ROOT — 05/16 | Élevée si le site neuf conserve les valeurs d'exemple | Configuration, démarrage sur base neuve et migration relus | Qualifier le refus à la première installation | UnderReview |
+| [SEC-088](Findings/UnderReview/SEC-088.md) | Secret d'installation fixe accepté par les usages cryptographiques — 07/08/13/16 | Élevée selon les usages actifs si le secret est hérité | Dérivation des clés, chiffrement et signature de jetons relus | Qualifier le refus et la transition des installations existantes | UnderReview |
+| [SEC-089](Findings/UnderReview/SEC-089.md) | HTTPS de l'Updater dépendant du contexte transmis à PHP — 15/16 | Disponibilité et protection du cookie selon la terminaison TLS | Cookie CSRF et comparaison de l'origine relus | Vérifier le schéma et l'autorité reçus par PHP | UnderReview |
 
 États d'une fiche : à confirmer, en attente de décision, correction autorisée,
 corrigée à vérifier, vérifiée, risque accepté, reportée ou écartée avec motif.

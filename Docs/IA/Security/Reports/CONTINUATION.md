@@ -185,11 +185,19 @@ le lien autonome, la publication, l'activation et les scripts publics locaux
 [passage SQL](LOT-15-UPDATER.md#détection-d--sauvegardes-et-récupération-sql)
 suit les sauvegardes, migrations et restaurations à la révision
 `d351d3a55883cd6551fac91564c19c5c974a3e9b`. SEC-080 à SEC-086 restent
-UnderReview. À la prochaine reprise, relever les valeurs versionnées de
-configuration et les dépendances au déploiement du
-[lot 16](../PLAN.md#16--configuration-et-préparation-du-déploiement). Inclure
-les proxies et le cache, les droits et racines HTTP, puis les garanties
-SQL et de reprise à vérifier séparément avec Yann.
+UnderReview.
+
+Le [passage local du lot 16](LOT-16-DEPLOIEMENT.md) est terminé à la révision
+`b7ab724928e27b4b44a51114c8a82fab956c01e2`. SEC-087 à SEC-089 restent
+UnderReview. Les deux valeurs d'exemple utilisées en production par
+héritage sont prioritaires à qualifier sur les installations neuves. La
+vérification de l'hébergement est distincte et reste à faire avec Yann.
+
+À la prochaine reprise, ouvrir le [lot 17](../PLAN.md#17--revue-croisée-et-bilan).
+Rapprocher les changements de sources depuis les révisions d'analyse des
+matrices des lots 01/04 et des preuves associées aux fiches. Relire les
+chaînes combinées du plan, puis consigner les constats encore applicables,
+les preuves en attente et les priorités du bilan local.
 
 La référence Evidence/LOT-05/detection-sources.json était absente du dépôt ;
 ne pas supposer ces empreintes disponibles. Le lot 06 a son propre relevé de

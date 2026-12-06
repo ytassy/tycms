@@ -195,6 +195,14 @@ de la base et la récupération après erreur. SEC-080 à SEC-086 restent
 UnderReview. Les migrations particulières des extensions et les garanties
 de déploiement restent à qualifier.
 
+## Passage local du lot 16
+
+Le [rapport de déploiement](Reports/LOT-16-DEPLOIEMENT.md) couvre les valeurs
+héritées, le build, la séparation DEV/production et la frontière HTTP.
+SEC-087 à SEC-089 restent UnderReview. Les contrôles du serveur réel, des
+accès, du transport SQL et de la reprise sont préparés pour la vérification
+avec Yann.
+
 ## Surfaces à examiner et responsabilité
 
 Chaque fichier présent suivi ou non ignoré hors `Docs/IA/Security` est affecté
