@@ -41,6 +41,7 @@ Ce document présente uniquement les changements utiles aux utilisateurs de Tycm
 - Automatisation : le bouton **Exécuter** devient **Enregistrer et exécuter**. Il enregistre le brouillon puis l'exécute avec vos propres droits, y compris pour un scénario jamais publié, sans changer la version live. Un brouillon qui ne compile pas n'est pas exécuté et ses diagnostics s'affichent. En mode Auteur, la permission PUBLISH reste requise. La relance depuis l'historique continue d'exécuter la version publiée.
 - Automatisation : après une exécution manuelle réussie, une modale d'information confirme le succès et indique que le détail du run est affiché plus bas.
 - Configuration : le bootstrap applique désormais `display_errors`, `log_errors` et `error_reporting_level`. Par défaut, les erreurs PHP ne sont plus affichées aux visiteurs, restent écrites dans le journal du serveur et les dépréciations sont ignorées (`E_ALL & ~E_DEPRECATED`). Le développement continue d'afficher toutes les erreurs. Un nouveau contrôle du bilan **Sécurité** signale une configuration risquée, y compris lorsque l'hébergement n'applique pas les valeurs demandées.
+- Permissions : la permission `EXTENSION_EDIT` est retirée. La configuration d'une extension est désormais réservée à `ROOT` par défaut, et chaque extension déclare ses propres permissions si elle souhaite en déléguer l'édition. Une migration retire cette permission des rôles existants.
 
 ## Corrections
 

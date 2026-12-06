@@ -84,12 +84,16 @@ Les prérequis d’une ligne sont cumulés ; leurs propres prérequis s’appliq
 | `FONT_MANAGE` | `FONT_ADD` |
 | `AI_GENERATE_IMAGE` | `AI_USE` |
 | `SPACE_ADMIN` | `MEMBER`, `SPACE_EDIT`, `PAGE_CRUD`, `MENU_CRUD`, `MEDIA_CRUD`, `TEMPLATE_EDIT`, `LANG_OVERRIDE_CRUD`, `EMAIL_TEMPLATE_EDIT`, `USERS_CRUD`, `USER_GROUPS_CRUD`, `USER_GROUPS_ASSIGN`, `USER_ROLES_CRUD`, `GROUP_ROLES_ASSIGN`, `ROLE_CRUD` |
-| `ROOT` | `SPACE_ADMIN`, `USERS_ADMIN`, `EXTENSION_EDIT`, `SSO_CRUD`, `FONT_MANAGE`, `AI_GENERATE_IMAGE` |
+| `ROOT` | `SPACE_ADMIN`, `USERS_ADMIN`, `SSO_CRUD`, `FONT_MANAGE`, `AI_GENERATE_IMAGE` |
 
 Les autres permissions Core n’ont pas de prérequis. `SPACE_ADMIN` n’exige pas
-`USERS_ADMIN`, `SSO_CRUD`, `EXTENSION_EDIT` ou `FONT_MANAGE`. ROOT couvre toutes
+`USERS_ADMIN`, `SSO_CRUD` ou `FONT_MANAGE`. ROOT couvre toutes
 les permissions Core par ses prérequis transitifs ; aucune dépendance Core ne
-doit rendre obligatoire une extension optionnelle.
+doit rendre obligatoire une extension optionnelle. Il n’existe plus de
+permission générique d’édition des extensions : `BaseExtension` réserve par
+défaut la configuration à `ROOT`, et chaque extension déclare ses propres
+permissions si elle en délègue l’édition. La migration `1.1.21` supprime les
+droits résiduels `EXTENSION_EDIT` des rôles existants.
 
 | Permission Automatisation | Prérequis directs |
 | --- | --- |

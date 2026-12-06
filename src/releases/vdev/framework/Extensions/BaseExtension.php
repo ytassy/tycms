@@ -34,13 +34,15 @@ abstract class BaseExtension extends BaseApplicationItem implements IMigration
 
     /**
      * Permissions dont une seule suffit pour éditer la configuration.
-     * Une extension peut remplacer cette liste pour son propre formulaire.
+     * Par défaut, seul le super administrateur peut éditer ce formulaire ;
+     * chaque extension doit déclarer ses propres permissions si elle en
+     * délègue l'édition.
      *
      * @return array<string>
      */
     public function getConfigEditPermissions(): array
     {
-        return ['plg_core__EXTENSION_EDIT'];
+        return ['plg_core__ROOT'];
     }
 
     /** @return list<string> Sections masquées dans l'éditeur pour ce Space. */

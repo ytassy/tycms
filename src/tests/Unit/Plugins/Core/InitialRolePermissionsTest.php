@@ -25,7 +25,7 @@ final class InitialRolePermissionsTest extends FrameworkTestCase
         self::assertSame([Permissions::MEMBER], $roles[Roles::ROLE_MEMBER]);
         self::assertContains(Permissions::SPACE_ADMIN, $roles[Roles::ROLE_ADMIN_SPACE]);
         self::assertContains(Permissions::GROUP_ROLES_ASSIGN, $roles[Roles::ROLE_ADMIN_SPACE]);
-        foreach ([Permissions::ROOT, Permissions::USERS_ADMIN, Permissions::EXTENSION_EDIT,
+        foreach ([Permissions::ROOT, Permissions::USERS_ADMIN,
             Permissions::FONT_MANAGE, Permissions::SSO_CRUD] as $reserved) {
             self::assertNotContains($reserved, $roles[Roles::ROLE_ADMIN_SPACE]);
         }
