@@ -33,7 +33,7 @@ avec une autre IA choisie par Yann. Les preuves existantes restent attachées
 | 13-tracking — Collecte d'audience | [Détection ciblée, IP et GeoLite2 relues](Reports/LOT-13-TRACKING-DATAVIZ.md#détection-d--ip-et-geolite2-tracking) | SEC-068 à SEC-071 et SEC-075 à SEC-077 UnderReview. Proxies, réseau sortant, stockage et rétention en déploiement à qualifier |
 | 13-dataviz — Requêtes et publication | [Détection ciblée, sorties et alias SQL relus](Reports/LOT-13-TRACKING-DATAVIZ.md#détection-d--sorties-publiques-dataviz) | SEC-066/067, SEC-072 à SEC-074 et SEC-079 UnderReview. Bundle et règles de déploiement à qualifier |
 | 14 — Build et distribution | Passage ciblé [14-catalogues-D](Reports/LOT-14-CATALOGUES.md) terminé | SEC-033 à SEC-036 UnderReview. Concurrence et interruptions, build complet, distribution système et hébergement à examiner |
-| 15 — Updater et récupération | [Détection partielle, préparation et activation relues](Reports/LOT-15-UPDATER.md) | SEC-080 à SEC-082 UnderReview. Sauvegardes, migrations et restaurations SQL à approfondir |
+| 15 — Updater et récupération | [Passages ciblés sur l'activation et la récupération SQL](Reports/LOT-15-UPDATER.md) | SEC-080 à SEC-086 UnderReview. Récupération après interruption, identité de base et conditions effectives de déploiement à qualifier |
 | 16 — Configuration et déploiement | À lancer | Défauts versionnés, puis installation réelle de Yann avec lui |
 | 17 — Revue croisée | À lancer | Rapprocher révision finale, lots, constats et matrices |
 
@@ -141,6 +141,10 @@ PHP et leur exposition au navigateur/serveur sont qualifiés séparément au lot
 | [SEC-080](Findings/UnderReview/SEC-080.md) | Cause brute d'une erreur de migration renvoyée par l'Updater — 13/15 | Confidentialité dépendant du diagnostic et de l'accès au lien | Chaîne d'exception et sortie JSON relues | Qualifier le contenu avec une cause factice | UnderReview |
 | [SEC-081](Findings/UnderReview/SEC-081.md) | Mode privé d'un asset public conservé à la reprise — 14/15/16 | Disponibilité selon les identités PHP et HTTP | Copie, reprise par CRC et publication relues | Qualifier le mode d'un asset repris | UnderReview |
 | [SEC-082](Findings/UnderReview/SEC-082.md) | Scripts personnalisés dans un arbre nettoyé par l'Updater — 09/14/15/16 | Perte de fichiers si leur dossier recouvre une cible de l'Updater | Validation du champ, publication et nettoyage relus | Définir les dossiers publics persistants | UnderReview |
+| [SEC-083](Findings/UnderReview/SEC-083.md) | Écritures non drainées par la maintenance de l'Updater — 12/15/16 | Perte de dernières écritures ou reconstruction concurrente | Maintenance, instantané et ordre des objets revus | Qualifier les traitements actifs et les événements SQL | UnderReview |
+| [SEC-084](Findings/UnderReview/SEC-084.md) | Clé AUTO_INCREMENT explicite à zéro pouvant changer à la restauration — 15 | Intégrité des identifiants et références si la valeur existe | Modes SQL et chemins de réinsertion relus | Qualifier la fidélité des deux restaurations | UnderReview |
+| [SEC-085](Findings/UnderReview/SEC-085.md) | Identité de restauration dérivée de la configuration de connexion — 15/16 | Mauvaise cible possible après un changement de routage | Comparaisons de la configuration et du schéma relues | Qualifier l'identité de la base logique | UnderReview |
+| [SEC-086](Findings/UnderReview/SEC-086.md) | Retour externe indisponible après interruption laissant `restore_running` — 15/16 | Récupération bloquée si la restauration interne ne peut pas finir | Phases, verrou et API relus | Qualifier la reprise après interruption définitive | UnderReview |
 
 États d'une fiche : à confirmer, en attente de décision, correction autorisée,
 corrigée à vérifier, vérifiée, risque accepté, reportée ou écartée avec motif.

@@ -37,8 +37,8 @@ d'accueil change de type. [Passage du lot 09](Reports/LOT-09.md#scripts-javascri
 
 Le [premier passage sur l'Updater](Reports/LOT-15-UPDATER.md) couvre le lien
 autonome, la préparation, l'activation et les fichiers publics locaux.
-SEC-080 à SEC-082 restent à confirmer. Les sauvegardes et restaurations SQL
-font partie du travail restant du lot 15.
+Le second passage suit les sauvegardes, migrations et restaurations SQL.
+SEC-080 à SEC-086 restent à confirmer.
 
 Le cadrage remplace les descriptions dépassées ; Git conserve leur historique.
 Les preuves utiles restent liées à leur révision. Le [lot 04](Reports/LOT-04.md)

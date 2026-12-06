@@ -185,12 +185,15 @@ les chargent. SEC-078 reste UnderReview. Les droits disque, le service des
 fichiers et leur préservation lors d'une mise à jour restent aux lots 15 et
 16. L'inventaire historique des routes conserve sa révision de cadrage.
 
-## Premier passage du lot 15
+## Passages ciblés du lot 15
 
 Le [rapport Updater](Reports/LOT-15-UPDATER.md) suit le paquet signé, le lien
-autonome, la copie, l'activation et le nettoyage des dossiers. SEC-080 à
-SEC-082 restent UnderReview. Les garanties des sauvegardes, de la restauration
-et des migrations SQL ainsi que les permissions déployées restent à examiner.
+autonome, la copie, l'activation et le nettoyage des dossiers. Le
+[passage SQL](Reports/LOT-15-UPDATER.md#détection-d--sauvegardes-et-récupération-sql)
+couvre le périmètre des sauvegardes, la fidélité de la restauration, l'identité
+de la base et la récupération après erreur. SEC-080 à SEC-086 restent
+UnderReview. Les migrations particulières des extensions et les garanties
+de déploiement restent à qualifier.
 
 ## Surfaces à examiner et responsabilité
 
