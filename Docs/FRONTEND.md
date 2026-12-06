@@ -67,6 +67,34 @@ Les URL de polices SCSS utilisent `$core-assets-base`, injectée par Vite.
 Ne pas réintroduire de chemin `assets_core_vdev` dans le code partagé entre
 le développement et les versions livrées.
 
+## Scripts publics personnalisés
+
+La configuration de `plg_core` contient le champ `custom_js_directory`, réservé
+à `ROOT` comme le reste de la configuration de l'extension. Il désigne un
+dossier relatif à la racine publique (`src/public`), par exemple `scripts` pour
+`/scripts/`. Le dossier est créé et géré par l'administrateur du serveur, hors
+de l'écran **Médias** : Tycms ne l'écrit, ne le renomme et ne le supprime jamais.
+Ses droits d'écriture doivent donc rester réservés à l'administrateur du serveur.
+Un chemin vide désactive l'ajout. Le chemin est normalisé sans slash initial ni
+final ; ses segments n'utilisent que lettres ASCII, chiffres, point, tiret et
+souligné. Les segments `..` ou cachés, les URL et les liens symboliques sont refusés.
+Un dossier qui recouvre la racine des médias est refusé pour qu'une opération de
+l'écran Médias ne casse pas la déclaration.
+
+`CustomScriptsHelper` ajoute tous les fichiers `.js` **directement** contenus
+dans ce dossier, dans l'ordre alphabétique naturel stable (`2.js` avant `10.js`),
+et ignore les sous-dossiers, les fichiers cachés et les liens. Chaque URL reçoit
+la date de modification en `?v=` pour éviter un cache obsolète. Les balises sont
+insérées avant `</body>` par `MainTemplate::pageScriptTags()`, via le contrat
+`Page\IPageScriptProvider` de `plg_core`. Les suffixes `.module.js` et `.defer.js`
+ajoutent respectivement `type="module"` et `defer` ; un module reste différé même
+sans suffixe `.defer.js`.
+
+Le dossier est validé à l'enregistrement de la configuration. S'il devient
+ensuite absent ou illisible, la page reste affichée et un avertissement
+`CORE_CUSTOM_JS_DIRECTORY_INVALID` est journalisé ; aucune balise n'est produite.
+Les scripts restent servis en same-origin et soumis à la CSP `script-src 'self'`.
+
 ## Accès fournis par le mixin global
 
 Les composants Options API reçoivent ces propriétés calculées ; aucun import
