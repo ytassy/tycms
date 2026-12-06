@@ -1,0 +1,1339 @@
+# Chantier LMS
+
+Conception de l’extension installée `plg_lms`, qui remplace l’ancien composant
+Joomla `com_tylms`, son module de navigation `mod_ty_lms_nav` et l’addon SP Page
+Builder `tylmscourses`. L’extension n’est pas une extension Core : elle vit sous
+`src/extensions/plugins/Lms` et sera distribuée par le catalogue d’extensions.
+
+Les anciens codes de référence sont dans `0_ressources/LMS/` :
+
+- `com_tylms/administrator/sql/install.mysql.utf8.sql` pour le schéma ;
+- `com_tylms/administrator/config.xml` pour les réglages ;
+- `com_tylms/site/src/View/Lesson` et `site/tmpl/lesson` pour la page de leçon ;
+- `site/src/Helper/LmsHelper.php`, `LmsLessonFormatterHelper.php` et
+  `LmsLessonFormatterHelperSectionBuilder.php` pour le chargement et le rendu ;
+- `mod_ty_lms_nav` pour la navigation ;
+- `tylmscourses` pour la liste des cours de l’éditeur.
+
+**Statut : conception à valider.** Le dépôt contient seulement le squelette
+PHP/Vue de l’extension, le canevas vide « Liste des cours » et une vue de
+configuration. Aucun métier, aucune table et aucune route publique ne sont
+livrés.
+
+## 1. Objectif et périmètre
+
+L’objectif est de retrouver les usages de l’ancien LMS dans TyCMS, sans recopier
+Joomla :
+
+- un catalogue de formations organisé en catégories, cours, topics et leçons ;
+- des cours visibles dans un ou plusieurs Spaces ;
+- des leçons dont le contenu est édité avec l’éditeur de pages de TyCMS ;
+- un accès gratuit éventuellement réservé à un rôle, ou payant conditionné par
+  une commande ;
+- un fil d’Ariane configurable, affiché par la template ;
+- une reprise des données Joomla par un outil idempotent, avec redirections.
+
+### 1.1 Décisions retenues
+
+| Sujet | Décision |
+| --- | --- |
+| Type d’extension | Extension installée `plg_lms`, dossier `Lms`, jamais une extension Core. |
+| Catégories | Une seule table, deux niveaux maximum : catégorie racine puis sous-catégorie. |
+| Espace | Chaque cours a un Space propriétaire qui porte les droits. Il peut être publié dans d’autres Spaces. |
+| Langues | Une entrée par cours, catégorie ou leçon, avec des champs localisés. |
+| Contenu des leçons | Texte riche localisé en V1. Le type de contenu `rich_text` ou `page` est prévu ; l’option Page sera implémentée plus tard, avec l’éditeur de page et des pages gérées. |
+| Pages publiques | Routes dédiées de l’extension pour la fiche cours et la leçon ; la liste des cours reste un composant de page. |
+| Fil d’Ariane | Configuration sur la catégorie racine : une entrée de menu « programme » puis les niveaux cours / topic / leçon à afficher. |
+| Accès | Cours gratuit, éventuellement réservé à un rôle ; cours payant, accessible avec une commande. Pas de paiement en ligne en V1. |
+| Migration | Outil CLI idempotent, mode simulation, conservation des identifiants Joomla dans des colonnes `legacy_id`. |
+| Redirections | Système générique dans Core, alimenté par l’import, sans table ni règle codée en dur dans LMS. |
+| Visites | Travail séparé, en dernier lot, avec un dataset Dataviz inspiré des anciennes API. |
+
+La capture de production confirme la hiérarchie du fil d’Ariane :
+« Revenir au programme > 1 - Les fondamentaux > Nourrir la vie (Yang Sheng) ».
+Dans cet exemple, « 1 - Les fondamentaux » est le cours et « Nourrir la vie »
+la leçon. La catégorie n’est pas affichée comme un niveau du fil ; elle porte la
+configuration du fil (menu racine et niveaux à afficher).
+
+### 1.2 Fonctions abandonnées ou remplacées
+
+- **EPUB** : aucun template, licence, génération ou table `epub_*` n’est repris.
+- **IA** : aucun correcteur ou appel IA propre au LMS. Le correcteur
+  orthographique reste celui du composant global de texte riche.
+- **Achats en ligne** : pas de Stripe, PayPal ou autre prestataire en V1. La
+  table des commandes et l’import des anciennes commandes sont conservés.
+- **Niveaux d’accès Joomla** : remplacés par les rôles du Space, la publication
+  du cours et les commandes.
+- Les marqueurs `[TEXT_AL]` et `/**al**/` : remplacés par la visibilité par rôle des
+  composants et des lignes de page.
+- **`[SECTION_BUILDER]`** : remplacé par les composants Core Tabs et Accordéon ;
+  aucun moteur de sections propre au LMS n’est repris.
+- **`[PAGE]`, `[MODULE]`** : pas d’inclusion de page ou de module dans une
+  leçon. Les blocs utiles deviennent des composants de page.
+- **Quizz PHP de l’ancien composant** : remplacés par `plg_form` si un
+  questionnaire est nécessaire ; aucun moteur de quizz LMS parallèle.
+- **`in_epub`, `epub_templates`, `epub_licenses`, `objects_backups`** : tables
+  supprimées du modèle cible.
+- **`checked_out`, `language`, `access`** : colonnes Joomla inutiles ; les
+  droits, la langue et le verrouillage suivent les contrats TyCMS.
+- **Module `mod_ty_lms_nav`** : non porté. Le fil d’Ariane est rendu par la
+  template et les liens de retour par la page cours ou le fil.
+
+### 1.3 Décisions ajoutées après la première revue
+
+1. **Interface d’administration** : écran LMS autonome, en pleine largeur,
+   inspiré de l’écran d’administration. Pas de contrat Core de page
+   d’administration en V1 (§ 4.5).
+2. **Rôle d’un cours gratuit** : facultatif. Vide signifie accès public ;
+   renseigné signifie accès réservé au rôle (§ 7.2).
+3. **Contenu des leçons** : texte riche en V1, avec `plg_lms__EDIT` seul. Le
+   choix `content_type = page` est prévu et stocké, mais l’option Page n’est
+   pas implémentée en V1 (§ 6).
+4. **Traductions Joomla** : table de correspondance fournie à l’import pour
+   fusionner les entrées d’une même formation (§ 9.3).
+5. **Fonctions avancées** : la liste proposée est au § 10.3 ; elle reste à
+   ajuster avec Yann avant les lots 3, 7 et 8.
+
+## 2. Architecture de l’extension
+
+```text
+src/extensions/plugins/Lms/
+  Plugin.php                 # déclarations, migrations, permissions, pages
+  Permissions.php            # plg_lms__VIEW, EDIT, ORDERS, ADMIN
+  Migrations/                # schéma et données initiales
+  Models/                    # ORM des entités LMS
+  WF/                        # règles métier, ACL, transactions déléguées au runner
+  Helpers/                   # lectures, rendu, import, URLs, fil d’Ariane
+  Controllers/               # routes publiques, API d’administration, CLI
+  Views/                     # pages HTML cours et leçon
+  PageComponents/            # liste des cours, liens LMS, composants de contenu
+  Console/                   # outil d’import Joomla
+  frontend/                  # Vue ESM : configuration, écran admin, widgets publics
+```
+
+Les namespaces suivent le dossier : `YTassy\Tycms\Plugins\Lms\...`. L’extension
+déclare :
+
+- `coreOnRegisterPageComponents()` pour la liste des cours et les composants
+  LMS ;
+- `coreOnRegisterAclPermissions()` pour ses permissions ;
+- `coreRegisterConfigForm()` pour les réglages par Space ;
+- `getControllers()` pour les routes publiques et d’API ;
+- `onRegisterRoutes()` si une convention de route publique le demande ;
+- `coreOnRegisterAdminPages()` si le contrat du § 4.5 est retenu ;
+- `_getMigrations()` et `uninstallExtension()`.
+
+Les contrôleurs restent minces. Les WF portent les ACL et les règles métier.
+Les helpers portent les requêtes et les transformations. Les migrations créent
+les tables et accordent les permissions à ROOT. Les date/heure sont en UTC.
+
+### 2.1 Permissions
+
+| Permission | Usage |
+| --- | --- |
+| `plg_lms__VIEW` | Voir l’écran LMS, les catégories, cours, topics et leçons du Space. |
+| `plg_lms__EDIT` | Créer et modifier catégories, cours, topics et leçons. |
+| `plg_lms__ORDERS` | Consulter et créer des commandes, changer leur statut. |
+| `plg_lms__ADMIN` | Réglages de l’extension et opérations sensibles. |
+
+`EDIT` requiert `VIEW`, `ORDERS` requiert `VIEW`, `ADMIN` requiert `EDIT`.
+ROOT reçoit les quatre permissions par la migration. Les autres rôles les
+reçoivent manuellement dans leur Space. Les permissions restent globales au
+Space : il n’y a pas d’ACL par cours dans la V1. Un cours est modifiable
+seulement dans son Space propriétaire.
+
+## 3. Modèle de données
+
+Règles communes :
+
+- `space_id` porte le Space réel de la ressource et une clé étrangère vers
+  `spaces` ; les suppressions de Space restent explicites et contrôlées.
+- Les textes localisés sont des objets JSON `{ "fr": "...", "en": "..." }`
+  stockés dans des colonnes `json`, avec une chaîne simple acceptée pour une
+  valeur commune. La projection est explicite au rendu ; une langue absente
+  reste vide.
+- Les identifiants Joomla sont conservés dans `legacy_id`, jamais utilisés
+  comme clé primaire.
+- `created`, `modified` et les dates métier sont en UTC.
+- Les suppressions physiques sont réservées aux parcours explicites ; le statut
+  `published` sert au retrait courant.
+
+### 3.1 `lms_categories`
+
+| Colonne | Type | Règle |
+| --- | --- | --- |
+| `id` | bigint unsigned | Clé primaire. |
+| `space_id` | bigint unsigned | Space propriétaire, FK `spaces`. |
+| `parent_id` | bigint unsigned null | Catégorie racine, FK `lms_categories`, suppression refusée si enfants. |
+| `title` | json | Titre localisé, obligatoire. |
+| `description` | json null | Description localisée facultative. |
+| `slug` | varchar(191) null | Réservé aux futures pages de catégorie ; non utilisé par les routes V1. |
+| `published` | tinyint(1) | Publication. |
+| `ordering` | int | Ordre dans le parent. |
+| `breadcrumb_menu_item_id` | bigint unsigned null | Entrée de menu « programme », uniquement sur une catégorie racine. |
+| `breadcrumb_show_course` | tinyint(1) | Afficher le cours dans le fil. Défaut 1. |
+| `breadcrumb_show_topic` | tinyint(1) | Afficher le topic dans le fil. Défaut 0. |
+| `breadcrumb_show_lesson` | tinyint(1) | Afficher la leçon dans le fil. Défaut 1. |
+| `legacy_id` | bigint unsigned null | Identifiant Joomla. |
+| `created_by`, `created`, `modified_by`, `modified` | | Traçabilité. |
+
+Règles :
+
+- Une catégorie racine a `parent_id NULL`. Une sous-catégorie a un parent racine.
+  Une sous-catégorie ne peut pas être parente. Le WF et le formulaire refusent
+  un troisième niveau.
+- La configuration du fil d’Ariane n’est lue que sur la catégorie racine ; une
+  sous-catégorie hérite de sa racine. L’interface ne montre ces champs que sur
+  une racine.
+- Le menu référencé doit appartenir au même Space que la catégorie. La
+  suppression du menu met la référence à `NULL`.
+- Index : `(space_id, parent_id, ordering)` et `(space_id, published)`.
+
+### 3.2 `lms_courses`
+
+| Colonne | Type | Règle |
+| --- | --- | --- |
+| `id` | bigint unsigned | Clé primaire. |
+| `space_id` | bigint unsigned | Space propriétaire et espace des droits d’édition. |
+| `title` | json | Titre localisé. |
+| `slug` | varchar(191) | Slug stable, unique par Space propriétaire. |
+| `short_description` | json null | Accroche localisée, texte simple. |
+| `description` | json null | Description riche localisée, purifiée à l’enregistrement. |
+| `image` | varchar(500) null | Référence média du Space. |
+| `video_url` | varchar(500) null | Vidéo de présentation facultative. |
+| `price` | decimal(10,2) | `0` = cours gratuit ; valeur positive = cours payant. |
+| `sale_price` | decimal(10,2) null | Prix affiché Promotion uniquement. |
+| `currency` | char(3) | Devise d’affichage et de commande, défaut `EUR`. |
+| `featured` | tinyint(1) | Mise en avant dans la liste. |
+| `published` | tinyint(1) | Publication globale. |
+| `ordering` | int | Ordre manuel de la liste. |
+| `legacy_id` | bigint unsigned null | Identifiant Joomla. |
+| `created_by`, `created`, `modified_by`, `modified` | | Traçabilité. |
+
+Règles :
+
+- `price > 0` définit un cours payant. `sale_price` ne change pas cette nature.
+- L’image et la description sont purifiées et contrôlées avec les services
+  médias du Core.
+- Un cours ne porte pas directement `coursecategory_id` : sa ou ses catégories
+  sont dans `lms_course_publications`.
+- Index : `(space_id, published, ordering)`, unique `(space_id, slug)`.
+
+### 3.3 `lms_course_publications`
+
+| Colonne | Type | Règle |
+| --- | --- | --- |
+| `id` | bigint unsigned | Clé primaire. |
+| `course_id` | bigint unsigned | FK `lms_courses`, cascade. |
+| `space_id` | bigint unsigned | Space de publication, FK `spaces`. |
+| `category_id` | bigint unsigned | Catégorie du Space de publication, FK `lms_categories`. |
+| `access_role_id` | bigint unsigned null | Rôle gratuit requis, uniquement pour un cours gratuit. |
+| `ordering` | int | Ordre dans la catégorie de publication. |
+| `legacy_category_id` | bigint unsigned null | Ancienne catégorie Joomla, pour la migration. |
+| `created`, `modified` | | Traçabilité. |
+
+Règles :
+
+- Unique `(course_id, space_id)`. Le Space propriétaire du cours doit toujours
+  avoir une publication ; elle est créée avec le cours.
+- La catégorie doit appartenir au Space de publication. Le rôle doit appartenir
+  à ce Space ou à un de ses parents.
+- Pour publier un cours dans un autre Space, l’éditeur doit détenir
+  `plg_lms__EDIT` dans le Space propriétaire **et** dans le Space cible, ou être
+  ROOT. Cela évite d’injecter un cours dans le catalogue d’un autre Space.
+- Un cours payant n’utilise pas `access_role_id` : la commande est la seule
+  condition. Le formulaire masque le rôle quand le cours est payant.
+- La suppression d’une catégorie est refusée tant qu’une publication la
+  référence ; le WF propose de déplacer le cours.
+- Index : `(space_id, category_id, ordering)`, `(course_id)`.
+
+### 3.4 `lms_topics`
+
+| Colonne | Type | Règle |
+| --- | --- | --- |
+| `id` | bigint unsigned | Clé primaire. |
+| `course_id` | bigint unsigned | FK `lms_courses`, cascade contrôlée. |
+| `title` | json | Titre localisé. |
+| `description` | json null | Description localisée facultative. |
+| `published` | tinyint(1) | Publication. |
+| `ordering` | int | Ordre dans le cours. |
+| `legacy_id` | bigint unsigned null | Identifiant Joomla. |
+| `created_by`, `created`, `modified_by`, `modified` | | Traçabilité. |
+
+Index `(course_id, ordering)`. Un topic ne peut pas être déplacé vers un autre
+cours sans déplacer ses leçons ; l’opération est contrôlée par le WF.
+
+### 3.5 `lms_lessons`
+
+| Colonne | Type | Règle |
+| --- | --- | --- |
+| `id` | bigint unsigned | Clé primaire. |
+| `course_id` | bigint unsigned | FK `lms_courses`. |
+| `topic_id` | bigint unsigned | FK `lms_topics`, doit appartenir au même cours. |
+| `title` | json | Titre localisé. |
+| `slug` | varchar(191) | Slug stable, unique dans le cours. |
+| `content_type` | enum(`rich_text`,`page`) | Type de contenu ; défaut `rich_text`. L’option `page` est prévue mais refusée à la publication en V1. |
+| `content` | json null | Contenu HTML localisé pour `rich_text`, purifié à l’enregistrement. |
+| `page_id` | bigint unsigned null | Page TyCMS du contenu, réservée à `content_type = 'page'` ; FK `pages`, `ON DELETE SET NULL`. |
+| `video_url` | varchar(500) null | Média principal facultatif, rendu par le lecteur Core. |
+| `lesson_type` | enum(`free`,`paid`) | Aperçu gratuit ou leçon payante ; défaut `free`. |
+| `required_lesson_ids` | json null | Liste de leçons à accepter avant d’ouvrir celle-ci. |
+| `in_all_lessons` | tinyint(1) | Inclure dans l’impression de tout le cours ; défaut 1. |
+| `published` | tinyint(1) | Publication. |
+| `ordering` | int | Ordre dans le topic. |
+| `legacy_id` | bigint unsigned null | Identifiant Joomla. |
+| `created_by`, `created`, `modified_by`, `modified` | | Traçabilité. |
+
+Règles :
+
+- Pour `rich_text`, le contenu localisé est stocké dans `content` et purifié
+  avec le sanitizer commun avant l’enregistrement. Sa taille est bornée comme
+  celle d’un champ de texte riche.
+- Pour `page`, la leçon doit avoir une page publiée du même Space propriétaire.
+  Ce mode n’est pas implémenté en V1 : une leçon `page` ne peut pas être
+  publiée tant que le lot Page n’est pas livré. La valeur est conservée pour
+  éviter une migration de schéma plus tard.
+- `required_lesson_ids` est borné (50 maximum), refuse l’auto-référence et les
+  identifiants inexistants. Les cycles ne sont pas détectés en V1 ; ils rendent
+  les leçons concernées inaccessibles et sont signalés comme limite.
+- Une leçon ne peut pas changer de cours sans changer de topic ; le WF valide
+  l’appartenance.
+- Index `(course_id, topic_id, ordering)`, `(course_id, published, ordering)`,
+  unique `(course_id, slug)`.
+
+### 3.6 `lms_lesson_progress`
+
+| Colonne | Type | Règle |
+| --- | --- | --- |
+| `id` | bigint unsigned | Clé primaire. |
+| `user_id` | bigint unsigned | FK `users`, cascade. |
+| `lesson_id` | bigint unsigned | FK `lms_lessons`, cascade. |
+| `status` | tinyint | 1 = validée. L’absence de ligne signifie non commencée. |
+| `completed_at` | datetime null | Date de validation. |
+| `created`, `updated` | | Traçabilité. |
+
+Unique `(user_id, lesson_id)`. La progression est partagée entre les Spaces :
+elle porte sur la leçon, pas sur la publication. L’état « leçon modifiée depuis
+la validation » n’est pas écrit en base. Il est calculé en comparant
+`completed_at` avec la dernière modification de la leçon et de sa page. Cette
+décision supprime la mise à jour en masse des statuts de l’ancien
+`markAsUpdated()`.
+
+### 3.7 `lms_lesson_acceptances`
+
+| Colonne | Type | Règle |
+| --- | --- | --- |
+| `id` | bigint unsigned | Clé primaire. |
+| `user_id` | bigint unsigned | FK `users`, cascade. |
+| `lesson_id` | bigint unsigned | FK `lms_lessons`, cascade. |
+| `accepted_at` | datetime | Date de l’acceptation. |
+| `page_revision` | char(64) null | Empreinte de la page acceptée, sans en conserver le contenu. |
+| `ip_hash` | char(64) null | Empreinte salée de l’IP, pour la preuve technique. |
+| `user_agent` | varchar(255) null | Agent utilisateur tronqué. |
+| `data` | json null | Contexte minimal éventuel, sans contenu de leçon. |
+
+Unique `(user_id, lesson_id)`. L’ancien code stockait une copie complète du
+texte de la leçon ; elle n’est pas reprise, pour limiter les données
+personnelles et le poids. Une acceptation ne se supprime pas lors d’une
+modification de la leçon : elle prouve l’acceptation d’une version identifiée
+par `page_revision`.
+
+### 3.8 `lms_orders`
+
+| Colonne | Type | Règle |
+| --- | --- | --- |
+| `id` | bigint unsigned | Clé primaire. |
+| `space_id` | bigint unsigned | Space d’achat, pour les droits et les états. |
+| `user_id` | bigint unsigned null | Compte acheteur, FK `users`, `ON DELETE SET NULL`. |
+| `buyer_email` | varchar(191) null | Adresse au moment de la commande, pour l’historique. |
+| `course_id` | bigint unsigned | FK `lms_courses`, suppression refusée si commandes. |
+| `status` | enum(`pending`,`paid`,`refunded`,`canceled`) | Seul `paid` accorde l’accès. |
+| `amount` | decimal(10,2) | Montant payé ou attendu. |
+| `currency` | char(3) | Devise. |
+| `discount_code` | varchar(100) null | Code de réduction. |
+| `discount_amount` | decimal(10,2) null | Montant de la réduction. |
+| `provider` | varchar(50) null | Prestataire futur ; vide pour une commande manuelle. |
+| `provider_ref` | varchar(191) null | Référence du prestataire, sans donnée de carte. |
+| `invoice_ref` | varchar(191) null | Référence de facture. |
+| `paid_at` | datetime null | Date de paiement. |
+| `access_until` | datetime null | Fin d’accès facultative ; `NULL` = accès permanent. |
+| `note` | text null | Note interne, sans secret. |
+| `legacy_id` | bigint unsigned null | Identifiant Joomla. |
+| `created_by`, `created`, `modified_by`, `modified` | | Traçabilité. |
+
+Règles :
+
+- Aucune donnée de carte, aucun jeton de paiement en clair.
+- Une commande `paid` avec `access_until NULL` ou futur accorde l’accès au cours,
+  dans tous les Spaces où il est publié. Un remboursement ou une annulation
+  retire l’accès.
+- Une commande payante ne se supprime pas : elle change de statut. Le cours
+  concerné ne peut pas être supprimé physiquement.
+- Index `(course_id, user_id, status)`, `(user_id, created)`, `(space_id, status)`.
+
+### 3.9 `lms_lesson_views` — lot 6
+
+Table de journal brut, séparée de la progression :
+
+- `id`, `space_id`, `course_id`, `lesson_id`, `user_id` (compte connecté),
+  `viewed_at`, `viewed_date` générée, `source` ;
+- une ligne par utilisateur et par leçon et par jour, pour limiter le volume ;
+- aucune IP, aucun contenu de leçon ;
+- rétention configurable et purge par CRON dans le lot 6 ;
+- dataset Dataviz `lms.lesson_views` avec comptages par cours, leçon, jour et
+  Space. Le dataset ne remplace pas la progression.
+
+### 3.10 Tables abandonnées
+
+`ty_lms_epub_licenses`, `ty_lms_epub_templates`, les tables `ty_survey` et
+`ty_survey_history`, `ty_lms_objects_backups`, `ty_lms_lesson_view` et
+`ty_lms_lesson_view_log` ne sont pas recréées telles quelles. Les commandes,
+acceptations et progressions sont reprises dans les tables ci-dessus. Les quizz
+passent par `plg_form`.
+
+### 3.11 Cycle de vie et suppressions
+
+- Un cours ou une leçon se retire par `published = 0` ; les pages publiques
+  répondent 404 ou masquent la ressource.
+- La suppression définitive d’un cours est un parcours explicite, avec
+  confirmation et contrôle des commandes. Elle supprime topics et leçons, et
+  leurs textes riches. Si l’option Page est active, les pages gérées sont
+  traitées dans le même parcours.
+- En V1, la suppression d’une leçon supprime son texte riche. Avec l’option
+  Page, la page gérée reste masquée jusqu’à la suppression définitive, qui la
+  supprime si aucun autre élément ne la référence.
+- ROOT seul peut désinstaller l’extension ; `uninstallExtension()` supprime les
+  tables LMS, ses textes riches, ses pages gérées éventuelles, sa configuration
+  et ses permissions, après confirmation du parcours Core.
+
+## 4. Contrats à ajouter dans Core et dans les templates
+
+### 4.1 Titre et fil d’Ariane
+
+Il n’existe aujourd’hui aucun fil d’Ariane dans TyCMS. La template Main affiche
+seulement le `page_title` de l’entrée de menu courante. Une route d’extension
+n’a pas d’entrée de menu courante : elle a donc besoin d’un titre et d’un fil
+transmis avec la réponse.
+
+Proposition minimale, compatible avec l’existant :
+
+```text
+Core\ExtensionApi\Template\BreadcrumbItem
+  label : string
+  url   : ?string      (interne, null pour l’élément courant)
+
+Core\ExtensionApi\Template\Breadcrumb
+  items : list<BreadcrumbItem>   (10 maximum)
+```
+
+- `ContentTemplate` accepte deux paramètres facultatifs à la fin de son
+  constructeur : `?string $title = null` et `?Breadcrumb $breadcrumb = null`.
+  Le reste du constructeur ne change pas.
+- `BaseController::renderAndGetTemplateResponse()` peut aussi accepter ces deux
+  valeurs pour une réponse construite à partir d’une chaîne ou d’un
+  `PageRenderResult`. La signature actuelle reste valide.
+- Un helper Core `BreadcrumbRenderer` rend un `<nav aria-label="Fil d’Ariane">`
+  avec une liste Bootstrap, échappe libellés et URL, et marque le dernier
+  élément avec `aria-current="page"`. Aucun HTML utilisateur n’est accepté.
+- `BaseTemplate` expose une méthode non abstraite `renderBreadcrumb()` qui
+  retourne une chaîne vide par défaut ; MainTemplate la surcharge. Une template
+  personnalisée peut l’ignorer sans casser les autres pages.
+- MainTemplate lit `$content->title` et `$content->breadcrumb` dans `base.php`.
+  Le sous-header est rendu dès qu’un titre ou un fil existe. Le `<h1>` utilise
+  le titre du contenu, sinon le `page_title` du menu. Le titre du navigateur
+  utilise le titre du contenu quand la route n’a pas d’entrée de menu.
+- Les URL du fil doivent être internes et commencer par `/`. Le renderer
+  réutilise la validation de `RedirectResponse::isInternalUrl()` ou une règle
+  équivalente.
+- Aucun fil d’Ariane n’est déduit automatiquement des menus pour les pages
+  ordinaires dans ce lot : le contrat est opt-in. Une généralisation aux pages
+  de menu pourra être décidée séparément.
+
+Le fil LMS est construit par l’extension puis transmis dans `ContentTemplate`.
+La template ne connaît ni les catégories ni les cours.
+
+### 4.2 Pages gérées par une extension — option Page, plus tard
+
+Cette section ne concerne pas la V1 en texte riche. Elle prépare l’option
+`content_type = page` et le moment où une leçon utilisera l’éditeur de page.
+
+Une page de leçon ne doit pas apparaître dans l’écran **Pages**, ni être
+proposée comme cible de menu ou de pied de page. Le champ existant
+`pages.user_defined` ne suffit pas : il distingue les pages système des pages
+utilisateur, mais ne permet pas de retrouver l’extension propriétaire ni de
+filtrer les sélecteurs sans ambiguïté.
+
+Proposition pour ce lot futur :
+
+- Migration Core : ajouter `pages.managed_by varchar(100) NULL` avec index.
+  `NULL` = page ordinaire ; `plg_lms` = page gérée par le LMS.
+- `PageHelper::savePage()` accepte un propriétaire géré optionnel, utilisé
+  seulement par du code d’extension de confiance. L’API d’administration ne
+  transmet jamais `managed_by` depuis le navigateur.
+- L’écran **Pages** filtre `managed_by IS NULL`. Les pages gérées ne sont pas
+  listées, mais restent lisibles par identifiant pour l’éditeur.
+- Les catalogues `catalog.core_page_item` et `catalog.core_all_page_item`
+  excluent les pages gérées : elles ne peuvent pas devenir une entrée de menu
+  ou un pied de page.
+- `PageHelper::getPage()` reste accessible par identifiant pour le rendu LMS.
+- L’éditeur de page accepte un lien profond
+  `/administrator/pages?page=<id>&return=<url-interne>` : il ouvre directement
+  la page, et le bouton « Liste » revient à l’URL de retour si elle est
+  autorisée. L’URL de retour doit être interne et commencer par
+  `/administrator/`.
+- La création d’une leçon `page` crée sa page gérée, avec un document v3
+  initial et un nom technique lisible.
+- Les pages gérées sont supprimées par le parcours de l’extension
+  propriétaire, pas par la corbeille Pages.
+
+Le point non résolu reste l’autorisation d’écriture : `WFPage::save()` exige
+`PAGE_CRUD`. Pour que `plg_lms__EDIT` suffise, il faut un contrat Core
+d’édition de page gérée, avec un contrôle du Space réel, de l’extension
+propriétaire, de la révision, de la purification et de l’historique. Ce
+contrat n’existe pas aujourd’hui et ne doit pas être improvisé dans le
+contrôleur LMS.
+
+Si ce contrat est refusé, la solution de repli est de réutiliser
+`user_defined = 0` et de filtrer l’écran Pages dessus. Elle est moins précise :
+elle ne distingue pas les pages système du Core des pages d’une extension et
+oblige à des conventions fragiles.
+
+### 4.3 Routes publiques d’extension et langue
+
+Les routes de menu sont enregistrées sous `/{locale}/...`. Les routes de
+contrôleur sont enregistrées sans préfixe. Pour éviter un nouveau contrat de
+routeur, la convention suivante suffit :
+
+- une route publique d’extension déclare `{locale}` comme premier segment et
+  une contrainte de format (`[a-z]{2,3}(?:-[a-z0-9]{2,8})?`) ;
+- le WF vérifie que `locale` correspond à la langue publique active du Space
+  courant ; sinon 404 ;
+- les URL sont construites avec le routeur et incluent la langue ;
+- les anciens chemins sans préfixe passent par le système de redirections.
+
+Exemple :
+
+```text
+GET /{locale}/lms/course/{courseId}/{slug}
+GET /{locale}/lms/lesson/{lessonId}/{slug}
+```
+
+Cette convention n’ajoute aucune dépendance du routeur framework vers Core.
+Elle doit être documentée dans le guide des contrôleurs pour les extensions.
+
+### 4.4 Redirections génériques
+
+Le système est générique et vit dans Core. LMS ne code aucune redirection.
+
+Table proposée `redirects` :
+
+| Colonne | Type | Règle |
+| --- | --- | --- |
+| `id` | bigint unsigned | Clé primaire. |
+| `space_id` | bigint unsigned | Space de la redirection. |
+| `source_path` | varchar(1024) | Chemin source, query incluse. |
+| `source_hash` | char(64) | SHA-256 du chemin normalisé, pour l’unicité. |
+| `target_path` | varchar(1024) | Destination interne. |
+| `status_code` | smallint | 301 ou 302. |
+| `active` | tinyint(1) | Activation. |
+| `hits` | bigint unsigned | Compteur. |
+| `last_hit_at` | datetime null | Dernier accès. |
+| `created_by`, `created`, `modified_by`, `modified` | | Traçabilité. |
+
+Unique `(space_id, source_hash)`. Index `(space_id, active)`.
+
+Résolution :
+
+- après l’échec de la résolution d’une route, et pour `GET`/`HEAD` seulement,
+  Core cherche une redirection active pour le Space courant et le chemin
+  demandé (path + query) ;
+- une redirection trouvée répond 301/302 ; aucune redirection n’est enchaînée ;
+- une route active gagne toujours : une redirection ne masque pas une page
+  existante ;
+- la destination doit être interne (`/...`), sans schéma, hôte, `//`, `\`,
+  caractère de contrôle ni CRLF ; aucune redirection ouverte ;
+- une seule requête SQL indexée par chemin ; pas de log par hit, seulement
+  compteurs et erreurs de configuration ;
+- l’écran d’administration Core permet de lister, créer, tester, activer et
+  supprimer les redirections d’un Space. La permission est une permission Core
+  dédiée, accordée à ROOT par défaut ; le WF vérifie le Space réel.
+
+L’import Joomla alimente cette table (§ 9). Il ne modifie pas la table à la
+main dans le code.
+
+### 4.5 Écran d’administration LMS autonome
+
+Décision retenue : l’écran LMS est **autonome**, en pleine largeur, inspiré de
+l’écran d’administration. Il n’ajoute pas de page au shell d’administration
+Core en V1.
+
+Le shell Core a aujourd’hui ses entrées codées dans
+`pages/administrator/index.vue`. Une extension installée ne peut pas y ajouter
+un écran sans nouveau contrat. L’écran autonome évite ce chantier et donne
+plus d’espace aux tableaux et aux éditeurs LMS.
+
+Contrat de l’écran :
+
+- route `GET /administrator/lms` servie par un `RiaView` de l’extension ;
+- sous-classe de `RiaView` posant la variante visuelle d’administration
+  (`adminUi`) pour reprendre les tokens du thème admin, sans reprendre sa
+  barre latérale ;
+- accès protégé par `plg_lms__VIEW` et une ACL vérifiée dans le contrôleur et
+  le WF ;
+- composant Vue `lms/admin`, enregistré par le bundle de l’extension ;
+- onglets internes Catalogue, Commandes, Visites et Paramètres ;
+- réutilisation du mixin, des stores, des modales, des tableaux et du client
+  API du Core ;
+- lien depuis l’écran Extensions ou le tableau de bord, sans modifier le shell
+  Core ;
+- retour vers l’administration Core visible dans l’en-tête.
+
+Cette solution n’a pas la navigation latérale du shell Core et doit assumer
+son propre en-tête. Elle est acceptable pour un écran métier large. Un contrat
+générique de pages d’administration d’extension pourra la remplacer plus tard,
+sans changer les API ni les WF.
+
+### 4.6 Dataset des visites
+
+Aucun contrat Core n’est nécessaire : `plg_dataviz` expose déjà
+`IDatasetProvider`. L’extension LMS déclarera son dataset au lot 6, en
+respectant la portée Space et la permission `plg_lms__VIEW`.
+
+## 5. Pages publiques, URLs et navigation
+
+### 5.1 Routes
+
+| Méthode | Chemin | Rôle |
+| --- | --- | --- |
+| `GET` | `/{locale}/lms/course/{courseId}/{slug}` | Fiche cours. |
+| `GET` | `/{locale}/lms/course/{courseId}` | Redirection 301 vers le slug courant. |
+| `GET` | `/{locale}/lms/lesson/{lessonId}/{slug}` | Leçon. |
+| `GET` | `/{locale}/lms/lesson/{lessonId}` | Redirection 301 vers le slug courant. |
+| `POST` | `/lms/api/lesson/progress` | Validation d’une leçon, CSRF. |
+| `POST` | `/lms/api/lesson/acceptance` | Acceptation d’une leçon, CSRF. |
+| `GET` | `/{locale}/lms/course/{courseId}/print` | Impression de tout le cours, lot 7. |
+
+La liste des cours reste dans un composant de page ; elle n’a pas de route
+propre. La page qui l’accueille est une page TyCMS classique, avec son entrée
+de menu, sa langue et son titre.
+
+Les routes de leçon et de cours sont servies par des contrôleurs minces :
+
+```text
+Contrôleur public
+  → WF public : locale, Space, publication, accès, slug, page, acceptance
+  → Helper : chargement et préparation du rendu
+  → Vue HTML : cours ou leçon
+  → ContentTemplate(titre, fil d’Ariane)
+  → Template du Space
+```
+
+Le paramètre `slug` est comparé au slug canonique. Un slug différent ou absent
+répond 301 vers l’URL canonique. Un cours ou une leçon introuvable, non publié,
+non publié dans le Space courant ou inaccessible répond 404, sauf le cas
+« payant non acheté » qui affiche la fiche avec les leçons gratuites et un
+message.
+
+### 5.2 Page cours
+
+La fiche cours rend :
+
+- le titre localisé, la description courte et la description riche ;
+- l’image ou la vidéo de présentation ;
+- la progression de l’utilisateur ;
+- un bouton « Commencer » vers la première leçon accessible ;
+- les topics et leçons, avec statut, validation, verrou d’acceptation et
+  indicateur « leçon modifiée » ;
+- les leçons payantes masquées ou marquées verrouillées quand le cours est
+  payant et non acheté ;
+- le fil d’Ariane de la template.
+
+Le formulaire d’achat n’existe pas en V1. Un cours payant non acheté affiche un
+message explicite et, pour un administrateur, le rappel que la commande peut
+être créée manuellement.
+
+### 5.3 Page leçon
+
+La page leçon rend :
+
+- le titre, la vidéo principale, le fil d’Ariane ;
+- une barre d’outils : validation, impression, synthèse vocale, liens admin ;
+- le contenu de la leçon selon `content_type` : le HTML localisé purifié pour `rich_text`, ou le service de page du Core pour l’option `page` (hors V1) ;
+- le portail d’acceptation si des leçons prérequises ne sont pas acceptées ;
+- la barre latérale : titre du cours, progression, topics et leçons, leçon
+  courante, liens précédent / suivant ;
+- les boutons de validation et leur état.
+
+La barre latérale et les boutons sont rendus côté serveur. Les widgets
+interactifs sont de petites racines Vue montées par `data-page-vue` :
+
+- `lms/lesson-check` : validation et état de la leçon ;
+- `lms/tts-button` : lecture du contenu par `speechSynthesis` ;
+- `lms/print-button` : impression navigateur ;
+- éventuellement `lms/acceptance` : confirmation avec case à cocher.
+
+Le HTML du texte riche est purifié à l’enregistrement ; le rendu ne le
+repurifie pas. En V1, la page leçon n’ouvre pas l’éditeur de page : le contenu
+est saisi dans le champ de texte riche de l’éditeur de leçon. L’option Page et
+son intégration d’éditeur sont traitées plus tard (§ 6.2).
+
+### 5.4 Fil d’Ariane LMS
+
+Algorithme :
+
+1. Charger la publication du cours dans le Space courant et sa catégorie.
+2. Remonter à la catégorie racine (deux niveaux maximum).
+3. Lire `breadcrumb_menu_item_id` sur la racine ; sans référence, ne rien
+   afficher.
+4. Résoudre l’URL publique du menu pour le Space et la langue courants. Si le
+   menu n’est plus visible ou autorisé, ne rien afficher.
+5. Ajouter le cours si `breadcrumb_show_course` vaut 1.
+6. Sur une leçon, ajouter le topic si `breadcrumb_show_topic` vaut 1, puis la
+   leçon si `breadcrumb_show_lesson` vaut 1.
+7. L’élément courant n’a pas d’URL ; les éléments précédents en ont une.
+
+Exemple avec la configuration de la capture (`show_course = 1`,
+`show_topic = 0`, `show_lesson = 1`) :
+
+```text
+Revenir au programme  >  1 - Les fondamentaux  >  Nourrir la vie (Yang Sheng)
+```
+
+Le libellé « Revenir au programme » est celui de l’entrée de menu choisie. Une
+catégorie de niveau 2 hérite de la configuration de sa racine. Un cours publié
+dans un autre Space utilise la catégorie et le menu de ce Space.
+
+### 5.5 SEO et cache
+
+- Le `<title>` du navigateur reprend le titre du cours ou de la leçon quand la
+  route n’a pas d’entrée de menu.
+- Les URL canoniques sont celles du § 5.1 ; un slug obsolète redirige en 301.
+- Les pages publiques ne sont pas mises en cache partagé : l’accès dépend du
+  compte, du rôle et des commandes. Les réponses peuvent rester privées et sans
+  cache.
+- Les liens `hreflang`, les métadonnées de description et les images sociales
+  sont hors V1 ; ils seront traités avec le SEO multilingue.
+
+## 6. Contenu des leçons
+
+### 6.1 Modèle retenu pour la V1
+
+La V1 utilise un **texte riche localisé** stocké dans `lms_lessons.content`.
+Le champ est édité dans l’écran LMS, avec le type de champ commun
+`core.rich_text`, et purifié par le sanitizer commun avant l’enregistrement.
+Le rendu réutilise le HTML déjà purifié.
+
+Le schéma prévoit dès maintenant deux types de contenu :
+
+- `rich_text` : implémenté en V1 ;
+- `page` : page TyCMS de type 2, avec composants Core et LMS, implémentée plus
+  tard.
+
+Le choix est stocké dans `lms_lessons.content_type`. L’interface montre les
+deux options, mais l’option Page est désactivée ou refusée à la publication
+tant que le lot Page n’est pas livré. Une leçon ne peut pas être publiée avec
+un type de contenu non implémenté.
+
+### 6.2 Édition et limites vérifiées
+
+En V1, l’édition du texte riche ne demande que `plg_lms__EDIT`. Elle ne passe
+pas par l’API de l’éditeur de page et ne demande pas `PAGE_CRUD`.
+
+**Constat vérifié dans le code actuel.** L’éditeur de page n’est pas
+réutilisable tel quel par une extension :
+
+- `WFPage::save()` exige `PAGE_CRUD`, un jeton de révision et le parcours de
+  l’API d’administration des pages ;
+- la normalisation, la purification, l’historique et la compilation CSS sont
+  portés par `WFPage` et ses helpers ;
+- `PageWorkspace.vue` et le store `admin_pages` sont internes au bundle Core ;
+  l’extension peut utiliser le store par `useApplication()`, mais pas monter
+  le composant d’éditeur sans un nouveau contrat ;
+- un auteur qui n’a que `plg_lms__EDIT` ne peut donc pas créer ni enregistrer
+  une page par l’API existante.
+
+Un contrat Core d’édition de page gérée serait possible, mais il devrait
+contrôler le Space réel, l’extension propriétaire, la révision, la
+purification, l’historique et la suppression. Ce n’est pas un simple
+contournement de `PAGE_CRUD` ; c’est un chantier à part.
+
+**Conséquence :** la V1 reste sur le texte riche. L’option Page est prévue dans
+le schéma et l’interface, mais son implémentation attend un lot dédié. Si ce
+lot est retenu, il faudra soit :
+
+- exposer un composant Vue Core d’édition de page intégrable dans un onglet
+  LMS, avec un store et des événements de sauvegarde contrôlés ;
+- ou ouvrir l’éditeur de page par un lien profond
+  `/administrator/pages?page=<id>&return=<url-interne>`, avec un retour vers
+  l’éditeur de leçon.
+
+L’intégration complète dans l’écran LMS est possible, mais elle n’existe pas
+aujourd’hui et ne doit pas être supposée acquise.
+
+### 6.3 Correspondance avec les anciens marqueurs
+
+La V1 en texte riche ne fournit pas de moteur de marqueurs. L’import convertit
+ce qu’il peut en HTML statique, liens ou médias, et signale le reste. Le
+tableau ci-dessous décrit la cible lorsque l’option Page sera livrée ; il
+sert aussi de guide de migration pour les contenus qui seront convertis plus
+tard.
+
+| Ancien marqueur | Cible Page (plus tard) | V1 texte riche |
+| --- | --- | --- |
+| `[CONTENTS]` | Barre latérale de la page leçon ; pas de composant de corps. | Retiré ; la barre latérale reste. |
+| `[ALL_LESSONS]` | Route d’impression de tout le cours, lot 7. | Signalé, non rendu. |
+| `[LESSON, id]` | Inclusion de leçon, lot 7. | Signalé. |
+| `[LESSON_BTN]`, `[COURSE_BTN]` | Composant LMS « lien cours/leçon ». | Converti en lien statique si l’URL est connue, sinon signalé. |
+| `[PRINT_BTN]` | Bouton de la barre d’outils. | Remplacé par le bouton de la coquille. |
+| `[VIDEO]`, `[AUDIO]` | Composants Core Vidéo et Audio. | Converti en HTML/média si possible, sinon signalé. |
+| `[YT]`, `[URL]`, `[EXT]` | Composants Core Vidéo, Bouton, Image ou Iframe. | Converti en lien ou iframe autorisée, sinon signalé. |
+| `[IFRAME]` | Composant Core Iframe, si l’origine est autorisée. | Conservé si l’origine est autorisée, sinon signalé. |
+| `[NOTE]` | Notes de bas de page, lot 7. | Converti en texte ou signalé. |
+| `[TEXT_AL]`, `/**al**/` | Visibilité par rôle des composants et des lignes. | Contenu conservé et signalé pour affectation manuelle. |
+| `[ACCEPT_BTN]`, `[IF_ACCEPTED]`, `[IF_NOT_ACCEPTED]` | Portail d’acceptation de la coquille. | Portail de la coquille ; marqueurs retirés. |
+| `[SECTION_BUILDER]` | Composants Core Tabs et Accordéon. | Signalé ; contenu aplati en HTML. |
+| `[PAGE]` | Non repris ; découpage en composants. | Signalé. |
+| `[MODULE]` | Non repris. | Signalé. |
+| `[SURVEY]` | `plg_form` intégré. | Signalé. |
+
+Aucun marqueur n’est interprété silencieusement en production. Le rapport
+d’import liste chaque marqueur rencontré et l’action effectuée.
+
+### 6.4 Notes, impression et TTS
+
+- **TTS** : bouton client utilisant `speechSynthesis` sur le contenu de la
+  leçon, désactivable par Space. Aucun service distant. Proposé en V1.
+- **Impression** : styles d’impression de la page leçon et du cours. Une
+  version simple peut être livrée avec le lot 3 ; l’impression avancée et
+  l’impression de toutes les leçons sont des décisions du lot 7.
+- **Notes** : les notes de bas de page de l’ancien moteur ne sont pas reprises
+  automatiquement. Une convention ou un composant sera décidé au lot 7.
+- **Anciens en-têtes/pieds d’impression** : non repris tels quels. Le réglage
+  d’impression du LMS sera réduit avant d’ajouter des champs.
+
+## 7. Accès, rôles et commandes
+
+### 7.1 Principe
+
+L’accès se calcule dans cet ordre :
+
+1. le cours est publié ;
+2. une publication existe pour le Space courant et sa catégorie est publiée ;
+3. si le cours est gratuit (`price = 0`) :
+   - sans `access_role_id`, il est public, y compris pour un visiteur ;
+   - avec `access_role_id`, l’utilisateur doit avoir ce rôle dans le Space de
+     publication (ou un parent) ;
+4. si le cours est payant (`price > 0`) :
+   - une commande `paid` de l’utilisateur pour ce cours accorde l’accès ;
+   - sans commande, la fiche reste consultable et seules les leçons `free`
+     sont accessibles.
+
+L’accès à une leçon ajoute :
+
+- la leçon et son topic sont publiés ;
+- le contenu de la leçon est disponible : texte riche renseigné en V1, page
+  publiée pour l’option Page future ;
+- toutes les leçons de `required_lesson_ids` sont acceptées ;
+- pour un cours payant non acheté, `lesson_type` doit valoir `free`.
+
+Un cours gratuit ouvre toutes ses leçons, même celles marquées `paid` : la
+distinction n’a de sens que pour un cours payant. C’est le comportement de
+l’ancien composant et il est conservé.
+
+### 7.2 Rôle des cours gratuits
+
+Décision : `access_role_id` est facultatif. Vide signifie accès public ;
+renseigné signifie accès réservé aux membres du rôle. C’est la lecture la plus
+souple de « Gratuit + Rôle défini ou pas gratuit + Commande ». Le formulaire
+n’impose donc pas de rôle aux cours gratuits ; l’import ne choisit pas de rôle
+par défaut.
+
+Les visiteurs non connectés peuvent lire un cours gratuit public. Ils ne
+peuvent ni valider une leçon, ni accepter une leçon prérequise, ni acheter. La
+validation locale de l’ancien `local_check` n’est pas reprise en V1 : elle
+créait une progression qui n’était pas rattachée au compte.
+
+### 7.3 Commandes
+
+- La commande manuelle est le seul moyen d’accorder un accès payant en V1.
+- L’écran Commandes permet de filtrer par Space, cours, compte et statut, de
+  créer une commande payée et de changer son statut.
+- Une commande payée est journalisée avec un code stable ; aucune donnée de
+  carte n’est stockée.
+- L’import des anciennes commandes remplit la même table et conserve
+  `legacy_id`.
+- Le paiement Stripe ou un autre prestataire viendra plus tard ; la table
+  contient déjà les champs de fournisseur et de référence, sans les exploiter.
+
+### 7.4 Journalisation
+
+Codes prévus, sans contenu utilisateur :
+
+- `LMS_COURSE_SAVED`, `LMS_LESSON_SAVED`, `LMS_CATEGORY_SAVED` ;
+- `LMS_PUBLICATION_REFUSED` (droits ou catégorie hors Space) ;
+- `LMS_ORDER_GRANTED`, `LMS_ORDER_STATUS_CHANGED` ;
+- `LMS_PAGE_CREATED`, `LMS_PAGE_MISSING` ;
+- `LMS_IMPORT_STARTED`, `LMS_IMPORT_CHUNK`, `LMS_IMPORT_REPORT`,
+  `LMS_IMPORT_FAILED` ;
+- `LMS_BREADCRUMB_CONFIG_INVALID` en avertissement de configuration ;
+- `REDIRECT_INVALID_TARGET`, `REDIRECT_LOOKUP_FAILED` pour le système Core.
+
+Les lectures ordinaires et les visites de leçons ne sont pas journalisées à
+chaque requête.
+
+## 8. Administration
+
+### 8.1 Écran principal
+
+Un seul écran LMS, avec des onglets :
+
+- **Catalogue** : catégories (arborescence à deux niveaux), cours, topics et
+  leçons ;
+- **Commandes** : liste, création manuelle, détail, statut ;
+- **Visites** : lot 6 ;
+- **Paramètres** : formulaire de configuration de l’extension.
+
+L’écran est autonome et pleine largeur, conformément au § 4.5. Il réutilise
+les composants Core : tableau de données, modales, formulaires déclaratifs,
+mixin, stores et client API. Aucun nouveau framework d’interface. Il ne
+s’insère pas dans la navigation codée en dur du shell d’administration.
+
+### 8.2 Éditeurs
+
+- **Catégorie** : titre localisé, parent, publication, ordre, description. Sur
+  une racine seulement : menu du fil, affichage du cours, du topic et de la
+  leçon.
+- **Cours** : titre, slug, descriptions localisées, image, vidéo, prix, devise,
+  vedette, publication, ordre ; liste des publications (Space, catégorie,
+  rôle gratuit) ; accès au contenu des leçons.
+- **Topic** : titre, description, publication, ordre.
+- **Leçon** : titre, slug, topic, type gratuit/payant, type de contenu
+  (`rich_text` en V1, `page` prévu), contenu riche localisé, acceptations
+  requises, `in_all_lessons`, publication, ordre.
+- **Commande** : compte, cours, montant, devise, statut, note.
+
+Les formulaires complexes peuvent être des formulaires PHP déclaratifs avec un
+panneau Vue propre à l’extension, comme le permettent les contrats existants.
+
+### 8.3 Droits d’édition du contenu
+
+Décision V1 : l’édition du texte riche d’une leçon exige seulement
+`plg_lms__EDIT` dans le Space propriétaire. Elle ne passe pas par l’éditeur de
+page et ne demande pas `PAGE_CRUD`.
+
+L’option Page, quand elle sera livrée, posera une question séparée :
+`PAGE_CRUD` en plus de `plg_lms__EDIT`, ou contrat Core d’édition de page
+gérée. Le constat vérifié est au § 6.2 : `WFPage::save()` exige
+`PAGE_CRUD`, et l’éditeur de page n’est pas exposé aux extensions. Aucun
+contournement n’est mis dans le contrôleur LMS.
+
+Le bouton « Éditer le contenu » de la V1 ouvre donc le champ de texte riche
+dans l’éditeur de leçon, pas l’atelier de pages.
+
+### 8.4 Suppression et corbeille
+
+- Les catégories, cours, topics et leçons utilisent `published` pour le retrait.
+- La suppression définitive est un parcours explicite avec confirmation.
+- En V1, les leçons n’ont pas de page gérée : leur contenu est un texte riche
+  supprimé avec la leçon.
+- Une commande ne se supprime pas ; elle change de statut.
+
+## 9. Migration Joomla
+
+### 9.1 Outil
+
+Un outil CLI idempotent, exécuté localement avec accès en lecture à l’ancienne
+base et accès en écriture à la base TyCMS cible. Il n’est exposé par aucune
+route web. Il fonctionne par défaut en **simulation** et n’écrit qu’avec une
+option explicite de validation.
+
+Entrées :
+
+- connexion MySQL en lecture seule à la base Joomla (ou un export SQL
+  équivalent) ;
+- identifiant du Space TyCMS cible ;
+- dossier des médias Joomla et dossier des médias TyCMS ;
+- table de correspondance éventuelle pour les traductions et les URL ;
+- options : simulation, limites de lots, reprise, rapport.
+
+Sorties :
+
+- rapport lisible (console et JSON) par entité ;
+- lignes importées, mises à jour, ignorées, en erreur ;
+- liste des marqueurs non convertis, des utilisateurs absents et des médias
+  manquants ;
+- lignes de redirection générées ;
+- aucun contenu utilisateur complet dans les logs.
+
+### 9.2 Étapes
+
+1. **Préflight** : compter catégories, cours, topics, leçons, commandes,
+   acceptations, utilisateurs, médias ; vérifier la profondeur des catégories
+   (deux niveaux), les langues et les chemins.
+2. **Utilisateurs** : mapper par e-mail, sans création automatique. Un compte
+   absent est signalé ; la commande ou la progression concernée est reportée.
+3. **Catégories** : importer la hiérarchie, refuser ou signaler un troisième
+   niveau. Conserver `legacy_id`.
+4. **Cours** : importer les champs utiles, le prix, la publication, la vedette,
+   l’image et la vidéo ; créer la publication dans le Space propriétaire.
+   `epub_templates` et `print_*` sont ignorés.
+5. **Topics et leçons** : importer l’ordre, la publication, `lesson_type`,
+   `in_all_lessons`, les acceptations requises. `in_epub` est ignoré.
+6. **Contenus de leçon** : importer le HTML dans `lms_lessons.content` en
+   `content_type = rich_text`, purifié, avec conversion des marqueurs en HTML
+   statique ou rapport. Les leçons importées restent en brouillon ; aucune
+   n’est publiée automatiquement avant revue. La conversion en page v3 est un
+   lot ultérieur, pour l’option Page.
+7. **Médias** : copier les fichiers utiles dans le dossier média du Space,
+   réécrire les références, refuser les chemins sortants et les fichiers
+   exécutables. Les URL externes restent des URL si elles sont autorisées. Les
+   flux HLS locaux et les clés chiffrées demandent une reprise manuelle et sont
+   signalés.
+8. **Commandes** : importer les commandes payées (`published = 1`) en `paid`,
+   les autres en `pending` pour l’historique sans accès. Conserver les
+   références de paiement dans les champs prévus, sans données de carte.
+9. **Redirections** : générer les correspondances des anciennes URL de menu et
+   des URL de composant par cours et par leçon ; signaler les URL non résolues.
+   Aucune correspondance n’est codée dans le code.
+10. **Rapport et réconciliation** : total source, total importé, écarts,
+    doublons, marqueurs, utilisateurs et médias manquants.
+
+### 9.3 Langues Joomla
+
+L’ancien schéma porte une colonne `language` sur les catégories, cours, topics
+et leçons. Le site peut contenir plusieurs entrées pour une même formation,
+sans clé de traduction fiable dans Joomla.
+
+Décision retenue : l’outil utilise une **table de correspondance** fournie
+(`legacy_id` ou `legacy_group` → groupe de traduction). Il fusionne les entrées
+d’un même groupe dans une seule entité TyCMS et remplit les champs localisés
+par langue. Sans table de correspondance, il importe une entrée par langue et
+le signale ; il ne devine jamais une fusion.
+
+La table de correspondance est un fichier CSV ou JSON validé avant l’import.
+Elle doit couvrir les catégories, cours, topics et leçons. Un groupe incomplet
+ou ambigu est signalé, pas fusionné au hasard.
+
+### 9.4 Conversion des contenus
+
+En V1, l’outil importe le HTML de chaque leçon dans `lms_lessons.content`
+(`content_type = rich_text`). Il :
+
+- conserve les segments HTML statiques ;
+- convertit les liens et médias simples lorsque la destination est sûre ;
+- remplace les marqueurs de structure par du HTML statique ou les retire ;
+- signale `[CONTENTS]`, `[ALL_LESSONS]`, `[SECTION_BUILDER]`, `[NOTE]`,
+  `[LESSON]`, `[PAGE]`, `[MODULE]`, `[SURVEY]` et les marqueurs d’acceptation
+  ou de rôle, avec l’action effectuée.
+
+Un marqueur inconnu reste dans le texte et est signalé. Aucun marqueur n’est
+interprété au rendu en production. Les leçons importées restent en brouillon
+jusqu’à revue du rapport.
+
+La conversion en page v3 avec composants Core/LMS est un lot ultérieur, pour
+l’option Page. Elle réutilisera le tableau de correspondance du § 6.3 et
+produira un rapport séparé.
+
+### 9.5 Idempotence et reprise
+
+- Les upserts utilisent `legacy_id` et les tables de correspondance.
+- Un contenu de leçon déjà importé n’est pas dupliqué.
+- Une nouvelle exécution met à jour les champs importables et ne supprime pas
+  les éléments absents de la source sans décision explicite.
+- Les traitements sont découpés par lots ; une erreur de lot est signalée avec
+  l’identifiant source, sans laisser une transaction partielle.
+- Avant toute écriture réelle : sauvegarde de la base cible, test sur une copie,
+  et validation du rapport de simulation par Yann.
+
+### 9.6 Sécurité de l’import
+
+- L’ancienne base n’est jamais modifiée.
+- Le HTML importé est purifié avant stockage, avec le sanitizer commun.
+- Les chemins de médias sont vérifiés : pas de `..`, pas de lien symbolique,
+  pas d’exécutable, MIME contrôlé.
+- Les utilisateurs ne sont pas créés automatiquement à partir d’adresses
+  inconnues.
+- Les commandes importées ne portent aucune donnée de paiement sensible.
+- Aucun secret Joomla n’est copié.
+- L’outil n’est pas accessible par le web.
+
+## 10. Lots
+
+### 10.1 Dépendances
+
+```text
+Lot 0 — contrats Core V1
+  ├── 0A fil d’Ariane + titre
+  └── 0C redirections génériques
+        │
+Lot 1 — référentiel LMS + écran autonome + texte riche
+  ├── Lot 2 catalogue + fiche cours
+  ├── Lot 3 leçon + progression + acceptation
+  └── Lot 4 accès + commandes
+        │
+Lot 5 — import Joomla + redirections
+Lot 6 — visites + dataset
+Lot 7 — impression et contenus avancés
+Lot 7b — option Page (contrat Core pages gérées + éditeur)
+Lot 8 — options (quizz, diplômes, vidéo avancée)
+Lot 9 — finitions, build, recette
+```
+
+Les lots 2 et 3 peuvent avancer en parallèle après le lot 1. Le lot 5 dépend
+des contrats 0C et des lots 1 à 4. Le lot 6 est explicitement le dernier. Le
+lot 7b est indépendant de la V1 et peut être repoussé sans dette de schéma :
+`content_type` et `page_id` existent déjà.
+
+### 10.2 Contenu des lots
+
+**Lot 0 — Contrats Core V1**
+
+- 0A : `Breadcrumb`, `BreadcrumbItem`, `BreadcrumbRenderer`, `ContentTemplate`
+  titre et fil, `BaseTemplate::renderBreadcrumb()`, sous-header MainTemplate,
+  CSS.
+- 0C : table `redirects`, résolution après 404, sécurité des destinations,
+  écran d’administration et permission Core.
+- Tests unitaires des contrats et de leurs refus.
+- 0B (pages gérées) est reporté au lot 7b : la V1 en texte riche n’en a pas
+  besoin.
+
+**Lot 1 — Référentiel LMS et écran autonome**
+
+- Migrations : `lms_categories`, `lms_courses`, `lms_course_publications`,
+  `lms_topics`, `lms_lessons`, `lms_lesson_progress`, `lms_lesson_acceptances`,
+  `lms_orders`.
+- `lms_lessons.content_type`, `content`, `page_id` : texte riche actif, option
+  Page stockée mais refusée à la publication.
+- Permissions, modèles, helpers, WF, API d’administration.
+- Écran LMS autonome pleine largeur (`/administrator/lms`) : catégories,
+  cours, publications, topics, leçons, paramètres.
+- Champs localisés, médias, slugs, ordre, publications multi-Spaces.
+- Formulaire de configuration de l’extension.
+- Tests : profondeur, publication, rôles, ACL, slug, type de contenu.
+
+**Lot 2 — Catalogue et fiche cours**
+
+- Composant de page `lms.course-list` : catégories, sous-catégories, vedette,
+  accès, ordre, pagination, description, prix, progression, texte vide.
+- Rendu public de la fiche cours, route, slug, 301, 404.
+- Fil d’Ariane et titre transmis à la template.
+- Premier contrôle d’accès (gratuit, rôle, payant) pour la fiche et la liste ;
+  le lot 4 finalise les commandes.
+- Tests de route, de fil, de liste et de refus.
+
+**Lot 3 — Leçon, progression et acceptation**
+
+- Route et vue leçon, coquille, barre latérale, topics, précédent/suivant.
+- Rendu du texte riche localisé, purifié à l’enregistrement.
+- Widgets Vue : validation, TTS, impression simple.
+- Progression, état « modifiée », validation.
+- Acceptation préalable, portail, preuve minimale.
+- Composant `lms.link` pour les liens cours/leçon.
+- Tests de rendu, d’accès aux leçons, de progression et d’acceptation.
+
+**Lot 4 — Accès et commandes**
+
+- Algorithme d’accès final pour la liste, la fiche et la leçon.
+- Écran Commandes : liste, création manuelle, statut, note.
+- Commandes payées, remboursements et accès.
+- Import des commandes dans le lot 5.
+- Tests de la matrice d’accès et des refus.
+
+**Lot 5 — Import Joomla et redirections**
+
+- Outil CLI, simulation, lots, reprise, rapport.
+- Catégories, cours, topics, leçons en texte riche, médias, utilisateurs,
+  commandes.
+- Table de correspondance des traductions et fusion des entrées.
+- Conversion des marqueurs en HTML statique et rapport.
+- Génération des redirections.
+- Tests sur fixtures et sur une copie de base.
+
+**Lot 6 — Visites et dataset**
+
+- Table `lms_lesson_views`, journalisation d’une visite par jour.
+- Rétention et purge.
+- Dataset Dataviz, comptages et écran Visites.
+- Tests du dataset et de la rétention.
+
+**Lot 7 — Impression et contenus avancés**
+
+- Impression avancée de la leçon et du cours.
+- Route d’impression de toutes les leçons (`[ALL_LESSONS]`).
+- Notes de bas de page et inclusion de leçon, si retenues.
+- PDF PagedJS, en-têtes/pieds avancés : à trancher, probablement reportés.
+
+**Lot 7b — Option Page du contenu de leçon**
+
+- Contrat Core `pages.managed_by`, filtres de liste et de catalogues, création
+  de page gérée (§ 4.2).
+- Composant Vue Core d’édition de page intégrable, ou lien profond avec retour
+  vers l’éditeur de leçon.
+- Autorisation d’écriture : `PAGE_CRUD` + `plg_lms__EDIT`, ou contrat Core
+  d’édition de page gérée (§ 6.2).
+- Bascule d’une leçon de `rich_text` vers `page` : convertir le HTML en
+  document v3 avec un rapport, sans perte silencieuse.
+- Création et suppression des pages gérées avec la leçon.
+- Tests : page invisible dans l’écran Pages, catalogues, retour, publication.
+
+**Lot 8 — Options**
+
+- Quizz via `plg_form` si nécessaire.
+- Diplômes et attestations.
+- Vidéo Bunny, HLS local et clés.
+- Toute fonctionnalité non retenue dans les lots 2 à 7b.
+
+**Lot 9 — Finitions**
+
+- Documentation des contrats livrés.
+- Tests de non-régression et revue de sécurité.
+- Build ESM, ZIP signé, installation propre et mise à jour.
+- Recette sur une copie de la base de production et répétition de la migration.
+
+### 10.3 Périmètre proposé
+
+**V1 — socle utilisable**
+
+- catégories, cours, topics, leçons, publications multi-Spaces ;
+- champs localisés ;
+- liste des cours, fiche cours, fil d’Ariane ;
+- leçon en texte riche, barre latérale, navigation, progression, validation,
+  acceptation ;
+- accès gratuit avec rôle facultatif, payant avec commande manuelle ;
+- écran LMS autonome ;
+- import Joomla en texte riche avec table de traductions et redirections ;
+- TTS simple et impression navigateur de base ;
+- tests et documentation des contrats livrés.
+
+**V1+ — après le socle**
+
+- option Page et éditeur de page intégré ou lien profond ;
+- impression avancée, `[ALL_LESSONS]`, notes, inclusion de leçon, PDF ;
+- visites et dataset Dataviz ;
+- vidéo Bunny et HLS local avancés ;
+- quizz via `plg_form`, diplômes et attestations.
+
+**Plus tard ou hors périmètre**
+
+- Stripe et paiement en ligne ;
+- EPUB et IA propre au LMS ;
+- SEO multilingue avancé, `hreflang`, slugs localisés ;
+- comptes auteurs par cours, ACL d’instance sur les cours.
+
+| Fonction | Proposition | Lot | À trancher |
+| --- | --- | --- | --- |
+| Écran admin | Autonome pleine largeur | 1 | Tranché |
+| Contenu de leçon | Texte riche | 1 / 3 | Tranché |
+| Option Page | Contrat Core + éditeur | 7b | Oui : plus tard ou non |
+| Catégories deux niveaux | Garder | 1 | Non |
+| Publication multi-Spaces | Garder | 1 | Oui : rôle/langue par Space |
+| Liste des cours | Composant de page | 2 | Oui : filtres et ordre |
+| Fiche cours | Route dédiée | 2 | Non |
+| Fil d’Ariane | Catégorie racine + template | 0A / 2 | Oui : topic affiché ou non |
+| Rôle cours gratuit | Facultatif | 1 / 4 | Tranché |
+| Progression | Statut + indicateur dérivé | 3 | Non |
+| Validation de leçon | Garder | 3 | Non |
+| Acceptation préalable | Garder | 3 | Non |
+| TTS | V1 simple | 3 | Oui |
+| Impression navigateur | V1 simple | 3 | Oui |
+| Impression avancée / PDF | V1+ | 7 | Oui |
+| `[ALL_LESSONS]` | V1+ | 7 | Oui |
+| Notes de bas de page | V1+ | 7 | Oui |
+| Inclusion de leçon | V1+ | 7 | Oui |
+| Tabs / Section Builder | Core Tabs | 3 | Non |
+| Vidéo Bunny | V1+ | 8 | Oui |
+| HLS local | V1+ | 8 | Oui |
+| Quizz | `plg_form` | 8 | Oui |
+| Diplômes | V1+ | 8 | Oui |
+| EPUB | Abandonné | — | Non |
+| IA orthographe | Texte riche | — | Non |
+| Stripe / paiement | Plus tard | — | Oui : quand |
+| Import commandes | Garder | 5 | Non |
+| Traductions Joomla | Table de correspondance | 5 | Tranché |
+| Visites / dataset | V1+ | 6 | Oui : détail/rétention |
+| Redirections | Core | 0C / 5 | Non |
+| Pages gérées | Core | 7b | Oui : plus tard ou non |
+
+## 11. Vérifications
+
+### 11.1 Tests unitaires
+
+- Profondeur des catégories : refus d’un troisième niveau, refus d’un parent
+  d’un autre Space.
+- Publication : Space propriétaire obligatoire, catégorie du bon Space, rôle
+  du bon Space, refus d’un cours payant avec rôle.
+- Accès : gratuit public, gratuit avec rôle, payant sans commande, payant avec
+  commande payée, commande remboursée, `access_until`, cours non publié,
+  publication absente, leçon payante en aperçu.
+- Fil d’Ariane : racine sans menu, menu d’un autre Space, niveaux activés,
+  cours/leçon courants, limite de taille, URL interne.
+- Titre : priorité contenu, repli menu, absence de sous-header.
+- Pages gérées : filtre de liste, exclusion des catalogues, création, lien
+  profond et retour interne, refus d’une URL de retour externe.
+- Redirections : normalisation du chemin et de la query, espace, activation,
+  301/302, une seule redirection, destination externe refusée, route active
+  prioritaire.
+- Import : simulation sans écriture, idempotence, rapport de marqueurs,
+  utilisateur absent, catégorie trop profonde, média sortant.
+- Commandes : création, statut, accès, refus d’un utilisateur non autorisé.
+
+### 11.2 Tests d’intégration
+
+- Migrations sur une base de test et sur une copie de base existante.
+- CRUD LMS avec ACL par Space et CSRF.
+- Routes publiques avec langue, slug, 404 et 301.
+- Rendu d’une leçon en texte riche, avec contenu localisé et contenu vide ;
+  l’option Page sera couverte au lot 7b.
+- Progression et acceptation sur un compte de test.
+- Import sur un petit jeu de fixtures Joomla.
+- Redirections sur une base de test.
+
+### 11.3 Essais manuels
+
+À réserver à Yann, sur une copie ou un environnement de test :
+
+- affichage du fil d’Ariane sur la fiche cours et la leçon, en desktop et en
+  mobile ;
+- édition du texte riche d’une leçon dans l’écran LMS autonome ;
+- parcours d’une leçon gratuite, d’un cours gratuit avec rôle et d’un cours
+  payant avec commande manuelle ;
+- TTS et impression sur les navigateurs visés ;
+- migration d’un échantillon réel et lecture du rapport.
+
+Aucun test navigateur complexe n’est construit sans demande.
+
+## 12. Documentation à tenir
+
+À la livraison des contrats :
+
+- `Docs/EXTENSIONS.md` : convention des routes publiques `{locale}`, fil
+  d’Ariane transmis à la template, écran d’administration autonome.
+- `Docs/PAGE_EDITOR.md` : pages gérées et lien profond de l’éditeur, au lot 7b.
+- `Docs/ARCHITECTURE.md` : redirections génériques, résolution après 404,
+  contrat des URL internes.
+- `Docs/CONTROLLERS.md` : convention `{locale}` pour une route publique
+  d’extension.
+- `Docs/DATAVIZ.md` : dataset `lms.lesson_views` au lot 6.
+- `Docs/IA/ETAT_DU_PROJET.md` et `Docs/IA/TRAVAUX_RESTANTS.md` : état réel de
+  l’extension et limites.
+- `version.md` : seulement les nouveautés utiles aux utilisateurs finaux.
+- `version.json` de l’extension : compatibilité et version.
+- Ce document : décisions et lots, sans journal daté.
+
+## 13. Questions ouvertes
+
+1. **Publication multi-Spaces** : rôle d’accès par Space et contenu de page
+   écrit dans le Space propriétaire ; accepte-t-on que les rôles de page
+   utilisent ceux du Space propriétaire, pas ceux du Space de publication ?
+2. **Fonctions avancées** : la liste du § 10.3 (TTS, impression, notes,
+   inclusion, quizz, diplômes, Bunny/HLS, PDF) est-elle correctement répartie
+   entre V1, V1+ et plus tard ?
+3. **Option Page** : la garder au lot 7b, ou la retirer du périmètre tant que
+   le contrat d’édition de page gérée n’est pas décidé ?
+4. **Commandes** : accès permanent par défaut, remboursement révoquant
+   l’accès ; faut-il une durée ou un renouvellement en V1 ?
+5. **Slugs** : un slug par cours/leçon pour toutes les langues en V1, ou un
+   slug localisé ?
+6. **Topic dans le fil** : masqué par défaut ; à confirmer.
+7. **Liste des cours** : filtres et ordres exacts à reprendre de l’addon
+   `tylmscourses`.

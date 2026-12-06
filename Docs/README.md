@@ -43,6 +43,7 @@ documentée ou une piste de travail ne constitue pas une fonctionnalité livrée
 | Retrouver les limites transverses et pistes encore ouvertes | [Travaux restants](IA/TRAVAUX_RESTANTS.md) |
 | Construire et signer le ZIP de production d’une extension | [Build des extensions](../build_extensions/README.md) |
 | Conception et lots du serveur TyCatalog et du client Core de catalogues | [Chantier TyCatalog](IA/CurrentWorks/TYCATALOG.md) |
+| Concevoir l’extension LMS, ses pages publiques et son fil d’Ariane | [Chantier LMS](IA/CurrentWorks/LMS.md) |
 | Concevoir le moteur d'automatisation, le langage de scénarios et son registre d'actions | [Chantier Automatisation](IA/CurrentWorks/AUTOMATION.md) |
 | Concevoir la file de jobs différés, son worker et ses déclencheurs | [Chantier Job Queue](IA/CurrentWorks/JOB_QUEUE.md) |
 | Concevoir le journal d’événements et les notifications utilisateur | [Chantier Journal et notifications](IA/CurrentWorks/EVENT_LOG_NOTIFICATIONS.md) |
