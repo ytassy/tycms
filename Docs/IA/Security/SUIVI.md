@@ -30,8 +30,8 @@ avec une autre IA choisie par Yann. Les preuves existantes restent attachées
 | 11 — Réseau, IA et e-mails | Passage ciblé [11-réseau-D](Reports/LOT-11-RESEAU.md) terminé | SEC-041 à SEC-045 UnderReview, SMTP prioritaire. SDK Google, effets IA, politiques de déploiement et autres clients à couvrir |
 | 12 — Automatisation, MCP et jobs | Passages ciblés [12-MCP-D](Reports/LOT-12-MCP.md) et [12-jobs-D](Reports/LOT-12-JOBS.md) terminés | SEC-024 à SEC-029 UnderReview. Transitoire, déclencheurs d'automatisation, catalogue complet des actions et vérifications SQL en concurrence restent ouverts |
 | 13 — Chiffrement et confidentialité | Passage ciblé [13-notifications-D](Reports/LOT-13-NOTIFICATIONS.md) terminé | SEC-037 à SEC-040 UnderReview, révocation API prioritaire. Rotation, traces autonomes, rétention effective et réseau restent à examiner |
-| 13-tracking — Collecte d'audience | [Cadrage établi](Reports/LOT-13-TRACKING-DATAVIZ.md#tracking), D à lancer | Capacités navigateur et opt-out, Space, données et purge, confiance proxy et GeoLite2 |
-| 13-dataviz — Requêtes et publication | [Cadrage établi](Reports/LOT-13-TRACKING-DATAVIZ.md#dataviz), D à lancer | ACL et Space, SQL libre, rôle et jeton des pages, diffusion des données Tracking |
+| 13-tracking — Collecte d'audience | [Détection partielle](Reports/LOT-13-TRACKING-DATAVIZ.md#réception-tracking) | SEC-068 UnderReview. Concurrence et purge, confidentialité des données, confiance proxy et GeoLite2 à compléter |
+| 13-dataviz — Requêtes et publication | [Détection partielle](Reports/LOT-13-TRACKING-DATAVIZ.md#détection-d--diffusion-et-réception-des-événements) | SEC-066/067 UnderReview. Validations SQL, déverrouillage d'édition et budgets à compléter |
 | 14 — Build et distribution | Passage ciblé [14-catalogues-D](Reports/LOT-14-CATALOGUES.md) terminé | SEC-033 à SEC-036 UnderReview. Concurrence et interruptions, build complet, distribution système et hébergement à examiner |
 | 15 — Updater et récupération | À lancer | Moteur autonome, sauvegardes, états et interruptions |
 | 16 — Configuration et déploiement | À lancer | Défauts versionnés, puis installation réelle de Yann avec lui |
@@ -124,6 +124,9 @@ PHP et leur exposition au navigateur/serveur sont qualifiés séparément au lot
 | [SEC-063](Findings/UnderReview/SEC-063.md) | Ancien dossier média recréé pendant un renommage — 10/16 | Incohérence base-disque potentielle | Chargement des Spaces et compensation lus | Vérifier le contrat entre création et déplacement | UnderReview |
 | [SEC-064](Findings/UnderReview/SEC-064.md) | Règles Apache des polices absentes du ZIP système — 02/10/16 | Dépend des règles de diffusion existantes | Fichier suivi et sélection de build vérifiés statiquement | Contrôler un artefact produit | UnderReview |
 | [SEC-065](Findings/UnderReview/SEC-065.md) | Taille des fichiers de clé HLS contrôlée après lecture — 10/16 | Dépend des fichiers et des ressources serveur | Lecture et vérification de format suivies | Vérifier le contrat de lecture bornée | UnderReview |
+| [SEC-066](Findings/UnderReview/SEC-066.md) | Visibilité de la page non revérifiée au rafraîchissement DataViz — 03/04/13 | Divulgation conditionnée aux données, à la durée du jeton et aux droits conservés | Rendu, vérification du jeton et workflow lus | Préciser le délai de révocation attendu | UnderReview |
+| [SEC-067](Findings/UnderReview/SEC-067.md) | Délégation de diffusion des datasets SQL aux dashboards — 04/08/13 | Portée dépendant du SQL enregistré et de l'audience | Autorisation d'édition, sélection par Space et lecture publique suivies | Clarifier le contrat de publication | UnderReview |
+| [SEC-068](Findings/UnderReview/SEC-068.md) | Refus de suivi et inactivité non réappliqués par le récepteur Tracking — 03/06/13 | Collecte potentielle après refus ou inactivité pour une capacité déjà émise | Collecteur, opt-out et récepteur lus | Préciser le comportement des pages déjà chargées | UnderReview |
 
 États d'une fiche : à confirmer, en attente de décision, correction autorisée,
 corrigée à vérifier, vérifiée, risque accepté, reportée ou écartée avec motif.

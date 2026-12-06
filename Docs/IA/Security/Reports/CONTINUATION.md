@@ -22,10 +22,11 @@ les étapes minimales pour la confirmer ou la réfuter. Les preuves acquises
 restent conservées. Pas de correction ni accès actif à la production.
 
 Révision de cadrage de Tracking et DataViz `0d83f07eff4e926986361b552fc06dc37f4e454b`.
-Leur périmètre, leurs routes et les contrôles à suivre sont consignés dans
-le [cadrage 13-tracking / 13-dataviz](LOT-13-TRACKING-DATAVIZ.md). Yann prévoit
-de committer ces documents avant la reprise de l'analyse en D. Les rapports et
-preuves existants restent attachés à leur révision.
+Le premier passage D a suivi la diffusion des datasets et la réception des
+événements à la révision `0a8d184bb44494a1f4e7f2def10094c0ae8a8aa6b`.
+SEC-066 à SEC-068 sont UnderReview. Le périmètre lu et les limites sont
+consignés dans le [rapport 13-tracking / 13-dataviz](LOT-13-TRACKING-DATAVIZ.md).
+Les rapports et preuves existants restent attachés à leur révision.
 Les rapports précisent les blocs déjà lus ; ne pas tout relire ni réexécuter
 les anciennes preuves pour reprendre. Voir aussi les limites du lot 04.
 
@@ -161,10 +162,10 @@ polices) et SEC-065 (lecture des clés HLS) restent UnderReview.
 SEC-056 reste prioritaire pour la confirmation distincte.
 Les règles statiques et les limites déployées restent au lot 16.
 
-À la prochaine reprise, comparer les sources de Tracking et DataViz à leur
-révision de cadrage et commencer par la frontière entre les datasets Tracking
-et la diffusion DataViz. Suivre ensuite la collecte et la rétention, les ACL
-et les Spaces, les requêtes SQL et la publication. Le [lot 15](../PLAN.md#15--updater-migrations-sauvegarde-et-restauration)
+À la prochaine reprise, poursuivre les plafonds, la concurrence et la
+rétention Tracking, puis le déverrouillage du SQL d'administration, la
+validation SQL et les budgets DataViz. La frontière de diffusion et la
+réception des événements sont consignées dans le rapport. Le [lot 15](../PLAN.md#15--updater-migrations-sauvegarde-et-restauration)
 reste à lancer sur l'Updater, des paquets vérifiés à l'activation et à la
 récupération après échec.
 

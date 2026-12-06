@@ -19,8 +19,10 @@ pas les routes observées sur l'installation hébergée.
 Les extensions Core Tracking et DataViz ont un cadrage complémentaire sur la
 révision `0d83f07`. Il recense leurs fichiers et 24 déclarations HTTP, et situe
 la frontière entre collecte d'audience, requêtes et diffusion de tableaux de
-bord. L'analyse de détection de ces deux sous-lots reste à faire.
-[Cadrage Tracking et DataViz](Reports/LOT-13-TRACKING-DATAVIZ.md)
+bord. Un premier passage de détection documente SEC-066 à SEC-068 sur la
+révocation de la visibilité des pages, la diffusion des datasets SQL et
+l'application du refus ou de l'inactivité à la réception des événements.
+[Cadrage et détection Tracking/DataViz](Reports/LOT-13-TRACKING-DATAVIZ.md)
 
 Le cadrage remplace les descriptions dépassées ; Git conserve leur historique.
 Les preuves utiles restent liées à leur révision. Le [lot 04](Reports/LOT-04.md)

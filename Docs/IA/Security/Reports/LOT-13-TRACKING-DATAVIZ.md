@@ -1,9 +1,10 @@
 # Cadrage sécurité de Tracking et DataViz
 
 Révision des sources `0d83f07eff4e926986361b552fc06dc37f4e454b`. Les sous-lots
-`13-tracking` et `13-dataviz` sont cadrés. Leur analyse de détection (D) reste
-à lancer. Les inventaires donnent le SHA-256 des fichiers versionnés relevés,
-y compris les intégrations directes et les tests existants.
+`13-tracking` et `13-dataviz` sont en détection partielle. Le premier passage
+suit la diffusion des datasets et la réception des événements navigateur.
+Les inventaires donnent le SHA-256 des fichiers versionnés relevés, y compris
+les intégrations directes et les tests existants.
 [Tracking](../Inventories/TRACKING.csv) · [DataViz](../Inventories/DATAVIZ.csv)
 
 Les deux extensions Core sont chargées par défaut en `vdev` et peuvent être
@@ -59,28 +60,89 @@ initial. Sa réévaluation après émission du jeton fait partie de la revue.
 | Exécution SQL | Suivre les paramètres jusqu'à la requête préparée, le garde SQL et la transaction en lecture seule. Vérifier l'accès aux tables et aux colonnes, l'exécution différée d'un dataset enregistré, les erreurs, les budgets et la capacité déclarée du SQL libre à lire hors Space. | 08, 13, 16 |
 | Publication et rendu | Rapprocher catalogue, aperçu, page publiée et rafraîchissement. Examiner la révocation de l'accès à la page, le rôle au moment de la lecture, les caches, les paramètres, les résultats envoyés au navigateur et le rendu Vue/ECharts. | 03, 04, 09, 13 |
 
-## Frontière Tracking → DataViz
+## Détection D — Diffusion et réception des événements
 
-Suivre les trois définitions de `TrackingDatasets` via `DatasetRegistry`, le
-moteur de requêtes et les vues publiques. Vérifier le Space imposé aux requêtes
-et aux jointures, les colonnes d'audience disponibles, les droits sur les
-datasets et la différence de périmètre entre fournisseur versionné et SQL libre.
-Les trois définitions déclarent `plg_tracking__VIEW`. Le moteur prend un
-chemin distinct en mode page (`authorizedForPage`). Vérifier qui peut publier
-un graphique d'audience et ce que reçoit un visiteur, avec et sans rôle de
-consultation du dashboard. Relire les tests
-existants de collecte, de datasets Tracking, d'ACL, de jetons et de dashboards
-pour identifier les cas déjà couverts.
+Lecture statique sur `0a8d184bb44494a1f4e7f2def10094c0ae8a8aa6b`. Cette
+révision ajoute au cadrage les documents d'audit uniquement.
+
+| Fiche | Observation statique | Limite de la preuve |
+| --- | --- | --- |
+| [SEC-066](../Findings/UnderReview/SEC-066.md) | La publication de la page et la visibilité du bloc sont contrôlées à l'émission du jeton. L'API revérifie le dashboard et son rôle, sans relire la page. | Fenêtre documentée, jusqu'à une heure après émission. L'impact dépend de l'audience et des données. |
+| [SEC-067](../Findings/UnderReview/SEC-067.md) | Les droits du dashboard cadrent la diffusion d'un dataset SQL existant. Le Space de l'enregistrement borne le choix du dataset, tandis que son SQL peut lire d'autres Spaces. | L'écart dépend des règles de délégation attendues et des requêtes réellement enregistrées. |
+| [SEC-068](../Findings/UnderReview/SEC-068.md) | Le récepteur Tracking revérifie la configuration du Space, sans appliquer le refus courant ni le seuil d'inactivité du collecteur. | Les écritures supposent une capacité déjà émise et des événements JavaScript autorisés dans le Space. |
+
+### Datasets et audience
+
+`DatasetRegistry` enregistre les trois définitions de `TrackingDatasets`.
+Le catalogue applique `plg_dataviz__VIEW` puis la permission du dataset.
+En mode page, `DatasetQueryEngine::compile()` omet le premier contrôle mais
+`compileNativeDataset()` applique toujours `plg_tracking__VIEW` au Space du
+dashboard. Ce contrôle a lieu lors de la validation des widgets et au calcul
+des résultats. Un rôle de dashboard seul ne suffit donc pas à lire les
+datasets Tracking natifs. Le chemin de rendu ne donne alors pas les lignes.
+
+Les trois requêtes filtrent leur propre `space_id`, et le moteur applique
+aussi le filtre externe prévu pour les datasets cloisonnés. Les jointures de
+`pageviews` et `events` vers les sessions exigent le même Space. La clé de
+session, l'IP, `visitor_id` et `user_id` sont absents des colonnes exposées.
+Selon le graphique configuré, les résultats peuvent conserver des identifiants
+de session, des dates, des chemins, des localisations ou des libellés
+d'événement. Ils sont transmis au navigateur dans le HTML initial et dans la
+réponse au rafraîchissement. Les graphiques et les datasets SQL enregistrés
+sont recherchés par identifiant et Space. Le filtrage des lignes internes à un
+dataset SQL libre relève de sa définition (SEC-067).
+
+### Entrée publique et limites
+
+L'API de rafraîchissement relève du CSRF automatique du runner. Le code rend
+les propriétés du composant en JSON avec échappement des caractères HTML et
+utilise les réponses HTML et JSON du framework avec `private, no-store`.
+Ces contrôles s'ajoutent à ceux du dashboard, sans prolonger au rafraîchissement
+la visibilité du bloc appliquée au rendu. Le filtre de rôle est évalué sur le
+Space du dashboard et suit l'héritage des rôles des Spaces parents. Le
+composant Vue reçoit les lignes de tous les widgets calculés, y compris ceux
+des onglets inactifs. L'onglet filtre l'affichage, pas l'audience des données.
+
+Le moteur limite chaque résultat à 5 000 lignes au maximum et tente de limiter
+la durée de chaque instruction. Le workflow peut calculer jusqu'à 30 widgets
+par lecture. La limite globale de travail et les limites en déploiement
+restent à qualifier lors de la revue du moteur SQL. Le guide indique l'absence
+de limitation de débit sur les routes publiques DataViz.
+
+### Réception Tracking
+
+La clé aléatoire du tag désigne une session existante. Le récepteur reprend le
+Space de cette session et vérifie le rattachement de la page, sauf pour la
+taille d'écran qui est une donnée de session. Le contrôle facultatif de
+`Origin` compare l'hôte. Le corps est plafonné côté récepteur après lecture et
+décodage par le framework (SEC-049). Le refus de suivi et l'inactivité ne sont
+pas réappliqués à la réception (SEC-068). Les plafonds concurrents, le calcul du
+temps et la purge restent à examiner ensemble avant de conclure sur leur
+effet sur les statistiques.
+
+### Contrôles effectués
+
+Les tests existants de requêtes DataViz couvrent le filtre de Space. Les tests
+du fournisseur vérifient les définitions de Tracking et l'absence des colonnes
+techniques sensibles. Les tests du dashboard couvrent un rôle requis, les
+appels directs au contrôleur et les jetons signés. Les tests de collecte
+exercent le refus au rendu et plusieurs beacons ordinaires. Ces tests ont été
+lus statiquement. La révocation de la page, la diffusion d'un dataset SQL et
+un refus posé après émission d'une capacité Tracking restent à confirmer.
+
+La reprise porte sur la rétention et la concurrence de Tracking, puis la
+validation SQL de DataViz, le déverrouillage d'édition et les budgets de requête.
+La confiance proxy, GeoLite2, le rendu ECharts installé et les règles de cache
+en déploiement restent ouverts.
 
 ## Documentation et limites
 
 - La configuration d'exemple annonce encore que DataViz est livré sans écran.
   Les éditeurs Vue et le composant de page sont présents dans les sources.
 - Le guide Tracking qualifie encore `plg_tracking__VIEW` de permission pour
-  de futurs datasets. Trois datasets existent déjà. Leur accès effectif et
-  l'articulation des permissions Tracking et DataViz restent à établir en D.
+  de futurs datasets. Les trois datasets existants l'exigent au catalogue,
+  en aperçu et au rendu public.
 - Le guide DataViz décrit `plg_dataviz__SQL` et le jeton pour créer un dataset
   SQL. `WFDataVizDataset` exige également `plg_dataviz__EDIT`.
-- Les routes ci-dessus proviennent des attributs des contrôleurs. La présente
-  étape relève les sources et les frontières à examiner. Aucun essai applicatif
-  ou de production n'a été exécuté et aucun constat SEC n'est ouvert ici.
+- Les routes proviennent des attributs des contrôleurs. Le passage est statique.
+  Aucun essai applicatif ou de production n'a été exécuté.

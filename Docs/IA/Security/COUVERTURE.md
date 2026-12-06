@@ -163,9 +163,12 @@ Les inventaires [Tracking](Inventories/TRACKING.csv) et
 [DataViz](Inventories/DATAVIZ.csv) relèvent les sources à la révision `0d83f07`.
 Ils complètent les inventaires historiques. Le
 [cadrage](Reports/LOT-13-TRACKING-DATAVIZ.md) relie les entrées HTTP, hooks,
-datasets et sorties publiques aux lots 03, 04, 08, 09, 11 à 14 et 16. L'analyse
-reste à lancer, y compris les contrôles d'ACL, de séparation des Spaces et de
-divulgation de données à travers les tableaux de bord.
+datasets et sorties publiques aux lots 03, 04, 06, 08, 09, 11 à 14 et 16.
+Le [passage de détection](Reports/LOT-13-TRACKING-DATAVIZ.md#détection-d--diffusion-et-réception-des-événements)
+couvre le parcours des datasets natifs et SQL jusqu'aux tableaux de bord et la
+réception des événements navigateur. SEC-066 à SEC-068 restent UnderReview.
+La validation SQL complète, les budgets, la concurrence et le cycle de vie
+des données Tracking restent à examiner.
 
 ## Surfaces à examiner et responsabilité
 
