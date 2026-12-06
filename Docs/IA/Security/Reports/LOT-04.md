@@ -142,7 +142,7 @@ et ses effets : lots 09/10/12 et contrôle de l'hébergement restent nécessaire
 
 ## Configuration des extensions
 
-Relecture statique à la révision `089b5bf5ec9d40838cdf96ec364c48129c315766b`,
+Relecture statique à la révision `89b5bf5ec9d40838cdf96ec364c48129c315766b`,
 après le changement `a4c2850`. `BaseExtension::getConfigEditPermissions()`
 retourne par défaut `plg_core__ROOT` pour la consultation et la sauvegarde du
 formulaire dans `WFExtensions`. ROOT est vérifié sur le Space 1 comme droit de

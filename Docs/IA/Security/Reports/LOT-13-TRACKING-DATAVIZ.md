@@ -66,7 +66,7 @@ initial. Sa réévaluation après émission du jeton fait partie de la revue.
 
 ## Détection D — Diffusion et réception des événements
 
-Lecture statique sur `0a8d184bb44494a1f4e7f2def10094c0ae8a8aa6b`. Cette
+Lecture statique sur `a8d184bb44494a1f4e7f2def10094c0ae8a8aa6b`. Cette
 révision ajoute au cadrage les documents d'audit uniquement.
 
 | Fiche | Observation statique | Limite de la preuve |
@@ -120,9 +120,7 @@ Space de cette session et vérifie le rattachement de la page, sauf pour la
 taille d'écran qui est une donnée de session. Le contrôle facultatif de
 `Origin` compare l'hôte. Le corps est plafonné côté récepteur après lecture et
 décodage par le framework (SEC-049). Le refus de suivi et l'inactivité ne sont
-pas réappliqués à la réception (SEC-068). Les plafonds concurrents, le calcul du
-temps et la purge restent à examiner ensemble avant de conclure sur leur
-effet sur les statistiques.
+pas réappliqués à la réception (SEC-068).
 
 ### Contrôles effectués
 
@@ -134,10 +132,46 @@ exercent le refus au rendu et plusieurs beacons ordinaires. Ces tests ont été
 lus statiquement. La révocation de la page, la diffusion d'un dataset SQL et
 un refus posé après émission d'une capacité Tracking restent à confirmer.
 
-La reprise porte sur la rétention et la concurrence de Tracking, puis la
-validation SQL de DataViz, le déverrouillage d'édition et les budgets de requête.
-La confiance proxy, GeoLite2, le rendu ECharts installé et les règles de cache
-en déploiement restent ouverts.
+## Détection D — Concurrence et rétention Tracking
+
+Lecture statique sur `6bf989f726cdce20caff11bf54c4fbacde5e7fa3`. Les sources
+Tracking de cette révision sont identiques à celles du cadrage.
+
+| Fiche | Observation statique | Limite de la preuve |
+| --- | --- | --- |
+| [SEC-069](../Findings/UnderReview/SEC-069.md) | Le plafond général se décide sur le compteur lu avant l'écriture. La limite des événements stockés dépend aussi de l'état visible lors du comptage. | Niveau d'isolation, concurrence réelle et présence des colonnes `1.0.1` à qualifier. |
+| [SEC-070](../Findings/UnderReview/SEC-070.md) | Les écritures du temps, des deltas et du score peuvent reposer sur un état périmé. L'incrément de pages du collecteur suit également une lecture suivie d'une écriture. | L'écart entre durée de page, durée de session et score dépend du chevauchement des requêtes. La purge par score est optionnelle. |
+| [SEC-071](../Findings/UnderReview/SEC-071.md) | Une exception SQL arrête la boucle de purge pour les Spaces suivants. L'erreur figure dans le résultat Tracking et le journal, tandis que le résultat global du CRON peut rester `ok`. | Dépend d'une erreur de suppression et de la supervision effective. |
+
+Le runner ouvre une transaction pour l'API d'événements. L'écriture du
+compteur intervient avant la lecture de la page et la mise à jour des données.
+La transaction groupe les écritures, tandis que les décisions sur les
+compteurs et les agrégats peuvent provenir de lectures antérieures. Le
+collecteur au rendu intervient avant la transaction du contrôleur. Le mode
+de session SQL ne garde pas de verrou sur toute la requête. Le comportement
+en mode session PHP dépend de la configuration effective. La connexion SQL
+fixe son fuseau à UTC pour les compteurs et les dates de rétention.
+
+La rétention charge les configurations Tracking enregistrées par Space et
+écarte celles qui sont illisibles ou invalides. Elle applique les seuils à
+`started_at` : un beacon qui actualise `last_seen_at` ne prolonge donc pas la
+rétention d'une ancienne session. La purge reste applicable après désactivation
+de la collecte si l'extension reste chargée et sa configuration est présente.
+Les clés étrangères suppriment les pages et événements à partir de la session.
+Chaque règle est bornée à dix lots de 1 000 sessions par Space. Cette borne
+porte sur les sessions, tandis que le volume de lignes enfants et le budget
+global de tous les Spaces dépendent des données. Le CRON ne prend pas de verrou
+global sur ce traitement. Les requêtes bornent chaque suppression et reprennent
+au prochain créneau horaire.
+
+Les tests existants de collecte couvrent des beacons séquentiels, le compteur,
+le temps de page et la purge d'une session ancienne avec ses pages. Relecture
+statique uniquement. Les chevauchements, plafonds de charge et échecs partiels
+du CRON restent à confirmer. [Tests existants](../../../../src/tests/Integration/TrackingCollectionIntegrationTest.php)
+
+La reprise porte sur le déverrouillage du SQL d'administration DataViz, la
+validation SQL et les budgets de requête. La confiance proxy, GeoLite2, le
+rendu ECharts installé et les règles de cache en déploiement restent ouverts.
 
 ## Documentation et limites
 

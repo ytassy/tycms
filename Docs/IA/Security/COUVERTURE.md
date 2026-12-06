@@ -166,9 +166,10 @@ Ils complètent les inventaires historiques. Le
 datasets et sorties publiques aux lots 03, 04, 06, 08, 09, 11 à 14 et 16.
 Le [passage de détection](Reports/LOT-13-TRACKING-DATAVIZ.md#détection-d--diffusion-et-réception-des-événements)
 couvre le parcours des datasets natifs et SQL jusqu'aux tableaux de bord et la
-réception des événements navigateur. SEC-066 à SEC-068 restent UnderReview.
-La validation SQL complète, les budgets, la concurrence et le cycle de vie
-des données Tracking restent à examiner.
+réception des événements navigateur. La [relecture de la concurrence et de la rétention](Reports/LOT-13-TRACKING-DATAVIZ.md#détection-d--concurrence-et-rétention-tracking)
+complète le cycle de vie des données Tracking. SEC-066 à SEC-071 restent
+UnderReview. Le SQL DataViz, les budgets, les proxies et GeoLite2 restent à
+examiner.
 
 ## Surfaces à examiner et responsabilité
 
