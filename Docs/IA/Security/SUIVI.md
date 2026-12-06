@@ -20,7 +20,7 @@ avec une autre IA choisie par Yann. Les preuves existantes restent attachées
 | 01 — Modèle de menace et couverture | Cadrage local actualisé | Inventaires et frontières à éprouver, aucune validation de sécurité |
 | 02 — Dépendances et secrets exposés | [Reprise ciblée des verrous et du build](Reports/LOT-02.md#verrous-et-build-courants) terminée | SEC-046/047 à confirmer, SEC-006 écartée sur l'avis retiré. Images réelles, transitives embarquées, ZIP et secrets restent partiels |
 | 03 — HTTP, routage, CSRF | [Passage ciblé des exceptions terminé](Reports/LOT-03.md#exceptions-http-et-téléchargements-courants) | SEC-048/049/050 UnderReview. SEC-009/010 et DOC-003 restent ouverts, vérification de déploiement au lot 16 |
-| 04 — ACL et Spaces | [04-D passage ciblé terminé](Reports/LOT-04.md), puis [relecture des ACL de configuration d'extension](Reports/LOT-04.md#configuration-des-extensions) sur `89b5bf5` | SEC-013 confirmé sur son périmètre. SEC-014 accepté. SEC-015/016/017 UnderReview. Défaut ROOT des configurations vérifié statiquement, migration en déploiement à vérifier au lot 16 |
+| 04 — ACL et Spaces | [04-D passage ciblé terminé](Reports/LOT-04.md), puis [relecture des ACL de configuration d'extension](Reports/LOT-04.md#configuration-des-extensions) sur `89b5bf5` | Correctif SEC-013 vérifié unitairement. SEC-014 accepté. SEC-015/016/017 UnderReview. Défaut ROOT des configurations vérifié statiquement, migration en déploiement à vérifier au lot 16 |
 | 05 — Comptes et authentification | 05-D passage ciblé terminé — [rapport](Reports/LOT-05.md), révision `9e6a389` ; C/R différées | SEC-018 à SEC-022 UnderReview, priorité ROOT/SMTP ; confirmations isolées à transmettre. SSO complet, sessions et hébergement non validés |
 | 06 — Sessions | 06-D passage ciblé terminé — [rapport](Reports/LOT-06.md), révision `8fd311b` ; C/R différées | SEC-023 UnderReview : session SQL inactive rafraîchie avant purge. SEC-013/021 rapprochés ; PHP effectif, concurrence, navigateur et hébergement non vérifiés |
 | 07 — SSO et OAuth | [Passage ciblé de détection terminé](Reports/LOT-07.md) | SEC-051 à SEC-055 UnderReview. Configurations réelles, retours multi-fournisseurs et concurrence à vérifier |
@@ -71,7 +71,7 @@ PHP et leur exposition au navigateur/serveur sont qualifiés séparément au lot
 | [SEC-010](Findings/UnderReview/SEC-010.md) | Confiance des en-têtes Host/proxy — 03/07/16 | Modérée potentielle | Contexte/Space influencés dans PHP ; serveur non attesté | Mutualisé cible, protection normalement attendue, non vérifiée | UnderReview, aucun risque accepté |
 | [SEC-011](Findings/Resolved/SEC-011.md) | Redirection hors site sur URI ambiguë — 03/16 | Modérée potentielle | Contrat de réponse et repli testés ; chemin/query légitime préservés | Redirection interne par défaut, départ SSO explicite autorisés | Corrigée et vérifiée localement ; serveur non éprouvé |
 | [SEC-012](Findings/Resolved/SEC-012.md) | Entrée tableau dans un paramètre scalaire — 03/08 | Faible | Refus tableaux/objets et API 400 sans contrôleur ni SQL | Validation de forme et erreur client 400 autorisées | Corrigée et vérifiée localement |
-| [SEC-013](Findings/Confirmed/SEC-013.md) | Blocage du compte et exécution auteur — 04/05/06/12 | Élevée selon permissions/scénarios publiés | Chaîne statique et sonde unitaire ; autorisation encore accordée au compte bloqué, refus après retrait de permission | Yann exige la suspension des exécutions sous le compte bloqué | Défaut confirmé localement ; correctif non réalisé |
+| [SEC-013](Findings/Resolved/SEC-013.md) | Blocage du compte et exécution auteur — 04/05/06/12 | Élevée selon permissions/scénarios publiés | Groupe PHPUnit `SEC-013`, scénarios, actions, jobs et sessions PHP | Suspendre les exécutions sous le compte bloqué. Livrer les e-mails déjà acceptés dans la file. | Correctif vérifié unitairement. Intégration et déploiement à vérifier. |
 | [SEC-014](Findings/AcceptedRisks/SEC-014.md) | Suppression de compte et rôle direct hors des Spaces MEMBER — 04/08 | Impact potentiel modéré | Chaîne statique ; cascade SQL non reproduite | Conserver les conditions actuelles et leur effet global sur les autres rôles | Effet global accepté explicitement ; aucun correctif demandé |
 | [SEC-015](Findings/UnderReview/SEC-015.md) | Délégation contournable via réglages d'inscription — 04/05/08 | Élevée potentielle selon droits transmis | Chaîne statique, aucune reproduction | Confirmation différée, aucune décision de correction | UnderReview |
 | [SEC-016](Findings/UnderReview/SEC-016.md) | Retrait de droits hérités par détachement d'un groupe — 04/12 | Modérée potentielle | Chaîne statique ; règle de retrait à qualifier ; parentId omis devient 0 dans l'action | Confirmation différée, aucune décision de correction | UnderReview |
@@ -226,7 +226,8 @@ Risques résiduels et conditions de réouverture.
   confirmation distincte par Yann ou une autre IA. Aucun nouveau test/sonde
   pendant D. Conserver les preuves acquises, sans déclasser les défauts établis.
 - Décision de Yann avant correction ; SEC-014 conserve les conditions de
-  suppression actuelles et leur effet global. SEC-013 reste un défaut à corriger.
+  suppression actuelles et leur effet global. Le correctif SEC-013 est vérifié
+  unitairement sur le périmètre décidé.
 - Contrôles proportionnés ; confier les essais visuels simples à Yann et lui
   demander son aide avant un banc navigateur complexe ou un contrôle externe.
 - Médias/HLS publics par URL ; administrateurs de Space et auteurs de scénarios

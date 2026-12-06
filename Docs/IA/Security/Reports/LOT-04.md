@@ -35,7 +35,7 @@ ne constitue pas une confirmation de sécurité du bloc.
 
 | Fiche | Conclusion actuelle | Travail restant |
 | --- | --- | --- |
-| [SEC-013](../Findings/Confirmed/SEC-013.md) | Compte auteur bloqué encore autorisé ; Yann exige la suspension | Correction distincte puis orchestration complète ; sessions PHP et cache des jobs à traiter selon périmètre décidé |
+| [SEC-013](../Findings/Resolved/SEC-013.md) | Compte auteur bloqué encore autorisé ; Yann exige la suspension | Correctif distinct vérifié unitairement. Orchestration complète à vérifier. |
 | [SEC-014](../Findings/AcceptedRisks/SEC-014.md) | Suppression globale conservée explicitement, même pour des rôles hors Spaces MEMBER | Aucun correctif demandé ; la cascade SQL reste décrite statiquement |
 | [SEC-015](../Findings/UnderReview/SEC-015.md) | Réglages d'inscription pouvant transmettre des permissions non détenues par l'administrateur | Confirmation prioritaire : rôle/groupe non ROOT, création administrative, refus manuel témoin |
 | [SEC-016](../Findings/UnderReview/SEC-016.md) | Détachement d'un groupe pouvant retirer des droits hérités hors délégation ; parentId omis devient 0 dans l'action | Qualifier règle de retrait et confirmer WF/action ; ROOT est protégé |

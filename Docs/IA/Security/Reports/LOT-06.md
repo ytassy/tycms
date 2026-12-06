@@ -48,11 +48,10 @@ en mémoire ; la concurrence avec rotation/révocation n'est pas validée ici.
   changement de mot de passe ne révoque pas les sessions dans le code lu.
   Le chargement SQL ne lie pas non plus la session au hash courant. La piste
   reste UnderReview ; pas de session ancienne rejouée ni nouveau test.
-- [SEC-013](../Findings/Confirmed/SEC-013.md) : en mode PHP, les autres sessions
-  ne sont pas détruites au blocage, et le calcul ACL lu ne filtre pas `blocked`.
-  Le cas navigateur reste une variante statique déjà décrite dans la fiche ;
-  les WF comme Mon compte refusent explicitement le compte bloqué. La preuve
-  acquise sur les scénarios auteur n'est pas étendue à un navigateur réel.
+- [SEC-013](../Findings/Resolved/SEC-013.md) : en mode PHP, les autres sessions
+  n'étaient pas invalidées lors de leur reprise. Le correctif impose ce contrôle
+  à la reprise pendant le blocage. Il est vérifié unitairement, et l'essai sur
+  navigateur reste à faire.
 - [SEC-009](../Findings/Confirmed/SEC-009.md) : le logout détruit l'état de la
   session, mais son déclenchement GET reste le défaut déjà établi au lot 03.
   En PHP, destroy ne supprime pas explicitement le cookie ; cela ne prouve

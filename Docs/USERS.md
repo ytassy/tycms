@@ -115,8 +115,13 @@ s'applique immédiatement et affiche son résultat sur place.
 `USERS_ADMIN` sur `users.space_id` permet de changer le mot de passe et de
 supprimer un lien SSO. La suppression du dernier lien d'un fournisseur supprime
 aussi son jeton OAuth. Le rôle Root reçoit `USERS_ADMIN` par la migration
-Core 1.0.7. Bloquer un compte révoque ses sessions et empêche les connexions
-locales et SSO ; on ne peut pas bloquer son propre compte.
+Core 1.0.7. Le blocage empêche les connexions locales et SSO, les nouveaux
+scénarios exécutés sous ce compte ainsi que les jobs portant ce compte.
+Les e-mails déjà mis en file par un scénario suivent leur livraison habituelle.
+Le blocage supprime les sessions stockées en base. En stockage PHP, une session
+présentée pendant le blocage est vidée à sa reprise. Une session PHP restée
+inutilisée pendant tout le blocage peut redevenir utilisable au déblocage.
+On ne peut pas bloquer son propre compte.
 
 ## Espaces, rôles et groupes
 

@@ -67,10 +67,16 @@ final class RegistryActionDispatcher extends BaseHelper implements ActionDispatc
             true,
         );
 
+        // Le statut du compte est relu à chaque action, même sans permission
+        // déclarée et même si le contexte ACL du run est déjà en mémoire.
+        if ($isAccountPrincipal && (!is_int($principalId)
+            || $principalId <= 0
+            || !$this->sessionManager->isUserActive($principalId))) {
+            throw ValueTools::error(DiagnosticCode::ACCESS_DENIED, 'Compte d’exécution indisponible.', $span);
+        }
+
         foreach ($definition->requiredPermissions as $permission) {
             if (!$isAccountPrincipal
-                || !is_int($principalId)
-                || $principalId <= 0
                 || !$this->coreAclHelper->userHasGlobalPermission($principalId, $permission, $spaceId)) {
                 throw ValueTools::error(
                     DiagnosticCode::ACCESS_DENIED,

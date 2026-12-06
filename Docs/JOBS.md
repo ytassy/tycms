@@ -260,7 +260,11 @@ identifiants de 1 à 999 sont réservés : leur suppression est refusée en dur.
 
 Chaque exécution construit une `Application` isolée, avec la configuration
 clonée et sans routes. Les jobs d'un même tick qui partagent principal et Space
-partagent cette application.
+partagent cette application. Pour les principaux `user` et `system`, le worker
+vérifie avant chaque job que le compte existe et reste actif. Un compte
+indisponible cause un échec définitif `JOB_PRINCIPAL_UNAVAILABLE`.
+Les e-mails déjà confiés à la file par Automation s'exécutent avec
+`principal=none`.
 
 ## Cycle d'exécution
 

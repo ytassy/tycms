@@ -46,4 +46,5 @@ Ce document présente uniquement les changements utiles aux utilisateurs de Tycm
 
 ## Corrections
 
+- Sécurité : le blocage d’un compte suspend les nouveaux scénarios et les jobs qui portent son identité. Une session stockée par PHP est fermée si elle est présentée pendant le blocage. Les e-mails déjà mis en file continuent d’être livrés.
 - Automatisation : l'action `core::listUsers` accepte à nouveau ses quatre paramètres (`page`, `perPage`, `search`, `type`). Le catalogue du langage utilisait une signature de secours obsolète qui masquait le paramètre `type` ajouté.

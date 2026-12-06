@@ -15,6 +15,8 @@ Le passage ciblé **13-notifications-D** est terminé dans
 [LOT-13-NOTIFICATIONS](LOT-13-NOTIFICATIONS.md). **11-réseau-D est terminé**
 dans [LOT-11-RESEAU](LOT-11-RESEAU.md).
 La confirmation reste une session distincte que Yann peut confier à une autre IA.
+Le correctif distinct de SEC-013 est vérifié unitairement. Les liens et les
+limites de ces vérifications figurent dans sa fiche.
 
 Ne pas écrire ni lancer de nouveaux tests, sondes ou environnements pendant D.
 Lire les contrats et suivre les protections avant de créer une piste ; fournir
@@ -51,7 +53,7 @@ et de l'avis ECharts figure au [lot 02](LOT-02.md#echarts-dans-le-verrou-ria-cou
 
 | Fiche | État à respecter | Action suivante |
 | --- | --- | --- |
-| [SEC-013](../Findings/Confirmed/SEC-013.md) | Défaut déjà étayé : le blocage doit suspendre les scénarios auteur ; aucun correctif | À traiter dans une phase de correction distincte ; parcours complet non testé |
+| [SEC-013](../Findings/Resolved/SEC-013.md) | Correctif vérifié unitairement. Les e-mails déjà mis en file suivent leur livraison habituelle. | Orchestration HTTP/CRON complète et concurrence SQL à vérifier en environnement isolé |
 | [SEC-014](../Findings/AcceptedRisks/SEC-014.md) | Yann conserve les conditions de suppression et leur effet global sur les autres rôles | Ne pas demander de nouveau ce choix ni étendre les contrôles de suppression |
 | [SEC-015](../Findings/UnderReview/SEC-015.md) | Nouvelle piste : réglages d'inscription pouvant transmettre des permissions non détenues | Priorité de confirmation : R/G non ROOT, acteur SPACE_ADMIN sans P, création d'un compte contrôlé ; scénario dans la fiche |
 | [SEC-016](../Findings/UnderReview/SEC-016.md) | Nouvelle piste : détachement du parent et retrait de droits hérités ; parentId omis devient 0 dans l'action | Qualifier le contrat de retrait puis confirmer WF/action ; scénario dans la fiche |
@@ -60,8 +62,8 @@ et de l'avis ECharts figure au [lot 02](LOT-02.md#echarts-dans-le-verrou-ria-cou
 Une fiche UnderReview n'est pas une faille confirmée. Garder la nature des
 preuves et les protections limitant l'impact. Aucun déplacement en Confirmed
 sur la seule base d'un niveau de confiance ou d'un test simulant le contrôle
-manquant. Les tests de SEC-013 caractérisent l'autorisation indésirable et
-restent hors suite normale ; ne pas en faire des tests d'acceptation conformes.
+manquant. La sonde historique de SEC-013 reste hors suite normale. Les tests
+de régression du correctif sont dans le groupe PHPUnit `SEC-013`.
 
 ## Recherche effectuée et compléments différés
 
@@ -69,9 +71,9 @@ restent hors suite normale ; ne pas en faire des tests d'acceptation conformes.
   RegistryActionDispatcher, McpCodeRunner et JobWorker. La fenêtre par
   requête/tick est distinguée d'une autorisation durable ; aucun maintien
   inter-requêtes démontré. Les variantes bloqué/cache restent dans SEC-013.
-- E-mails déjà enfilés : fabriques sans principal/identité, défaut none ;
-  le blocage de l'auteur ne suspend pas ces effets déjà acceptés. La politique
-  d'annulation des pending n'est pas décidée. Détails et sources dans SEC-013.
+- E-mails déjà enfilés : fabriques sans principal/identité, défaut none.
+  Ces effets déjà acceptés suivent leur traitement habituel, conformément
+  au périmètre du correctif SEC-013.
 - Attributions automatiques : ROOT déjà présent refusé ; chemin des groupes
   verrouillé ; rôles directs lus sans verrou, piste SEC-017. Attention aux
   verrous de FK/jointure vers spaces : ils peuvent réfuter une course naïve.
@@ -196,9 +198,9 @@ vérification de l'hébergement est distincte et reste à faire avec Yann.
 Le [lot 17](LOT-17-BILAN.md) clôt la revue croisée locale de la phase D à
 la révision `41b34e13cf75b0fc944f1aff5683ad6f3279ff33`. Les 89 fiches
 conservent leurs états. La couverture ASVS reste non vérifiée par exigence.
-La prochaine reprise dépend du chantier choisi avec Yann. SEC-013 attend
-une correction dont le périmètre reste à préciser, les autres priorités de
-confirmation figurent dans le [bilan](LOT-17-BILAN.md#priorités-de-reprise).
+La prochaine reprise dépend du chantier choisi avec Yann. Après le correctif
+SEC-013, les priorités de confirmation figurent dans le
+[bilan](LOT-17-BILAN.md#priorités-de-reprise).
 La [vérification de l'hébergement](LOT-16-DEPLOIEMENT.md#vérifications-dhébergement-à-faire-avec-yann)
 reste ouverte.
 

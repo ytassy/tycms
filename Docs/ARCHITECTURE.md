@@ -740,10 +740,11 @@ doivent être validées avant assemblage. Réutiliser les validateurs spécialis
 (`PageComponents/Support/PageLinks`, `MediaHelper`, etc.) et le sanitizer du domaine concerné : le
 profil HTML d'une page et celui d'un e-mail ont des contrats différents.
 
-`TraitFrameworkSharedExtensions` expose également `sessionManager` pour
-`SessionManager::deleteUserSessions()`. La révocation de toutes les sessions
-d'un utilisateur est disponible avec le stockage en base ; le stockage PHP
-ne permet de détruire que la session courante. Voir `Docs/PASSWORD_RESET.md`.
+`TraitFrameworkSharedExtensions` expose `sessionManager` pour révoquer les
+sessions et vérifier qu'un compte existe et reste actif. La révocation de toutes
+les sessions d'un utilisateur est disponible avec le stockage en base. Le stockage
+PHP permet de détruire la session courante et contrôle le compte à chaque reprise.
+Voir [Utilisateurs](USERS.md) et [Récupération](PASSWORD_RESET.md).
 
 Les définitions de formulaires PHP sont regroupées par ressource dans un
 `FormsHelper` de son namespace métier (`Helper/Menu`, `Helper/Space`,

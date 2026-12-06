@@ -18,6 +18,12 @@ Une dépendance affectée, un scénario applicatif joignable et une exploitation
 reproduite sont trois niveaux de preuve différents. La gravité amont n'est
 pas attribuée automatiquement au projet.
 
+Les tests PHPUnit de régression d'un correctif restent dans la suite de leur
+domaine. Associer aux tests concernés l'attribut `#[Group('SEC-NNN')]` avec
+l'identifiant de la fiche. Dans la fiche, lier les tests et indiquer la
+commande PHPUnit avec `--group SEC-NNN`. Les preuves historiques restent
+attachées à leur révision dans `Evidence/`.
+
 ## Passage de la détection à la confirmation
 
 Le mode courant est la détection seule, décrit dans [la méthode](../README.md#méthode-par-sujet--trois-phases-séparées).
@@ -67,9 +73,9 @@ et de réfutation. Ne pas coder ce scénario pendant la détection.
 
 ## Lot 04
 
-- [SEC-013](Confirmed/SEC-013.md) : le compte bloqué conserve ses autorisations
-  dans le parcours auteur ; Yann exige la suspension de ces exécutions. Preuve
-  statique et sonde unitaire, aucun correctif dans le lot d'analyse.
+- [SEC-013](Resolved/SEC-013.md) : suspension des exécutions sous un compte
+  bloqué, vérifiée par tests unitaires. Les e-mails déjà mis en file suivent
+  leur livraison habituelle.
 - [SEC-014](AcceptedRisks/SEC-014.md) : Yann conserve explicitement les conditions
   actuelles de suppression et leur effet global sur les autres rôles. Cascade
   SQL décrite statiquement ; aucun correctif demandé.
@@ -80,9 +86,6 @@ et de réfutation. Ne pas coder ce scénario pendant la détection.
 
 - À confirmer : [SEC-017](UnderReview/SEC-017.md), sérialisation du refus ROOT
   lors d'une attribution automatique de rôle ; aucun scénario SQL exécuté.
-- SEC-013 distingue désormais les autorisations d'un run et les effets e-mail
-  déjà enfilés sous principal none ; portée d'annulation à qualifier séparément.
-
 ## Lot 05
 
 - [SEC-018](UnderReview/SEC-018.md) : lien de récupération d'un compte global

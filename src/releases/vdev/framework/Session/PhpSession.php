@@ -3,9 +3,12 @@
 namespace YTassy\Tycms\Session;
 
 use YTassy\Tycms\Application;
+use YTassy\Tycms\TraitFrameworkSharedExtensions;
 
 class PhpSession extends Session
 {
+    use TraitFrameworkSharedExtensions;
+
 	public function __construct(Application $app)
     {
         parent::__construct($app);
@@ -25,6 +28,18 @@ class PhpSession extends Session
 				'use_strict_mode' => true,
 				'cookie_samesite' => 'Lax'
 			], $conf->session_php_start_options ?? [ ]));
+        }
+
+        // Les sessions PHP déjà ouvertes sur d'autres appareils ne peuvent
+        // être indexées par compte. Vérifier l'identité avant de l'utiliser.
+        $userId = $this->getUserId();
+
+        if ($userId !== null && !$this->sessionManager->isUserActive($userId)) {
+            $_SESSION = [];
+
+            if (session_status() === PHP_SESSION_ACTIVE) {
+                $this->rotateId();
+            }
         }
     }
 

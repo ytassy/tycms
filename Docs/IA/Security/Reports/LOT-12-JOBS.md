@@ -47,10 +47,10 @@ au contrat des producteurs. Le format JSON seul n'impose pas cette règle.
 
 Le principal vient des colonnes de la file. Une RunSession sépare le job de
 la session HTTP. Pour le principal `user`, un compte absent ou bloqué
-est refusé lors de la création de l'Application. Une Application déjà en
-cache pour le même principal et le même Space est réutilisée avant ce
-contrôle. Cette fenêtre reste dans
-[SEC-013](../Findings/Confirmed/SEC-013.md). Le retrait après enfilement de
+était refusé lors de la création de l'Application, avec un contrôle omis
+en cas de réutilisation. Le correctif
+[SEC-013](../Findings/Resolved/SEC-013.md) rétablit ce contrôle avant chaque
+job. Le retrait après enfilement de
 droits d'un job `user` dépend aussi du WF appelé par son handler.
 La clé étrangère retire l'identité d'un utilisateur supprimé, ce qui
 fait échouer un job `user` qui ne l'avait pas encore chargée.

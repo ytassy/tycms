@@ -4,9 +4,17 @@ namespace YTassy\Tycms\Session;
 
 use YTassy\Tycms\BaseApplicationItem;
 
-/** Révocation centralisée des sessions d'un compte. */
+/** Vérification du compte et révocation de ses sessions. */
 class SessionManager extends BaseApplicationItem
 {
+    public function isUserActive(int $userId): bool
+    {
+        return $this->db->selectOneOrNull(
+            'SELECT id FROM users WHERE id = % AND blocked = 0 LIMIT 1',
+            [$userId],
+        ) !== null;
+    }
+
     public function deleteUserSessions(int $userId): bool
     {
         // Les sessions PHP n'offrent pas d'index partagé par utilisateur.

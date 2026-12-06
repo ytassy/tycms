@@ -83,7 +83,7 @@ est détaillé dans son rapport, sans validation globale.
 Le [rapport LOT-04](Reports/LOT-04.md) sépare D (détection), C (confirmation)
 et R (correction). Les premières preuves unitaires sont conservées ; le passage
 ciblé de détection est terminé, avec des limites explicites et sans clôture de
-sécurité globale. SEC-013 reste confirmé sur son périmètre, SEC-014 accepté
+sécurité globale. Le correctif SEC-013 est vérifié unitairement, SEC-014 reste accepté
 explicitement ; SEC-015/016/017 sont des pistes à confirmer.
 Aucun de ces états ne vérifie une exigence ASVS entière. Le cadrage ASVS et
 ses statuts non vérifiés restent inchangés.

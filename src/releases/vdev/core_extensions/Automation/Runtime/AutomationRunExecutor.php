@@ -67,6 +67,10 @@ final class AutomationRunExecutor extends BaseHelper
 
         [$executionApp, $principalId] = $this->resolveManualExecution($scenario, $userId, $isDraft);
 
+        if ($executionApp === null) {
+            return self::failedNow('Compte d’exécution du scénario indisponible.');
+        }
+
         return $this->execute(new AutomationRunRequest(
             scenario: $scenario,
             version: $version,
@@ -111,29 +115,12 @@ final class AutomationRunExecutor extends BaseHelper
 
         $spaceId = (int) $scenario->space_id;
         $mode = (string) $scenario->principal_mode;
-        $executionApp = $this->app;
         $principalType = (string) ($event->principal_type ?? '');
         $principalId = (int) ($event->principal_id ?? 0);
 
         if ($mode === AutomationPrincipalMode::AUTHOR) {
-            $authorId = (int) ($scenario->execution_user_id ?? 0);
-
-            if ($authorId <= 0) {
-                $this->logWarning(
-                    'Le scénario n’a pas d’auteur disponible.',
-                    ['space_id' => $spaceId, 'scenario_id' => $scenarioId],
-                    'AUTOMATION_PRINCIPAL_UNAVAILABLE',
-                    'automation',
-                );
-
-                return false;
-            }
-
-            // Le mode author exécute avec les droits de l'auteur publié, pas
-            // avec ceux de l'utilisateur qui a provoqué l'événement.
-            $executionApp = $this->createRunApplication($authorId, $spaceId);
             $principalType = AutomationPrincipalType::USER;
-            $principalId = $authorId;
+            $principalId = (int) ($scenario->execution_user_id ?? 0);
         } elseif ($mode === AutomationPrincipalMode::TRIGGER) {
             if ($principalType !== AutomationPrincipalType::USER || $principalId <= 0) {
                 $this->logWarning(
@@ -155,6 +142,19 @@ final class AutomationRunExecutor extends BaseHelper
 
             return false;
         } else {
+            return false;
+        }
+
+        $executionApp = $this->executionApplication($principalId, $spaceId, $mode === AutomationPrincipalMode::AUTHOR);
+
+        if ($executionApp === null) {
+            $this->logWarning(
+                'Le compte d’exécution du scénario n’est pas disponible.',
+                ['space_id' => $spaceId, 'scenario_id' => $scenarioId],
+                'AUTOMATION_PRINCIPAL_UNAVAILABLE',
+                'automation',
+            );
+
             return false;
         }
 
@@ -227,19 +227,11 @@ final class AutomationRunExecutor extends BaseHelper
 
         $spaceId = (int) $scenario->space_id;
         $mode = (string) $scenario->principal_mode;
-        $executionApp = $this->app;
         $principalType = AutomationPrincipalType::USER;
         $principalId = $actorId;
 
         if ($mode === AutomationPrincipalMode::AUTHOR) {
-            $authorId = (int) ($scenario->execution_user_id ?? 0);
-
-            if ($authorId <= 0) {
-                return self::failedNow('Auteur du scénario indisponible.');
-            }
-
-            $executionApp = $this->createRunApplication($authorId, $spaceId);
-            $principalId = $authorId;
+            $principalId = (int) ($scenario->execution_user_id ?? 0);
         } elseif ($mode === AutomationPrincipalMode::TRIGGER) {
             if ($actorId <= 0) {
                 return self::failedNow('Principal utilisateur requis pour ce déclencheur.');
@@ -248,6 +240,12 @@ final class AutomationRunExecutor extends BaseHelper
             return self::failedNow('Le mode service n’est pas disponible.');
         } else {
             return self::failedNow('Mode de principal invalide.');
+        }
+
+        $executionApp = $this->executionApplication($principalId, $spaceId, $mode === AutomationPrincipalMode::AUTHOR);
+
+        if ($executionApp === null) {
+            return self::failedNow('Compte d’exécution du scénario indisponible.');
         }
 
         return $this->execute(new AutomationRunRequest(
@@ -301,7 +299,7 @@ final class AutomationRunExecutor extends BaseHelper
         return $this->loadSpace($spaceId);
     }
 
-    /** @return array{0: Application, 1: int} */
+    /** @return array{0: ?Application, 1: int} */
     private function resolveManualExecution(object $scenario, int $userId, bool $draft = false): array
     {
         $spaceId = (int) $scenario->space_id;
@@ -316,24 +314,11 @@ final class AutomationRunExecutor extends BaseHelper
             throw new \RuntimeException('Mode de principal invalide.');
         }
 
-        if ($draft) {
-            // Un brouillon s'exécute toujours avec l'identité de l'utilisateur
-            // courant, jamais avec celle de l'auteur publié : pas d'usurpation
-            // et les ACL des actions restent celles de l'exécutant.
-            return [$this->app, $userId];
-        }
+        // Un brouillon s'exécute toujours avec l'identité et les ACL du compte courant.
+        $asAuthor = !$draft && $principalMode === AutomationPrincipalMode::AUTHOR;
+        $principalId = $asAuthor ? (int) ($scenario->execution_user_id ?? 0) : $userId;
 
-        if ($principalMode === AutomationPrincipalMode::AUTHOR) {
-            $authorId = (int) ($scenario->execution_user_id ?? 0);
-
-            if ($authorId <= 0) {
-                throw new \RuntimeException('Auteur du scénario indisponible.');
-            }
-
-            return [$this->createRunApplication($authorId, $spaceId), $authorId];
-        }
-
-        return [$this->app, $userId];
+        return [$this->executionApplication($principalId, $spaceId, $asAuthor), $principalId];
     }
 
     /** @return array<string, mixed> */
@@ -504,16 +489,25 @@ final class AutomationRunExecutor extends BaseHelper
     }
 
     /**
-     * Application isolée avec la session de l'auteur, pour une exécution
-     * transitoire hors run.
+     * Application isolée de l'auteur pour un rendu transitoire.
+     * Un compte absent ou bloqué ne peut ouvrir de contexte.
      */
-    public function createAuthorApplication(int $userId, int $spaceId): Application
+    public function createAuthorApplication(int $userId, int $spaceId): ?Application
     {
-        return $this->createRunApplication($userId, $spaceId);
+        return $this->executionApplication($userId, $spaceId, true);
     }
 
-    private function createRunApplication(int $userId, int $spaceId): Application
+    private function executionApplication(int $userId, int $spaceId, bool $asAuthor): ?Application
     {
+        // Vérifier le compte avant de créer un run ou d'ouvrir son contexte.
+        if ($userId <= 0 || !$this->sessionManager->isUserActive($userId)) {
+            return null;
+        }
+
+        if (!$asAuthor) {
+            return $this->app;
+        }
+
         $configuration = clone $this->app->getConf();
         $configuration->RESET_DATABASE = false;
 

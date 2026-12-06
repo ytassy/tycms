@@ -27,7 +27,8 @@ Joomla :
 
 - un catalogue de formations organisé en catégories, cours, topics et leçons ;
 - des cours visibles dans un ou plusieurs Spaces ;
-- des leçons dont le contenu est édité avec l’éditeur de pages de TyCMS ;
+- des leçons dont le contenu est édité dans l’écran LMS : texte riche en V1,
+  éditeur de pages dans un lot ultérieur ;
 - un accès gratuit éventuellement réservé à un rôle, ou payant conditionné par
   une commande ;
 - un fil d’Ariane configurable, affiché par la template ;
@@ -315,7 +316,7 @@ Règles :
 Unique `(user_id, lesson_id)`. La progression est partagée entre les Spaces :
 elle porte sur la leçon, pas sur la publication. L’état « leçon modifiée depuis
 la validation » n’est pas écrit en base. Il est calculé en comparant
-`completed_at` avec la dernière modification de la leçon et de sa page. Cette
+`completed_at` avec la dernière modification de la leçon et de son contenu. Cette
 décision supprime la mise à jour en masse des statuts de l’ancien
 `markAsUpdated()`.
 
@@ -327,7 +328,7 @@ décision supprime la mise à jour en masse des statuts de l’ancien
 | `user_id` | bigint unsigned | FK `users`, cascade. |
 | `lesson_id` | bigint unsigned | FK `lms_lessons`, cascade. |
 | `accepted_at` | datetime | Date de l’acceptation. |
-| `page_revision` | char(64) null | Empreinte de la page acceptée, sans en conserver le contenu. |
+| `content_hash` | char(64) null | Empreinte du contenu accepté, sans en conserver le texte. |
 | `ip_hash` | char(64) null | Empreinte salée de l’IP, pour la preuve technique. |
 | `user_agent` | varchar(255) null | Agent utilisateur tronqué. |
 | `data` | json null | Contexte minimal éventuel, sans contenu de leçon. |
@@ -336,7 +337,7 @@ Unique `(user_id, lesson_id)`. L’ancien code stockait une copie complète du
 texte de la leçon ; elle n’est pas reprise, pour limiter les données
 personnelles et le poids. Une acceptation ne se supprime pas lors d’une
 modification de la leçon : elle prouve l’acceptation d’une version identifiée
-par `page_revision`.
+par `content_hash`.
 
 ### 3.8 `lms_orders`
 
@@ -584,8 +585,13 @@ Contrat de l’écran :
 - onglets internes Catalogue, Commandes, Visites et Paramètres ;
 - réutilisation du mixin, des stores, des modales, des tableaux et du client
   API du Core ;
-- lien depuis l’écran Extensions ou le tableau de bord, sans modifier le shell
-  Core ;
+- point d’entrée par un mini-contrat Core de **lien d’administration**
+  (`coreOnRegisterAdminLinks`) : libellé, icône, URL interne, permission et
+  groupe. Le shell ajoute un lien vers `/administrator/lms` ; il ne monte pas
+  le composant et ne partage pas son état. Ce contrat est beaucoup plus petit
+  que celui d’une page d’administration complète ;
+- à défaut de ce mini-contrat, lien depuis l’écran Extensions (ROOT) et accès
+  direct par URL pour les autres profils ;
 - retour vers l’administration Core visible dans l’en-tête.
 
 Cette solution n’a pas la navigation latérale du shell Core et doit assumer
@@ -621,7 +627,7 @@ Les routes de leçon et de cours sont servies par des contrôleurs minces :
 
 ```text
 Contrôleur public
-  → WF public : locale, Space, publication, accès, slug, page, acceptance
+  → WF public : locale, Space, publication, accès, slug, contenu, acceptance
   → Helper : chargement et préparation du rendu
   → Vue HTML : cours ou leçon
   → ContentTemplate(titre, fil d’Ariane)
@@ -1064,7 +1070,8 @@ produira un rapport séparé.
 ```text
 Lot 0 — contrats Core V1
   ├── 0A fil d’Ariane + titre
-  └── 0C redirections génériques
+  ├── 0C redirections génériques
+  └── 0D lien d’administration d’extension (mini-contrat)
         │
 Lot 1 — référentiel LMS + écran autonome + texte riche
   ├── Lot 2 catalogue + fiche cours
@@ -1093,6 +1100,9 @@ lot 7b est indépendant de la V1 et peut être repoussé sans dette de schéma :
   CSS.
 - 0C : table `redirects`, résolution après 404, sécurité des destinations,
   écran d’administration et permission Core.
+- 0D : mini-contrat de lien d’administration (libellé, icône, URL interne,
+  permission, groupe), filtre ACL dans le bootstrap et ajout du lien dans le
+  shell. Aucun montage de composant d’extension dans le shell.
 - Tests unitaires des contrats et de leurs refus.
 - 0B (pages gérées) est reporté au lot 7b : la V1 en texte riche n’en a pas
   besoin.
@@ -1223,6 +1233,7 @@ lot 7b est indépendant de la V1 et peut être repoussé sans dette de schéma :
 | Fonction | Proposition | Lot | À trancher |
 | --- | --- | --- | --- |
 | Écran admin | Autonome pleine largeur | 1 | Tranché |
+| Lien vers l’écran admin | Mini-contrat Core | 0D | Oui : lien ou URL directe |
 | Contenu de leçon | Texte riche | 1 / 3 | Tranché |
 | Option Page | Contrat Core + éditeur | 7b | Oui : plus tard ou non |
 | Catégories deux niveaux | Garder | 1 | Non |

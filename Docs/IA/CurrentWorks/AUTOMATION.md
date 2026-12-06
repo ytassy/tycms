@@ -932,10 +932,10 @@ d'un cran. La profondeur est bornée à 8 par `AutomationEventBuffer::MAX_DEPTH`
 et un drain traite au plus 100 événements. Au-delà, les lignes restent
 `pending` pour le futur worker.
 
-Un scénario sans principal utilisateur en mode `trigger`, sans auteur en mode
-`author` ou en mode `service` est ignoré et journalisé ; aucun run ni aucune
-notification n'est créé. Un scénario dont l'exécution échoue produit en
-revanche un run `failed` et sa notification.
+Un scénario dont le compte d'exécution est absent ou bloqué, ou qui utilise le
+mode `service`, est ignoré et journalisé. Le refus intervient avant la création
+du run et de sa notification. Un échec après démarrage produit un run
+`failed` et sa notification.
 
 Un déclencheur qui n'est plus fourni par une extension active est refusé :
 l'événement est marqué `failed` avec `AUTOMATION_TRIGGER_UNAVAILABLE`. Une
@@ -1096,6 +1096,11 @@ aucun cache n'est ajouté dans ce lot.
 - Service (`service`) : prévu pour plus tard.
 - Un déclencheur système sans principal utilisateur en mode `trigger` est
   refusé (`AUTOMATION_PRINCIPAL_UNAVAILABLE`).
+
+Un compte bloqué ou supprimé est refusé au démarrage d'un scénario, y compris
+pour un rendu ou une préparation transitoire. Le répartiteur relit aussi le
+statut avant chaque action, dans l'isolation SQL du contexte d'exécution.
+Les e-mails déjà mis en file suivent leur livraison habituelle.
 
 La nouvelle Application clone la configuration courante, sans `RESET_DATABASE`,
 et garde les extensions nécessaires aux actions. Elle est initialisée sans

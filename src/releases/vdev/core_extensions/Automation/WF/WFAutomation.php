@@ -147,7 +147,7 @@ TXT;
         $result = $this->automationRunExecutor->runManual($scenarioId, $input, $userId, $version);
         $result['draft'] = $draft;
 
-        if ($draft) {
+        if ($draft && $result['run_id'] !== null) {
             $this->logInfo(
                 'Run manuel du brouillon enregistré.',
                 [

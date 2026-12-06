@@ -18,7 +18,7 @@ ouvertes.
 
 Les 89 fiches ont chacune une entrée unique dans le registre. Aucun
 classement ni acceptation n'a changé dans cette revue.
-[Registre](../SUIVI.md#registre-des-constats) · [SEC-013](../Findings/Confirmed/SEC-013.md) · [SEC-014](../Findings/AcceptedRisks/SEC-014.md)
+[Registre](../SUIVI.md#registre-des-constats) · [SEC-013](../Findings/Resolved/SEC-013.md) · [SEC-014](../Findings/AcceptedRisks/SEC-014.md)
 
 | Référence | Rapprochement avec la révision actuelle |
 | --- | --- |
@@ -36,7 +36,7 @@ classement ni acceptation n'a changé dans cette revue.
 | --- | --- |
 | Contenu actif et session ROOT | Le renommage média reste soumis au contrôle du Space, et le `.htaccess` prévoit une CSP pour les SVG. La validation du contenu à l'arrivée sous ce format et les en-têtes réellement appliqués restent à qualifier. Le JS personnalisé relève d'une configuration ROOT, avec un cas d'exclusion de l'administration encore ouvert. Aucune exécution dans une session ROOT n'a été établie. [SEC-056](../Findings/UnderReview/SEC-056.md) · [SEC-078](../Findings/UnderReview/SEC-078.md) |
 | Changement d'e-mail et récupération | Les changements en session et administratifs ont des contrôles distincts. Le parcours administratif protège les comptes ROOT. La récupération utilise le SMTP du Space demandeur pour un compte global éligible. La séparation des droits sur le profil et sur la récupération ainsi que la provenance du canal de récupération restent à confirmer. [SEC-018](../Findings/UnderReview/SEC-018.md) · [SEC-019](../Findings/UnderReview/SEC-019.md) · [SEC-022](../Findings/UnderReview/SEC-022.md) |
-| Blocage, retrait d'un droit et automatisation | La preuve existante sur l'exécution auteur montre un refus après retrait de la permission et une autorisation conservée après blocage du compte. Le dispatch vérifie les permissions dans son contexte d'exécution. Les caches des jobs et les effets déjà enfilés imposent de distinguer les nouvelles exécutions, la réutilisation d'un contexte et les livraisons en attente. [SEC-013](../Findings/Confirmed/SEC-013.md) · [SEC-028](../Findings/UnderReview/SEC-028.md) · [SEC-040](../Findings/UnderReview/SEC-040.md) |
+| Blocage, retrait d'un droit et automatisation | La preuve existante sur l'exécution auteur montre un refus après retrait de la permission et une autorisation conservée après blocage du compte. Le dispatch vérifie les permissions dans son contexte d'exécution. Les caches des jobs et les effets déjà enfilés imposent de distinguer les nouvelles exécutions, la réutilisation d'un contexte et les livraisons en attente. [SEC-013](../Findings/Resolved/SEC-013.md) · [SEC-028](../Findings/UnderReview/SEC-028.md) · [SEC-040](../Findings/UnderReview/SEC-040.md) |
 | Lecture de journaux et lien Updater | Le WF des logs techniques exige ROOT. Les traces d'exception excluent les messages et masquent les chemins des points d'entrée secrets. Les journaux d'accès du frontal et du proxy relèvent de l'hébergement. La réponse de migration du moteur autonome soulève un risque distinct de divulgation. [WFLogs](../../../../src/releases/vdev/core_extensions/Core/WF/WFLogs.php) · [Projection des logs](../../../../src/releases/vdev/framework/Logging/LogRecord.php) · [SEC-080](../Findings/UnderReview/SEC-080.md) · [Lot 16](LOT-16-DEPLOIEMENT.md#vérifications-dhébergement-à-faire-avec-yann) |
 | Appels sortants et services internes | Les clients qui valident puis épinglent la résolution ont une protection conditionnée au trajet réseau réel. Le test SMTP et le pilote OAuth générique relèvent de politiques distinctes. Les destinations et la résolution du proxy sortant restent à qualifier. Aucun accès à un service interne n'a été établi. [SEC-042](../Findings/UnderReview/SEC-042.md) · [SEC-043](../Findings/UnderReview/SEC-043.md) · [SEC-053](../Findings/UnderReview/SEC-053.md) |
 | Paquet distribué et exécution PHP | La signature et l'empreinte lient le paquet aux clés de confiance configurées. Le code PHP installé s'exécute avec les droits de l'application. L'association à la source installée, les limites des hooks et la reprise après échec restent à qualifier pour les extensions et les releases. [SEC-033](../Findings/UnderReview/SEC-033.md) · [SEC-034](../Findings/UnderReview/SEC-034.md) · [Lot 15](LOT-15-UPDATER.md) |
@@ -60,9 +60,8 @@ les refus ciblés au niveau des parcours.
 
 ## Priorités de reprise
 
-1. **Défaut confirmé SEC-013.** Yann demande déjà l'arrêt des exécutions sous
-   un compte bloqué. Définir la portée de la correction pour les nouveaux
-   runs, les contextes réutilisés et les effets déjà acceptés dans la file.
+1. **Correctif SEC-013 vérifié unitairement.** Les vérifications restantes
+   sur instance isolée portent sur HTTP/CRON et la concurrence SQL.
    SEC-009 reste une décision distincte sur la déconnexion.
 2. **Compte ROOT et secrets.** Qualifier SEC-087 et SEC-088 avant l'exposition
    d'une nouvelle installation. Pour les sites existants, attester le

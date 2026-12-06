@@ -54,10 +54,6 @@ final class AutomationTransientRunner extends BaseHelper
 
         $authorId = (int) ($scenario->execution_user_id ?? 0);
 
-        if ($authorId <= 0) {
-            return self::failure('Le scénario transitoire n’a pas d’auteur disponible.');
-        }
-
         $version = $this->automationRepository->findPublishedVersion((int) $scenario->id);
 
         if ($version === null) {
@@ -67,6 +63,11 @@ final class AutomationTransientRunner extends BaseHelper
         // Le scénario doit s'exécuter avec la session de son auteur, jamais
         // avec celle du visiteur qui affiche le formulaire.
         $executionApp = $this->automationRunExecutor->createAuthorApplication($authorId, $spaceId);
+
+        if ($executionApp === null) {
+            return self::failure('Le scénario transitoire n’a pas d’auteur disponible.');
+        }
+
         $plugin = $executionApp->getExtensions()['plg_automation'] ?? null;
 
         if (!$plugin instanceof Plugin) {

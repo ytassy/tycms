@@ -356,7 +356,7 @@ final class JobWorker extends BaseHelper
             $summary['failed']++;
             $this->logWarning(
                 'Le principal d’un job n’est plus disponible.',
-                ['job_id' => $jobId, 'type' => $jobType->id],
+                ['job_id' => $jobId, 'type' => $jobType->id, 'space_id' => $context->spaceId],
                 'JOB_PRINCIPAL_UNAVAILABLE',
                 'jobs',
             );
@@ -511,18 +511,20 @@ final class JobWorker extends BaseHelper
 
         $key = $principal . ':' . ($execUserId ?? '') . ':' . ($spaceId ?? '');
 
-        if (isset($this->applications[$key])) {
-            return $this->applications[$key];
-        }
-
         $userId = match ($principal) {
             JobQueue::PRINCIPAL_SYSTEM => $this->getSharedExtensionsClass(SystemAccount::class)->id(),
             JobQueue::PRINCIPAL_USER => $execUserId,
             default => null,
         };
 
-        if ($userId !== null) {
-            $this->assertPrincipalAvailable($userId);
+        // Le worker peut réutiliser l'Application, mais relit le statut du compte à chaque job.
+        if ($userId !== null && !$this->sessionManager->isUserActive($userId)) {
+            unset($this->applications[$key]);
+            throw new JobPrincipalException('Utilisateur absent ou bloqué.');
+        }
+
+        if (isset($this->applications[$key])) {
+            return $this->applications[$key];
         }
 
         // La configuration est clonée : la file ne modifie jamais celle de la
@@ -535,18 +537,6 @@ final class JobWorker extends BaseHelper
         $application->initialiseOrThrow(null, false, $session, false);
 
         return $this->applications[$key] = $application;
-    }
-
-    private function assertPrincipalAvailable(int $userId): void
-    {
-        $row = $this->db->selectOneOrNull(
-            'SELECT blocked FROM users WHERE id = % LIMIT 1',
-            [$userId],
-        );
-
-        if ($row === null || (int) $row->blocked === 1) {
-            throw new JobPrincipalException('Utilisateur absent ou bloqué.');
-        }
     }
 
     private function recoverExpiredLeases(): int
