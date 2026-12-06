@@ -28,7 +28,7 @@ Joomla :
 - un catalogue de formations organisé en catégories, cours, topics et leçons ;
 - des cours visibles dans un ou plusieurs Spaces ;
 - des leçons dont le contenu est édité dans l’écran LMS : texte riche en V1,
-  éditeur de pages dans un lot ultérieur ;
+  éditeur de pages en V2 ;
 - un accès gratuit éventuellement réservé à un rôle, ou payant conditionné par
   une commande ;
 - un fil d’Ariane configurable, affiché par la template ;
@@ -42,7 +42,7 @@ Joomla :
 | Catégories | Une seule table, deux niveaux maximum : catégorie racine puis sous-catégorie. |
 | Espace | Chaque cours a un Space propriétaire qui porte les droits. Il peut être publié dans d’autres Spaces. |
 | Langues | Une entrée par cours, catégorie ou leçon, avec des champs localisés. |
-| Contenu des leçons | Texte riche localisé en V1. Le type de contenu `rich_text` ou `page` est prévu ; l’option Page sera implémentée plus tard, avec l’éditeur de page et des pages gérées. |
+| Contenu des leçons | Texte riche localisé en V1. Le type de contenu `rich_text` ou `page` est prévu ; l’option Page est reportée en V2, avec l’éditeur de page et des pages gérées. |
 | Pages publiques | Routes dédiées de l’extension pour la fiche cours et la leçon ; la liste des cours reste un composant de page. |
 | Fil d’Ariane | Configuration sur la catégorie racine : une entrée de menu « programme » puis les niveaux cours / topic / leçon à afficher. |
 | Accès | Cours gratuit, éventuellement réservé à un rôle ; cours payant, accessible avec une commande. Pas de paiement en ligne en V1. |
@@ -56,11 +56,13 @@ Dans cet exemple, « 1 - Les fondamentaux » est le cours et « Nourrir la vie �
 la leçon. La catégorie n’est pas affichée comme un niveau du fil ; elle porte la
 configuration du fil (menu racine et niveaux à afficher).
 
-### 1.2 Fonctions abandonnées ou remplacées
+### 1.2 Fonctions abandonnées, remplacées ou reportées
 
-- **EPUB** : aucun template, licence, génération ou table `epub_*` n’est repris.
-- **IA** : aucun correcteur ou appel IA propre au LMS. Le correcteur
-  orthographique reste celui du composant global de texte riche.
+- **EPUB** : aucune table, licence ou génération en V1/V1+. Le sujet est
+  reporté en V2, sans engagement de reprise.
+- **IA** : aucun correcteur ou appel IA propre au LMS en V1/V1+. Le correcteur
+  orthographique du composant global de texte riche reste la seule assistance
+  active ; toute IA propre au LMS est reportée en V2.
 - **Achats en ligne** : pas de Stripe, PayPal ou autre prestataire en V1. La
   table des commandes et l’import des anciennes commandes sont conservés.
 - **Niveaux d’accès Joomla** : remplacés par les rôles du Space, la publication
@@ -92,8 +94,9 @@ configuration du fil (menu racine et niveaux à afficher).
    pas implémentée en V1 (§ 6).
 4. **Traductions Joomla** : table de correspondance fournie à l’import pour
    fusionner les entrées d’une même formation (§ 9.3).
-5. **Fonctions avancées** : la liste proposée est au § 10.3 ; elle reste à
-   ajuster avec Yann avant les lots 3, 7 et 8.
+5. **Fonctions avancées** : la liste est répartie entre V1, V1+ et V2 au
+   § 10.3. L’option Page, le PDF, les quizz/diplômes, Stripe, EPUB/IA, le SEO
+   avancé et les auteurs par cours sont en V2.
 
 ## 2. Architecture de l’extension
 
@@ -453,7 +456,7 @@ Core\ExtensionApi\Template\Breadcrumb
 Le fil LMS est construit par l’extension puis transmis dans `ContentTemplate`.
 La template ne connaît ni les catégories ni les cours.
 
-### 4.2 Pages gérées par une extension — option Page, plus tard
+### 4.2 Pages gérées par une extension — option Page, V2
 
 Cette section ne concerne pas la V1 en texte riche. Elle prépare l’option
 `content_type = page` et le moment où une leçon utilisera l’éditeur de page.
@@ -681,7 +684,7 @@ interactifs sont de petites racines Vue montées par `data-page-vue` :
 Le HTML du texte riche est purifié à l’enregistrement ; le rendu ne le
 repurifie pas. En V1, la page leçon n’ouvre pas l’éditeur de page : le contenu
 est saisi dans le champ de texte riche de l’éditeur de leçon. L’option Page et
-son intégration d’éditeur sont traitées plus tard (§ 6.2).
+son intégration d’éditeur sont traitées en V2 (§ 6.2).
 
 ### 5.4 Fil d’Ariane LMS
 
@@ -988,8 +991,8 @@ Sorties :
 6. **Contenus de leçon** : importer le HTML dans `lms_lessons.content` en
    `content_type = rich_text`, purifié, avec conversion des marqueurs en HTML
    statique ou rapport. Les leçons importées restent en brouillon ; aucune
-   n’est publiée automatiquement avant revue. La conversion en page v3 est un
-   lot ultérieur, pour l’option Page.
+   n’est publiée automatiquement avant revue. La conversion en page v3 est
+   reportée en V2, pour l’option Page.
 7. **Médias** : copier les fichiers utiles dans le dossier média du Space,
    réécrire les références, refuser les chemins sortants et les fichiers
    exécutables. Les URL externes restent des URL si elles sont autorisées. Les
@@ -1036,7 +1039,7 @@ Un marqueur inconnu reste dans le texte et est signalé. Aucun marqueur n’est
 interprété au rendu en production. Les leçons importées restent en brouillon
 jusqu’à revue du rapport.
 
-La conversion en page v3 avec composants Core/LMS est un lot ultérieur, pour
+La conversion en page v3 avec composants Core/LMS est reportée en V2, pour
 l’option Page. Elle réutilisera le tableau de correspondance du § 6.3 et
 produira un rapport séparé.
 
@@ -1071,7 +1074,7 @@ produira un rapport séparé.
 Lot 0 — contrats Core V1
   ├── 0A fil d’Ariane + titre
   ├── 0C redirections génériques
-  └── 0D lien d’administration d’extension (mini-contrat)
+  └── 0D lien d’administration d’extension
         │
 Lot 1 — référentiel LMS + écran autonome + texte riche
   ├── Lot 2 catalogue + fiche cours
@@ -1079,17 +1082,21 @@ Lot 1 — référentiel LMS + écran autonome + texte riche
   └── Lot 4 accès + commandes
         │
 Lot 5 — import Joomla + redirections
-Lot 6 — visites + dataset
-Lot 7 — impression et contenus avancés
-Lot 7b — option Page (contrat Core pages gérées + éditeur)
-Lot 8 — options (quizz, diplômes, vidéo avancée)
+        │
+V1+ : Lot 6 visites + dataset, Lot 7 impression et contenus avancés,
+      Lot 8 vidéo avancée
+        │
 Lot 9 — finitions, build, recette
+
+V2 — reporté, non séquencé :
+  option Page, PDF, quizz/diplômes, Stripe, EPUB/IA, SEO avancé,
+  auteurs par cours / ACL d’instance
 ```
 
 Les lots 2 et 3 peuvent avancer en parallèle après le lot 1. Le lot 5 dépend
-des contrats 0C et des lots 1 à 4. Le lot 6 est explicitement le dernier. Le
-lot 7b est indépendant de la V1 et peut être repoussé sans dette de schéma :
-`content_type` et `page_id` existent déjà.
+des contrats 0C et des lots 1 à 4. Les lots 6 à 8 sont V1+ et peuvent être
+livrés après le socle. Le lot 9 clôt la V1/V1+. Les éléments V2 ne sont pas
+planifiés et ne bloquent pas la V1.
 
 ### 10.2 Contenu des lots
 
@@ -1104,7 +1111,7 @@ lot 7b est indépendant de la V1 et peut être repoussé sans dette de schéma :
   permission, groupe), filtre ACL dans le bootstrap et ajout du lien dans le
   shell. Aucun montage de composant d’extension dans le shell.
 - Tests unitaires des contrats et de leurs refus.
-- 0B (pages gérées) est reporté au lot 7b : la V1 en texte riche n’en a pas
+- 0B (pages gérées) est reporté en V2 : la V1 en texte riche n’en a pas
   besoin.
 
 **Lot 1 — Référentiel LMS et écran autonome**
@@ -1159,39 +1166,41 @@ lot 7b est indépendant de la V1 et peut être repoussé sans dette de schéma :
 - Génération des redirections.
 - Tests sur fixtures et sur une copie de base.
 
-**Lot 6 — Visites et dataset**
+**Lot 6 — Visites et dataset (V1+)**
 
 - Table `lms_lesson_views`, journalisation d’une visite par jour.
 - Rétention et purge.
 - Dataset Dataviz, comptages et écran Visites.
 - Tests du dataset et de la rétention.
 
-**Lot 7 — Impression et contenus avancés**
+**Lot 7 — Impression et contenus avancés (V1+)**
 
 - Impression avancée de la leçon et du cours.
 - Route d’impression de toutes les leçons (`[ALL_LESSONS]`).
 - Notes de bas de page et inclusion de leçon, si retenues.
-- PDF PagedJS, en-têtes/pieds avancés : à trancher, probablement reportés.
+- En-têtes et pieds d’impression avancés. Le PDF PagedJS est reporté en V2.
 
-**Lot 7b — Option Page du contenu de leçon**
+**Lot 8 — Vidéo avancée (V1+)**
 
-- Contrat Core `pages.managed_by`, filtres de liste et de catalogues, création
-  de page gérée (§ 4.2).
-- Composant Vue Core d’édition de page intégrable, ou lien profond avec retour
-  vers l’éditeur de leçon.
-- Autorisation d’écriture : `PAGE_CRUD` + `plg_lms__EDIT`, ou contrat Core
-  d’édition de page gérée (§ 6.2).
-- Bascule d’une leçon de `rich_text` vers `page` : convertir le HTML en
-  document v3 avec un rapport, sans perte silencieuse.
-- Création et suppression des pages gérées avec la leçon.
-- Tests : page invisible dans l’écran Pages, catalogues, retour, publication.
-
-**Lot 8 — Options**
-
-- Quizz via `plg_form` si nécessaire.
-- Diplômes et attestations.
 - Vidéo Bunny, HLS local et clés.
-- Toute fonctionnalité non retenue dans les lots 2 à 7b.
+- Composants de lecture associés, sans refonte du lecteur Core.
+- Tests des sources et des refus.
+
+**V2 — éléments reportés, non séquencés**
+
+- **V2.1 Option Page** : contrat Core `pages.managed_by`, pages gérées,
+  composant d’éditeur intégrable ou lien profond, autorisation d’écriture
+  `PAGE_CRUD` + `plg_lms__EDIT` ou contrat Core d’édition de page gérée,
+  conversion du texte riche en document v3.
+- **V2.2 PDF PagedJS** : export PDF avec en-têtes et pieds avancés.
+- **V2.3 Quizz et diplômes** : quizz via `plg_form`, attestations et diplômes.
+- **V2.4 Stripe et paiement en ligne** : prestataire, webhooks, statuts.
+- **V2.5 EPUB et IA** : reprise éventuelle, sans engagement ; le correcteur
+  orthographique du texte riche reste la seule assistance active avant.
+- **V2.6 SEO avancé** : métadonnées par cours/leçon, `hreflang`, slugs
+  localisés, images sociales.
+- **V2.7 Auteurs et ACL d’instance** : auteurs par cours, droits par instance,
+  délégation.
 
 **Lot 9 — Finitions**
 
@@ -1217,25 +1226,26 @@ lot 7b est indépendant de la V1 et peut être repoussé sans dette de schéma :
 
 **V1+ — après le socle**
 
-- option Page et éditeur de page intégré ou lien profond ;
-- impression avancée, `[ALL_LESSONS]`, notes, inclusion de leçon, PDF ;
+- impression avancée, `[ALL_LESSONS]`, notes, inclusion de leçon ;
 - visites et dataset Dataviz ;
-- vidéo Bunny et HLS local avancés ;
-- quizz via `plg_form`, diplômes et attestations.
+- vidéo Bunny et HLS local avancés.
 
-**Plus tard ou hors périmètre**
+**V2 — reporté, non planifié**
 
+- option Page et éditeur de page intégré ou lien profond ;
+- PDF PagedJS ;
+- quizz via `plg_form`, diplômes et attestations ;
 - Stripe et paiement en ligne ;
-- EPUB et IA propre au LMS ;
-- SEO multilingue avancé, `hreflang`, slugs localisés ;
-- comptes auteurs par cours, ACL d’instance sur les cours.
+- EPUB et IA propre au LMS, sans engagement ;
+- SEO multilingue avancé, `hreflang`, slugs localisés, images sociales ;
+- auteurs par cours et ACL d’instance sur les cours.
 
 | Fonction | Proposition | Lot | À trancher |
 | --- | --- | --- | --- |
 | Écran admin | Autonome pleine largeur | 1 | Tranché |
-| Lien vers l’écran admin | Mini-contrat Core | 0D | Oui : lien ou URL directe |
+| Lien vers l’écran admin | Mini-contrat Core | 0D | Tranché |
 | Contenu de leçon | Texte riche | 1 / 3 | Tranché |
-| Option Page | Contrat Core + éditeur | 7b | Oui : plus tard ou non |
+| Option Page | Contrat Core + éditeur | V2.1 | Reporté |
 | Catégories deux niveaux | Garder | 1 | Non |
 | Publication multi-Spaces | Garder | 1 | Oui : rôle/langue par Space |
 | Liste des cours | Composant de page | 2 | Oui : filtres et ordre |
@@ -1247,23 +1257,26 @@ lot 7b est indépendant de la V1 et peut être repoussé sans dette de schéma :
 | Acceptation préalable | Garder | 3 | Non |
 | TTS | V1 simple | 3 | Oui |
 | Impression navigateur | V1 simple | 3 | Oui |
-| Impression avancée / PDF | V1+ | 7 | Oui |
+| Impression avancée | V1+ | 7 | Oui |
 | `[ALL_LESSONS]` | V1+ | 7 | Oui |
 | Notes de bas de page | V1+ | 7 | Oui |
 | Inclusion de leçon | V1+ | 7 | Oui |
+| PDF PagedJS | V2 | V2.2 | Reporté |
 | Tabs / Section Builder | Core Tabs | 3 | Non |
 | Vidéo Bunny | V1+ | 8 | Oui |
 | HLS local | V1+ | 8 | Oui |
-| Quizz | `plg_form` | 8 | Oui |
-| Diplômes | V1+ | 8 | Oui |
-| EPUB | Abandonné | — | Non |
-| IA orthographe | Texte riche | — | Non |
-| Stripe / paiement | Plus tard | — | Oui : quand |
+| Quizz | V2 | V2.3 | Reporté |
+| Diplômes | V2 | V2.3 | Reporté |
+| EPUB | V2, sans engagement | V2.5 | Reporté |
+| IA propre au LMS | V2, sans engagement | V2.5 | Reporté |
+| Stripe / paiement | V2 | V2.4 | Reporté |
+| SEO avancé | V2 | V2.6 | Reporté |
+| Auteurs / ACL instance | V2 | V2.7 | Reporté |
 | Import commandes | Garder | 5 | Non |
 | Traductions Joomla | Table de correspondance | 5 | Tranché |
 | Visites / dataset | V1+ | 6 | Oui : détail/rétention |
 | Redirections | Core | 0C / 5 | Non |
-| Pages gérées | Core | 7b | Oui : plus tard ou non |
+| Pages gérées | Core | V2.1 | Reporté |
 
 ## 11. Vérifications
 
@@ -1294,7 +1307,7 @@ lot 7b est indépendant de la V1 et peut être repoussé sans dette de schéma :
 - CRUD LMS avec ACL par Space et CSRF.
 - Routes publiques avec langue, slug, 404 et 301.
 - Rendu d’une leçon en texte riche, avec contenu localisé et contenu vide ;
-  l’option Page sera couverte au lot 7b.
+  l’option Page sera couverte en V2.
 - Progression et acceptation sur un compte de test.
 - Import sur un petit jeu de fixtures Joomla.
 - Redirections sur une base de test.
@@ -1319,7 +1332,7 @@ Aucun test navigateur complexe n’est construit sans demande.
 
 - `Docs/EXTENSIONS.md` : convention des routes publiques `{locale}`, fil
   d’Ariane transmis à la template, écran d’administration autonome.
-- `Docs/PAGE_EDITOR.md` : pages gérées et lien profond de l’éditeur, au lot 7b.
+- `Docs/PAGE_EDITOR.md` : pages gérées et lien profond de l’éditeur, en V2.
 - `Docs/ARCHITECTURE.md` : redirections génériques, résolution après 404,
   contrat des URL internes.
 - `Docs/CONTROLLERS.md` : convention `{locale}` pour une route publique
@@ -1337,14 +1350,12 @@ Aucun test navigateur complexe n’est construit sans demande.
    écrit dans le Space propriétaire ; accepte-t-on que les rôles de page
    utilisent ceux du Space propriétaire, pas ceux du Space de publication ?
 2. **Fonctions avancées** : la liste du § 10.3 (TTS, impression, notes,
-   inclusion, quizz, diplômes, Bunny/HLS, PDF) est-elle correctement répartie
-   entre V1, V1+ et plus tard ?
-3. **Option Page** : la garder au lot 7b, ou la retirer du périmètre tant que
-   le contrat d’édition de page gérée n’est pas décidé ?
-4. **Commandes** : accès permanent par défaut, remboursement révoquant
+   inclusion, Bunny/HLS en V1/V1+ ; Page, PDF, quizz, diplômes, Stripe, EPUB,
+   IA, SEO, auteurs en V2) est-elle correcte ?
+3. **Commandes** : accès permanent par défaut, remboursement révoquant
    l’accès ; faut-il une durée ou un renouvellement en V1 ?
-5. **Slugs** : un slug par cours/leçon pour toutes les langues en V1, ou un
+4. **Slugs** : un slug par cours/leçon pour toutes les langues en V1, ou un
    slug localisé ?
-6. **Topic dans le fil** : masqué par défaut ; à confirmer.
-7. **Liste des cours** : filtres et ordres exacts à reprendre de l’addon
+5. **Topic dans le fil** : masqué par défaut ; à confirmer.
+6. **Liste des cours** : filtres et ordres exacts à reprendre de l’addon
    `tylmscourses`.
