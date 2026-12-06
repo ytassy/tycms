@@ -110,6 +110,17 @@ secrets global n'a été lancé. Les verrous, scripts et exclusions ont
 Les constats de déploiement et l'inspection d'un ZIP réellement fabriqué
 restent ouverts.
 
+## ECharts dans le verrou RIA courant
+
+Relevé ciblé sur `68192e7024f19b72e250b8cadb25588f1a33f9dd`. Le verrou RIA
+contient ECharts `5.6.0`. L'avis `CVE-2026-45249` vise les versions antérieures
+à `6.1.0` et le rendu des infobulles de la série `lines`. Les séries DataViz
+relevées sont `bar`, `line` et `pie`. Le chemin spécifique de l'avis n'est pas
+utilisé par ce composant. Le verrou et les autres usages éventuellement
+embarqués restent à inclure dans la prochaine actualisation du lot 02.
+Aucun audit npm ni build n'a été exécuté pour ce rapprochement.
+[Avis Apache](https://www.mail-archive.com/announce@apache.org/msg11134.html) · [Analyse du rendu DataViz](LOT-13-TRACKING-DATAVIZ.md#détection-d--sorties-publiques-dataviz)
+
 ## Actualisation Composer précédente
 
 La comparaison se fait avec le verrou corrigé de la campagne initiale,

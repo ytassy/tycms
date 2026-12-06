@@ -202,6 +202,10 @@ file de confirmation des fiches suspectes (non lancée dans cette reprise) ;
   puis chaque rendu public/admin : échappement HTML/attribut/JSON/URL/CSS.
 - Examiner `v-html`, Markdown, DOMPurify, `srcdoc`, sandbox, `postMessage`,
   sérialisation initiale et chargement dynamique d'assets/extensions.
+- Suivre `plg_core.custom_js_directory` depuis sa configuration ROOT jusqu'à
+  MainTemplate. Vérifier la séparation des fichiers médias, la provenance des
+  scripts et l'exclusion des vues administratives, puis les garanties du build
+  et du déploiement. [Scripts personnalisés](Reports/LOT-09.md#scripts-javascript-personnalisés)
 - Tests de départ : `PageRawHtmlTest`, `PageDocumentTest`, `PageDiagramTest`,
   `PageMermaidTest`, `ShortCodePreviewTest`, `EmailTemplateContentTest` et
   les tests Node `pagePreviewDocument.test.js`, `pageAiTools.test.js`.

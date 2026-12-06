@@ -28,7 +28,12 @@ La lecture du moteur SQL DataViz documente SEC-072 à SEC-074 sur le contexte
 des paramètres, les transactions de rendu et le coût cumulé des dashboards.
 SEC-075 à SEC-077 couvrent la confiance donnée aux en-têtes proxy de Tracking,
 les redirections GeoLite2 et le remplacement de sa base locale.
+SEC-079 documente la construction SQL des alias de graphique.
 [Cadrage et détection Tracking/DataViz](Reports/LOT-13-TRACKING-DATAVIZ.md)
+
+Le code des scripts JavaScript personnalisés a été intégré à la cartographie
+et relu. SEC-078 couvre l'exclusion de l'administration lorsqu'une entrée
+d'accueil change de type. [Passage du lot 09](Reports/LOT-09.md#scripts-javascript-personnalisés)
 
 Le cadrage remplace les descriptions dépassées ; Git conserve leur historique.
 Les preuves utiles restent liées à leur révision. Le [lot 04](Reports/LOT-04.md)

@@ -88,6 +88,33 @@ les chargements que le navigateur et la CSP du site autorisent
 effectivement. Les autres rendus d'extensions et les journaux
 restent partiellement couverts.
 
+## Scripts JavaScript personnalisés
+
+Relecture statique du commit `c05a8c6cc20c5e699de1171525fc5d4f1b2cb3b5`
+sur `68192e7024f19b72e250b8cadb25588f1a33f9dd`. Le réglage
+`plg_core.custom_js_directory` passe par les routes existantes de configuration
+d'extension. `WFExtensions` applique ROOT à Core, sur le Space demandé, et le
+POST de sauvegarde suit le CSRF du runner. Le helper relit la valeur de Core
+pour le Space courant, après résolution de la route. Une valeur vide désactive
+l'inclusion. [Guide frontend](../../../FRONTEND.md#scripts-publics-personnalisés) · [ACL de configuration](LOT-04.md#configuration-des-extensions)
+
+| Surface | Détection statique |
+| --- | --- |
+| Sélection et fichiers | Chemin relatif borné à 200 octets, segments contrôlés. Le helper résout le dossier sous la racine publique, refuse les liens et contrôle que le dossier ne recouvre pas la racine des médias. Seuls les fichiers `.js` lisibles présents directement dans le dossier, hors liens et fichiers cachés, sont retenus. |
+| Rendu | `IPageScriptProvider` et `MainTemplate::pageScriptTags()` insèrent les balises en fin de document. Les segments de l'URL sont encodés et l'attribut est échappé. Le paramètre de version dérive de la date de modification. Les scripts sont des ressources de même origine admises par `script-src 'self'`. |
+| Frontière de publication | Le dossier est choisi par ROOT et géré sur le serveur. Toute personne capable d'écrire un fichier `.js` directement dans le dossier peut modifier le JavaScript servi. Le contrôle des médias compare à leur racine installée. Les racines de Space déjà résolues hors de cette racine relèvent de SEC-061. |
+| Administration | L'exclusion cible le chemin `/administrator`. Le cas d'une entrée d'accueil qui change de type reste ouvert. [SEC-078](../Findings/UnderReview/SEC-078.md) |
+| Distribution | La sélection du build inclut le helper Core et exclut le dossier `src/public/scripts` de l'exemple. Le dossier et ses fichiers sont à gérer sur le serveur. La conservation des dossiers locaux à l'activation d'une release relève du lot 15. |
+
+L'exclusion d'une vue d'administration réduit la diffusion des scripts sur
+cette vue. Les scripts retenus s'exécutent avec les droits de l'origine de la
+page qui les charge. La protection des droits d'écriture du dossier et sa
+diffusion statique restent des conditions de déploiement. Aucun
+JavaScript ni contournement testé. Les tests existants ont été relus pour les
+chemins, liens, médias, suffixes et l'encodage des URL. Ils ne couvrent pas la
+décision de rendu sur une route de menu vers l'administration.
+[Helper](../../../../src/releases/vdev/core_extensions/Core/Helper/Frontend/CustomScriptsHelper.php) · [Tests unitaires](../../../../src/tests/Unit/Plugins/Core/CustomScriptsHelperTest.php) · [Sélection de build](../../../../build/functions.php#L21)
+
 ## Contrôles et suite
 
 Lecture statique du code et des protections documentées.

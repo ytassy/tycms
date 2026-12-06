@@ -28,7 +28,9 @@ Le passage suivant a suivi la concurrence et la rétention Tracking à la
 révision `6bf989f726cdce20caff11bf54c4fbacde5e7fa3`. L'édition et l'exécution
 SQL DataViz ont été relues à la révision `a2dd43effb37782d35250c897e1e0005fc2ee351`.
 Le passage IP et GeoLite2 a été relu sur `0a2d4797adeccb8c3aa088cf9a700edd0d239bc0`.
-SEC-066 à SEC-077 sont UnderReview. Le périmètre lu et les limites figurent dans le
+Le passage sur les alias SQL et le rendu DataViz a été relu sur
+`68192e7024f19b72e250b8cadb25588f1a33f9dd`. SEC-066 à SEC-077 et SEC-079 sont
+UnderReview. Le périmètre lu et les limites figurent dans le
 [rapport 13-tracking / 13-dataviz](LOT-13-TRACKING-DATAVIZ.md).
 Les rapports et preuves existants restent attachés à leur révision.
 Les rapports précisent les blocs déjà lus ; ne pas tout relire ni réexécuter
@@ -39,6 +41,11 @@ Le [lot 04](LOT-04.md#configuration-des-extensions) intègre le passage à
 contrat actuel pour les réglages Tracking et des permissions dédiées pour les
 templates et Automation. La migration Core `1.1.21` supprime le droit
 historique. Son état en déploiement relève du lot 16.
+
+Le commit `c05a8c6` introduit les scripts JavaScript personnalisés. Leur
+lecture et SEC-078 figurent dans le
+[lot 09](LOT-09.md#scripts-javascript-personnalisés). Le relevé du verrou RIA
+et de l'avis ECharts figure au [lot 02](LOT-02.md#echarts-dans-le-verrou-ria-courant).
 
 ## Décisions et file de confirmation
 
@@ -172,12 +179,11 @@ polices) et SEC-065 (lecture des clés HLS) restent UnderReview.
 SEC-056 reste prioritaire pour la confirmation distincte.
 Les règles statiques et les limites déployées restent au lot 16.
 
-À la prochaine reprise, suivre les alias SQL DataViz et les valeurs rendues
-par Vue/ECharts jusqu'aux sorties publiques. Les règles effectives de cache
-et de proxy, le réseau sortant et les garanties de stockage restent au lot 16.
-Le [lot 15](../PLAN.md#15--updater-migrations-sauvegarde-et-restauration)
-reste à lancer sur l'Updater, des paquets vérifiés à l'activation et à la
-récupération après échec.
+À la prochaine reprise, lancer le [lot 15](../PLAN.md#15--updater-migrations-sauvegarde-et-restauration)
+sur l'Updater, des paquets vérifiés à l'activation et à la récupération après
+échec. Inclure la préservation des dossiers publics gérés sur le serveur,
+dont les scripts personnalisés. Les règles effectives de cache, les proxies,
+le réseau sortant et le service des fichiers restent au lot 16.
 
 La référence Evidence/LOT-05/detection-sources.json était absente du dépôt ;
 ne pas supposer ces empreintes disponibles. Le lot 06 a son propre relevé de

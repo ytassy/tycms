@@ -297,9 +297,37 @@ des réponses GeoLite2 ont été relus. Les versions dans le verrou Composer son
 et les versions installées relèvent des lots 02 et 16. Aucun téléchargement,
 aucune extraction ni consultation de l'origine réelle n'a été exécuté.
 
-La reprise porte sur les sorties DataViz, notamment le traitement des alias
-SQL, le rendu des valeurs dans Vue/ECharts et la configuration de cache. Le
-contrôle des règles proxy et réseau effectives reste au lot 16.
+## Détection D — Sorties publiques DataViz
+
+Lecture statique sur `68192e7024f19b72e250b8cadb25588f1a33f9dd`. Les sources
+DataViz examinées sont identiques à celles du cadrage.
+
+`Database::describe()` fournit les noms de colonnes des datasets SQL. Le
+constructeur de graphiques contrôle leur appartenance au dataset, puis les
+incorpore comme identifiants. Il ne traite pas les délimiteurs qu'un alias
+MariaDB légal peut contenir. La fiche documente le défaut de construction et
+les droits nécessaires pour définir de tels alias. [SEC-079](../Findings/UnderReview/SEC-079.md)
+
+`PageRenderer` encode les propriétés du composant public avec les options
+JSON d'échappement pour le HTML. La réponse API hérite de `private, no-store`.
+Vue reçoit les données via les propriétés initiales ou le rafraîchissement
+et affiche les tableaux par interpolation de texte. `ChartRenderer` construit
+l'objet transmis à ECharts. Les données fournissent libellés, catégories et
+valeurs numériques. Le composant choisit lui-même les séries `bar`, `line`
+ou `pie`. Il n'expose pas de `tooltip.formatter` ni de configuration complète
+ECharts issue du dataset. [Rendu Vue](../../../../src/ria/src/components/administrator/dataviz/ChartRenderer.vue)
+
+Le verrou RIA contient ECharts `5.6.0`, dans la plage de l'avis
+`CVE-2026-45249`. L'avis vise la série ECharts `lines`. Le `line` utilisé par
+DataViz est une autre série. Le code DataViz relu n'a donc pas présenté le
+parcours spécifique de l'avis. Le chemin standard de rendu des infobulles
+dans ECharts `5.6.0` applique un échappement aux noms et valeurs. La version
+du bundle servi, les imports d'autres extensions et les comportements
+navigateur restent à contrôler. [Avis Apache](https://www.mail-archive.com/announce@apache.org/msg11134.html) · [Rendu standard ECharts 5.6.0](https://raw.githubusercontent.com/apache/echarts/5.6.0/src/component/tooltip/tooltipMarkup.ts)
+
+Les parcours statiques des valeurs jusqu'au DOM et aux options ECharts ont
+été relus. Aucun test navigateur, appel SQL ni build n'a été lancé. Les caches
+effectifs, les assets livrés et les déploiements restent ouverts au lot 16.
 
 ## Documentation et limites
 

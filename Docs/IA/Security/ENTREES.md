@@ -109,6 +109,13 @@ Les ACL de configuration d'extension ci-dessus suivent le contrat courant.
 Le CSV des routes décrit les déclarations de la révision de cadrage.
 [Relecture du lot 04](Reports/LOT-04.md#configuration-des-extensions)
 
+Les scripts JavaScript personnalisés réutilisent `POST /administrator/api/ext/save`
+pour le champ `plg_core.custom_js_directory`. Le hook `onAfterResolveRoute`
+prépare les balises depuis les fichiers du dossier public choisi. MainTemplate
+les inclut et le serveur HTTP livre les fichiers statiques. Le commit ajoute
+une surface de rendu et de fichiers au périmètre, sans nouvelle route PHP.
+[Scripts personnalisés](Reports/LOT-09.md#scripts-javascript-personnalisés)
+
 ## Extensions Tracking et DataViz
 
 Le [cadrage complémentaire](Reports/LOT-13-TRACKING-DATAVIZ.md) relève les

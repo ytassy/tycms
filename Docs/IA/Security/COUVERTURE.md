@@ -172,8 +172,18 @@ complète la lecture du cycle de vie des données Tracking. Le
 couvre le déverrouillage, la compilation, les transactions et les budgets.
 Le [passage IP et GeoLite2](Reports/LOT-13-TRACKING-DATAVIZ.md#détection-d--ip-et-geolite2-tracking)
 couvre le résolveur, le téléchargement et la publication du fichier.
-SEC-066 à SEC-077 restent UnderReview. Le rendu ECharts, les limites
-effectives du déploiement et les garanties du stockage restent à examiner.
+Le [passage sur les sorties DataViz](Reports/LOT-13-TRACKING-DATAVIZ.md#détection-d--sorties-publiques-dataviz)
+suit les alias SQL, l'encodage du rendu et les usages du verrou ECharts.
+SEC-066 à SEC-077 et SEC-079 restent UnderReview. Les limites effectives du
+déploiement, le navigateur et les garanties du stockage restent à examiner.
+
+## Scripts JavaScript personnalisés
+
+Le [passage du lot 09](Reports/LOT-09.md#scripts-javascript-personnalisés)
+couvre le réglage de Core, la sélection des fichiers publics et les vues qui
+les chargent. SEC-078 reste UnderReview. Les droits disque, le service des
+fichiers et leur préservation lors d'une mise à jour restent aux lots 15 et
+16. L'inventaire historique des routes conserve sa révision de cadrage.
 
 ## Surfaces à examiner et responsabilité
 
