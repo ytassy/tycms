@@ -224,9 +224,82 @@ expiration, le cycle d'édition et les plafonds de lignes. Aucun essai SQL ou
 HTTP n'a été exécuté. La couverture des transactions de rendu, des limites
 cumulées et des modèles à contexte ambigu reste à confirmer.
 
-La reprise porte sur la confiance proxy et le cycle GeoLite2 de Tracking,
-puis les sorties publiques qui restent à qualifier dans DataViz. Le rendu
-ECharts et la configuration installée restent ouverts.
+## Détection D — IP et GeoLite2 Tracking
+
+Lecture statique sur `0a2d4797adeccb8c3aa088cf9a700edd0d239bc0`. Les sources
+Tracking de cette révision sont identiques à celles du cadrage.
+
+| Fiche | Observation statique | Limite de la preuve |
+| --- | --- | --- |
+| [SEC-075](../Findings/UnderReview/SEC-075.md) | Le mode Cloudflare fait confiance à l'en-tête dès qu'il contient une IP valide. | L'intégrité dépend des chemins vers l'origine et du traitement des en-têtes en déploiement. |
+| [SEC-076](../Findings/UnderReview/SEC-076.md) | Le téléchargement fixe l'origine HTTPS et contrôle la dernière adresse de connexion après avoir suivi les redirections. | Aucune destination non autorisée ni transmission de licence observée. La politique de sortie reste à établir. |
+| [SEC-077](../Findings/UnderReview/SEC-077.md) | La publication en deux renommages crée une fenêtre sans fichier actif. Le contrôle final examine le marqueur MMDB sans ouvrir la base avec le lecteur. | Vérifications de reprise et de lecture après incident à effectuer séparément. |
+
+### Provenance et stockage de l'IP
+
+La configuration par défaut utilise `REMOTE_ADDR`. Le mode `x_forwarded_for`
+exige un pair direct listé et remonte les proxies de confiance de droite à
+gauche. Les configurations normalisées limitent la liste à 100 IP ou CIDR
+et refusent le préfixe `0`. Le mode `cloudflare` repose sur la restriction
+effective de l'origine (SEC-075). Dans tous les modes, l'IP résolue est
+normalisée avant usage.
+
+La collecte utilise l'IP complète seulement en mémoire pour consulter le
+fichier local si GeoLite2 est activé. Par défaut, la colonne IP reçoit une
+valeur masquée (`/24` en IPv4, `/48` en IPv6). L'option de désactivation du
+masquage autorise le stockage de l'adresse complète. Le niveau géographique
+par défaut est le pays. Le niveau ville conserve aussi les coordonnées
+disponibles. Le pays participe au score Tracking. Les datasets natifs
+excluent l'IP et peuvent inclure la localisation selon leurs colonnes.
+
+### Autorité et téléchargement
+
+La licence et le compte relèvent du Space 1. Les routes de statut et de mise
+à jour vérifient ROOT dans le contrôleur et le workflow. L'écriture déclenchée
+par POST applique le CSRF du runner. Le CRON utilise la configuration racine
+et respecte la fraîcheur calculée sur le fichier ainsi que le délai après
+échec enregistré. Les lectures de configuration et réponses de sauvegarde
+retirent la clé. Une clé ancienne en clair reste lisible et est chiffrée avec
+l'usage `tracking:maxmind:license:v1` lors de la prochaine sauvegarde
+autorisée. Les clients GeoLite2 consultent ensuite le fichier local sans
+envoyer l'IP des visiteurs à MaxMind.
+
+Le téléchargement en flux borne le transfert à 250 Mio et 180 secondes.
+Les redirections HTTPS prises en charge sont requises pour le stockage R2
+indiqué par MaxMind. La configuration cURL conserve la vérification TLS et
+n'active pas le transfert des identifiants à d'autres hôtes. Le filtre
+d'adresse intervient après connexion (SEC-076). Le trajet réellement emprunté,
+les règles de sortie et la version de libcurl déployée restent à qualifier.
+[Téléchargement MaxMind](https://dev.maxmind.com/geoip/updating-databases/) · [Authentification libcurl](https://curl.se/libcurl/c/CURLOPT_USERPWD.html)
+
+### Archive, publication et état
+
+Le répertoire `var/geoip` est prévu hors de la racine HTTP. Le bouton et le
+CRON prennent le même verrou fichier, via le répertoire temporaire PHP. Sa
+portée dépend du partage réel du fichier de verrou entre processus. Après
+ouverture du gzip par `PharData`, la procédure contrôle les entrées, la somme
+de leurs tailles déclarées (350 Mio au plus), l'unicité du fichier MMDB et son
+nom. La consommation effective du lecteur d'archive reste à qualifier. Le
+marqueur contrôlé appartient au format MMDB. Le lecteur propre à GeoLite2
+n'intervient qu'après publication (SEC-077).
+
+Le guide Tracking annonce un remplacement atomique. Le chemin en service est
+renommé vers une sauvegarde avant la publication du nouveau fichier. L'état
+JSON est écrit séparément après publication et la lecture se rabat sur
+l'absence de géolocalisation si la base manque ou est illisible. Le statut
+peut donc retrouver un fichier présent sans établir qu'il est utilisable.
+[Guide Tracking](../../../TRACKING.md#maxmind) · [Format MaxMind DB](https://maxmind.github.io/MaxMind-DB/#database-metadata)
+
+Les tests existants de sélection de l'adresse, de masquage et de projection
+des réponses GeoLite2 ont été relus. Les versions dans le verrou Composer sont
+`geoip2/geoip2` 3.5.0, `maxmind-db/reader` 1.15.0 et
+`maxmind/web-service-common` 0.12.0. Ce relevé est limité au verrou. Les avis
+et les versions installées relèvent des lots 02 et 16. Aucun téléchargement,
+aucune extraction ni consultation de l'origine réelle n'a été exécuté.
+
+La reprise porte sur les sorties DataViz, notamment le traitement des alias
+SQL, le rendu des valeurs dans Vue/ECharts et la configuration de cache. Le
+contrôle des règles proxy et réseau effectives reste au lot 16.
 
 ## Documentation et limites
 

@@ -26,6 +26,8 @@ Le passage suivant documente SEC-069 à SEC-071 sur les plafonds concurrents,
 la cohérence des temps de visite et la reprise de la purge Tracking.
 La lecture du moteur SQL DataViz documente SEC-072 à SEC-074 sur le contexte
 des paramètres, les transactions de rendu et le coût cumulé des dashboards.
+SEC-075 à SEC-077 couvrent la confiance donnée aux en-têtes proxy de Tracking,
+les redirections GeoLite2 et le remplacement de sa base locale.
 [Cadrage et détection Tracking/DataViz](Reports/LOT-13-TRACKING-DATAVIZ.md)
 
 Le cadrage remplace les descriptions dépassées ; Git conserve leur historique.

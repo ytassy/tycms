@@ -64,7 +64,10 @@ et des URL compatibles OpenAI suit des règles différentes (SEC-045).
 trois redirections HTTPS. Il contrôle l'IP de la connexion finale
 après le transfert. Ce contrôle ne constitue pas une décision de
 destination préalable à chaque redirection. La politique de redirection
-attendue reste à qualifier avec les autres clients de distribution.
+attendue reste à qualifier avec les autres clients de distribution. Le
+[passage GeoLite2](LOT-13-TRACKING-DATAVIZ.md#détection-d--ip-et-geolite2-tracking)
+détaille le contrat fournisseur, l'authentification et le contrôle de
+destination dans [SEC-076](../Findings/UnderReview/SEC-076.md).
 
 ## Contrôles et travaux restants
 

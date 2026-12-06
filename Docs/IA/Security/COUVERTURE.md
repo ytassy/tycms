@@ -170,8 +170,10 @@ réception des événements navigateur. La [relecture de la concurrence et de la
 complète la lecture du cycle de vie des données Tracking. Le
 [passage SQL DataViz](Reports/LOT-13-TRACKING-DATAVIZ.md#détection-d--édition-et-exécution-sql-dataviz)
 couvre le déverrouillage, la compilation, les transactions et les budgets.
-SEC-066 à SEC-074 restent UnderReview. Les limites effectives en déploiement,
-le rendu ECharts, les proxies et GeoLite2 restent à examiner.
+Le [passage IP et GeoLite2](Reports/LOT-13-TRACKING-DATAVIZ.md#détection-d--ip-et-geolite2-tracking)
+couvre le résolveur, le téléchargement et la publication du fichier.
+SEC-066 à SEC-077 restent UnderReview. Le rendu ECharts, les limites
+effectives du déploiement et les garanties du stockage restent à examiner.
 
 ## Surfaces à examiner et responsabilité
 
