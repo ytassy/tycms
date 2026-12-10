@@ -5,15 +5,18 @@ name: Contrôles
 # PHP, extensions, libxml et Node compris. Un seul job pour ménager les minutes
 # de runner. Aucune base SQL, aucun secret.
 on:
+  # Désactivé temporairement pendant la reprise du dépôt public en 1.2.
+  # Pour réactiver : rétablir le déclencheur push ci-dessous.
+  workflow_dispatch:
   # Uniquement les branches de développement : une branche de production ne
   # reçoit que des merges déjà vérifiés en dev, et son push déclenche la release.
-  push:
-    branches:
-      - 'dev_[0-9]*'
-    # Un commit documentaire ne justifie pas un run.
-    paths-ignore:
-      - '**.md'
-      - 'Docs/**'
+  # push:
+  #   branches:
+  #     - 'dev_[0-9]*'
+  #   # Un commit documentaire ne justifie pas un run.
+  #   paths-ignore:
+  #     - '**.md'
+  #     - 'Docs/**'
 
 # Un nouveau push sur la même référence annule les contrôles devenus inutiles.
 concurrency:
