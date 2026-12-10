@@ -18,6 +18,10 @@ export const useAdminSsoProvidersStore = {
 					await application.api.post('/administrator/api/sso-providers/update', { providerId, data })
 					await this.load()
 				},
+				async delete(providerId) {
+					await application.api.post('/administrator/api/sso-providers/delete', { providerId })
+					await this.load()
+				},
 			},
 		})
 	},

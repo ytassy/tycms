@@ -527,9 +527,11 @@ celle de la navigation est `SPACE_ADMIN`, avec le lien `#/spaces`.
 
 ### Sécurité
 
-- `core.sso.provider.created` et `core.sso.provider.updated` après la création
-  ou la modification d’un fournisseur, avec l’audience `SSO_CRUD` et le lien
-  `#/sso_providers`.
+- `core.sso.provider.created`, `core.sso.provider.updated` et
+  `core.sso.provider.deleted` après la création, la modification ou la
+  suppression d’un fournisseur, avec l’audience `SSO_CRUD` et le lien
+  `#/sso_providers`. La suppression est refusée tant qu’un compte reste lié au
+  fournisseur ; l’événement n’est alors pas émis.
 - `core.service_account.created`, `core.service_account.deleted`,
   `core.api_token.created` et `core.api_token.revoked`, avec l’audience `ROOT`
   et le lien `#/service_accounts`. Pour les événements de jeton, l’identifiant

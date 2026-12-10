@@ -8,7 +8,6 @@ export const useAdminMenusStore = {
 		definitions: {},
 		spaces: {},
 		roles: {},
-		selectedMenuId: null,
 	}),
 
 	getters: {
@@ -22,10 +21,6 @@ export const useAdminMenusStore = {
 				itemsCount: Array.isArray(menu.items) ? menu.items.length : 0,
 			})),
 		),
-
-		selectedMenu() {
-			return this.menuList.find(menu => String(menu.id) === String(this.selectedMenuId)) ?? null
-		},
 	},
 
 		actions: {
@@ -38,8 +33,11 @@ export const useAdminMenusStore = {
 		},
 
 		async createMenu(data) {
-			await application.api.post('/administrator/api/menus/create', { data })
+			const response = await application.api.post('/administrator/api/menus/create', { data })
 			await this.loadMenus()
+
+			// Rendre l'identifiant au composant pour ouvrir les entrées du menu créé.
+			return response?.menu?.id ?? null
 		},
 
 		async updateMenu(menuId, data) {
@@ -75,14 +73,6 @@ export const useAdminMenusStore = {
 		async updateMenuItem(menuItemId, data) {
 			await application.api.post('/administrator/api/menus/item/update', { menuItemId, data })
 			await this.loadMenus()
-		},
-
-		selectMenu(menuId) {
-			this.selectedMenuId = menuId
-		},
-
-		clearSelectedMenu() {
-			this.selectedMenuId = null
 		},
 		},
 		})

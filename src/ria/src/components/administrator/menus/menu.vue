@@ -1,9 +1,6 @@
 <template>
-	
-    
-		
 	<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-2">
-		<button type="button" class="btn btn-primary btn-sm" @click="openCreate">
+		<button type="button" class="btn btn-primary btn-sm" @click="$emit('create-item')">
 			<i class="fa-solid fa-plus" aria-hidden="true"></i> Ajouter un élément
 		</button>
 		<!-- Garder les filtres de statut directement accessibles au-dessus de la liste. -->
@@ -21,105 +18,90 @@
 
 	<div class="card shadow-sm border-0">
 		<table class="table table-hover align-middle mb-0">
-				<thead class="table-light">
-					<tr>
-						<th scope="col">Titre</th>
-						<th scope="col">Type</th>
-						<th scope="col">Langues</th>
-						<th scope="col">Rôle d’accès</th>
-						<th scope="col">Alias</th>
-						<th scope="col" class="text-center">Ordre</th>
-						<th scope="col" class="text-center">Statut</th>
-						<th scope="col" class="text-end"></th>
-						<th scope="col" class="text-end">Actions</th>
-					</tr>
-				</thead>
-				<tbody>
-					<tr v-for="item in orderedItems" :key="item.id">
-						<td>
-							<span v-if="item.depth" class="text-muted me-2" :style="{ marginLeft: `${item.depth * 1.5}rem` }">└</span>
-							<span class="fw-semibold">{{ item.title }}</span>
-							<span v-if="item.children.length" class="badge text-bg-light border text-dark ms-2">{{ item.children.length }}</span>
-						</td>
-						<td><span class="badge text-bg-secondary">{{ item.type }}</span></td>
-						<td>
-							<div v-if="enabledLanguages(item).length" class="d-flex flex-wrap gap-1">
-								<span v-for="locale in enabledLanguages(item)" :key="locale" class="badge text-bg-light border text-dark">{{ locale.toUpperCase() }}</span>
+			<thead class="table-light">
+				<tr>
+					<th scope="col">Titre</th>
+					<th scope="col">Type</th>
+					<th scope="col">Langues</th>
+					<th scope="col">Rôle d’accès</th>
+					<th scope="col">Alias</th>
+					<th scope="col" class="text-center">Ordre</th>
+					<th scope="col" class="text-center">Statut</th>
+					<th scope="col" class="text-end"></th>
+					<th scope="col" class="text-end">Actions</th>
+				</tr>
+			</thead>
+			<tbody>
+				<tr v-for="item in orderedItems" :key="item.id">
+					<td>
+						<span v-if="item.depth" class="text-muted me-2" :style="{ marginLeft: `${item.depth * 1.5}rem` }">└</span>
+						<span class="fw-semibold">{{ item.title }}</span>
+						<span v-if="item.children.length" class="badge text-bg-light border text-dark ms-2">{{ item.children.length }}</span>
+					</td>
+					<td><span class="badge text-bg-secondary">{{ item.type }}</span></td>
+					<td>
+						<div v-if="enabledLanguages(item).length" class="d-flex flex-wrap gap-1">
+							<span v-for="locale in enabledLanguages(item)" :key="locale" class="badge text-bg-light border text-dark">{{ locale.toUpperCase() }}</span>
+						</div>
+						<span v-else class="text-muted">Aucune</span>
+						<div v-if="hasInheritedLanguageRestriction(item)" class="small text-muted mt-1">
+							Après parents : {{ visibleLanguages(item).map(locale => locale.toUpperCase()).join(', ') || 'aucune' }}
+						</div>
+					</td>
+					<td>{{ getAccessRoleLabel(item) }}</td>
+					<td><code v-if="item.alias">{{ item.alias }}</code><span v-else class="text-muted">-</span></td>
+					<td class="text-center">{{ item.ordering }}</td>
+					<td class="text-center"><item_status :status="item.status" /></td>
+					<td class="text-center">
+						<button type="button" class="btn btn-outline-primary btn-sm" title="Modifier" :disabled="processingItemId !== null" @click="$emit('edit-item', item)">
+							<i class="fa-solid fa-pen-to-square" aria-hidden="true"></i><span class="visually-hidden">Modifier</span>
+						</button>
+					</td>
+					<td class="text-end">
+						<div class="d-inline-flex gap-1">
+							<div v-if="canMoveUp(item) || canMoveDown(item)" class="btn-group btn-group-sm">
+								<button v-if="canMoveUp(item)" type="button" class="btn btn-outline-secondary" title="Monter" :disabled="processingItemId !== null" @click="moveUp(item)">
+									<i class="fa-solid fa-arrow-up" aria-hidden="true"></i><span class="visually-hidden">Monter</span>
+								</button>
+								<button v-if="canMoveDown(item)" type="button" class="btn btn-outline-secondary" title="Descendre" :disabled="processingItemId !== null" @click="moveDown(item)">
+									<i class="fa-solid fa-arrow-down" aria-hidden="true"></i><span class="visually-hidden">Descendre</span>
+								</button>
 							</div>
-							<span v-else class="text-muted">Aucune</span>
-							<div v-if="hasInheritedLanguageRestriction(item)" class="small text-muted mt-1">
-								Après parents : {{ visibleLanguages(item).map(locale => locale.toUpperCase()).join(', ') || 'aucune' }}
+							<div class="btn-group btn-group-sm">
+								<button type="button" class="btn btn-outline-secondary dropdown-toggle" title="Changer le statut" :disabled="processingItemId !== null" data-bs-toggle="dropdown" aria-expanded="false">
+									<i class="fa-solid fa-pen" aria-hidden="true"></i><span class="visually-hidden">Changer le statut</span>
+								</button>
+								<ul class="dropdown-menu dropdown-menu-end">
+									<li v-for="status in statuses" :key="status.value">
+										<button type="button" class="dropdown-item" :disabled="processingItemId !== null || Number(item.status) === status.value" @click="changeStatus(item, status.value)">
+											<item_status :status="status.value" />
+										</button>
+									</li>
+								</ul>
 							</div>
-						</td>
-						<td>{{ getAccessRoleLabel(item) }}</td>
-						<td><code v-if="item.alias">{{ item.alias }}</code><span v-else class="text-muted">-</span></td>
-						<td class="text-center">{{ item.ordering }}</td>
-						<td class="text-center"><item_status :status="item.status" /></td>
-						<td class="text-center">
-							<button type="button" class="btn btn-outline-primary btn-sm" title="Modifier" :disabled="processingItemId !== null" @click="openEdit(item)">
-								<i class="fa-solid fa-pen-to-square" aria-hidden="true"></i><span class="visually-hidden">Modifier</span>
-							</button>
-						</td>
-						<td class="text-end">
-							<div class="d-inline-flex gap-1">
-								<div v-if="canMoveUp(item) || canMoveDown(item)" class="btn-group btn-group-sm">
-									<button v-if="canMoveUp(item)" type="button" class="btn btn-outline-secondary" title="Monter" :disabled="processingItemId !== null" @click="moveUp(item)">
-										<i class="fa-solid fa-arrow-up" aria-hidden="true"></i><span class="visually-hidden">Monter</span>
-									</button>
-									<button v-if="canMoveDown(item)" type="button" class="btn btn-outline-secondary" title="Descendre" :disabled="processingItemId !== null" @click="moveDown(item)">
-										<i class="fa-solid fa-arrow-down" aria-hidden="true"></i><span class="visually-hidden">Descendre</span>
-									</button>
-								</div>
-								<div class="btn-group btn-group-sm">
-									<button type="button" class="btn btn-outline-secondary dropdown-toggle" title="Changer le statut" :disabled="processingItemId !== null" data-bs-toggle="dropdown" aria-expanded="false">
-										<i class="fa-solid fa-pen" aria-hidden="true"></i><span class="visually-hidden">Changer le statut</span>
-									</button>
-									<ul class="dropdown-menu dropdown-menu-end">
-										<li v-for="status in statuses" :key="status.value">
-											<button type="button" class="dropdown-item" :disabled="processingItemId !== null || Number(item.status) === status.value" @click="changeStatus(item, status.value)">
-												<item_status :status="status.value" />
-											</button>
-										</li>
-									</ul>
-								</div>
-								<delete_btn v-if="Number(item.status) === -2" text_class="text-danger" :confirm_text="`Supprimer définitivement « ${item.title} » ?`" @click="deleteItem(item)"></delete_btn>
-							</div>
-						</td>
-					</tr>
-					<tr v-if="orderedItems.length === 0"><td colspan="9" class="text-center text-muted py-4">Aucun élément dans ce menu.</td></tr>
-				</tbody>
+							<delete_btn v-if="Number(item.status) === -2" text_class="text-danger" :confirm_text="`Supprimer définitivement « ${item.title} » ?`" @click="deleteItem(item)"></delete_btn>
+						</div>
+					</td>
+				</tr>
+				<tr v-if="orderedItems.length === 0"><td colspan="9" class="text-center text-muted py-4">Aucun élément dans ce menu.</td></tr>
+			</tbody>
 		</table>
 	</div>
-
-			<MenuItemEditor
-				:visible="editorVisible"
-				:menu="menu"
-				:item="editingItem"
-				:saving="savingItem"
-		@close="closeEditor"
-		@save="saveItem"
-	/>
-    
 </template>
 
 <script>
 
-import MenuItemEditor from './item_editor.vue'
-
-
 export default {
 
-	components: { MenuItemEditor },
 	props: {
 		menu: { type: Object, required: true },
 	},
 
+	emits: ['create-item', 'edit-item'],
+
 	data() {
 		return {
 			processingItemId: null,
-			editorVisible: false,
-			editingItemId: null,
-			savingItem: false,
 			showArchived: false,
 			showTrashed: false,
 			statuses: [
@@ -132,10 +114,6 @@ export default {
 	},
 
 	computed: {
-		editingItem() {
-			return (this.menu?.items ?? []).find(item => item.id === this.editingItemId) ?? null
-		},
-
 		orderedItems() {
 			const items = (Array.isArray(this.menu?.items) ? this.menu.items : [])
 				.filter(item => this.isStatusVisible(item.status))
@@ -167,13 +145,6 @@ export default {
 		},
 	},
 
-	async mounted(){
-
-		/*const response = await this.api.get('/administrator/api/menus')
-		this.dataMenus = response.menus;
-		this.dataDefinitions = response.definitions;*/
-	},
-
 	methods: {
 		enabledLanguages(item) {
 			return (item.languages ?? []).filter(language => language.enabled).map(language => language.locale)
@@ -185,42 +156,6 @@ export default {
 
 		hasInheritedLanguageRestriction(item) {
 			return (item.languages ?? []).some(language => language.enabled && !language.visible)
-		},
-
-		openCreate() {
-			this.editingItemId = null
-			this.editorVisible = true
-		},
-
-		openEdit(item) {
-			this.editingItemId = item.id
-			this.editorVisible = true
-		},
-
-		closeEditor() {
-			if (this.savingItem) return
-
-			this.editorVisible = false
-			this.editingItemId = null
-		},
-
-		async saveItem(data) {
-			if (this.savingItem) return
-
-			this.savingItem = true
-			try {
-				const store = this.stores.useAdminMenusStore()
-				if (this.editingItemId === null) {
-					await store.createMenuItem(this.menu.id, data)
-				} else {
-					await store.updateMenuItem(this.editingItemId, data)
-				}
-
-				this.editorVisible = false
-				this.editingItemId = null
-			} finally {
-				this.savingItem = false
-			}
 		},
 
 		isStatusVisible(status) {
@@ -292,4 +227,3 @@ export default {
 
 }
 </script>
-

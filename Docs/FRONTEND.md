@@ -294,6 +294,34 @@ même origine via `X-CSRF-Token` ; ne pas recréer un client axios métier qui
 perdrait ce mécanisme et les messages communs. Les formats attendus par PHP
 restent ceux déclarés dans les paramètres de la route.
 
+## Sous-écrans d'administration par URL
+
+Un écran d'administration dont la liste ouvre une édition utilise des routes du
+shell au lieu d'une modale : la liste, la création et l'édition ont chacune leur
+URL, sous le chemin de la page pour que la barre latérale reste active et
+qu'un rechargement du navigateur retombe sur le même écran. Formulaires,
+Dataviz, Menus, Espaces et SSO suivent ce contrat.
+
+- Déclarer les routes dans [`main.js`](../src/ria/src/main.js) à côté de celles
+  de la page, avec `meta: { page: '<page>' }`, et retirer la page des routes
+  générées automatiquement pour ne pas déclarer deux fois le chemin de liste.
+- L'écran racine lit la ressource affichée dans `$route.params` (identifiants
+  numériques validés) et choisit le sous-écran ; il ne conserve pas la
+  sélection dans le store, l'URL reste la source de vérité.
+- Après une écriture : recharger le store, puis naviguer. La liste est alors
+  reconstruite depuis le serveur, jamais depuis un instantané de formulaire.
+- Le shell ne rend pas de `<router-view>` : l'option `beforeRouteLeave` d'un
+  composant enfant n'est jamais appelée. Le formulaire expose `canLeave()` et
+  la page l'appelle depuis `this.$router.beforeEach`, en retirant ce garde dans
+  `beforeUnmount()` (voir `forms/index.vue` et `menus/index.vue`).
+- Un sous-écran de formulaire garde les raccourcis communs : `ctrl-s` sur
+  **Enregistrer**, `esc` sur **Retour**.
+
+Largeurs : un conteneur à largeur maximale sur la racine de la page garde les
+tableaux et leur barre d'outils groupés sur grand écran, et les tableaux
+occupent 100 % de ce conteneur. Un formulaire de sous-écran se limite à 800 px
+pour garder des champs lisibles.
+
 ## Cloche de notifications
 
 La boîte de réception n'a ni page ni type de menu : la template principale

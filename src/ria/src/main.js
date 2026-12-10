@@ -107,8 +107,9 @@ if (roots.length > 0) {
 			}))
 			// Chaque page Core a son URL de groupe. Les anciennes URL à un seul
 			// segment restent servies par la route admin-page puis redirigées.
+			// Menus, Espaces et SSO gèrent leurs sous-écrans par URL, comme Formulaires et Dataviz.
 			const corePageRoutes = Object.entries(ADMIN_PAGE_PATHS)
-				.filter(([page]) => page !== 'dataviz')
+				.filter(([page]) => !['dataviz', 'menus', 'spaces', 'sso_providers'].includes(page))
 				.map(([page, path]) => ({
 					path,
 					name: `admin-page-${page.replace(/_/g, '-')}`,
@@ -120,6 +121,18 @@ if (roots.length > 0) {
 				routes: [
 					...extensionRoutes,
 					...corePageRoutes,
+					{ path: '/content/menus', name: 'admin-menus', component: routePlaceholder, meta: { page: 'menus' } },
+					{ path: '/content/menus/new', name: 'admin-menu-new', component: routePlaceholder, meta: { page: 'menus' } },
+					{ path: '/content/menus/:menuId(\\d+)/edit', name: 'admin-menu-edit', component: routePlaceholder, meta: { page: 'menus' } },
+					{ path: '/content/menus/:menuId(\\d+)/items/new', name: 'admin-menu-item-new', component: routePlaceholder, meta: { page: 'menus' } },
+					{ path: '/content/menus/:menuId(\\d+)/items/:itemId(\\d+)/edit', name: 'admin-menu-item-edit', component: routePlaceholder, meta: { page: 'menus' } },
+					{ path: '/content/menus/:menuId(\\d+)', name: 'admin-menu-items', component: routePlaceholder, meta: { page: 'menus' } },
+					{ path: '/administration/spaces', name: 'admin-spaces', component: routePlaceholder, meta: { page: 'spaces' } },
+					{ path: '/administration/spaces/new', name: 'admin-space-new', component: routePlaceholder, meta: { page: 'spaces' } },
+					{ path: '/administration/spaces/:spaceId(\\d+)/edit', name: 'admin-space-edit', component: routePlaceholder, meta: { page: 'spaces' } },
+					{ path: '/administration/sso', name: 'admin-sso-providers', component: routePlaceholder, meta: { page: 'sso_providers' } },
+					{ path: '/administration/sso/new', name: 'admin-sso-provider-new', component: routePlaceholder, meta: { page: 'sso_providers' } },
+					{ path: '/administration/sso/:providerId(\\d+)/edit', name: 'admin-sso-provider-edit', component: routePlaceholder, meta: { page: 'sso_providers' } },
 					{ path: '/content/forms/:formId(\\d+)/edit', alias: '/forms/:formId(\\d+)/edit', name: 'admin-form-edit', component: routePlaceholder, meta: { page: 'forms' } },
 					{ path: '/content/forms/:formId(\\d+)/responses', alias: '/forms/:formId(\\d+)/responses', name: 'admin-form-responses', component: routePlaceholder, meta: { page: 'forms' } },
 					{ path: '/content/dataviz', redirect: { name: 'admin-dataviz-dashboards' } },

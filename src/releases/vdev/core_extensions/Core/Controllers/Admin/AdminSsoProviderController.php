@@ -44,4 +44,11 @@ final class AdminSsoProviderController extends BaseController
     {
         return new ApiResponse(['id' => $this->wfSsoProvider->update($providerId, $data)]);
     }
+
+    #[ControllerMethod(name: 'delete', path: 'delete', methods: [RequestMethod::POST])]
+    #[ControllerParam1(name: 'providerId', required: true, varType: VarType::INT)]
+    public function delete(int $providerId): ApiResponse
+    {
+        return new ApiResponse(['deleted' => $this->wfSsoProvider->delete($providerId)]);
+    }
 }

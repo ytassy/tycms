@@ -125,6 +125,42 @@ final class WFSsoProvider extends BaseWF
     }
 
     /**
+     * Supprimer un fournisseur devenu inutile.
+     *
+     * Une liaison de compte bloque la suppression : le compte peut n'avoir
+     * aucun autre moyen de se connecter, et la base protège déjà ce lien.
+     */
+    public function delete(int $providerId): bool
+    {
+        $provider = $this->getAllowedProvider($providerId);
+
+        $linkedAccounts = $this->coreSsoProviderHelper->countLinkedAccounts($providerId);
+        if ($linkedAccounts > 0) {
+            ExceptionResponse::throwWarning(sprintf(
+                'Ce fournisseur est encore lié à %d compte%s : retirez ces liaisons, ou donnez un autre accès à ces comptes, avant de le supprimer.',
+                $linkedAccounts,
+                $linkedAccounts > 1 ? 's' : '',
+            ));
+        }
+
+        // Les jetons d'intégration et les sélections d'espaces perdent leur sens sans lui.
+        $this->coreSsoProviderHelper->deleteIntegrationGrants($providerId);
+        $this->coreSsoProviderHelper->removeFromSpaceSelections($providerId);
+        $this->coreSsoProviderHelper->deleteProvider($providerId);
+
+        $this->emitSsoProviderEvent(
+            type: 'core.sso.provider.deleted',
+            spaceId: (int) $provider->space_id,
+            providerId: $providerId,
+            providerName: (string) $provider->name,
+            providerProtocol: (string) $provider->protocol,
+            audience: EventAudience::globalPermission(Permissions::SSO_CRUD, (int) $provider->space_id),
+        );
+
+        return true;
+    }
+
+    /**
      * Émet un événement de fournisseur SSO.
      *
      * @param array<string, mixed> $data

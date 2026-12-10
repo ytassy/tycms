@@ -43,6 +43,50 @@ final class SsoProviderHelper extends BaseHelper
         );
     }
 
+    /** Nombre de comptes liés : leur connexion dépend de ce fournisseur. */
+    public function countLinkedAccounts(int $providerId): int
+    {
+        $row = $this->db->selectOneOrNull(
+            'SELECT COUNT(*) AS total FROM sso_links WHERE provider_id = %',
+            [$providerId],
+        );
+
+        return (int) ($row?->total ?? 0);
+    }
+
+    /** Les jetons d'intégration n'ont plus de sens une fois le fournisseur supprimé. */
+    public function deleteIntegrationGrants(int $providerId): void
+    {
+        $this->db->execute('DELETE FROM oauth_grants WHERE provider_id = %', [$providerId]);
+    }
+
+    /** Retirer le fournisseur des sélections `sso_provider_ids` de tous les espaces. */
+    public function removeFromSpaceSelections(int $providerId): void
+    {
+        foreach ($this->coreSpaceHelper->getAllSpacesByIds() as $space) {
+            $params = is_object($space->params)
+                ? get_object_vars($space->params)
+                : (is_array($space->params) ? $space->params : []);
+            $ids = $params['sso_provider_ids'] ?? [];
+            if (!is_array($ids)) continue;
+
+            // Comparer en entiers : un identifiant issu du JSON peut arriver en chaîne.
+            $kept = array_values(array_filter($ids, static fn ($id) => (int) $id !== $providerId));
+            if (count($kept) === count($ids)) continue;
+
+            $params['sso_provider_ids'] = $kept;
+            $this->db->execute(
+                'UPDATE spaces SET params = % WHERE id = %',
+                [json_encode($params, JSON_THROW_ON_ERROR), $space->id],
+            );
+        }
+    }
+
+    public function deleteProvider(int $providerId): void
+    {
+        $this->db->execute('DELETE FROM sso_providers WHERE id = %', [$providerId]);
+    }
+
     /** @return list<SsoProvider> */
     public function getProvidersForSpace(Space $space): array
     {
