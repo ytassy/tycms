@@ -1,0 +1,115 @@
+name: Contrôles
+
+# Les tests tournent dans les MÊMES images Docker que l'environnement local
+# (`docker/dev`) : un résultat vert ici vaut donc sur le poste de développement,
+# PHP, extensions, libxml et Node compris. Un seul job pour ménager les minutes
+# de runner. Aucune base SQL, aucun secret.
+on:
+  # Uniquement les branches de développement : une branche de production ne
+  # reçoit que des merges déjà vérifiés en dev, et son push déclenche la release.
+  push:
+    branches:
+      - 'dev_[0-9]*'
+    # Un commit documentaire ne justifie pas un run.
+    paths-ignore:
+      - '**.md'
+      - 'Docs/**'
+
+# Un nouveau push sur la même référence annule les contrôles devenus inutiles.
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  COMPOSER_ALLOW_SUPERUSER: '1'
+  COMPOSER_NO_INTERACTION: '1'
+  # Image du serveur PHP de développement, définie par docker/dev/php/Dockerfile.
+  PHP_IMAGE: tycms-dev-php
+  # Image Node du compose de développement.
+  NODE_IMAGE: node:24-bookworm-slim
+
+jobs:
+  checks:
+    name: Contrôles
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Mise en cache des couches : la construction ne coûte que lors du premier run.
+      - name: Préparer Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Construire l'image PHP de développement
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: docker/dev/php
+          load: true
+          tags: ${{ env.PHP_IMAGE }}
+          cache-from: type=gha,scope=tycms-dev-php
+          cache-to: type=gha,mode=max,scope=tycms-dev-php
+
+      # Télécharger l'image Node une seule fois pour les deux usages.
+      # Le Node des tests frontend vient de l'image Docker, pas d'une action : rien à épingler ici.
+      - name: Récupérer l'image Node
+        run: docker pull "$NODE_IMAGE"
+
+      # La suite PHP charge l'autoload de la release : installées comme au démarrage local.
+      # L'autoload est sous `src/releases/vdev` ; les tests restent sous `src/tests`.
+      - name: Installer les dépendances PHP
+        run: |
+          docker run --rm --user "$(id -u):$(id -g)" \
+            --mount "type=bind,src=$PWD,dst=/var/www/html" \
+            --workdir /var/www/html \
+            --entrypoint composer "$PHP_IMAGE" \
+            --working-dir=src/releases/vdev install --no-interaction --no-progress
+
+      # Suite `unit` : aucun MySQL, aucune configuration locale, aucun secret.
+      - name: PHP unitaire
+        run: |
+          docker run --rm --user "$(id -u):$(id -g)" \
+            --mount "type=bind,src=$PWD,dst=/var/www/html" \
+            --workdir /var/www/html \
+            --entrypoint php "$PHP_IMAGE" \
+            src/releases/vdev/vendor/bin/phpunit --configuration src/releases/vdev/phpunit.xml --testsuite unit --no-coverage
+
+      # Le serveur de distribution possède sa propre suite, sans SQL ni service.
+      - name: Serveur de distribution
+        run: |
+          docker run --rm --user "$(id -u):$(id -g)" \
+            --mount "type=bind,src=$PWD,dst=/var/www/html" \
+            --workdir /var/www/html \
+            --entrypoint php "$PHP_IMAGE" \
+            update_server/tests/run.php
+
+      # Mêmes montages que `docker/dev/docker-compose.yml` : les tests frontend
+      # importent aussi `src/tools` et le `version.php` de la release.
+      - name: Installer les dépendances Node
+        run: |
+          docker run --rm \
+            --mount "type=bind,src=$PWD/src/ria,dst=/workspace/src/ria" \
+            --mount "type=bind,src=$PWD/src/tools,dst=/workspace/src/tools,readonly" \
+            --mount "type=bind,src=$PWD/src/releases/vdev/version.php,dst=/workspace/src/releases/vdev/version.php,readonly" \
+            --workdir /workspace/src/ria \
+            --env HOME=/tmp --env npm_config_cache=/tmp/tycms-npm \
+            "$NODE_IMAGE" \
+            npm ci --no-audit --no-fund
+
+      # Les suites Node sont dans `src/ria/tests` ; la composition varie selon le domaine.
+      - name: Frontend unitaire
+        run: |
+          docker run --rm \
+            --mount "type=bind,src=$PWD/src/ria,dst=/workspace/src/ria" \
+            --mount "type=bind,src=$PWD/src/tools,dst=/workspace/src/tools,readonly" \
+            --mount "type=bind,src=$PWD/src/releases/vdev/version.php,dst=/workspace/src/releases/vdev/version.php,readonly" \
+            --workdir /workspace/src/ria \
+            --env HOME=/tmp \
+            "$NODE_IMAGE" \
+            node --test tests/*.test.js
+

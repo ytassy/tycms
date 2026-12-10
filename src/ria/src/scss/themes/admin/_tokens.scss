@@ -1,0 +1,60 @@
+// Contrat des tokens de l'administration.
+//
+// Les valeurs par défaut viennent de _variables.scss. Les composants consomment
+// uniquement les tokens --admin-* : une future configuration de template pourra
+// les surcharger sur .administrator-page sans modifier le SCSS ni le HTML.
+
+@mixin admin-token-defaults {
+    // Bordures
+    --admin-border-color: #{$admin-border-color};
+
+    // Panneau latéral
+    --admin-sidebar-width: #{$admin-sidebar-width};
+    --admin-sidebar-bg: #{$admin-sidebar-bg};
+    --admin-sidebar-color: #{$admin-sidebar-color};
+    --admin-sidebar-muted-color: #{$admin-sidebar-muted-color};
+    --admin-sidebar-border-color: #{$admin-sidebar-border-color};
+    --admin-sidebar-brand-padding: #{$admin-sidebar-brand-padding};
+    --admin-sidebar-brand-gap: #{$admin-sidebar-brand-gap};
+    --admin-sidebar-brand-size: #{$admin-sidebar-brand-size};
+    --admin-sidebar-brand-small-size: #{$admin-sidebar-brand-small-size};
+    --admin-sidebar-nav-padding: #{$admin-sidebar-nav-padding};
+    --admin-sidebar-section-gap: #{$admin-sidebar-section-gap};
+    --admin-sidebar-section-title-padding: #{$admin-sidebar-section-title-padding};
+    --admin-sidebar-section-title-color: #{$admin-sidebar-section-title-color};
+    --admin-sidebar-section-title-hover-color: #{$admin-sidebar-section-title-hover-color};
+    --admin-sidebar-section-title-size: #{$admin-sidebar-section-title-size};
+    --admin-sidebar-section-title-weight: #{$admin-sidebar-section-title-weight};
+    --admin-sidebar-section-title-spacing: #{$admin-sidebar-section-title-spacing};
+    --admin-sidebar-link-padding: #{$admin-sidebar-link-padding};
+    --admin-sidebar-link-gap: #{$admin-sidebar-link-gap};
+    --admin-sidebar-link-radius: #{$admin-sidebar-link-radius};
+    --admin-sidebar-link-size: #{$admin-sidebar-link-size};
+    --admin-sidebar-link-margin: #{$admin-sidebar-link-margin};
+    --admin-sidebar-link-hover-bg: #{$admin-sidebar-link-hover-bg};
+    --admin-sidebar-link-hover-color: #{$admin-sidebar-link-hover-color};
+    --admin-sidebar-link-active-bg: #{$admin-sidebar-link-active-bg};
+    --admin-sidebar-link-active-color: #{$admin-sidebar-link-active-color};
+    --admin-sidebar-icon-width: #{$admin-sidebar-icon-width};
+
+    // Bandeau du titre principal
+    --admin-topbar-bg: #{$admin-topbar-bg};
+    --admin-topbar-color: #{$admin-topbar-color};
+    --admin-topbar-border-color: #{$admin-topbar-border-color};
+    --admin-topbar-padding: #{$admin-topbar-padding};
+    --admin-topbar-title-size: #{$admin-topbar-title-size};
+    --admin-topbar-title-weight: #{$admin-topbar-title-weight};
+    --admin-topbar-subtitle-size: #{$admin-topbar-subtitle-size};
+
+    // Contenu
+    --admin-content-bg: #{$admin-content-bg};
+    --admin-content-padding: #{$admin-content-padding};
+    --admin-content-padding-editor: #{$admin-content-padding-editor};
+    --admin-mobile-content-padding: #{$admin-mobile-content-padding};
+
+    // Tableaux : bordure haute de l'en-tête.
+    --admin-table-header-border-color: #{$admin-table-header-border-color};
+
+    // Mouvement
+    --admin-transition-duration: #{$admin-transition-duration};
+}

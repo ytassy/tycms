@@ -1,0 +1,138 @@
+<?php
+
+declare(strict_types=1);
+
+namespace YTassy\Tycms\Plugins\Lms;
+
+use Override;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\BasePermissions;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\IExtensionEvents;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\IPageComponentProvider;
+use YTassy\Tycms\CoreExts\Core\Helper\Page\PageComponentRegistry;
+use YTassy\Tycms\Extensions\BasePlugin;
+use YTassy\Tycms\Lib\Forms\Form;
+use YTassy\Tycms\Plugins\Lms\Controllers\LmsAdminApiController;
+use YTassy\Tycms\Plugins\Lms\Controllers\LmsLessonApiController;
+use YTassy\Tycms\Plugins\Lms\Controllers\LmsOrdersApiController;
+use YTassy\Tycms\Plugins\Lms\Controllers\LmsPublicController;
+use YTassy\Tycms\Plugins\Lms\Migration\Mig_1_0_0;
+use YTassy\Tycms\Plugins\Lms\Migration\Mig_1_0_1;
+use YTassy\Tycms\Plugins\Lms\Migration\Mig_1_0_2;
+use YTassy\Tycms\Plugins\Lms\PageComponents\CourseList;
+use YTassy\Tycms\Plugins\Lms\PageComponents\LmsLink;
+
+/**
+ * Extension LMS.
+ *
+ * L'extension fournit le socle de données, les permissions et les pages
+ * d'administration. L'accès se fait par la section LMS de la barre latérale ;
+ * aucun type de menu public ni écran autonome n'est déclaré.
+ */
+final class Plugin extends BasePlugin implements IPageComponentProvider, IExtensionEvents
+{
+    public function getName(): string { return 'LMS'; }
+
+    public function getDescription(): string { return 'Plateforme de formation : cours, leçons et progression.'; }
+
+    #[Override]
+    public function getIconClass(): string { return 'fa-solid fa-graduation-cap'; }
+
+    public function getFrontendEntry(): ?string { return 'src/main.js'; }
+
+    public function coreOnRegisterPageComponents(PageComponentRegistry $registry): void
+    {
+        $registry->register(CourseList::class);
+        $registry->register(LmsLink::class);
+    }
+
+    public function getControllers(): array
+    {
+        return [
+            new LmsAdminApiController($this),
+            new LmsPublicController($this),
+            new LmsLessonApiController($this),
+            new LmsOrdersApiController($this),
+        ];
+    }
+
+    #[Override]
+    public function coreOnRegisterAclPermissions(): ?BasePermissions
+    {
+        return new Permissions($this);
+    }
+
+    /**
+     * L'écran LMS est accessible depuis la section de barre latérale admin.
+     * Aucun type de menu public n'est déclaré pour cette extension.
+     */
+    #[Override]
+    public function coreOnRegisterMenuTypes(): array
+    {
+        return [];
+    }
+
+    /**
+     * Les réglages réels seront ajoutés avec leurs composants consommateurs
+     * (liste des cours, page leçon). Ce formulaire ne contient donc aucune
+     * valeur provisoire qui serait persistée à tort.
+     */
+    #[Override]
+    public function coreRegisterConfigForm(): ?Form
+    {
+        return new Form($this, [
+            'id' => 'lms.config',
+            'version' => 2,
+            'sections' => [[
+                'id' => 'settings',
+                'label' => 'Réglages LMS',
+                'fields' => [[
+                    'type' => 'core.note',
+                    'label' => 'Réglages à venir',
+                    'description' => 'Les réglages du catalogue et des leçons seront ajoutés avec les composants qui les utilisent.',
+                ]],
+            ]],
+        ]);
+    }
+
+    /** La vue est compilée et enregistrée par le bundle Vue de l’extension. */
+    #[Override]
+    public function getConfigViewComponentName(): ?string
+    {
+        return 'lms/config';
+    }
+
+    #[Override]
+    public function coreLanguageCatalogFiles(): array
+    {
+        return [];
+    }
+
+    #[Override]
+    protected function _getMigrations(): array
+    {
+        return [
+            '1.0.0' => [Mig_1_0_0::class],
+            '1.0.1' => [Mig_1_0_1::class],
+            '1.0.2' => [Mig_1_0_2::class],
+        ];
+    }
+
+    /** Retirer les tables et droits du LMS lors d'une désinstallation explicite. */
+    #[Override]
+    public function uninstallExtension(): void
+    {
+        $this->db->executeMultiple(<<<SQL
+            DROP TABLE IF EXISTS `lms_orders`;
+            DROP TABLE IF EXISTS `lms_lesson_acceptances`;
+            DROP TABLE IF EXISTS `lms_lesson_progress`;
+            DROP TABLE IF EXISTS `lms_lessons`;
+            DROP TABLE IF EXISTS `lms_topics`;
+            DROP TABLE IF EXISTS `lms_course_publications`;
+            DROP TABLE IF EXISTS `lms_courses`;
+            DROP TABLE IF EXISTS `lms_categories`;
+        SQL);
+
+        $this->db->execute('DELETE FROM acl_permissions WHERE extension = %', ['plg_lms']);
+        $this->db->execute('DELETE FROM config WHERE extension = %', ['plg_lms']);
+    }
+}

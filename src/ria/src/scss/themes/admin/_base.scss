@@ -1,0 +1,200 @@
+// Structure du thème d'administration.
+//
+// Le panneau latéral et le bandeau du titre reprennent l'écran LMS. Le contenu
+// garde les classes et le rendu Bootstrap de la template. Seule la bordure
+// haute des en-têtes de tableau est ajoutée ici ; les onglets portent leur
+// propre style dans components/common/Tabs.vue.
+
+.administrator-page {
+    @include admin-token-defaults;
+
+    // Rehausser les bordures Bootstrap dans l'administration : les cartes et
+    // les champs se détachent du fond clair sans changer leur structure.
+    --bs-border-color: var(--admin-border-color);
+    --bs-border-color-translucent: var(--admin-border-color);
+
+    min-height: 100%;
+    flex-grow: 1;
+    background-color: var(--admin-content-bg);
+}
+
+.administrator-main {
+    min-width: 0;
+    min-height: 100%;
+}
+
+.administrator-topbar {
+    padding: var(--admin-topbar-padding);
+    color: var(--admin-topbar-color);
+    background-color: var(--admin-topbar-bg);
+    border-bottom: 1px solid var(--admin-topbar-border-color);
+
+    .administrator-topbar-title {
+        font-size: var(--admin-topbar-title-size);
+        font-weight: var(--admin-topbar-title-weight);
+    }
+
+    small {
+        font-size: var(--admin-topbar-subtitle-size);
+    }
+}
+
+.administrator-content {
+    min-width: 0;
+    padding: var(--admin-content-padding);
+}
+
+.administrator-content--editor {
+    padding: var(--admin-content-padding-editor);
+}
+
+// Les en-têtes de tableau se détachent du fond clair de l'administration.
+.administrator-page .table > thead > tr > th {
+    border-top: 1px solid var(--admin-table-header-border-color);
+}
+
+.administrator-menu {
+    display: flex;
+    flex-direction: column;
+    align-self: flex-start;
+    width: var(--admin-sidebar-width);
+    flex: 0 0 var(--admin-sidebar-width);
+    max-height: 100vh;
+    overflow-y: auto;
+    color: var(--admin-sidebar-color);
+    background-color: var(--admin-sidebar-bg);
+    border-right: 0;
+    position: sticky;
+    top: 0;
+
+    .administrator-menu-brand {
+        display: flex;
+        align-items: center;
+        gap: var(--admin-sidebar-brand-gap);
+        padding: var(--admin-sidebar-brand-padding);
+        border-bottom: 1px solid var(--admin-sidebar-border-color);
+        font-size: var(--admin-sidebar-brand-size);
+
+        strong {
+            display: block;
+            font-weight: 600;
+        }
+
+        small {
+            display: block;
+            color: var(--admin-sidebar-muted-color);
+            font-size: var(--admin-sidebar-brand-small-size);
+            font-weight: 400;
+        }
+    }
+
+    .administrator-menu-brand-icon {
+        width: var(--admin-sidebar-icon-width);
+        font-size: 1.25rem;
+        text-align: center;
+    }
+
+    .administrator-menu-nav {
+        flex: 1;
+        padding: var(--admin-sidebar-nav-padding);
+    }
+
+    .administrator-menu-group {
+        margin-bottom: var(--admin-sidebar-section-gap);
+    }
+
+    .administrator-menu-title {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+        width: 100%;
+        margin: 0;
+        padding: var(--admin-sidebar-section-title-padding);
+        border: 0;
+        background: transparent;
+        color: var(--admin-sidebar-section-title-color);
+        font-size: var(--admin-sidebar-section-title-size);
+        font-weight: var(--admin-sidebar-section-title-weight);
+        letter-spacing: var(--admin-sidebar-section-title-spacing);
+        line-height: 1.2;
+        text-align: left;
+        text-transform: uppercase;
+        cursor: pointer;
+
+        &:hover,
+        &:focus-visible {
+            color: var(--admin-sidebar-section-title-hover-color);
+        }
+
+        &:focus-visible {
+            outline: 2px solid var(--admin-sidebar-link-active-bg);
+            outline-offset: -2px;
+        }
+
+        i {
+            font-size: 0.65rem;
+        }
+    }
+
+    .administrator-menu-items {
+        padding-bottom: 0.25rem;
+    }
+
+    .menu-item {
+        display: flex;
+        align-items: center;
+        gap: var(--admin-sidebar-link-gap);
+        margin-bottom: var(--admin-sidebar-link-margin);
+        padding: var(--admin-sidebar-link-padding);
+        border-radius: var(--admin-sidebar-link-radius);
+        color: var(--admin-sidebar-color);
+        font-size: var(--admin-sidebar-link-size);
+        text-decoration: none;
+        transition: background-color var(--admin-transition-duration) ease,
+            color var(--admin-transition-duration) ease;
+
+        &:hover,
+        &:focus {
+            background-color: var(--admin-sidebar-link-hover-bg);
+            color: var(--admin-sidebar-link-hover-color);
+        }
+
+        &.active {
+            background-color: var(--admin-sidebar-link-active-bg);
+            color: var(--admin-sidebar-link-active-color);
+        }
+
+        i {
+            width: var(--admin-sidebar-icon-width);
+            text-align: center;
+        }
+    }
+}
+
+@media (max-width: 767.98px) {
+    .administrator-page {
+        flex-direction: column;
+    }
+
+    .administrator-menu {
+        position: static;
+        width: 100%;
+        flex-basis: auto;
+        max-height: none;
+        border-right: 0;
+        border-bottom: 1px solid var(--admin-sidebar-border-color);
+
+        .administrator-menu-brand {
+            border-bottom: 0;
+        }
+    }
+
+    .administrator-topbar {
+        padding: 0.75rem 1rem;
+    }
+
+    .administrator-content {
+        padding: var(--admin-mobile-content-padding);
+    }
+}

@@ -1,0 +1,118 @@
+/*
+ * Structure des pages publiques LMS.
+ * Reprise du grid de l'ancien composant (30 % de barre latérale, 70 % de
+ * contenu) et des états de validation : gris, validée (vert), à revoir (ambre).
+ */
+
+.lms-layout {
+    display: grid;
+    grid-template-columns: minmax(240px, 30%) minmax(0, 1fr);
+    gap: 2.5rem;
+    align-items: start;
+}
+
+@media (max-width: 991.98px) {
+    .lms-layout { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+}
+
+.lms-sidebar-course-title { font-size: 1.15rem; margin-bottom: .75rem; }
+
+.lms-progress {
+    position: relative;
+    height: 22px;
+    border-radius: .5rem;
+    background: #e9ecef;
+    overflow: hidden;
+    margin-bottom: .5rem;
+}
+
+.lms-progress-bar { height: 100%; background: #d48d08; transition: width .3s ease; }
+
+.lms-progress-label {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: .8rem;
+    color: #fff;
+}
+
+.lms-notice-updated { color: #b06a00; font-size: .875rem; margin-bottom: .75rem; }
+
+.lms-topics { margin: 0; padding: 0; }
+
+.lms-topic {
+    border: 1px solid #dee2e6;
+    border-radius: .375rem;
+    background: #fff;
+    margin-bottom: .5rem;
+}
+
+.lms-topic > summary {
+    padding: .6rem .75rem;
+    cursor: pointer;
+    list-style: none;
+}
+
+.lms-topic > summary::-webkit-details-marker { display: none; }
+
+.lms-topic > summary:hover { background: #f5f5f5; }
+
+.lms-lesson-row {
+    /* Le lien étiré du titre couvre toute la ligne. */
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    padding: .5rem .75rem;
+    border-top: 1px solid #e9ecef;
+}
+
+.lms-lesson-row:hover { background: #f5f5f5; }
+
+.lms-lesson-row.is-current { background: #f1f1f1; }
+
+.lms-lesson-row.is-locked { color: #6c757d; }
+
+.lms-row-action { position: relative; z-index: 2; }
+
+.lms-check-form { margin: 0; }
+
+.lms-check {
+    border: 0;
+    background: transparent;
+    padding: 0;
+    line-height: 1;
+    color: #bdbdbd;
+    cursor: pointer;
+}
+
+.lms-check.is-done { color: #198754; }
+
+.lms-check.is-updated { color: #d48d08; }
+
+.lms-check:disabled { cursor: default; }
+
+.lms-lesson-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    border-top: 1px solid #dee2e6;
+    margin-top: 2.5rem;
+    padding-top: 1.25rem;
+}
+
+.lms-lesson-nav-center {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
+    margin: 0 auto;
+}
+
+.lms-course-banner img { max-width: 100%; height: auto; border-radius: .375rem; }
+
+.lms-course-title { margin: 1.5rem 0 .75rem; }

@@ -1,0 +1,63 @@
+// Thème de l'administration.
+//
+// Ces valeurs sont les réglages par défaut du panneau latéral et du bandeau de
+// titre, repris de l'écran LMS et inspirés de Joomla. Elles sont converties en
+// tokens CSS --admin-* par _tokens.scss : la template pourra plus tard les
+// exposer comme réglages sans modifier les composants Vue.
+//
+// Les tableaux, cartes et formulaires gardent leur structure Bootstrap ; seules
+// la couleur des bordures et la bordure haute des en-têtes de tableau sont
+// ajustées. Les onglets portent leur style dans components/common/Tabs.vue.
+
+// Bordures
+$admin-border-color: #c7d0d9 !default;
+
+// Panneau latéral
+$admin-sidebar-width: 260px !default;
+$admin-sidebar-bg: #1f2d3d !default;
+$admin-sidebar-color: #dfe7ef !default;
+$admin-sidebar-muted-color: #aebdca !default;
+$admin-sidebar-border-color: rgba(255, 255, 255, 0.1) !default;
+$admin-sidebar-brand-padding: 1.1rem 1rem !default;
+$admin-sidebar-brand-gap: 0.75rem !default;
+$admin-sidebar-brand-size: 1.1rem !default;
+$admin-sidebar-brand-small-size: 0.72rem !default;
+$admin-sidebar-nav-padding: 0.75rem 0.5rem !default;
+$admin-sidebar-section-gap: 0.25rem !default;
+$admin-sidebar-section-title-padding: 0.9rem 0.8rem 0.35rem !default;
+$admin-sidebar-section-title-color: $admin-sidebar-muted-color !default;
+$admin-sidebar-section-title-hover-color: #ffffff !default;
+$admin-sidebar-section-title-size: 0.72rem !default;
+$admin-sidebar-section-title-weight: 700 !default;
+$admin-sidebar-section-title-spacing: 0.06em !default;
+$admin-sidebar-link-padding: 0.6rem 0.8rem !default;
+$admin-sidebar-link-gap: 0.65rem !default;
+$admin-sidebar-link-radius: 0.35rem !default;
+$admin-sidebar-link-size: 0.94rem !default;
+$admin-sidebar-link-margin: 0.2rem !default;
+$admin-sidebar-link-hover-bg: rgba(255, 255, 255, 0.08) !default;
+$admin-sidebar-link-hover-color: #ffffff !default;
+$admin-sidebar-link-active-bg: #2f6fa3 !default;
+$admin-sidebar-link-active-color: #ffffff !default;
+$admin-sidebar-icon-width: 1.1rem !default;
+
+// Bandeau du titre principal
+$admin-topbar-bg: #ffffff !default;
+$admin-topbar-color: inherit !default;
+$admin-topbar-border-color: $admin-border-color !default;
+$admin-topbar-padding: 0.9rem 1.25rem !default;
+$admin-topbar-title-size: 1.5rem !default;
+$admin-topbar-title-weight: 500 !default;
+$admin-topbar-subtitle-size: 0.875rem !default;
+
+// Contenu
+$admin-content-bg: #f4f6f9 !default;
+$admin-content-padding: 1.25rem !default;
+$admin-content-padding-editor: 0.5rem !default;
+$admin-mobile-content-padding: 1rem !default;
+
+// Tableaux : bordure haute de l'en-tête, même couleur que la bordure basse.
+$admin-table-header-border-color: var(--bs-table-border-color, var(--bs-border-color)) !default;
+
+// Mouvement
+$admin-transition-duration: 0.15s !default;
