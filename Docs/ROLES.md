@@ -51,8 +51,10 @@ Utiliser `AclHelper::isRoot()` ; `hasGlobalPermission(ROOT, $space)` et son
 équivalent par ID utilisateur consultent aussi exclusivement cette racine.
 ROOT sur un autre Space, un type ou une instance d’objet n’accorde jamais
 cette autorité. Le rôle système 2 et le groupe 3 restent des identités protégées,
-pas le critère d’autorisation. Le menu public peut encore viser un rôle exact
-pour sa visibilité ; cela ne remplace aucun contrôle d’administration.
+pas le critère d’autorisation. Le menu public peut encore viser un rôle exact :
+sans ce rôle, l’entrée est masquée et sa route répond 403, même par un accès
+direct ; un parent protégé ferme aussi les routes de ses enfants. Cela ne
+remplace aucun contrôle d’administration.
 
 Un rôle portant ROOT doit appartenir au Space 1, être global de type `0` et
 contenir explicitement ses prérequis. Les rôles reçus automatiquement Invité,

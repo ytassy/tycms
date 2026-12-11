@@ -16,6 +16,9 @@ class ControllerManager extends BaseApplicationItem
 
     public function onControllerCall(Route $route, BaseController $controller, string $controllerMethod, array $params)
     {
+        // Une entrée de menu réservée à un rôle ferme aussi sa route publique :
+        // le masquage du lien ne suffit pas contre un accès direct.
+        $this->coreMenuRouteHelper->assertRouteAccess($route);
 
         foreach ($route->attributes as $name => $attrs) {
 

@@ -8,7 +8,9 @@ use YTassy\Tycms\CoreExts\Core\Helper\TraitAllHelpers;
 use YTassy\Tycms\CoreExts\Core\Models\Menu;
 use YTassy\Tycms\CoreExts\Core\Models\MenuItem;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Menu\MenuItemDef;
+use YTassy\Tycms\Exceptions\AccessDeniedException;
 use YTassy\Tycms\Request\RequestMethod;
+use YTassy\Tycms\Routing\Route;
 use YTassy\Tycms\Routing\Router;
 use YTassy\Tycms\WF\BaseHelper;
 
@@ -224,6 +226,93 @@ class MenuRouteHelper extends BaseHelper
         return $this->router->url($routeName);
     }
 
+    /**
+     * Une entrée de menu réservée à un rôle ferme aussi sa route.
+     *
+     * Le contrôle porte sur toute la chaîne des parents : un enfant d'un parent
+     * protégé n'apparaît pas dans le menu, donc son URL ne doit pas rester
+     * ouverte. Le Space retenu est celui du menu, jamais celui de la page.
+     */
+    public function assertRouteAccess(Route $route): void
+    {
+        $menu = $route->routeData['menu'] ?? null;
+        $menuItem = $route->routeData['menu_item'] ?? null;
+
+        // Les routes techniques et les contrôleurs sans entrée de menu gardent
+        // leurs propres annotations ACL.
+        if (!$menu instanceof Menu || !$menuItem instanceof MenuItem) return;
+
+        $itemsById = [];
+        foreach ($menu->items as $candidate) $itemsById[$candidate->id] = $candidate;
+
+        if (!$this->hasMenuItemChainRoleAccess($menuItem, $itemsById, $menu->space_id)) {
+            throw new AccessDeniedException();
+        }
+    }
+
+    /**
+     * Vérifie le rôle de l'entrée et de ses parents chargés.
+     *
+     * La publication reste contrôlée par la résolution d'URL ; ici, seule
+     * l'ACL doit fermer une route déjà enregistrée.
+     *
+     * @param array<int, MenuItem> $itemsById
+     */
+    private function hasMenuItemChainRoleAccess(MenuItem $item, array $itemsById, int $spaceId): bool
+    {
+        $seen = [];
+        $current = $item;
+
+        while (true) {
+            // Une chaîne cyclique ne doit pas ouvrir l'accès.
+            if (isset($seen[$current->id])) return false;
+            $seen[$current->id] = true;
+
+            if (!$this->hasMenuItemRoleAccess($current, $spaceId)) return false;
+
+            if ($current->parent_id === null) return true;
+
+            // Un parent non chargé (dépublié ou supprimé) reste hors du
+            // périmètre de ce contrôle ACL.
+            $current = $itemsById[$current->parent_id] ?? null;
+            if ($current === null) return true;
+        }
+    }
+
+    /**
+     * Vérifie le statut, l'ACL et la chaîne des parents d'une entrée de menu.
+     *
+     * @param array<int, MenuItem> $itemsById
+     */
+    private function isMenuItemAccessible(MenuItem $item, array $itemsById, int $spaceId, bool $applyAcl): bool
+    {
+        $seen = [];
+        $current = $item;
+
+        while (true) {
+            // Une chaîne cyclique ou dépubliée ne peut jamais ouvrir un accès.
+            if (isset($seen[$current->id]) || (int) $current->status !== 1) return false;
+            $seen[$current->id] = true;
+
+            if ($applyAcl && !$this->hasMenuItemRoleAccess($current, $spaceId)) return false;
+
+            if ($current->parent_id === null) return true;
+
+            // Un parent absent (dépublié ou supprimé) ferme aussi l'accès.
+            $current = $itemsById[$current->parent_id] ?? null;
+            if ($current === null) return false;
+        }
+    }
+
+    private function hasMenuItemRoleAccess(MenuItem $item, int $spaceId): bool
+    {
+        if ($item->access_role_id === null) return true;
+
+        // Zéro est une valeur vide historique : il n'accorde jamais l'accès.
+        return $item->access_role_id > 0
+            && $this->coreAclHelper->hasGlobalRole($item->access_role_id, $spaceId);
+    }
+
     /** Résoudre une destination sans dépendre des routes du Space/langue de la requête. */
     public function getUrlForContext(int $itemId, int $spaceId, string $locale, bool $applyAcl = true): ?string
     {
@@ -237,17 +326,8 @@ class MenuRouteHelper extends BaseHelper
         // Contrôler toute la chaîne, y compris un parent dépublié ou supprimé.
         $byId = [];
         foreach ($menu->items as $candidate) $byId[$candidate->id] = $candidate;
-        $seen = [];
-        $current = $item;
-        while (true) {
-            if (isset($seen[$current->id]) || $current->status !== 1) return null;
-            $seen[$current->id] = true;
-            if ($applyAcl && $current->access_role_id !== null
-                && !$this->coreAclHelper->hasGlobalRole($current->access_role_id, $spaceId)) return null;
-            if ($current->parent_id === null) break;
-            $current = $byId[$current->parent_id] ?? null;
-            if ($current === null) return null;
-        }
+        if (!$this->isMenuItemAccessible($item, $byId, $spaceId, $applyAcl)) return null;
+
         if (!$this->coreMenuLanguageHelper->isVisible($item, $locale, $byId)) return null;
         $def = $this->getMenuItemDef($item);
         if ($def?->controller === null || !isset($def->methodsByHttpMethods['GET'])) return null;
