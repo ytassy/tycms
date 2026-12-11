@@ -264,11 +264,34 @@ pouvoir être détourné par le SMTP ou le fournisseur SMS d'un espace délégu�
 | `user_mfa_factors` | Moyens vérifiés, plusieurs par type, libellé, secret chiffré, dernier pas TOTP. |
 | `user_mfa_backup_codes` | Empreintes HMAC des codes de secours et date d'utilisation. |
 | `user_mfa_challenges` | Challenges login/enroll/stepup, tentatives, envois, expiration. |
+| `user_mfa_rate_events` | Envois et échecs datés individuellement pour les fenêtres glissantes. |
+| `user_mfa_rate_locks` | Ligne de verrou par compte pour sérialiser la réservation d’un envoi. |
 | `user_email_changes` | Demande de changement d'adresse en attente et jeton haché. |
 | `user_email_verifications` | Jeton d'activation d'adresse et date de dernier envoi. |
 
 `users.email_verified` vaut `1` par défaut pour ne pas bloquer les comptes
 existants. Les politiques restent dans `spaces.params`.
+
+Les plafonds d’envoi et d’échec sont calculés sur `user_mfa_rate_events.created_at`,
+pas sur la date de création du challenge : un événement récent reste compté même
+si le challenge est plus ancien. La réservation d’un envoi verrouille la ligne
+`user_mfa_rate_locks` du compte, vérifie les deux plafonds et insère l’événement
+dans la même transaction. Deux sessions ne peuvent donc pas consommer la même
+dernière place. Les événements sont purgés après deux jours.
+
+Le comptage de réservation est une **lecture verrouillée** (`SELECT id ... FOR
+UPDATE`), pas un `COUNT` non verrouillé : sous REPEATABLE READ, un simple comptage
+resterait sur l’instantané pris avant le verrou, alors que la lecture verrouillée
+voit les événements validés après l’attente.
+
+Effets à connaître :
+
+- l’application de la migration `1.2.2` initialise les nouvelles tables à vide ;
+  les challenges ouverts avant la migration conservent leurs compteurs de
+  challenge mais ne sont pas rétro-alimentés dans les fenêtres de compte ;
+- une réinitialisation administrative supprime les facteurs, challenges, sessions,
+  événements de limitation et verrou de compte ; elle remet donc aussi les
+  compteurs de compte à zéro.
 
 ## Journaux et événements
 
@@ -295,8 +318,9 @@ bruts sont écartés.
 - `Integration/MfaIntegrationTest.php` : enrôlement obligatoire, refus de
   l'enrôlement en mode `verify`, connexion, code invalide, TOTP, SMS, e-mail,
   code de secours à usage unique, rejeu TOTP, réservation atomique du pas,
-  conservation des compteurs après annulation, exemption SSO, plafond d'envoi,
-  blocage après 20 échecs.
+  conservation des compteurs après annulation, fenêtres sur horodatage
+  d'événement, verrou de réservation entre deux connexions, refus d'enrôlement
+  sous blocage, exemption SSO, plafond d'envoi, blocage après 30 échecs.
 - `Integration/EmailValidationIntegrationTest.php` : inscription non validée,
   lien d'activation, connexion après validation.
 - `Integration/MyAccountIntegrationTest.php` : SEC-019, réauthentification et

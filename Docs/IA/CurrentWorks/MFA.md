@@ -765,6 +765,22 @@ ferme.
   l'annulation, à l'expiration ou après validation. Elles sont fermées et leur
   secret effacé, mais `attempts` et `sends` restent comptés jusqu'à la purge.
   Une annulation ne remet donc pas les plafonds à zéro.
+- **Fenêtres exactes** : les envois et échecs sont datés dans
+  `user_mfa_rate_events` ; les sommes utilisent `created_at` de chaque événement,
+  pas la date du challenge. La migration `1.2.2` crée cette table et
+  `user_mfa_rate_locks`.
+- **Réservation sérialisée** : `reserveSend()` verrouille la ligne de compte,
+  vérifie les plafonds et insère l'événement dans la même transaction. Deux
+  sessions ne peuvent pas prendre la même dernière place. Le comptage de
+  réservation est une lecture `FOR UPDATE`, et non un `COUNT` non verrouillé :
+  sous REPEATABLE READ, il voit les événements validés après le début de la
+  transaction.
+- **Migration et reset** : la migration `1.2.2` crée des compteurs vides et ne
+  rétro-alimente pas les challenges existants ; le reset administratif supprime
+  aussi les événements et le verrou, ce qui remet les plafonds de compte à zéro.
+- **Verrouillage global** : `enrollmentContext()` et `completeLogin()` refusent
+  l'ouverture d'une session tant que le compte est bloqué, y compris pour un
+  enrôlement déjà commencé.
 - **Horloge** : la fenêtre TOTP de ±1 pas absorbe un décalage d'environ
   30 secondes. L'horloge du serveur doit rester synchronisée (NTP) ; aucune
   marge plus large n'est appliquée.

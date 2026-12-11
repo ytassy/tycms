@@ -330,26 +330,75 @@ class MfaHelper extends BaseHelper
     public function sumRecentAttempts(int $userId, int $seconds): int
     {
         $row = $this->db->selectOneOrNull(
-            'SELECT COALESCE(SUM(attempts), 0) AS total FROM user_mfa_challenges '
-                . 'WHERE user_id = % AND created > DATE_SUB(current_timestamp(), INTERVAL % SECOND)',
+            "SELECT COUNT(*) AS total FROM user_mfa_rate_events "
+                . "WHERE user_id = % AND kind = 'failure' "
+                . 'AND created_at > DATE_SUB(current_timestamp(), INTERVAL % SECOND)',
             [$userId, $seconds],
         );
 
         return (int) ($row->total ?? 0);
     }
 
-    public function sumRecentSends(int $userId, int $seconds, ?string $method = null): int
+    public function sumRecentSends(int $userId, int $seconds, ?string $method = null, bool $lock = false): int
     {
-        $sql = 'SELECT COALESCE(SUM(sends), 0) AS total FROM user_mfa_challenges '
-            . 'WHERE user_id = % AND created > DATE_SUB(current_timestamp(), INTERVAL % SECOND)';
+        $where = "user_id = % AND kind = 'send' "
+            . 'AND created_at > DATE_SUB(current_timestamp(), INTERVAL % SECOND)';
         $params = [$userId, $seconds];
         if ($method === 'sms' || $method === 'email') {
-            $sql .= ' AND method = %';
+            $where .= ' AND method = %';
             $params[] = $method;
         }
-        $row = $this->db->selectOneOrNull($sql, $params);
+
+        if ($lock) {
+            // Lecture verrouillée : sous REPEATABLE READ, elle voit les événements
+            // validés après le début de la transaction, contrairement à un COUNT.
+            $rows = $this->db->select(
+                'SELECT id FROM user_mfa_rate_events WHERE ' . $where . ' FOR UPDATE',
+                $params,
+            );
+
+            return count($rows);
+        }
+
+        $row = $this->db->selectOneOrNull(
+            'SELECT COUNT(*) AS total FROM user_mfa_rate_events WHERE ' . $where,
+            $params,
+        );
 
         return (int) ($row->total ?? 0);
+    }
+
+    /** Fige une ligne de verrou par compte ; la transaction de route la relâche au commit. */
+    public function lockRateLimit(int $userId): void
+    {
+        $this->db->execute('INSERT IGNORE INTO user_mfa_rate_locks (user_id) VALUES (%)', [$userId]);
+        $this->db->selectOneOrNull('SELECT user_id FROM user_mfa_rate_locks WHERE user_id = % FOR UPDATE', [$userId]);
+    }
+
+    public function insertRateEvent(int $userId, string $kind, string $method): void
+    {
+        if (!in_array($kind, ['send', 'failure'], true)
+            || preg_match('/\A[a-z][a-z0-9_]{1,15}\z/D', $method) !== 1) {
+            throw new \InvalidArgumentException('Événement de limitation MFA invalide.');
+        }
+        $this->db->execute(
+            'INSERT INTO user_mfa_rate_events (user_id, kind, method) VALUES (%, %, %)',
+            [$userId, $kind, $method],
+        );
+    }
+
+    public function purgeExpiredRateEvents(): int
+    {
+        return $this->db->execute(
+            'DELETE FROM user_mfa_rate_events WHERE created_at < DATE_SUB(current_timestamp(), INTERVAL 2 DAY)',
+        );
+    }
+
+    /** Réinitialisation administrative : effacer aussi les compteurs de compte. */
+    public function deleteRateEvents(int $userId): void
+    {
+        $this->db->execute('DELETE FROM user_mfa_rate_events WHERE user_id = %', [$userId]);
+        $this->db->execute('DELETE FROM user_mfa_rate_locks WHERE user_id = %', [$userId]);
     }
 
     public function purgeExpiredChallenges(): int

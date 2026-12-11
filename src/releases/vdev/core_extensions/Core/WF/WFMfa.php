@@ -317,7 +317,8 @@ class WFMfa extends BaseWF
         }
 
         $factor = $this->ownedUsableFactor($user, $space, $policy, $factorId, $method);
-        $this->assertSendAllowed((int) $user->id, $method);
+        // Sérialiser aussi la lecture du délai de renvoi avec la réservation.
+        $this->coreMfaHelper->lockRateLimit((int) $user->id);
 
         $challenge = $this->pendingChallenge($pending, $method, $factorId);
         if ($challenge !== null && !$this->challengeUsable($challenge, (int) $user->id)) {
@@ -328,6 +329,9 @@ class WFMfa extends BaseWF
         if ($challenge !== null && $this->sentTooSoon($challenge)) {
             ExceptionResponse::throwWarning('Patientez avant de demander un nouveau code.');
         }
+
+        // Réserver seulement après le délai : un clic trop rapide ne consomme pas d'envoi.
+        $this->reserveSend((int) $user->id, $method);
 
         $code = $this->newOtp();
         $codeHash = $this->hashOtp((int) $user->id, $code);
@@ -392,7 +396,7 @@ class WFMfa extends BaseWF
             if ($phone === null) {
                 ExceptionResponse::throwWarning('Indiquez le numéro au format international, par exemple +33612345678.');
             }
-            $this->assertSendAllowed((int) $user->id, 'sms');
+            $this->reserveSend((int) $user->id, 'sms');
             $code = $this->newOtp();
             $secretData = $this->coreCryptHelper->encrypt($phone, 'mfa-enroll:v1');
             $codeHash = $this->hashOtp((int) $user->id, $code);
@@ -408,7 +412,7 @@ class WFMfa extends BaseWF
             if (!$this->coreMfaMailHelper->emailMfaAvailable((int) $space->id)) {
                 ExceptionResponse::throwWarning('Le code par e-mail n’est pas configuré pour cet espace.');
             }
-            $this->assertSendAllowed((int) $user->id, 'email');
+            $this->reserveSend((int) $user->id, 'email');
             $code = $this->newOtp();
             $codeHash = $this->hashOtp((int) $user->id, $code);
             $challenge = $this->createEnrollmentChallenge($user, $method, null, $codeHash);
@@ -670,6 +674,7 @@ class WFMfa extends BaseWF
         $this->coreMfaHelper->deleteAllFactors($userId);
         $this->coreMfaHelper->deleteBackupCodes($userId);
         $this->db->execute('DELETE FROM user_mfa_challenges WHERE user_id = %', [$userId]);
+        $this->coreMfaHelper->deleteRateEvents($userId);
         $this->coreMfaHelper->deleteEmailChange($userId);
         $this->sessionManager->deleteUserSessions($userId);
         $this->logInfo('Double authentification réinitialisée par un administrateur.', [
@@ -891,7 +896,7 @@ class WFMfa extends BaseWF
             ExceptionResponse::throwWarning('Ce moyen ne demande pas de code envoyé.');
         }
 
-        $this->assertSendAllowed($userId, (string) $factor->type);
+        $this->reserveSend($userId, (string) $factor->type);
         $this->clearStepup();
         $code = $this->newOtp();
         $challenge = $this->createStepupChallenge($user, (string) $factor->type, (int) $factor->id, $this->hashOtp($userId, $code));
@@ -985,6 +990,16 @@ class WFMfa extends BaseWF
     /** @return array{mfa:bool,url:string} */
     private function completeLogin(int $userId, Space $loginSpace, ?string $destination, bool $recentAuth = false): array
     {
+        if ($this->isLocked($userId)) {
+            $this->clearPending();
+            $this->clearEnrollment();
+            $this->clearStepup();
+            $this->logWarning('Double authentification temporairement bloquée.', [
+                'user_id' => $userId,
+            ], 'MFA_LOCKED', 'mfa');
+            ExceptionResponse::throwWarning('Trop de tentatives. Réessayez dans quelques minutes.');
+        }
+
         $destination ??= $this->coreSpaceSwitchHelper->destination($loginSpace, 'user');
         $this->clearPending();
         $this->clearEnrollment();
@@ -1091,6 +1106,13 @@ class WFMfa extends BaseWF
         if ($user === null || $space === null || (int) $user->blocked !== 0
             || (string) ($user->type ?? 'user') === 'service') {
             ExceptionResponse::throwWarning('Connectez-vous pour configurer la double authentification.');
+        }
+
+        if ($this->isLocked((int) $user->id)) {
+            $this->logWarning('Double authentification temporairement bloquée.', [
+                'user_id' => (int) $user->id,
+            ], 'MFA_LOCKED', 'mfa');
+            ExceptionResponse::throwWarning('Trop de tentatives. Réessayez dans quelques minutes.');
         }
 
         return ['user' => $user, 'space' => $space];
@@ -1277,16 +1299,17 @@ class WFMfa extends BaseWF
         return $this->mfaConfig('mfa_enrollment_ttl_seconds', self::ENROLLMENT_TTL, 60, 3600);
     }
 
-    private function assertSendAllowed(int $userId, string $method): void
+    private function reserveSend(int $userId, string $method): void
     {
+        $this->coreMfaHelper->lockRateLimit($userId);
         $window = $this->mfaConfig('mfa_send_window_seconds', self::SEND_WINDOW, 60, 86400);
         $channelMax = $method === 'sms'
             ? $this->mfaConfig('mfa_sms_send_window_max', 5, 1, 1000)
             : $this->mfaConfig('mfa_email_send_window_max', 20, 1, 1000);
         $dailyMax = $this->mfaConfig('mfa_daily_send_max', 50, 1, 10000);
 
-        if ($this->coreMfaHelper->sumRecentSends($userId, $window, $method) >= $channelMax
-            || $this->coreMfaHelper->sumRecentSends($userId, 86400) >= $dailyMax) {
+        if ($this->coreMfaHelper->sumRecentSends($userId, $window, $method, true) >= $channelMax
+            || $this->coreMfaHelper->sumRecentSends($userId, 86400, null, true) >= $dailyMax) {
             $this->logWarning('Plafond d’envoi de codes MFA atteint.', [
                 'user_id' => $userId,
             ], 'MFA_SEND_LIMIT', 'mfa');
@@ -1297,6 +1320,9 @@ class WFMfa extends BaseWF
                 ]),
             );
         }
+
+        // Réservation comptée immédiatement, sous le verrou du compte.
+        $this->coreMfaHelper->insertRateEvent($userId, 'send', $method);
     }
 
     private function registerFailure(object $challenge, object $user, string $method): void
@@ -1309,6 +1335,7 @@ class WFMfa extends BaseWF
             $this->clearStepup();
         }
 
+        $this->coreMfaHelper->insertRateEvent((int) $user->id, 'failure', $method);
         if ($this->coreMfaHelper->sumRecentAttempts((int) $user->id, $this->failureWindowSeconds()) >= $this->accountMaxFailures()) {
             $this->clearPending();
             $this->clearStepup();

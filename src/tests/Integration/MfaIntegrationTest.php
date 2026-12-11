@@ -302,6 +302,142 @@ final class MfaIntegrationTest extends TestCase
     }
 
     #[Test]
+    #[\PHPUnit\Framework\Attributes\Group('SEC-098')]
+    public function rateLimitLockSerializesTwoConnections(): void
+    {
+        $a = new TestDatabase($this->environment);
+        $b = new TestDatabase($this->environment);
+        $userId = $this->userId;
+
+        $a->connection()->query('START TRANSACTION');
+        $a->connection()->query('INSERT IGNORE INTO user_mfa_rate_locks (user_id) VALUES (' . $userId . ')');
+        $a->connection()->query('SELECT user_id FROM user_mfa_rate_locks WHERE user_id = ' . $userId . ' FOR UPDATE');
+
+        $b->connection()->query('SET SESSION innodb_lock_wait_timeout = 1');
+        $b->connection()->query('START TRANSACTION');
+        try {
+            $b->connection()->query('INSERT IGNORE INTO user_mfa_rate_locks (user_id) VALUES (' . $userId . ')');
+            self::fail('Le second verrou aurait dû attendre le premier.');
+        } catch (\mysqli_sql_exception $error) {
+            self::assertContains($error->getCode(), [1205, 1213], $error->getMessage());
+        } finally {
+            $a->connection()->query('COMMIT');
+        }
+
+        self::assertTrue((bool) $b->connection()->query(
+            'INSERT IGNORE INTO user_mfa_rate_locks (user_id) VALUES (' . $userId . ')',
+        ));
+        $b->connection()->query('COMMIT');
+    }
+
+    #[Test]
+    #[\PHPUnit\Framework\Attributes\Group('SEC-098')]
+    public function lockingCountSeesEventsCommittedAfterTheSnapshot(): void
+    {
+        $a = new TestDatabase($this->environment);
+        $b = new TestDatabase($this->environment);
+        $userId = $this->userId;
+        $where = "WHERE user_id = {$userId} AND kind = 'send' AND method = 'sms'";
+
+        $a->connection()->query('START TRANSACTION');
+        $a->connection()->query(
+            "INSERT INTO user_mfa_rate_events (user_id, kind, method) VALUES ({$userId}, 'send', 'sms')",
+        );
+        $b->connection()->query('START TRANSACTION');
+        $snapshotBefore = (int) $b->connection()->query(
+            'SELECT COUNT(*) AS total FROM user_mfa_rate_events ' . $where,
+        )->fetch_assoc()['total'];
+
+        $a->connection()->query('COMMIT');
+        try {
+            $snapshotAfter = (int) $b->connection()->query(
+                'SELECT COUNT(*) AS total FROM user_mfa_rate_events ' . $where,
+            )->fetch_assoc()['total'];
+            $lockedAfter = $b->connection()->query(
+                'SELECT id FROM user_mfa_rate_events ' . $where . ' FOR UPDATE',
+            )->num_rows;
+            self::assertSame(0, $snapshotBefore);
+            self::assertSame(0, $snapshotAfter, 'Le COUNT reste sur l’instantané REPEATABLE READ.');
+            self::assertSame(1, $lockedAfter, 'La lecture FOR UPDATE voit l’événement validé.');
+        } finally {
+            $b->connection()->query('COMMIT');
+        }
+    }
+
+    #[Test]
+    public function adminResetClearsRateEventsAndLock(): void
+    {
+        $fresh = $this->session();
+        $app = $this->application($fresh, RequestMethod::GET, '/');
+        $helper = $app->getOrAddSharedExtensionsClass(MfaHelper::class);
+        $helper->insertRateEvent($this->userId, 'failure', 'totp');
+        $helper->lockRateLimit($this->userId);
+
+        $wfMfa = $app->getOrAddSharedExtensionsClass(WFMfa::class);
+        $wfMfa->resetForUser($this->userId);
+
+        $db = $this->database->connection();
+        self::assertSame(0, (int) $db->query(
+            'SELECT COUNT(*) total FROM user_mfa_rate_events WHERE user_id = ' . $this->userId,
+        )->fetch_assoc()['total']);
+        self::assertSame(0, (int) $db->query(
+            'SELECT COUNT(*) total FROM user_mfa_rate_locks WHERE user_id = ' . $this->userId,
+        )->fetch_assoc()['total']);
+    }
+
+    #[Test]
+    #[\PHPUnit\Framework\Attributes\Group('SEC-097')]
+    public function rateWindowsUseTheEventTimestamp(): void
+    {
+        $fresh = $this->session();
+        $app = $this->application($fresh, RequestMethod::GET, '/');
+        $helper = $app->getOrAddSharedExtensionsClass(MfaHelper::class);
+        $db = $this->database->connection();
+
+        $helper->insertRateEvent($this->userId, 'send', 'sms');
+        $db->query("UPDATE user_mfa_rate_events SET created_at = DATE_SUB(current_timestamp(), INTERVAL 16 MINUTE) "
+            . "WHERE user_id = " . $this->userId . " AND kind = 'send'");
+        $helper->insertRateEvent($this->userId, 'send', 'sms');
+        self::assertSame(1, $helper->sumRecentSends($this->userId, 900, 'sms'));
+
+        $helper->insertRateEvent($this->userId, 'failure', 'totp');
+        $db->query("UPDATE user_mfa_rate_events SET created_at = DATE_SUB(current_timestamp(), INTERVAL 16 MINUTE) "
+            . "WHERE user_id = " . $this->userId . " AND kind = 'failure'");
+        $helper->insertRateEvent($this->userId, 'failure', 'totp');
+        self::assertSame(1, $helper->sumRecentAttempts($this->userId, 900));
+    }
+
+    #[Test]
+    #[\PHPUnit\Framework\Attributes\Group('SEC-099')]
+    public function enrollmentCannotCompleteWhileTheAccountIsLocked(): void
+    {
+        $session = $this->session();
+        $token = $this->loginToken($session);
+        $login = $this->json($this->request($session, RequestMethod::POST, '/auth/api/login', [
+            'token' => $token, 'email' => $this->email, 'password' => 'MotDePasseLong123',
+        ]));
+        self::assertTrue($login['mfa']);
+
+        $start = $this->json($this->request($session, RequestMethod::POST, '/auth/api/mfa/enroll/start', [
+            'method' => 'totp',
+        ]));
+        $secret = (string) $start['secret'];
+
+        $app = $this->application($session, RequestMethod::GET, '/');
+        $helper = $app->getOrAddSharedExtensionsClass(MfaHelper::class);
+        for ($attempt = 1; $attempt <= 30; $attempt++) {
+            $helper->insertRateEvent($this->userId, 'failure', 'totp');
+        }
+
+        $confirm = $this->json($this->request($session, RequestMethod::POST, '/auth/api/mfa/enroll/confirm', [
+            'method' => 'totp', 'code' => Totp::code($secret, intdiv(time(), 30)),
+        ]));
+        self::assertTrue($confirm['is_message']);
+        self::assertSame(0, $this->factorCount());
+        self::assertNull($this->sessionUser($session[0]));
+    }
+
+    #[Test]
     public function invalidMfaCodeDoesNotOpenTheSession(): void
     {
         $session = $this->session();
