@@ -38,6 +38,106 @@ final class CoreEmailTemplates
                 )],
             ),
             new EmailTemplateDefinition(
+                id: 'mfa_code',
+                label: 'Code de double authentification',
+                description: 'Code temporaire envoyé par e-mail pour la double authentification.',
+                customizable: true,
+                rootOnly: true,
+                renderMode: 'default',
+                variants: [
+                    'fr' => [
+                        'subject' => 'Votre code de connexion',
+                        'bodyHtml' => '<p>Bonjour,</p><p>Votre code de connexion est : '
+                            . '<strong>%code%</strong></p><p>Il expire dans %expiry_minutes% minutes.</p>'
+                            . '<p>Si vous n’êtes pas à l’origine de cette demande, ignorez ce message.</p>',
+                    ],
+                    'en' => [
+                        'subject' => 'Your sign-in code',
+                        'bodyHtml' => '<p>Hello,</p><p>Your sign-in code is: '
+                            . '<strong>%code%</strong></p><p>It expires in %expiry_minutes% minutes.</p>'
+                            . '<p>If you did not request it, ignore this message.</p>',
+                    ],
+                ],
+                variables: [
+                    new EmailTemplateVariable('code', 'text', true, '123456'),
+                    new EmailTemplateVariable('expiry_minutes', 'text', true, '10'),
+                    new EmailTemplateVariable('space_title', 'text', true, 'Exemple de site'),
+                ],
+            ),
+            new EmailTemplateDefinition(
+                id: 'email_verification',
+                label: 'Validation d’adresse e-mail',
+                description: 'Lien d’activation envoyé après une inscription.',
+                customizable: true,
+                rootOnly: true,
+                renderMode: 'default',
+                variants: [
+                    'fr' => [
+                        'subject' => 'Validez votre adresse e-mail',
+                        'bodyHtml' => '<p>Bonjour,</p><p>Pour valider votre adresse, cliquez ici : '
+                            . '<a href="%verify_url%">%verify_url%</a>.</p><p>Ce lien expire dans 24 heures.</p>',
+                    ],
+                    'en' => [
+                        'subject' => 'Verify your email address',
+                        'bodyHtml' => '<p>Hello,</p><p>To verify your address, click here: '
+                            . '<a href="%verify_url%">%verify_url%</a>.</p><p>This link expires in 24 hours.</p>',
+                    ],
+                ],
+                variables: [
+                    new EmailTemplateVariable('verify_url', 'url', true, 'https://example.test/verify-email/example'),
+                    new EmailTemplateVariable('space_title', 'text', true, 'Exemple de site'),
+                ],
+            ),
+            new EmailTemplateDefinition(
+                id: 'email_change_confirm',
+                label: 'Confirmation de changement d’adresse',
+                description: 'Lien envoyé à la nouvelle adresse pour confirmer le changement.',
+                customizable: true,
+                rootOnly: true,
+                renderMode: 'default',
+                variants: [
+                    'fr' => [
+                        'subject' => 'Confirmez votre nouvelle adresse e-mail',
+                        'bodyHtml' => '<p>Bonjour,</p><p>Pour confirmer votre nouvelle adresse, cliquez ici : '
+                            . '<a href="%confirm_url%">%confirm_url%</a>.</p><p>Ce lien expire dans une heure.</p>',
+                    ],
+                    'en' => [
+                        'subject' => 'Confirm your new email address',
+                        'bodyHtml' => '<p>Hello,</p><p>To confirm your new address, click here: '
+                            . '<a href="%confirm_url%">%confirm_url%</a>.</p><p>This link expires in one hour.</p>',
+                    ],
+                ],
+                variables: [
+                    new EmailTemplateVariable('confirm_url', 'url', true, 'https://example.test/confirm-email/example'),
+                    new EmailTemplateVariable('space_title', 'text', true, 'Exemple de site'),
+                ],
+            ),
+            new EmailTemplateDefinition(
+                id: 'security_notice',
+                label: 'Avis de sécurité',
+                description: 'Information envoyée après un changement d’adresse ou une réinitialisation MFA.',
+                customizable: true,
+                rootOnly: true,
+                renderMode: 'default',
+                variants: [
+                    'fr' => [
+                        'subject' => '%title%',
+                        'bodyHtml' => '<p>Bonjour,</p><p><strong>%title%</strong></p><p>%body%</p>'
+                            . '<p>%space_title%</p>',
+                    ],
+                    'en' => [
+                        'subject' => '%title%',
+                        'bodyHtml' => '<p>Hello,</p><p><strong>%title%</strong></p><p>%body%</p>'
+                            . '<p>%space_title%</p>',
+                    ],
+                ],
+                variables: [
+                    new EmailTemplateVariable('title', 'text', true, 'Adresse e-mail modifiée'),
+                    new EmailTemplateVariable('body', 'text', true, 'Le changement a été effectué.'),
+                    new EmailTemplateVariable('space_title', 'text', true, 'Exemple de site'),
+                ],
+            ),
+            new EmailTemplateDefinition(
                 id: 'notification',
                 label: 'Notification',
                 description: 'Message envoyé lorsqu’un compte a activé le canal e-mail pour un événement.',

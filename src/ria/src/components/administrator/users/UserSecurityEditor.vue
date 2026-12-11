@@ -18,6 +18,28 @@
             </form>
 
             <section class="border-top mt-4 pt-3">
+                <h3 class="h6">Double authentification</h3>
+                <p v-if="!user.mfa?.enabled" class="text-body-secondary mb-0">Aucun moyen de double authentification.</p>
+                <template v-else>
+                    <p class="mb-2">
+                        <span class="badge text-bg-success">Activée</span>
+                        <span class="ms-2 small text-body-secondary">{{ user.mfa.backup_codes_remaining }} code(s) de secours restant(s).</span>
+                    </p>
+                    <ul class="list-unstyled small mb-2">
+                        <li v-for="factor in user.mfa.factors" :key="factor.id">
+                            {{ factor.type }} — {{ factor.label || 'Sans libellé' }}
+                        </li>
+                    </ul>
+                </template>
+                <button type="button" class="btn btn-outline-danger btn-sm" :disabled="saving" @click="$emit('reset-mfa')">
+                    Réinitialiser la double authentification
+                </button>
+                <p class="small text-body-secondary mt-2 mb-0">
+                    La réinitialisation supprime tous les moyens, révoque les sessions et prévient le compte.
+                </p>
+            </section>
+
+            <section class="border-top mt-4 pt-3">
                 <h3 class="h6">Connexions SSO</h3>
                 <p v-if="!user.sso_links?.length" class="text-body-secondary mb-0">Aucune connexion SSO.</p>
                 <div v-for="link in user.sso_links || []" :key="link.id" class="d-flex align-items-center gap-2 mb-2">
@@ -43,7 +65,7 @@ export default {
         error: { type: String, default: '' },
         notice: { type: String, default: '' },
     },
-    emits: ['close', 'save-password', 'unlink-sso'],
+    emits: ['close', 'save-password', 'unlink-sso', 'reset-mfa'],
     data() {
         return { newPassword: '' }
     },

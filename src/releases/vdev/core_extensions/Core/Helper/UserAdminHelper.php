@@ -83,7 +83,7 @@ final class UserAdminHelper extends BaseHelper
         // Le total et les lignes sont filtrés avant de charger les relations de la seule page.
         $count = $this->db->selectOneOrNull('SELECT COUNT(*) AS total FROM users u' . $where, $values);
         $rows = $this->db->select(
-            'SELECT u.id, u.space_id, u.type, u.first_name, u.last_name, u.email, u.timezone, '
+            'SELECT u.id, u.space_id, u.type, u.first_name, u.last_name, u.email, u.email_verified, u.timezone, '
             . 'u.blocked, u.send_email, u.register_date FROM users u' . $where
             . ' ORDER BY u.last_name, u.first_name, u.id LIMIT % OFFSET %',
             [...$values, $perPage, ($page - 1) * $perPage]
@@ -95,7 +95,7 @@ final class UserAdminHelper extends BaseHelper
     public function getUser(int $userId, bool $lock = false): ?object
     {
         return $this->db->selectOneOrNull(
-            'SELECT id, space_id, type, first_name, last_name, email, timezone, blocked, send_email, '
+            'SELECT id, space_id, type, first_name, last_name, email, email_verified, timezone, blocked, send_email, '
             . 'register_date FROM users WHERE id = %' . ($lock ? ' FOR UPDATE' : ''),
             [$userId]
         );

@@ -17,6 +17,6 @@ class Config extends BaseOrmObject
     public string $extension;
 
     #[Field('params', FieldType::JSON)]
-    public object $params;
+    public mixed $params;
 
 }

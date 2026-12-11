@@ -655,6 +655,15 @@ class WFSpace extends BaseWF
         $params = array_merge($this->getDefaultParams(), $existingParams);
         unset($params['logo_email']);
 
+        // Ces réglages de sécurité ne sont pas modifiables avec SPACE_EDIT seul.
+        if (!$canAdmin) {
+            foreach (['mfa_required', 'mfa_sso_exempt', 'mfa_methods', 'email_validation_enabled'] as $protected) {
+                if (property_exists($data, $protected)) {
+                    ExceptionResponse::throwDanger('Vous ne disposez pas des droits pour modifier la sécurité des comptes.');
+                }
+            }
+        }
+
         foreach (array_keys($this->getDefaultParams()) as $key) {
             if (in_array($key, ['mail_smtp_pass', 'registration_roles', 'user_roles',
                 'registration_groups', 'user_groups'], true)) {
@@ -761,6 +770,11 @@ class WFSpace extends BaseWF
         $params['timezone'] = trim((string) $params['timezone']);
         if (!in_array($params['timezone'], timezone_identifiers_list(), true)) {
             ExceptionResponse::throwWarning('Le fuseau horaire est invalide.');
+        }
+
+        $params['mfa_methods'] = $this->normalizeMfaMethods($params['mfa_methods'] ?? ['totp']);
+        if ($this->boolValue($params['mfa_required'] ?? false) && $params['mfa_methods'] === []) {
+            ExceptionResponse::throwWarning('Choisissez au moins un moyen de double authentification lorsque le MFA est obligatoire.');
         }
         $params['mail_smtp_port'] = filter_var($params['mail_smtp_port'], FILTER_VALIDATE_INT);
         if ($params['mail_smtp_port'] === false || $params['mail_smtp_port'] < 1 || $params['mail_smtp_port'] > 65535) {
@@ -880,6 +894,7 @@ class WFSpace extends BaseWF
     {
         $params = array_merge($this->getDefaultParams(), $this->toArray($space->params));
         $params['sso_auto_link_existing_account'] = SsoAutoLinkPolicy::mode($params['sso_auto_link_existing_account']);
+        $params['mfa_methods'] = $this->normalizeMfaMethods($params['mfa_methods'] ?? ['totp']);
         if (in_array($params['registration_target_space_id'], [null, '', 0, $space->id], true)) {
             $params['registration_target_space_id'] = null;
         }
@@ -916,11 +931,35 @@ class WFSpace extends BaseWF
             'page_meta_robots' => 'index, follow',
             'sso_provider_ids' => [], 'sso_auto_link_existing_account' => 0,
             'sso_allow_reset_local_password' => false,
+            'mfa_required' => false, 'mfa_sso_exempt' => false, 'mfa_methods' => ['totp'],
+            'email_validation_enabled' => false,
             'registration_enabled' => false, 'registration_target_space_id' => null,
             'registration_auto_member_role' => true,
             'registration_roles' => [], 'user_roles' => [],
             'registration_groups' => [], 'user_groups' => [],
         ];
+    }
+
+    /** @return list<string> */
+    private function normalizeMfaMethods(mixed $methods): array
+    {
+        if (is_string($methods)) {
+            $decoded = json_decode($methods, true);
+            $methods = is_array($decoded) ? $decoded : [$methods];
+        }
+        if (!is_array($methods)) {
+            return [];
+        }
+
+        return array_values(array_unique(array_intersect(
+            array_map(static fn (mixed $method): string => strtolower((string) $method), $methods),
+            ['totp', 'sms', 'email'],
+        )));
+    }
+
+    private function boolValue(mixed $value): bool
+    {
+        return $value === true || $value === 1 || $value === '1';
     }
 
     /** @return array<string,mixed> */

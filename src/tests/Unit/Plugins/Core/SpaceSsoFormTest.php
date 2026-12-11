@@ -55,6 +55,10 @@ final class SpaceSsoFormTest extends FrameworkTestCase
         self::assertSame([null, 2], array_column($target['options'], 'value'));
         self::assertTrue(new FormsHelper($app)->getSpaceForm(null, true, false)
             ->getDefaultValues()['registration_auto_member_role']);
+        $mfaMethods = array_column($fields, null, 'name')['mfa_methods'];
+        self::assertSame('dropdown-list', $mfaMethods['ui']['picker']);
+        self::assertSame('Ajouter un moyen', $mfaMethods['ui']['addLabel']);
+        self::assertSame(['totp', 'sms', 'email'], array_column($mfaMethods['options'], 'value'));
     }
 
     public function testOnlyTheRootSpaceCanRemainWithoutAParent(): void
@@ -155,6 +159,10 @@ final class SpaceSsoFormTest extends FrameworkTestCase
         self::assertArrayNotHasKey('sso_allow_reset_local_password', $schema['properties']);
         self::assertArrayNotHasKey('registration_target_space_id', $schema['properties']);
         self::assertArrayNotHasKey('registration_auto_member_role', $schema['properties']);
+        self::assertArrayNotHasKey('mfa_required', $schema['properties']);
+        self::assertArrayNotHasKey('mfa_sso_exempt', $schema['properties']);
+        self::assertArrayNotHasKey('mfa_methods', $schema['properties']);
+        self::assertArrayNotHasKey('email_validation_enabled', $schema['properties']);
         self::assertArrayHasKey('registration_enabled', $schema['properties']);
         self::assertArrayHasKey('sso_auto_link_existing_account', $schema['properties']);
         self::assertSame(['enum' => [0, 1, 2]], $schema['properties']['sso_auto_link_existing_account']);

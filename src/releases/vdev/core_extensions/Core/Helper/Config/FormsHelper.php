@@ -15,12 +15,12 @@ class FormsHelper extends BaseHelper
         ];
 
         // Centraliser ici les sections du formulaire du plugin Core.
-        // Version 7 : le canal de récupération ne porte plus l'objet ni le message,
+        // Version 8 : le canal de sécurité porte aussi les codes MFA et la validation d'adresse.
         // qui restent dans le modèle d'e-mail de l'espace principal. Une valeur
         // absente reprend le défaut du champ ; pour les rétentions, ce défaut est
         // `0`, qui ne supprime rien : une installation existante ne perd aucun
         // historique. Un dossier de scripts vide désactive l'ajout.
-        return new Form($this, ['id' => 'plugin.core.config', 'version' => 7, 'sections' => [
+        return new Form($this, ['id' => 'plugin.core.config', 'version' => 8, 'sections' => [
             ['id' => 'mermaid', 'label' => 'Shortcodes', 'fields' => [
                 ['type' => 'core.note', 'description' => 'Syntaxe : [[DIAGRAM,width=600px,theme=forest]] puis le code Mermaid, puis [[/DIAGRAM]]. Les options du diagramme remplacent les valeurs par défaut.'],
                 ['name' => 'mermaid_default_width', 'type' => 'core.text', 'label' => 'Largeur', 'default' => '95%', 'validation' => ['pattern' => '^((?:10000|[1-9][0-9]{0,3})px|100%|[1-9][0-9]?%)$']],
@@ -69,10 +69,11 @@ class FormsHelper extends BaseHelper
                 ['name' => 'custom_js_directory', 'type' => 'core.text', 'label' => 'Dossier des scripts', 'default' => '', 'validation' => ['maxLength' => 200],
                     'description' => 'Chemin relatif à la racine publique, sans « .. ». La modification est réservée au super administrateur.'],
             ]],
-            ['id' => 'password_reset_mail', 'label' => 'Récupération des comptes', 'fields' => [
-                ['name' => 'password_reset_mail_enabled', 'type' => 'core.switch', 'label' => 'Activer la récupération par e-mail', 'default' => false,
-                    'description' => 'Ce canal sert uniquement aux comptes dont ce Space est l’espace principal.'],
-                ['name' => 'password_reset_mail_domain', 'type' => 'core.text', 'label' => 'Domaine du lien', 'default' => '', 'validation' => ['maxLength' => 253]],
+            ['id' => 'password_reset_mail', 'label' => 'Sécurité des comptes', 'fields' => [
+                ['name' => 'password_reset_mail_enabled', 'type' => 'core.switch', 'label' => 'Activer le canal de sécurité des comptes', 'default' => false,
+                    'description' => 'Sert à la récupération du mot de passe, aux codes MFA par e-mail, à la validation d’adresse et aux avis de sécurité. S’applique aux comptes dont ce Space est l’espace principal.'],
+                ['name' => 'password_reset_mail_domain', 'type' => 'core.text', 'label' => 'Domaine du lien', 'default' => '', 'validation' => ['maxLength' => 253],
+                    'description' => 'Domaine utilisé dans les liens de sécurité. Il est distinct du domaine principal du Space. En développement : localhost:8088 (Configuration.dev doit être actif).'],
                 ['name' => 'password_reset_mail_from', 'type' => 'core.text', 'label' => 'Adresse de l’expéditeur', 'default' => '', 'validation' => ['maxLength' => 254]],
                 ['name' => 'password_reset_mail_name', 'type' => 'core.text', 'label' => 'Nom de l’expéditeur', 'default' => '', 'validation' => ['maxLength' => 100]],
                 ['name' => 'password_reset_mail_host', 'type' => 'core.text', 'label' => 'Serveur SMTP', 'default' => '', 'validation' => ['maxLength' => 253]],
@@ -88,7 +89,37 @@ class FormsHelper extends BaseHelper
                 ['name' => 'password_reset_mail_password', 'type' => 'core.text', 'label' => 'Mot de passe SMTP', 'default' => '',
                     'ui' => ['inputType' => 'password'], 'validation' => ['maxLength' => 512],
                     'description' => 'Vide conserve le mot de passe déjà enregistré pour la même connexion.'],
-                ['type' => 'core.note', 'description' => 'Le message utilise le modèle « Mot de passe oublié » de l’espace principal du compte. Sa modification est réservée à ROOT dans « Modèles d’e-mails ».'],
+                ['name' => 'mfa_email_enabled', 'type' => 'core.switch', 'label' => 'Autoriser le code MFA par e-mail', 'default' => false,
+                    'description' => 'Nécessite le canal de sécurité activé ci-dessus. Le code est envoyé à l’adresse du compte et vaut aussi preuve de cette adresse.'],
+                ['name' => 'mfa_sms_enabled', 'type' => 'core.switch', 'label' => 'Autoriser le code MFA par SMS', 'default' => false],
+                ['name' => 'mfa_sms_provider', 'type' => 'core.select', 'label' => 'Fournisseur SMS', 'default' => 'smsfactor',
+                    'options' => [
+                        ['value' => 'smsfactor', 'label' => 'SMS Factor'],
+                        ['value' => 'ovh', 'label' => 'OVH SMS'],
+                    ]],
+                ['name' => 'mfa_sms_sender', 'type' => 'core.text', 'label' => 'Expéditeur SMS', 'default' => '',
+                    'validation' => ['maxLength' => 11],
+                    'description' => '11 caractères alphanumériques maximum, selon le fournisseur.'],
+                ['name' => 'mfa_sms_factor_token', 'type' => 'core.text', 'label' => 'Jeton API SMS Factor', 'default' => '',
+                    'ui' => ['inputType' => 'password'], 'validation' => ['maxLength' => 512],
+                    'description' => 'Vide conserve le jeton enregistré.'],
+                ['name' => 'mfa_sms_ovh_endpoint', 'type' => 'core.select', 'label' => 'Région API OVH', 'default' => 'eu',
+                    'options' => [
+                        ['value' => 'eu', 'label' => 'Europe'],
+                        ['value' => 'ca', 'label' => 'Canada'],
+                        ['value' => 'us', 'label' => 'États-Unis'],
+                    ]],
+                ['name' => 'mfa_sms_ovh_application_key', 'type' => 'core.text', 'label' => 'Clé d’application OVH', 'default' => '',
+                    'validation' => ['maxLength' => 255]],
+                ['name' => 'mfa_sms_ovh_application_secret', 'type' => 'core.text', 'label' => 'Secret d’application OVH', 'default' => '',
+                    'ui' => ['inputType' => 'password'], 'validation' => ['maxLength' => 512],
+                    'description' => 'Vide conserve le secret enregistré.'],
+                ['name' => 'mfa_sms_ovh_consumer_key', 'type' => 'core.text', 'label' => 'Consumer key OVH', 'default' => '',
+                    'ui' => ['inputType' => 'password'], 'validation' => ['maxLength' => 512],
+                    'description' => 'Vide conserve la consumer key enregistrée.'],
+                ['name' => 'mfa_sms_ovh_service', 'type' => 'core.text', 'label' => 'Service SMS OVH', 'default' => '',
+                    'validation' => ['maxLength' => 255]],
+                ['type' => 'core.note', 'description' => 'Le canal porte aussi le lien de validation d’adresse et les avis de sécurité. Le message de récupération utilise le modèle « Mot de passe oublié » ; les codes MFA et les liens utilisent leurs propres modèles, réservés à ROOT.'],
             ]],
         ]]);
     }

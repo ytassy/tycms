@@ -32,7 +32,7 @@ le résultat. Les détails des fonctionnalités livrées restent dans les guides
 | SSO / OAuth | SAML et connecteurs vers des API externes précises non livrés. La déconnexion OAuth retire la copie locale, sans révocation distante. | [SSO](../SSO.md) |
 | Journaux applicatifs | Rotation, quotas indépendants, capture des causes et consultation ROOT disponibles. Affichage et droits disque à confirmer avec le mainteneur sur l’hébergement cible. Purge déclenchée par requête ; échéance stricte sans trafic à traiter par ordonnanceur externe. Audit métier et destinations externes hors du périmètre actuel. | [Journaux](../LOGGING.md) |
 | Secrets | Rotation de `Configuration.secret` et rechiffrement des données à concevoir avant tout changement de clé. | [Chiffrement](../CRYPTO.md) |
-| Inscription | Validation du compte par lien e-mail non livrée. | [Inscription](../REGISTRATION.md) |
+| Inscription | Validation du compte par lien e-mail livrée, y compris le cas SSO non attesté. Restent les essais réels SMTP et fournisseurs. | [Inscription](../REGISTRATION.md), [Double authentification](../MFA.md) |
 | Sessions | Avec le stockage PHP, la récupération du mot de passe ne révoque que la session courante ; la révocation globale exige le stockage en base. | [Récupération](../PASSWORD_RESET.md#persistance-sécurité-et-sessions) |
 | File de jobs | Livrée : file, worker, trois déclencheurs, types d'e-mail et de notification, écran Jobs et Documentation, dates UTC. Restent l'audit de sécurité des trois nouveaux points d'entrée (surfaces listées dans l'inventaire) et le sort des rares lignes historiques écrites en heure locale, laissées en l'état. | [File de jobs](../JOBS.md), [Entrées d'audit](Security/ENTREES.md) |
 | E-mails | Les bienvenues d'inscription locale ou SSO et les actions d'e-mail d'automatisation passent par la file de jobs, donc après le commit. Restent synchrones : l'accueil d'un compte créé par un administrateur (mot de passe initial) et la récupération. Les notifications d'e-mail passent par la file. Le chantier Journal et notifications a livré le journal d'événements dans la transaction métier, la génération des notifications par le job de fan-out, puis les livraisons email et externes par `core.notification_delivery` ; les notifications d'automatisation par Space restent distinctes et synchrones. Pied de page d'habillage commun aux langues d'un Space. | [E-mails](../MAIL.md), [File de jobs](../JOBS.md), [Chantier notifications](CurrentWorks/EVENT_LOG_NOTIFICATIONS.md) |
@@ -74,12 +74,10 @@ comme des choix déjà arrêtés :
   de fabriquer des liens de langue ; ne pas remplacer simplement `/fr/` par
   `/en/`. Une redirection permanente des anciennes URL demanderait une
   correspondance vérifiée ; le contrat actuel utilise une redirection 302.
-- **Mon compte** : définir la réauthentification des actions sensibles. La
-  protection du dernier moyen de connexion est en place ; seul le changement
-  de mot de passe exige actuellement l'ancien secret.
-- **Validation des e-mails** : définir une option de Space pour vérifier
-  l'adresse à l'inscription et lors de son changement depuis Mon compte.
-  Le changement d'adresse s'applique actuellement sans confirmation.
+- **Double authentification** : le socle TOTP/SMS/e-mail/codes de secours,
+  la page `/mfa`, le composant `core.mfa`, la validation d'adresse et la
+  réauthentification sont livrés. Restent WebAuthn/passkeys (lot F), un outil
+  local de récupération ROOT et les essais réels des transports SMS et SMTP.
 - **Orchestration IA parallèle** : seulement après besoin constaté ; définir
   droits, budgets, conflits de brouillon et confirmation commune auparavant.
 

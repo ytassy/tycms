@@ -72,6 +72,13 @@ class AdminUserController extends BaseController
         return new ApiResponse(['updated' => $this->wfAdminUser->updatePassword($userId, $data->password)]);
     }
 
+    #[ControllerMethod(name: 'mfa_reset', path: 'mfa/reset', methods: [RequestMethod::POST])]
+    #[ControllerParam1(name: 'userId', required: true, varType: VarType::INT)]
+    public function mfaReset(int $userId): ApiResponse
+    {
+        return new ApiResponse(['user' => $this->wfAdminUser->resetMfa($userId)]);
+    }
+
     #[ControllerMethod(name: 'role', path: 'role', methods: [RequestMethod::POST])]
     #[ControllerParam1(name: 'userId', required: true, varType: VarType::INT)]
     #[ControllerParam2(name: 'roleId', required: true, varType: VarType::INT)]

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\Tests\Integration;
 
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use YTassy\Tycms\Application;
@@ -107,6 +108,66 @@ final class UserAdminIntegrationTest extends TestCase
         $read = $this->api('read', RequestMethod::GET, $managerSession, ['userId' => $target['id']]);
         self::assertNotSame([], $read['user']['roles']);
         self::assertNotSame([], $read['user']['spaces']);
+    }
+
+    #[Test]
+    #[Group('SEC-022')]
+    public function emailChangeRequiresUsersAdmin(): void
+    {
+        $target = $this->create($this->rootSession, 'sec022-' . bin2hex(random_bytes(5)) . '@integration.test');
+        $oldEmail = (string) $target['email'];
+        $newEmail = 'sec022-new-' . bin2hex(random_bytes(5)) . '@integration.test';
+        $data = [
+            'first_name' => 'Compte', 'last_name' => 'Test', 'email' => $newEmail,
+            'timezone' => 'Europe/Paris', 'blocked' => false, 'send_email' => false,
+        ];
+
+        // USERS_CRUD seul ne peut pas changer l'adresse d'authentification.
+        $denied = $this->api('update', RequestMethod::POST, $this->editorSession,
+            ['userId' => (string) $target['id'], 'data' => $data]);
+        self::assertTrue($denied['is_message']);
+        $row = $this->database->connection()->query(
+            'SELECT email FROM users WHERE id = ' . (int) $target['id'],
+        )->fetch_assoc();
+        self::assertSame($oldEmail, $row['email']);
+
+        // USERS_ADMIN le peut ; l'adresse est alors considérée vérifiée par autorité administrative.
+        $allowed = $this->api('update', RequestMethod::POST, $this->rootSession,
+            ['userId' => (string) $target['id'], 'data' => $data]);
+        self::assertFalse($allowed['is_message']);
+        $row = $this->database->connection()->query(
+            'SELECT email, email_verified FROM users WHERE id = ' . (int) $target['id'],
+        )->fetch_assoc();
+        self::assertSame($newEmail, $row['email']);
+        self::assertSame(1, (int) $row['email_verified']);
+    }
+
+    #[Test]
+    public function mfaResetRequiresUsersAdminAndRevokesTheTargetSessions(): void
+    {
+        $target = $this->create($this->rootSession, 'mfa-reset-' . bin2hex(random_bytes(5)) . '@integration.test');
+        $targetId = (int) $target['id'];
+        $targetSession = $this->session($targetId);
+        $db = $this->database->connection();
+        $db->query("INSERT INTO user_mfa_factors (user_id, type, label, secret_data, verified_at) "
+            . "VALUES ($targetId, 'totp', 'Appareil test', 'secret', current_timestamp())");
+        $db->query("INSERT INTO user_mfa_backup_codes (user_id, code_hash) VALUES ($targetId, '" . random_bytes(32) . "')");
+
+        $denied = $this->api('mfa/reset', RequestMethod::POST, $this->editorSession,
+            ['userId' => (string) $targetId]);
+        self::assertTrue($denied['is_message']);
+        self::assertSame(1, (int) $db->query('SELECT COUNT(*) n FROM user_mfa_factors WHERE user_id = ' . $targetId)->fetch_assoc()['n']);
+
+        $allowed = $this->api('mfa/reset', RequestMethod::POST, $this->rootSession,
+            ['userId' => (string) $targetId]);
+        self::assertFalse($allowed['is_message']);
+        self::assertFalse($allowed['user']['mfa']['enabled']);
+        self::assertSame(0, (int) $db->query('SELECT COUNT(*) n FROM user_mfa_factors WHERE user_id = ' . $targetId)->fetch_assoc()['n']);
+        self::assertSame(0, (int) $db->query('SELECT COUNT(*) n FROM user_mfa_backup_codes WHERE user_id = ' . $targetId)->fetch_assoc()['n']);
+        $statement = $db->prepare('SELECT COUNT(*) n FROM sessions WHERE `key` = ?');
+        $statement->bind_param('s', $targetSession[0]);
+        $statement->execute();
+        self::assertSame(0, (int) $statement->get_result()->fetch_assoc()['n']);
     }
 
     #[Test]

@@ -6,7 +6,7 @@ use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseController;
 use YTassy\Tycms\CoreExts\Core\WF\TraitWF;
 use YTassy\Tycms\Request\RequestMethod;
 use YTassy\Tycms\Response\ApiResponse;
-use YTassy\Tycms\Routing\Annotation\Doc\{Controller, ControllerMethod, ControllerParam1, ControllerParam2, ControllerParam3, VarType};
+use YTassy\Tycms\Routing\Annotation\Doc\{Controller, ControllerMethod, ControllerParam1, ControllerParam2, ControllerParam3, ControllerParam4, VarType};
 
 #[Controller(name: 'Authentication', isApi: true, path: 'auth/api')]
 class AuthenticationController extends BaseController
@@ -17,9 +17,10 @@ class AuthenticationController extends BaseController
     #[ControllerParam1(name: 'token', required: true, varType: VarType::STRING)]
     #[ControllerParam2(name: 'email', required: true, varType: VarType::STRING)]
     #[ControllerParam3(name: 'password', required: true, varType: VarType::STRING)]
-    public function login(string $token, string $email, string $password): ApiResponse
+    #[ControllerParam4(name: 'reauth', required: false, varType: VarType::STRING)]
+    public function login(string $token, string $email, string $password, ?string $reauth = null): ApiResponse
     {
-        return new ApiResponse($this->wfAuthentication->login($token, $email, $password));
+        return new ApiResponse($this->wfAuthentication->login($token, $email, $password, $reauth));
     }
 
     #[ControllerMethod(name: 'Register', path: 'register', methods: [RequestMethod::POST])]

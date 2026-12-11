@@ -22,11 +22,15 @@ final class EmailTemplateRegistryTest extends FrameworkTestCase
             $registry->register('plg_core', $definition);
         }
 
-        self::assertCount(5, $registry->all());
+        self::assertCount(9, $registry->all());
         self::assertTrue($registry->get('plg_core__password_reset')['definition']->customizable);
         self::assertSame('Notification', $registry->get('plg_core__notification')['definition']->label);
         self::assertSame('Bienvenue après inscription',
             $registry->get('plg_core__registration_welcome')['definition']->label);
+        self::assertTrue($registry->get('plg_core__mfa_code')['definition']->rootOnly);
+        self::assertTrue($registry->get('plg_core__email_verification')['definition']->rootOnly);
+        self::assertTrue($registry->get('plg_core__email_change_confirm')['definition']->rootOnly);
+        self::assertTrue($registry->get('plg_core__security_notice')['definition']->rootOnly);
         self::assertContains('initial_password', array_map(
             static fn ($variable): string => $variable->name,
             $registry->get('plg_core__admin_account_welcome')['definition']->variables,

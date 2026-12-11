@@ -33,6 +33,9 @@ class User extends BaseOrmObject
     #[Field('email')]
     public string $email;
 
+    #[Field('email_verified', FieldType::BOOL)]
+    public bool $email_verified;
+
     #[Hidden]
     #[Field('password')]
     public string $password;

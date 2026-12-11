@@ -57,6 +57,9 @@ encore, et le projet est mené par une seule personne.
 - **Notifications** : journal d'événements, préférences par compte et canaux
   e-mail, Telegram, Slack, Discord, ntfy et webhook. Voir
   [Notifications](Docs/NOTIFICATIONS.md).
+- **Comptes et double authentification** : TOTP, SMS, code e-mail et codes de
+  secours, page `/mfa`, validation d'adresse et réauthentification des actions
+  sensibles. Voir [Double authentification](Docs/MFA.md).
 - **Dataviz** : datasets SQL en lecture seule, graphiques ECharts et tableaux
   de bord publiables dans une page. Voir [Dataviz](Docs/DATAVIZ.md).
 - **LMS** : cours, topics, leçons, progression et fiches publiques. Voir le

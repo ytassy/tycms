@@ -63,6 +63,13 @@ class UserController extends BaseController
     {
         try {
             $this->wfSso->finishLogin($_request);
+            if ($this->wfSso->emailVerificationPending()) {
+                return new RedirectResponse($this->wfSso->outcomeUrl() ?? $this->coreUserHelper->getLoginUrl());
+            }
+            if ($this->wfSso->mfaPending()) {
+                return new RedirectResponse('/mfa');
+            }
+
             return new RedirectResponse($this->wfSso->getLinkReturnPath() ?? $this->coreAuthenticationHelper->destination());
         } catch (ExceptionResponse $response) {
             throw $response;

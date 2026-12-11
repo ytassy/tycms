@@ -58,7 +58,7 @@
 
         <UserSecurityEditor v-if="securityUser" :user="securityUser" :directory="directory"
             :saving="saving" :error="securityError" :notice="securityNotice"
-            @close="closeSecurity" @save-password="savePassword" @unlink-sso="unlinkSso" />
+            @close="closeSecurity" @save-password="savePassword" @unlink-sso="unlinkSso" @reset-mfa="resetMfa" />
 
         <UserAssignmentsEditor v-if="assignmentKind" :kind="assignmentKind" :user="editingUser"
             :directory="directory" :saving="saving" :error="assignmentError"
@@ -248,6 +248,23 @@ export default {
                 this.securityUser = current
             } catch (error) {
                 this.error = error?.message ?? 'Impossible de charger les informations de connexion.'
+            } finally {
+                this.saving = false
+            }
+        },
+        async resetMfa() {
+            if (this.saving || !this.securityUser?.can_admin) return
+            if (!await this.askYesNoAsync('Réinitialiser la double authentification de ce compte ? Tous ses moyens seront supprimés et ses sessions révoquées.')) return
+            this.saving = true
+            this.securityError = ''
+            this.securityNotice = ''
+            try {
+                const result = await this.api.post('/administrator/api/users/mfa/reset', { userId: this.securityUser.id })
+                this.securityUser = result.user
+                this.securityNotice = 'La double authentification a été réinitialisée.'
+                await this.loadPage()
+            } catch (error) {
+                this.securityError = error?.message ?? 'La réinitialisation a échoué.'
             } finally {
                 this.saving = false
             }

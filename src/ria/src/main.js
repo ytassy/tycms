@@ -169,6 +169,8 @@ if (roots.length > 0) {
 mountSecureVideos()
 
 registerPublicPageComponent('core/my-account', defineAsyncComponent(() => import('./components/page/MyAccount.vue')))
+registerPublicPageComponent('core/mfa', defineAsyncComponent(() => import('./components/page/Mfa.vue')))
+registerPublicPageComponent('core/mfa-challenge', defineAsyncComponent(() => import('./components/page/MfaChallenge.vue')))
 registerPublicPageComponent('core/authentication', defineAsyncComponent(() => import('./components/page/Authentication.vue')))
 registerPublicPageComponent('core/space-switch', defineAsyncComponent(() => import('./components/page/SpaceSwitch.vue')))
 registerPublicPageComponent('core/audio', defineAsyncComponent(() => import('./components/page/AudioPlayer.vue')))

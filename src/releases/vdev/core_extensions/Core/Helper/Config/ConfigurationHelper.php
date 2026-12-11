@@ -77,6 +77,7 @@ final class ConfigurationHelper extends BaseHelper
 
         $params = $this->coreShortCodeHelper->prepareConfiguration($spaceId, $params);
         $params = $this->corePasswordResetMailHelper->prepareConfiguration($spaceId, $params);
+        $params = $this->coreSmsConfigHelper->prepareForStorage($spaceId, $params);
 
         if ($this->canManageHls($spaceId)) {
             $params = $this->coreSecureVideoHelper->prepareConfiguration($spaceId, $params);
@@ -108,6 +109,7 @@ final class ConfigurationHelper extends BaseHelper
 
         $params = $this->coreShortCodeHelper->configurationForEditor($spaceId, $params);
         $params = $this->corePasswordResetMailHelper->configurationForEditor($params);
+        $params = $this->coreSmsConfigHelper->configurationForEditor($params);
 
         if ($this->canManageHls($spaceId)) {
             $params = $this->coreSecureVideoHelper->configurationForEditor($spaceId, $params);

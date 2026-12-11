@@ -84,8 +84,10 @@ Un changement administratif de mot de passe, d'e-mail ou un blocage invalide
 les liens de récupération en attente.
 
 `USERS_CRUD` sur `users.space_id` permet la création, la modification des
-informations générales et la suppression du compte. L'espace principal est
-fixe. Le fuseau horaire se choisit dans la table fournie au contexte Vue par la
+informations générales et la suppression du compte. **Le changement de
+l'adresse e-mail exige `USERS_ADMIN`**, car elle porte l'authentification et la
+récupération ; l'interface désactive ce champ sans ce droit et le serveur le
+refuse. L'espace principal est fixe. Le fuseau horaire se choisit dans la table fournie au contexte Vue par la
 template MainTemplate : la clé est l'identifiant IANA enregistré et le libellé montre
 son décalage UTC à la date courante. Les choix sont classés par décalage, puis
 par identifiant. La création installe le groupe personnel puis applique
@@ -112,13 +114,21 @@ la modale. Fermer sans enregistrer efface aussi le secret. Les connexions SSO
 sont listées dans cette même modale ; leur suppression demande confirmation,
 s'applique immédiatement et affiche son résultat sur place.
 
-`USERS_ADMIN` sur `users.space_id` permet de changer le mot de passe et de
-supprimer un lien SSO. La suppression du dernier lien d'un fournisseur supprime
+`USERS_ADMIN` sur `users.space_id` permet de changer le mot de passe, de
+changer l'adresse e-mail, de supprimer un lien SSO et de réinitialiser la
+double authentification. Le changement d'adresse marque la nouvelle adresse
+comme vérifiée par autorité administrative, supprime le moyen MFA e-mail et la
+demande personnelle en attente, et prévient l'ancienne adresse. La
+réinitialisation MFA supprime tous les moyens, les codes de secours, les
+challenges et la demande d'e-mail en attente, révoque les sessions et prévient
+le compte. La modale affiche l'état MFA et le nombre de codes de secours. La suppression du dernier lien d'un fournisseur supprime
 aussi son jeton OAuth. Le rôle Root reçoit `USERS_ADMIN` par la migration
 Core 1.0.7. Le blocage empêche les connexions locales et SSO, les nouveaux
 scénarios exécutés sous ce compte ainsi que les jobs portant ce compte.
 Les e-mails déjà mis en file par un scénario suivent leur livraison habituelle.
-Le blocage supprime les sessions stockées en base. En stockage PHP, une session
+La fiche de sécurité indique aussi si l'adresse e-mail est validée. Voir
+[Double authentification](MFA.md) pour les moyens, la page `/mfa` et les
+plafonds de tentatives. Le blocage supprime les sessions stockées en base. En stockage PHP, une session
 présentée pendant le blocage est vidée à sa reprise. Une session PHP restée
 inutilisée pendant tout le blocage peut redevenir utilisable au déblocage.
 On ne peut pas bloquer son propre compte.

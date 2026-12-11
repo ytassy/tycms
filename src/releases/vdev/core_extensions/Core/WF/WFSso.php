@@ -29,6 +29,9 @@ final class WFSso extends BaseWF
 
     private ?string $newRegistrationEmail = null;
     private ?string $linkReturnPath = null;
+    private bool $mfaPending = false;
+    private bool $emailVerificationPending = false;
+    private ?string $outcomeUrl = null;
 
     public function startLogin(int $providerId, string $authorization, bool $acceptedTerms): string
     {
@@ -62,6 +65,7 @@ final class WFSso extends BaseWF
     public function startLink(int $providerId, string $returnPath): string
     {
         $user = $this->wfMyAccount->requireAccount();
+        $this->wfMfa->requireRecentReauth((int) $user->id);
         $space = $this->coreSpaceHelper->getCurrentSpace();
         $returnPath = AccountReturnPath::validate($returnPath);
         $provider = $this->coreSsoProviderHelper->getLoginProvider($space, $providerId);
@@ -83,7 +87,54 @@ final class WFSso extends BaseWF
         return $url;
     }
 
+    /** Aller-retour OIDC de réauthentification, lié à une identité déjà associée. */
+    public function startReauth(int $providerId, string $returnPath): string
+    {
+        $user = $this->wfMyAccount->requireAccount();
+        $space = $this->coreSpaceHelper->getCurrentSpace();
+        $returnPath = AccountReturnPath::validate($returnPath);
+        $provider = $this->coreSsoProviderHelper->getLoginProvider($space, $providerId);
+        if ($provider === null) {
+            throw new LogEventException('SSO_PROVIDER_UNAVAILABLE', 'Fournisseur SSO indisponible.', 'sso');
+        }
+
+        $linked = array_filter(
+            $this->coreMyAccountHelper->getLinks((int) $user->id),
+            static fn (object $link): bool => (int) $link->provider_id === $providerId,
+        );
+        if ($linked === []) {
+            throw new LogEventException('SSO_NOT_LINKED', 'Cette identité n’est pas associée au compte.', 'sso');
+        }
+
+        $state = bin2hex(random_bytes(32));
+        $nonce = bin2hex(random_bytes(32));
+        $verifier = rtrim(strtr(base64_encode(random_bytes(64)), '+/', '-_'), '=');
+        $url = $this->client($provider)->authorizationUrl($state, $nonce, $verifier, 'login');
+
+        $flows = $this->currentFlows();
+        if (count($flows) >= 5) array_shift($flows);
+        $flows[$state] = [
+            'purpose' => 'reauth',
+            'user_id' => (int) $user->id,
+            'space_id' => (int) $space->id,
+            'provider_id' => $providerId,
+            'return_path' => $returnPath,
+            'nonce' => $nonce,
+            'verifier' => $verifier,
+            'created' => time(),
+        ];
+        $this->session->set(self::SESSION_KEY, $flows);
+
+        return $url;
+    }
+
     public function getLinkReturnPath(): ?string { return $this->linkReturnPath; }
+
+    public function mfaPending(): bool { return $this->mfaPending; }
+
+    public function emailVerificationPending(): bool { return $this->emailVerificationPending; }
+
+    public function outcomeUrl(): ?string { return $this->outcomeUrl; }
 
     public function finishLogin(Request $request): int
     {
@@ -101,7 +152,8 @@ final class WFSso extends BaseWF
         $this->logger->setContext(['space_id' => $flow['space_id'] ?? null, 'provider_id' => $flow['provider_id'] ?? null]);
 
         $linking = ($flow['purpose'] ?? null) === 'link';
-        if ($linking) {
+        $reauth = ($flow['purpose'] ?? null) === 'reauth';
+        if ($linking || $reauth) {
             if ($this->session->getUserId() !== ($flow['user_id'] ?? null)
                 || !is_int($flow['user_id'] ?? null)
                 || $this->coreSpaceHelper->getCurrentSpace()->id !== ($flow['space_id'] ?? null)) {
@@ -125,7 +177,7 @@ final class WFSso extends BaseWF
         $space = $this->coreSpaceHelper->getSpace($flow['space_id']);
         if ($space === null) throw new LogEventException('SSO_SPACE_UNAVAILABLE', 'Espace SSO introuvable.', 'sso');
         $allowRegistration = false;
-        if (!$linking) {
+        if (!$linking && !$reauth) {
             if (!is_string($flow['authorization'] ?? null) || !is_bool($flow['accepted_terms'] ?? null)) {
                 throw new LogEventException('SSO_FORM_MISSING', 'Autorisation du formulaire SSO absente.', 'sso');
             }
@@ -152,6 +204,15 @@ final class WFSso extends BaseWF
             if ($linking) {
                 $userId = $flow['user_id'];
                 $this->wfMyAccount->linkIdentity($userId, $provider->id, $subject, $data);
+            } elseif ($reauth) {
+                $link = $this->db->selectOneOrNull(
+                    'SELECT id FROM sso_links WHERE user_id = % AND provider_id = % AND external_subject = % FOR UPDATE',
+                    [(int) $flow['user_id'], (int) $provider->id, $subject],
+                );
+                if ($link === null) {
+                    throw new LogEventException('SSO_REAUTH_MISMATCH', 'L’identité SSO ne correspond pas au compte.', 'sso');
+                }
+                $userId = (int) $flow['user_id'];
             } else {
                 $userId = $this->resolveUser($provider, $space, $subject, $data, $mapping, $allowRegistration);
             }
@@ -161,15 +222,28 @@ final class WFSso extends BaseWF
             throw $error;
         }
 
+        if ($reauth) {
+            $this->wfMfa->markReauth($userId);
+            $this->linkReturnPath = AccountReturnPath::validate($flow['return_path']);
+            $this->logger->setContext(['auth_method' => 'sso', 'reauth' => true]);
+
+            return $userId;
+        }
+
         if ($linking) {
             $this->linkReturnPath = AccountReturnPath::validate($flow['return_path']);
             return $userId;
         }
 
-        $this->session->rotateId();
-        $this->session->setSpaceId($space->id);
-        $this->session->setUser($userId);
-        $this->logger->setContext(['auth_method' => 'sso']);
+        $result = $this->wfMfa->completePrimaryLogin(
+            $userId,
+            'sso',
+            $space,
+            $this->coreAuthenticationHelper->destination(),
+        );
+        $this->mfaPending = (bool) ($result['mfa'] ?? false);
+        $this->emailVerificationPending = (bool) ($result['email_verification'] ?? false);
+        $this->outcomeUrl = (string) ($result['url'] ?? '');
 
         // Seule une première création reçoit le bienvenue SSO, jamais une simple
         // adhésion. L'envoi passe par la file, après le commit.
@@ -195,6 +269,7 @@ final class WFSso extends BaseWF
             [(int) $provider->id, $subject]
         );
         $encryptedData = $this->coreCryptHelper->encrypt(json_encode($data, JSON_THROW_ON_ERROR), 'link:v1');
+        $emailVerified = self::mapped($data, $mapping['email_verified'] ?? null);
         if ($link !== null) {
             $user = $this->coreUserRegistrationHelper->getUserForUpdate((int) $link->user_id);
             $this->ensureEligible($user, $space, $allowRegistration);
@@ -202,6 +277,10 @@ final class WFSso extends BaseWF
                 'UPDATE sso_links SET `data` = %, `data_key_version` = 1, `last_used` = current_timestamp() WHERE id = %',
                 [$encryptedData, (int) $link->id]
             );
+            if ($emailVerified === true) {
+                $this->coreMfaHelper->setEmailVerified((int) $user->id, true);
+            }
+
             return (int) $user->id;
         }
 
@@ -215,7 +294,6 @@ final class WFSso extends BaseWF
             || filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
             throw new LogEventException('SSO_EMAIL_INVALID', 'Adresse e-mail SSO absente ou invalide.', 'sso');
         }
-        $emailVerified = self::mapped($data, $mapping['email_verified'] ?? null);
         $user = $this->coreUserRegistrationHelper->getUserByEmailForUpdate($email);
 
         // Un compte de service ne participe jamais au SSO : ni rattachement
@@ -235,8 +313,12 @@ final class WFSso extends BaseWF
 
             // Un compte encore étranger à l'espace ne peut être rattaché par sa seule adresse
             // que si le fournisseur atteste l'avoir vérifiée, même avec le mode de liaison permissif.
+            // L'option de validation par lien permet de rattacher puis d'exiger la preuve locale.
+            $principalSpace = $this->coreSpaceHelper->getSpace((int) $user->space_id);
+            $unverifiedAllowed = $principalSpace !== null
+                && $this->wfEmailVerification->isRequiredForSpace($principalSpace);
             if (!$this->coreAclHelper->userHasGlobalPermission((int) $user->id, Permissions::MEMBER, $space)
-                && $emailVerified !== true) {
+                && $emailVerified !== true && !$unverifiedAllowed) {
                 throw new LogEventException('SSO_EMAIL_UNVERIFIED', 'Adresse e-mail SSO non vérifiée pour rejoindre cet espace.', 'sso');
             }
 
@@ -245,21 +327,31 @@ final class WFSso extends BaseWF
                 [$password, (int) $user->id]);
             $userId = (int) $user->id;
             $autoLinked = true;
-        } else {
-            // Une première inscription exige une adresse attestée et l'ouverture des inscriptions.
-            if ($emailVerified !== true) {
-                throw new LogEventException('SSO_EMAIL_UNVERIFIED', 'Adresse e-mail SSO non vérifiée pour l’inscription.', 'sso');
+            if ($emailVerified === true) {
+                $this->coreMfaHelper->setEmailVerified($userId, true);
             }
+        } else {
+            // Une première inscription exige une adresse attestée, sauf si l'espace
+            // principal active la validation par lien : la preuve est alors locale.
             if (!$allowRegistration || !$this->coreAuthenticationHelper->registrationEnabled($space)) {
                 throw new LogEventException('SSO_REGISTRATION_DISABLED', 'Inscription SSO désactivée dans cet espace.', 'sso');
             }
+            $principalSpace = $this->coreUserRegistrationHelper->getRegistrationTargetSpace($space);
+            if ($emailVerified !== true && !$this->wfEmailVerification->isRequiredForSpace($principalSpace)) {
+                throw new LogEventException('SSO_EMAIL_UNVERIFIED', 'Adresse e-mail SSO non vérifiée pour l’inscription.', 'sso');
+            }
             $firstName = self::name(self::mapped($data, $mapping['first_name'] ?? null));
             $lastName = self::name(self::mapped($data, $mapping['last_name'] ?? null));
-            $principalSpace = $this->coreUserRegistrationHelper->getRegistrationTargetSpace($space);
             $userId = $this->coreUserRegistrationHelper->createUser(
                 $principalSpace, $firstName, $lastName, $email, $password
             );
             $this->enrollUserInSpace($userId, $space);
+
+            // Le claim faux ou absent n'empêche pas la création, mais l'adresse
+            // reste à valider si l'espace principal l'exige.
+            if ($emailVerified !== true && $this->wfEmailVerification->isRequiredForSpace($principalSpace)) {
+                $this->coreMfaHelper->setEmailVerified($userId, false);
+            }
 
             $this->coreEventEmitter->emit(
                 type: 'core.user.created',

@@ -6,6 +6,7 @@ use PHPUnit\Framework\TestCase;
 use YTassy\Tycms\Application;
 use YTassy\Tycms\CoreExts\Core\WF\WFMyAccount;
 use YTassy\Tycms\CoreExts\Core\Helper\Crypt\CryptHelper;
+use YTassy\Tycms\CoreExts\Core\Helper\Mail\MfaMailHelper;
 use YTassy\Tycms\Request\{Request, RequestMethod};
 use YTassy\Tycms\Response\ExceptionResponse;
 use YTassy\Tycms\Tests\Support\Integration\{TestDatabase, TestEnvironment, TestFixtures};
@@ -18,6 +19,7 @@ final class MyAccountIntegrationTest extends TestCase
     private array $sessions = [];
     private array $providers = [];
     private string $siteParams;
+    private \ArrayObject $mails;
 
     protected function setUp(): void
     {
@@ -25,6 +27,7 @@ final class MyAccountIntegrationTest extends TestCase
         $this->database = new TestDatabase($this->environment);
         TestFixtures::assertPrepared($this->database);
         $this->siteParams = $this->database->connection()->query('SELECT params FROM spaces WHERE id = 2')->fetch_assoc()['params'];
+        $this->mails = new \ArrayObject();
         foreach ([1, 2] as $number) {
             $email = 'account-' . bin2hex(random_bytes(6)) . '@integration.test';
             $password = password_hash('AncienMotDePasse123', PASSWORD_DEFAULT);
@@ -82,10 +85,12 @@ final class MyAccountIntegrationTest extends TestCase
         $other = $this->user($this->users[1]);
         self::assertTrue($this->api('save', $session, ['data' => ['email' => $other['email']]])['is_message']);
         $this->database->connection()->query("UPDATE users SET reset_password_token = 'ancien-lien' WHERE id = " . $this->users[0]);
+        $this->reauth($session);
         $result = $this->api('save', $session, ['data' => ['email' => '  NOUVEAU-' . $this->users[0] . '@integration.test  ', 'timezone' => 'UTC']]);
-        self::assertFalse($result['is_message']);
-        self::assertSame('nouveau-' . $this->users[0] . '@integration.test', $this->user()['email']);
-        self::assertSame('', $this->user()['reset_password_token']);
+        self::assertFalse($result['is_message'], $result['message'] ?? '');
+        // L'adresse ne change qu'après confirmation : l'ancienne reste active.
+        self::assertSame($original['email'], $this->user()['email']);
+        self::assertSame('ancien-lien', $this->user()['reset_password_token']);
         self::assertSame('UTC', $this->user()['timezone']);
         self::assertSame($original['first_name'], $this->user()['first_name']);
         self::assertSame($other, $this->user($this->users[1]));
@@ -95,6 +100,37 @@ final class MyAccountIntegrationTest extends TestCase
         // Les anciens profils SSO peuvent ne pas avoir de nom : une mise à jour partielle reste possible.
         $this->database->connection()->query("UPDATE users SET first_name = '', last_name = '' WHERE id = " . $this->users[0]);
         self::assertFalse($this->api('save', $session, ['data' => ['timezone' => 'Europe/Paris']])['is_message']);
+    }
+
+    #[\PHPUnit\Framework\Attributes\Group('SEC-019')]
+    public function testEmailChangeRequiresReauthAndConfirmation(): void
+    {
+        $session = $this->session($this->users[0]);
+        $oldEmail = (string) $this->user()['email'];
+        $newEmail = 'sec019-' . bin2hex(random_bytes(6)) . '@integration.test';
+        $this->database->connection()->query("UPDATE users SET reset_password_token = 'jeton-ancien' WHERE id = " . $this->users[0]);
+
+        // Sans preuve récente, aucune demande n'est créée.
+        $denied = $this->api('save', $session, ['data' => ['email' => $newEmail]]);
+        self::assertTrue($denied['is_message']);
+        self::assertSame($oldEmail, $this->user()['email']);
+        self::assertSame(0, count($this->mails));
+
+        // Après réauthentification, l'ancienne adresse reste active jusqu'à confirmation.
+        $this->reauth($session);
+        $result = $this->api('save', $session, ['data' => ['email' => $newEmail]]);
+        self::assertFalse($result['is_message'], $result['message'] ?? '');
+        self::assertSame($oldEmail, $this->user()['email']);
+        self::assertSame('jeton-ancien', $this->user()['reset_password_token']);
+        self::assertSame(1, count($this->mails));
+
+        $url = (string) $this->mails[0];
+        $token = substr($url, strrpos($url, '/') + 1);
+        $response = $this->confirmEmail($session, $token);
+        self::assertSame(303, $response->code);
+        self::assertSame($newEmail, $this->user()['email']);
+        self::assertSame('', $this->user()['reset_password_token']);
+        self::assertSame(1, (int) $this->user()['email_verified']);
     }
 
     public function testPasswordRequiresTheOldSecretAndRevokesOnlyTheOwnersSessions(): void
@@ -146,6 +182,7 @@ final class MyAccountIntegrationTest extends TestCase
 
         // Un compte historique lié au SSO ne devient local qu'après preuve de son mot de passe.
         $db->query("UPDATE users SET params = '{\"local_password_enabled\":1}' WHERE id = $first");
+        $this->reauth($session);
         self::assertFalse($this->api('sso/unlink', $session, ['linkId' => $ownLink])['is_message']);
         self::assertSame(1, (int) $db->query("SELECT COUNT(*) n FROM sso_links WHERE id = $otherLink")->fetch_assoc()['n']);
 
@@ -263,9 +300,68 @@ final class MyAccountIntegrationTest extends TestCase
             headers: $csrf ? ['X-CSRF-Token' => $session[1]] : [],
             cookies: ['session_key' => $session[0]], host: TestFixtures::SITE_HOST,
         );
-        $app = new Application($this->environment->configuration());
+
+        return $this->newApplication($request);
+    }
+
+    private function confirmEmail(array $session, string $token): \YTassy\Tycms\Response\Response
+    {
+        $request = new Request(
+            method: RequestMethod::POST,
+            uri: '/confirm-email/' . $token,
+            body: ['csrf_token' => $session[1]],
+            cookies: ['session_key' => $session[0]],
+            host: TestFixtures::SITE_HOST,
+        );
+
+        return $this->newApplication($request)->executeAndGetResponse();
+    }
+
+    private function newApplication(Request $request): Application
+    {
+        $conf = $this->environment->configuration();
+        $conf->mailonline = true;
+        $app = new Application($conf);
         $app->initialiseOrThrow($request);
+
+        // Le canal de sécurité est simulé : le routage et les écritures restent réels.
+        $mails = $this->mails;
+        $mailer = new class($app, $mails) extends MfaMailHelper {
+            public function __construct(Application $app, private \ArrayObject $mails)
+            {
+                parent::__construct($app);
+            }
+
+            public function enabledChannel(int $spaceId): ?array
+            {
+                return [
+                    'main_host' => 'localhost:8088',
+                    'mail_from' => 'security@integration.test',
+                    'mail_smtp_host' => 'security-smtp.test',
+                ];
+            }
+
+            protected function sendHtmlWithParams(string|array $to, string $subject, string $html, array $params,
+                string|array $cc = [], string|array $bcc = [], string|array $replyTo = [], array $attachments = [],
+                array $logContext = []): bool
+            {
+                $url = (string) ($logContext['secrets'][0] ?? '');
+                if ($url !== '') $this->mails[] = $url;
+                return true;
+            }
+        };
+        $property = new \ReflectionProperty(Application::class, 'sharedExtensionsClasses');
+        $shared = $property->getValue($app);
+        $shared[MfaMailHelper::class] = $mailer;
+        $property->setValue($app, $shared);
+
         return $app;
+    }
+
+    private function reauth(array $session, string $password = 'AncienMotDePasse123'): void
+    {
+        $result = $this->api('reauth', $session, ['method' => 'password', 'password' => $password]);
+        self::assertFalse($result['is_message'], $result['message'] ?? '');
     }
 
     private function api(string $path, array $session, array $values = [], bool $csrf = true): array

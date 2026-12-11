@@ -186,7 +186,7 @@ pas une frontière technique étanche.
 
 Les helpers génériques, réutilisés par plusieurs domaines, restent dans
 `Core/Helper`. Un module fonctionnel regroupe en revanche ses propres classes
-techniques à sa racine — `Core/Cron`, `Core/JobQueue`, `Core/Security`,
+techniques à sa racine — `Core/Cron`, `Core/JobQueue`, `Core/Security`, `Core/Mfa`,
 `Core/Event`, `Core/Notification`, `Automation` — quand elles forment un
 ensemble cohérent. Le module se lit d'un
 bloc, et son contrat public reste dans `Core/ExtensionApi`. Appartenir à un

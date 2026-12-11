@@ -42,6 +42,9 @@ class WFMyAccount extends BaseWF
         return [
             'first_name' => $user->first_name, 'last_name' => $user->last_name,
             'email' => $user->email, 'timezone' => $user->timezone,
+            'email_verified' => (bool) ($user->email_verified ?? true),
+            'email_change_pending' => $this->wfEmailChange->pending((int) $user->id),
+            'reauth' => $this->wfMfa->reauthStatus((int) $user->id),
             'has_local_password' => self::hasLocalPassword($user, $links),
             'password_change_allowed' => $this->passwordChangeAllowed($user, $links),
             'sso_links' => array_map(static fn ($link) => [
@@ -89,6 +92,15 @@ class WFMyAccount extends BaseWF
             ExceptionResponse::throwWarning('Cette adresse e-mail est déjà utilisée.');
         }
 
+        // L'adresse ne change qu'après confirmation ; la preuve récente est
+        // exigée avant même l'envoi du lien.
+        $emailChanged = $user->email !== $before['email'];
+        if ($emailChanged) {
+            $this->wfMfa->requireRecentReauth((int) $user->id);
+            $this->wfEmailChange->request((int) $user->id, (string) $user->email);
+            $user->email = $before['email'];
+        }
+
         $this->coreMyAccountHelper->updateProfile(
             (int) $user->id, $user->first_name, $user->last_name, $user->email, $user->timezone,
         );
@@ -98,6 +110,9 @@ class WFMyAccount extends BaseWF
             if ((string) $user->{$field} !== $before[$field]) {
                 $fields[] = $field;
             }
+        }
+        if ($emailChanged) {
+            $fields[] = 'email_pending';
         }
 
         if ($fields !== []) {
@@ -131,6 +146,9 @@ class WFMyAccount extends BaseWF
         if ($password !== $confirmation || !LocalPasswordPolicy::acceptsNewPassword($password)) {
             ExceptionResponse::throwWarning(LocalPasswordPolicy::MESSAGE . ' Les deux saisies doivent être identiques.');
         }
+        if (in_array('mfa', $this->wfMfa->reauthStatus((int) $user->id)['methods'], true)) {
+            $this->wfMfa->requireRecentReauth((int) $user->id);
+        }
 
         $url = $this->coreUserHelper->getLoginUrl();
         $this->coreUserHelper->updatePassword((int) $user->id, $password);
@@ -152,6 +170,7 @@ class WFMyAccount extends BaseWF
     public function unlink(int $linkId): array
     {
         $user = $this->requireAccount(true);
+        $this->wfMfa->requireRecentReauth((int) $user->id);
         $links = $this->coreMyAccountHelper->getLinks((int) $user->id);
         $owned = array_filter($links, static fn ($link) => (int) $link->id === $linkId);
         if ($owned === []) ExceptionResponse::throwWarning('Connexion SSO introuvable.');

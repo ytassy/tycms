@@ -2,6 +2,7 @@ import { createPinia } from 'pinia'
 import { createExtensionStores } from './extensionRegistry.js'
 import { useAuthenticationStore } from '../stores/authentication'
 import { useMyAccountStore } from '../stores/my_account'
+import { useMfaStore, useMfaChallengeStore } from '../stores/mfa'
 import { useSpaceSwitchStore } from '../stores/space_switch'
 import { useNotificationStore } from '../stores/notifications'
 import { useNotificationPreferencesStore } from '../stores/notification_preferences'
@@ -35,6 +36,8 @@ export function registerStores(vueApp, application, extraStores = {}) {
 	application.stores = {
         useAuthenticationStore: useAuthenticationStore.get(vueApp, application),
         useMyAccountStore: useMyAccountStore.get(vueApp, application),
+        useMfaStore: useMfaStore.get(vueApp, application),
+        useMfaChallengeStore: useMfaChallengeStore.get(vueApp, application),
 		useSpaceSwitchStore: useSpaceSwitchStore.get(vueApp, application),
 		useNotificationStore: useNotificationStore.get(vueApp, application),
 		useNotificationPreferencesStore: useNotificationPreferencesStore.get(vueApp, application),

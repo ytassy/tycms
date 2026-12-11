@@ -81,6 +81,18 @@ trait TraitWF
         get { return $this->getSharedExtensionsClass(WFUser::class); } 
     }
 
+    protected WFMfa $wfMfa {
+        get { return $this->getSharedExtensionsClass(WFMfa::class); }
+    }
+
+    protected WFEmailVerification $wfEmailVerification {
+        get { return $this->getSharedExtensionsClass(WFEmailVerification::class); }
+    }
+
+    protected WFEmailChange $wfEmailChange {
+        get { return $this->getSharedExtensionsClass(WFEmailChange::class); }
+    }
+
     protected WFAdminUser $wfAdminUser {
         get { return $this->getSharedExtensionsClass(WFAdminUser::class); }
     }

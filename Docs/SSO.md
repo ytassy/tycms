@@ -29,6 +29,27 @@ La suppression définitive est disponible depuis la page d'édition. Elle est re
 
 `registration_enabled` est modifiable avec `SPACE_ADMIN` ou `SPACE_EDIT` ; `sso_auto_link_existing_account` exige `SPACE_EDIT`. Sans `SPACE_ADMIN`, `sso_provider_ids` est absent du formulaire de modification et toute soumission qui force ce champ est rejetée par la validation du serveur. Les permissions héritées d'un ancêtre s'appliquent aussi.
 
+## MFA, validation d'adresse et réauthentification
+
+Après un retour OIDC réussi, `WFMfa` applique la politique de l'espace
+principal. Si le MFA est obligatoire et que la connexion SSO n'en est pas
+exemptée, le compte doit activer un moyen ou fournir un code avant l'ouverture
+de la session. `mfa_sso_exempt` ne dispense que de l'activation : un moyen déjà
+actif reste demandé. Voir [Double authentification](MFA.md).
+
+Un claim `email_verified` vrai marque l'adresse comme validée. Un claim faux ou
+absent bloque l'inscription lorsque `email_validation_enabled` est désactivé ;
+lorsque l'option est active, le compte est créé avec `email_verified=0` et le
+lien d'activation est envoyé. La connexion est refusée après l'échange OIDC tant
+que l'adresse n'est pas validée.
+
+Une liaison ou un retrait d'identité, ainsi qu'un changement d'adresse ou une
+action MFA sensible, exige une réauthentification récente. Le flux
+`reauth` réutilise `/sso/callback` avec un état `purpose=reauth` lié au compte,
+à l'espace et au fournisseur déjà associé ; il ne remplace pas la session et
+ouvre une fenêtre de 10 minutes. `prompt=login` est demandé quand le client le
+permet.
+
 ## Récupération d'un mot de passe local
 
 L'option `spaces.params.sso_allow_reset_local_password`, désactivée par défaut,
@@ -112,7 +133,7 @@ UPDATE sso_providers SET auto_link_account = 1 WHERE id = @provider_id;
 
 Lors du rattachement automatique, le mot de passe local est remplacé par le hash d'un secret aléatoire inconnu. Un nouvel inscrit reçoit le rôle Membre (ID 5) sur l'espace, ainsi que les rôles supplémentaires prévus par `registration_roles` et `user_roles`. Un utilisateur actif disposant déjà de `MEMBER` sur l'espace, notamment par héritage d'un Space parent ou via un autre rôle, peut s'y connecter sans inscription ni attribution supplémentaire, même si `registration_enabled` est désactivé. Sans cette permission, un compte déjà lié peut rejoindre l'espace si `registration_enabled` est actif ; il y reçoit aussi le rôle 5. Un utilisateur trouvé seulement par e-mail peut faire de même si l'e-mail est vérifié. `users.space_id` conserve l’espace principal fixé à la création du compte et aucun champ de profil local n'est réécrit lors des connexions suivantes.
 
-Le mode 1 utilise le claim `email_verified` indiqué dans le mapping du fournisseur, pour Google comme pour tout autre fournisseur OIDC. Il n'applique pas de règle spécifique au domaine Gmail ou Workspace. Le mode 2 ignore ce claim pour un compte déjà membre, mais conserve la nécessité d'un e-mail valide. Dans les deux modes, `sso_providers.auto_link_account` doit aussi être activé. Un fournisseur qui permet à un utilisateur de déclarer librement une adresse non vérifiée peut rendre le mode 2 dangereux pour les comptes locaux portant cette adresse. L'inscription d'un nouveau compte ou l'adhésion à un autre espace exige toujours `email_verified=true` si le lien SSO n'existait pas déjà.
+Le mode 1 utilise le claim `email_verified` indiqué dans le mapping du fournisseur, pour Google comme pour tout autre fournisseur OIDC. Il n'applique pas de règle spécifique au domaine Gmail ou Workspace. Le mode 2 ignore ce claim pour un compte déjà membre, mais conserve la nécessité d'un e-mail valide. Dans les deux modes, `sso_providers.auto_link_account` doit aussi être activé. Un fournisseur qui permet à un utilisateur de déclarer librement une adresse non vérifiée peut rendre le mode 2 dangereux pour les comptes locaux portant cette adresse. L'inscription d'un nouveau compte ou l'adhésion à un autre espace exige `email_verified=true` si le lien SSO n'existait pas déjà, sauf si l'espace principal active `email_validation_enabled` : le compte est alors créé non vérifié et reçoit le lien d'activation.
 
 ## Diagnostic en production
 

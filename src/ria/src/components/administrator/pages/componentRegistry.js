@@ -21,6 +21,7 @@ registerPageForm('core/image', defineAsyncComponent(() => import('./components/I
 registerPageForm('core/button', defineAsyncComponent(() => import('./components/ButtonForm.vue')))
 registerPageForm('core/space-switch', defineAsyncComponent(() => import('./components/SpaceSwitchForm.vue')))
 registerPageForm('core/my-account', defineAsyncComponent(() => import('./components/MyAccountForm.vue')))
+registerPageForm('core/mfa', defineAsyncComponent(() => import('./components/MfaForm.vue')))
 registerPageForm('core/column', defineAsyncComponent(() => import('./components/ColumnForm.vue')))
 registerPageForm('core/video', defineAsyncComponent(() => import('./PageVideoProperties.vue')))
 registerPageForm('core/audio', defineAsyncComponent(() => import('./PageAudioProperties.vue')))

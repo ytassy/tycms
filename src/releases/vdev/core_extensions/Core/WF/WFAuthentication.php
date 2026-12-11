@@ -42,14 +42,22 @@ class WFAuthentication extends BaseWF
         return $scope;
     }
 
-    public function login(string $token, string $email, string $password): array
+    public function login(string $token, string $email, string $password, ?string $reauth = null): array
     {
         $scope = $this->authorize($token, 'form', false);
         if (!in_array($scope->kind, ['login', 'fallback'], true) || $this->session->getUserId() !== null) {
             ExceptionResponse::throwWarning('La connexion est indisponible.');
         }
-        $this->wfUser->loginUser($email, $password);
-        return ['url' => $this->coreAuthenticationHelper->destination()];
+        $user = $this->wfUser->loginUser($email, $password);
+        $reauthReturnPath = $this->wfMfa->consumeReauthIntent($reauth, (int) $user->id);
+
+        return $this->wfMfa->completePrimaryLogin(
+            (int) $user->id,
+            'local',
+            $this->coreSpaceHelper->getCurrentSpace(),
+            $reauthReturnPath ?? $this->coreAuthenticationHelper->destination(),
+            $reauthReturnPath,
+        );
     }
 
     public function register(string $token, mixed $data, bool $acceptedTerms): array
@@ -59,8 +67,16 @@ class WFAuthentication extends BaseWF
         foreach (['first_name', 'last_name', 'email', 'password', 'password_confirmation'] as $key) {
             if (!is_string($data->{$key} ?? null)) ExceptionResponse::throwWarning('Informations du compte invalides.');
         }
-        $this->wfUser->registerUser($data->first_name, $data->last_name, $data->email, $data->password, $data->password_confirmation);
-        return ['url' => $this->coreAuthenticationHelper->destination()];
+        $userId = $this->wfUser->registerUser(
+            $data->first_name, $data->last_name, $data->email, $data->password, $data->password_confirmation,
+        );
+
+        return $this->wfMfa->completePrimaryLogin(
+            $userId,
+            'local',
+            $this->coreSpaceHelper->getCurrentSpace(),
+            $this->coreAuthenticationHelper->destination(),
+        );
     }
 
     public function join(string $token, bool $acceptedTerms): array

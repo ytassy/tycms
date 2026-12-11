@@ -32,6 +32,7 @@ documentée ou une piste de travail ne constitue pas une fonctionnalité livrée
 | Connecter un fournisseur d'identité ou une intégration OAuth | [SSO et OAuth](SSO.md) |
 | Inscrire un compte ou rejoindre un Space | [Inscription](REGISTRATION.md) |
 | Composer une page Mon compte : profil personnel, mot de passe, SSO et intégrations | [Mon compte](MY_ACCOUNT.md) |
+| Configurer et utiliser la double authentification, la page `/mfa` et le composant `core.mfa` | [Double authentification](MFA.md) |
 | Gérer les comptes et leurs attributions | [Utilisateurs](USERS.md) |
 | Gérer les groupes et leurs rôles | [Groupes](USER_GROUPS.md) |
 | Déléguer et administrer les permissions | [Rôles](ROLES.md) |
@@ -47,6 +48,7 @@ documentée ou une piste de travail ne constitue pas une fonctionnalité livrée
 | Concevoir le moteur d'automatisation, le langage de scénarios et son registre d'actions | [Chantier Automatisation](IA/CurrentWorks/AUTOMATION.md) |
 | Concevoir la file de jobs différés, son worker et ses déclencheurs | [Chantier Job Queue](IA/CurrentWorks/JOB_QUEUE.md) |
 | Concevoir le journal d’événements et les notifications utilisateur | [Chantier Journal et notifications](IA/CurrentWorks/EVENT_LOG_NOTIFICATIONS.md) |
+| Concevoir la double authentification, la page `/mfa` et le composant de compte | [Chantier MFA](IA/CurrentWorks/MFA.md) |
 | Concevoir le suivi d’audience, son score et ses futurs datasets | [Chantier Suivi d’audience](IA/CurrentWorks/TRACKING.md) |
 | Concevoir les datasets, graphiques et tableaux de bord | [Chantier Dataviz](IA/CurrentWorks/DATAVIZ.md) |
 | Fournir un dataset ou utiliser le moteur de lecture Dataviz | [Dataviz](DATAVIZ.md) |

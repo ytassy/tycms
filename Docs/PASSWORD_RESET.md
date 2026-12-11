@@ -11,9 +11,11 @@ rapprochée et un échec d'envoi. Le réglage `send_email` du compte ne bloque p
 ce message de récupération demandé explicitement.
 
 La récupération est globale. Le serveur SMTP, l'expéditeur et le domaine du lien
-proviennent du canal de récupération du **Space principal du compte**
+proviennent du canal **Sécurité des comptes** du **Space principal du compte**
 (`users.space_id`). ROOT configure ce canal dans **Extensions →
-Paramètres → Core → Récupération des comptes**, en sélectionnant ce Space.
+Paramètres → Core → Sécurité des comptes**, en sélectionnant ce Space. Le même
+canal porte aussi le code MFA par e-mail, la validation d'adresse et les avis de
+sécurité ; voir [Double authentification](MFA.md).
 Chaque canal est désactivé par défaut, y compris après une mise à jour. Pour
 activer le canal, renseigner le domaine du lien, l'expéditeur et les réglages
 SMTP. Un canal absent ou désactivé laisse la confirmation publique générique.

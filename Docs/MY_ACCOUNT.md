@@ -63,10 +63,14 @@ sans hash de mot de passe, paramètres internes, claims SSO ni jetons OAuth.
 
 Les noms fournis doivent être non vides et bornés à 100 caractères ; une
 modification partielle ne force pas à compléter les noms absents d'un ancien
-profil SSO. L'e-mail est normalisé, validé et unique globalement. Il est
-appliqué immédiatement, sans validation par e-mail, et invalide les liens de
-récupération existants. Le fuseau doit figurer dans la liste PHP des identifiants.
-L'espace principal, les rôles, groupes et états administratifs ne sont pas éditables.
+profil SSO. L'e-mail est normalisé, validé et unique globalement. Il n'est
+**pas appliqué immédiatement** : une réauthentification récente est exigée, puis
+un lien de confirmation est envoyé à la nouvelle adresse. L'ancienne adresse
+reste celle du compte et de la récupération jusqu'à la validation ; elle reçoit
+ensuite un avis de sécurité. La confirmation invalide les liens de récupération,
+supprime le moyen MFA e-mail et marque la nouvelle adresse vérifiée. Le fuseau
+doit figurer dans la liste PHP des identifiants. L'espace principal, les rôles,
+groupes et états administratifs ne sont pas éditables.
 
 Le changement de mot de passe vérifie l'ancien secret et invalide les liens de
 récupération. La politique commune `Security/LocalPasswordPolicy` refuse les
@@ -129,6 +133,8 @@ SSO/OAuth à usage unique, jamais une redirection externe fournie au callback.
 La déconnexion OAuth supprime les jetons locaux sans révocation distante.
 Leur stockage chiffré, les fournisseurs accessibles et le rafraîchissement
 restent décrits dans [SSO et OAuth](SSO.md).
-La réauthentification des actions sensibles et la validation des adresses
-par e-mail (inscription et changement d'adresse) restent à définir. Le mot de
-passe actuel est demandé uniquement pour changer le mot de passe.
+Une fenêtre de réauthentification de 10 minutes protège le changement
+d'adresse, la liaison ou le retrait SSO, la gestion du MFA et, si un moyen MFA
+est actif, le changement de mot de passe. Elle est ouverte par un code MFA, le
+mot de passe actuel lorsque le compte n'a pas de MFA, ou un aller-retour SSO.
+Une connexion ordinaire ne l'ouvre pas. Voir [Double authentification](MFA.md).

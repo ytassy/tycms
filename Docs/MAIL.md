@@ -12,8 +12,12 @@ exemple `plg_core__registration_welcome`. Les modèles Core sont regroupés dans
 `Core/Mail/CoreEmailTemplates.php` : `password_reset` (récupération publique),
 `notification` (notification utilisateur pour un canal email activé),
 `registration_welcome` (inscription locale), `registration_sso_welcome`
-(première création de compte SSO) et `admin_account_welcome` (création par
-l'administration avec mot de passe initial). Ils sont consultables et
+(première création de compte SSO), `admin_account_welcome` (création par
+l'administration avec mot de passe initial), `mfa_code`, `email_verification`,
+`email_change_confirm` et `security_notice`. Ces quatre derniers modèles sont
+`rootOnly` et passent par le canal **Sécurité des comptes** réservé à ROOT,
+jamais par le SMTP administrable du Space ; voir
+[Double authentification](MFA.md). Ils sont consultables et
 personnalisables. Le catalogue expose tous les modèles du code et les modèles
 personnalisés, sans statut d'utilisation dans leur définition, les réponses de
 l'API ou l'interface.

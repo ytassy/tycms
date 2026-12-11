@@ -200,6 +200,35 @@ class FormsHelper extends BaseHelper
                 'description' => 'S’applique aux comptes dont cet espace est l’espace principal, même si la demande vient d’un autre espace.',
                 'default' => false,
             ]);
+            $form->addField('sso', 'mfa_required', 'core.switch', [
+                'label' => 'Imposer la double authentification',
+                'description' => 'S’applique aux comptes dont cet espace est l’espace principal. Un moyen autorisé doit être activé à la prochaine connexion.',
+                'default' => false,
+            ]);
+            $form->addField('sso', 'mfa_sso_exempt', 'core.switch', [
+                'label' => 'MFA facultative pour les connexions SSO',
+                'description' => 'L’activation n’est pas imposée aux connexions SSO ; un moyen déjà activé reste demandé. L’IdP doit appliquer sa propre double authentification.',
+                'default' => false,
+            ]);
+            $form->addField('sso', 'mfa_methods', 'core.select', [
+                'label' => 'Moyens de double authentification autorisés',
+                'description' => 'SMS et e-mail restent dépendants du transport configuré par ROOT pour cet espace principal.',
+                'multiple' => true,
+                'default' => ['totp'],
+                'options' => [
+                    ['value' => 'totp', 'label' => 'Application d’authentification (TOTP)'],
+                    ['value' => 'sms', 'label' => 'SMS'],
+                    ['value' => 'email', 'label' => 'Code par e-mail'],
+                ],
+                'validation' => ['uniqueItems' => true],
+                // Même sélecteur à badges que les groupes : pas de liste multiple native.
+                'ui' => ['picker' => 'dropdown-list', 'addLabel' => 'Ajouter un moyen'],
+            ]);
+            $form->addField('sso', 'email_validation_enabled', 'core.switch', [
+                'label' => 'Valider les adresses e-mail par lien',
+                'description' => 'À l’inscription, un lien d’activation est envoyé. Une adresse non validée ne peut pas ouvrir de session. Les comptes existants restent validés.',
+                'default' => false,
+            ]);
         }
         if ($canAdmin || $canEdit) {
             $form->addField('sso', 'registration_enabled', 'core.switch', [

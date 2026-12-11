@@ -93,6 +93,7 @@ use YTassy\Tycms\CoreExts\Core\Migration\Mig_1_1_19;
 use YTassy\Tycms\CoreExts\Core\Migration\Mig_1_1_20;
 use YTassy\Tycms\CoreExts\Core\Migration\Mig_1_1_21;
 use YTassy\Tycms\CoreExts\Core\Migration\Mig_1_1_22;
+use YTassy\Tycms\CoreExts\Core\Migration\Mig_1_2_1;
 use YTassy\Tycms\CoreExts\Core\Notification\NotificationFanoutJobHandler;
 use YTassy\Tycms\CoreExts\Core\Notification\NotificationFanoutListener;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Job\IJobProvider;
@@ -276,6 +277,7 @@ class Plugin extends BasePlugin implements IExtensionEvents, IEmailTemplateProvi
             '1.1.20' => [Mig_1_1_20::class],
             '1.1.21' => [Mig_1_1_21::class],
             '1.1.22' => [Mig_1_1_22::class],
+            '1.2.1' => [Mig_1_2_1::class],
         ];
 	}
 
@@ -308,6 +310,9 @@ class Plugin extends BasePlugin implements IExtensionEvents, IEmailTemplateProvi
             'event_log_purged' => $this->coreEventLogHelper->purgeExpired(),
             'notification_purged' => $this->coreNotificationHelper->purgeExpired(),
             'notification_delivery_purged' => $this->coreNotificationDeliveryHelper->purgeExpired(),
+            'mfa_challenge_purged' => $this->coreMfaHelper->purgeExpiredChallenges(),
+            'email_change_purged' => $this->coreMfaHelper->purgeExpiredEmailChanges(),
+            'email_verification_purged' => $this->coreEmailVerificationHelper->purgeExpiredEmailVerifications(),
         ];
     }
 
@@ -317,6 +322,10 @@ class Plugin extends BasePlugin implements IExtensionEvents, IEmailTemplateProvi
             new HomeController($this),
             new UserController($this),
             new \YTassy\Tycms\CoreExts\Core\Controllers\AuthenticationController($this),
+            new \YTassy\Tycms\CoreExts\Core\Controllers\MfaController($this),
+            new \YTassy\Tycms\CoreExts\Core\Controllers\MfaApiController($this),
+            new \YTassy\Tycms\CoreExts\Core\Controllers\ConfirmEmailController($this),
+            new \YTassy\Tycms\CoreExts\Core\Controllers\VerifyEmailController($this),
             new PasswordResetController($this),
             new IntegrationController($this),
             new \YTassy\Tycms\CoreExts\Core\Controllers\MyAccountController($this),
@@ -694,6 +703,7 @@ class Plugin extends BasePlugin implements IExtensionEvents, IEmailTemplateProvi
         $registry->register(\YTassy\Tycms\CoreExts\Core\PageComponents\Register::class);
         $registry->register(\YTassy\Tycms\CoreExts\Core\PageComponents\MyAccount::class);
         $registry->register(\YTassy\Tycms\CoreExts\Core\PageComponents\NotificationPreferences::class);
+        $registry->register(\YTassy\Tycms\CoreExts\Core\PageComponents\Mfa::class);
     }
 
     public function coreLanguageCatalogFiles(): array

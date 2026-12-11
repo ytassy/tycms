@@ -16,6 +16,7 @@ class WFUser extends BaseWF
 {
     use TraitAllHelpers;
     use TraitUserEnrollment;
+    use TraitWF;
 
     public function registrationEnabled(): bool
     {
@@ -64,6 +65,11 @@ class WFUser extends BaseWF
         );
         $this->enrollUserInSpace($userId, $space);
 
+        // Une adresse non validée ne pourra pas ouvrir de session avant le lien.
+        if ($this->wfEmailVerification->isRequiredForSpace($principalSpace)) {
+            $this->coreMfaHelper->setEmailVerified($userId, false);
+        }
+
         // L'inscription publique n'a pas d'acteur authentifié. L'événement est
         // écrit dans le Space du compte, avec l'audience des administrateurs.
         $this->coreEventEmitter->emit(
@@ -87,10 +93,6 @@ class WFUser extends BaseWF
             subjectType: 'user',
             subjectId: $userId,
         );
-
-        $this->session->rotateId();
-        $this->session->setUser($userId);
-        $this->logger->setContext(['auth_method' => 'local', 'first_name' => $firstName]);
 
         // Le message part après le commit, par la file : un échec SMTP ne peut
         // plus interrompre l'inscription, et un rollback n'envoie rien.
@@ -173,10 +175,6 @@ class WFUser extends BaseWF
 
         // Une connexion locale réussie prouve aussi qu'un ancien compte SSO connaît son mot de passe.
         $this->coreMyAccountHelper->markLocalPassword($user->id, true);
-
-        $this->session->rotateId();
-        $this->session->setUser($user->id);
-        $this->logger->setContext(['auth_method' => 'local', 'first_name' => $user->first_name]);
 
         return $user;
     }

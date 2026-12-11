@@ -56,7 +56,7 @@ final class GenericOAuth
         };
     }
 
-    public function authorizationUrl(string $state, string $nonce, string $verifier): string
+    public function authorizationUrl(string $state, string $nonce, string $verifier, ?string $prompt = null): string
     {
         $scopes = $this->config['scopes'] ?? [];
         if ($this->protocol === 'oidc' && !in_array('openid', $scopes, true)) $scopes[] = 'openid';
@@ -67,6 +67,7 @@ final class GenericOAuth
             'code_challenge_method' => 'S256',
         ];
         if ($this->protocol === 'oidc') $options['nonce'] = $nonce;
+        if ($prompt !== null && $prompt !== '') $options['prompt'] = $prompt;
         return $this->client->getAuthorizationUrl($options);
     }
 

@@ -5,8 +5,8 @@ export const useAuthenticationStore = {
     get(vueApp, application) {
         return defineStore('authentication', {
             actions: {
-                login(token, email, password) {
-                    return application.api.post('/auth/api/login', { token, email, password })
+                login(token, email, password, reauth = null) {
+                    return application.api.post('/auth/api/login', { token, email, password, reauth })
                 },
                 register(token, data, acceptedTerms) {
                     return application.api.post('/auth/api/register', { token, data: { ...data }, acceptedTerms })

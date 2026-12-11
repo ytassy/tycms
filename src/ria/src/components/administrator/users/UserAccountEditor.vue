@@ -15,7 +15,11 @@
                     </div>
                     <div class="col-md-6">
                         <label for="user-email" class="form-label">E-mail</label>
-                        <input id="user-email" v-model.trim="draft.email" type="email" class="form-control" required maxlength="100" :disabled="saving || !canEditAccount" />
+                        <input id="user-email" v-model.trim="draft.email" type="email" class="form-control" required maxlength="100"
+                            :disabled="saving || !canEditAccount || (user && !user.can_admin)" />
+                        <div v-if="user && !user.can_admin" class="form-text">
+                            La modification de l’adresse e-mail exige le droit USERS_ADMIN.
+                        </div>
                     </div>
                     <div class="col-md-6">
                         <label for="user-timezone" class="form-label">Fuseau horaire</label>

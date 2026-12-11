@@ -16,6 +16,7 @@ class WFAdminUser extends BaseWF
 {
     use TraitAllHelpers;
     use TraitUserEnrollment;
+    use TraitWF;
 
     /** @return array<string, mixed> */
     public function getDirectory(): array
@@ -241,6 +242,7 @@ class WFAdminUser extends BaseWF
                 'id' => (int) $link->id, 'name' => $link->name,
                 'space_id' => (int) $link->space_id,
             ], $this->coreUserAdminHelper->getSsoLinks($userId));
+            $presented['mfa'] = $this->mfaSummary($userId);
         }
 
         return $presented;
@@ -313,6 +315,12 @@ class WFAdminUser extends BaseWF
         $this->assertCan(Permissions::USERS_CRUD, (int) $user->space_id);
         [$firstName, $lastName, $email, $timezone, $blocked, $sendEmail] = $this->validateData($data);
 
+        // L'adresse d'authentification relève de USERS_ADMIN, jamais de USERS_CRUD seul.
+        $emailChanged = $email !== (string) $user->email;
+        if ($emailChanged) {
+            $this->assertCan(Permissions::USERS_ADMIN, (int) $user->space_id);
+        }
+
         if ($blocked && $userId === $this->session->getUserId()) {
             ExceptionResponse::throwWarning('Vous ne pouvez pas bloquer votre propre compte.');
         }
@@ -333,9 +341,18 @@ class WFAdminUser extends BaseWF
         if ($blockedChanged) $changedFields[] = 'blocked';
         if ((bool) $user->send_email !== $sendEmail) $changedFields[] = 'send_email';
 
+        $oldEmail = (string) $user->email;
         $this->coreUserAdminHelper->updateUser(
             $userId, $firstName, $lastName, $email, $timezone, $blocked, $sendEmail
         );
+
+        if ($emailChanged) {
+            $this->coreMfaHelper->deleteFactorsByType($userId, 'email');
+            $this->coreMfaHelper->deleteEmailChange($userId);
+            $this->coreEmailVerificationHelper->deleteEmailVerification($userId);
+            $this->coreMfaHelper->setEmailVerified($userId, true);
+            $this->notifyEmailChanged((int) $user->space_id, $oldEmail, $email);
+        }
 
         $userName = $this->displayNameFromParts($userId, $firstName, $lastName);
 
@@ -772,6 +789,77 @@ class WFAdminUser extends BaseWF
         return true;
     }
 
+    /** @return array<string,mixed> */
+    public function resetMfa(int $userId): array
+    {
+        $user = $this->getUserRecord($userId, true);
+        if ((string) ($user->type ?? 'user') === 'service') {
+            ExceptionResponse::throwWarning('Un compte de service ne possède pas de double authentification.');
+        }
+        $this->assertCan(Permissions::USERS_ADMIN, (int) $user->space_id);
+
+        $spaceId = (int) $user->space_id;
+        $this->wfMfa->resetForUser($userId);
+        $this->notifyMfaReset($spaceId, (string) $user->email);
+        $this->emitUserEvent(
+            type: 'core.user.mfa.reset',
+            spaceId: $spaceId,
+            userId: $userId,
+            userName: $this->displayName($user),
+            data: [],
+            audience: EventAudience::users([$userId]),
+        );
+
+        return $this->getUser($userId);
+    }
+
+    /** @return array<string,mixed> */
+    private function mfaSummary(int $userId): array
+    {
+        $factors = $this->coreMfaHelper->findFactors($userId);
+        $presented = [];
+        foreach ($factors as $factor) {
+            $presented[] = [
+                'id' => (int) $factor->id,
+                'type' => (string) $factor->type,
+                'label' => (string) $factor->label,
+                'last_used_at' => $factor->last_used_at,
+            ];
+        }
+
+        return [
+            'enabled' => $presented !== [],
+            'factors' => $presented,
+            'backup_codes_remaining' => $this->coreMfaHelper->countUnusedBackupCodes($userId),
+        ];
+    }
+
+    private function notifyEmailChanged(int $spaceId, string $oldEmail, string $newEmail): void
+    {
+        $body = sprintf(
+            'L’adresse e-mail de votre compte a été modifiée de %s vers %s par un administrateur. '
+                . 'Si vous n’êtes pas à l’origine de cette modification, contactez un administrateur.',
+            $oldEmail,
+            $newEmail,
+        );
+        if (!$this->coreMfaMailHelper->sendSecurityNotice($spaceId, $oldEmail, 'Adresse e-mail modifiée', $body, null)) {
+            $this->logWarning('L’avis de changement d’adresse n’a pas pu être envoyé.', [
+                'space_id' => $spaceId, 'user_id' => null,
+            ], 'EMAIL_CHANGE_NOTICE_FAILED', 'mail');
+        }
+    }
+
+    private function notifyMfaReset(int $spaceId, string $email): void
+    {
+        $body = 'La double authentification de votre compte a été réinitialisée par un administrateur. '
+            . 'Si vous n’êtes pas à l’origine de cette modification, contactez un administrateur.';
+        if (!$this->coreMfaMailHelper->sendSecurityNotice($spaceId, $email, 'Double authentification réinitialisée', $body, null)) {
+            $this->logWarning('L’avis de réinitialisation MFA n’a pas pu être envoyé.', [
+                'space_id' => $spaceId,
+            ], 'MFA_RESET_NOTICE_FAILED', 'mail');
+        }
+    }
+
     private function getUserRecord(int $userId, bool $lock): object
     {
         $user = $this->coreUserAdminHelper->getUser($userId, $lock);
@@ -925,6 +1013,7 @@ class WFAdminUser extends BaseWF
             'first_name' => $user->first_name,
             'last_name' => $user->last_name,
             'email' => $user->email,
+            'email_verified' => (bool) ($user->email_verified ?? true),
             'timezone' => $user->timezone,
             'blocked' => (bool) $user->blocked,
             'send_email' => (bool) $user->send_email,

@@ -60,7 +60,7 @@ final class GoogleOidc
         ]);
     }
 
-    public function authorizationUrl(string $state, string $nonce, string $verifier): string
+    public function authorizationUrl(string $state, string $nonce, string $verifier, ?string $prompt = null): string
     {
         $challenge = rtrim(strtr(base64_encode(hash('sha256', $verifier, true)), '+/', '-_'), '=');
         $options = [
@@ -71,6 +71,9 @@ final class GoogleOidc
         ];
         if (is_string($this->hostedDomain) && $this->hostedDomain !== '') {
             $options['hd'] = $this->hostedDomain;
+        }
+        if ($prompt !== null && $prompt !== '') {
+            $options['prompt'] = $prompt;
         }
         return $this->client->getAuthorizationUrl($options);
     }

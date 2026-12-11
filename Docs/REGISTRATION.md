@@ -248,4 +248,4 @@ La création d'un compte local envoie le modèle `registration_welcome` ; la
 première création par SSO envoie `registration_sso_welcome`. Les connexions et
 adhésions ultérieures ne renvoient pas de bienvenue. Un échec d'envoi conserve
 le compte et place un avertissement dans les messages en attente. La
-validation du compte par lien e-mail reste à développer.
+la validation du compte par lien e-mail est livrée avec l'option de Space `email_validation_enabled` ; voir [Double authentification](MFA.md).

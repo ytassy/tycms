@@ -102,6 +102,7 @@ export default {
                 password: this.kind === 'login' ? (this.initialCredentials.password ?? '') : '',
             },
             acceptedTerms: false, busy: false, fieldPrefix: `auth-${crypto.randomUUID()}`,
+            reauth: new URLSearchParams(window.location.search).get('reauth') || '',
         }
     },
     computed: {
@@ -123,7 +124,7 @@ export default {
                     ? await store.join(this.configToken, this.acceptedTerms)
                     : this.register
                         ? await store.register(this.configToken, this.fields, this.acceptedTerms)
-                        : await store.login(this.configToken, this.fields.email, this.fields.password)
+                        : await store.login(this.configToken, this.fields.email, this.fields.password, this.reauth)
 
                 // Le changement d'utilisateur renouvelle aussi le CSRF : recharger le document complet.
                 if (typeof result.url !== 'string' || !result.url.startsWith('/') || result.url.startsWith('//') || /[\\\r\n]/.test(result.url)) {

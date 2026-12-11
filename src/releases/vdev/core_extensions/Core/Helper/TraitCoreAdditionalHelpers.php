@@ -5,6 +5,7 @@ namespace YTassy\Tycms\CoreExts\Core\Helper;
 use YTassy\Tycms\CoreExts\Core\Helper\Admin\AdminHelper;
 use YTassy\Tycms\CoreExts\Core\Helper\Config\FormsHelper as AppConfigFormsHelper;
 use YTassy\Tycms\CoreExts\Core\Helper\Config\ConfigurationHelper as AppConfigurationHelper;
+use YTassy\Tycms\CoreExts\Core\Helper\Config\SmsConfigHelper;
 use YTassy\Tycms\CoreExts\Core\Helper\Acl\RoleAdminHelper;
 use YTassy\Tycms\CoreExts\Core\Helper\Acl\UserGroupAdminHelper;
 use YTassy\Tycms\CoreExts\Core\Helper\Admin\ExtensionsHelper;
@@ -22,6 +23,8 @@ use YTassy\Tycms\CoreExts\Core\Helper\Page\PageButtonToken;
 use YTassy\Tycms\CoreExts\Core\Helper\Mail\MailAdminHelper;
 use YTassy\Tycms\CoreExts\Core\Helper\Mail\MailLogHelper;
 use YTassy\Tycms\CoreExts\Core\Helper\Mail\PasswordResetMailHelper;
+use YTassy\Tycms\CoreExts\Core\Helper\Mail\MfaMailHelper;
+use YTassy\Tycms\CoreExts\Core\Mfa\Sms\SmsSender;
 use YTassy\Tycms\CoreExts\Core\Helper\Mail\UserWelcomeMailHelper;
 use YTassy\Tycms\CoreExts\Core\Helper\Language\LanguageOverrideAdminHelper;
 use YTassy\Tycms\CoreExts\Core\Helper\Space\SpaceAdminHelper;
@@ -35,6 +38,22 @@ trait TraitCoreAdditionalHelpers
 {
     protected PasswordResetMailHelper $corePasswordResetMailHelper {
         get { return $this->getSharedExtensionsClass(PasswordResetMailHelper::class); }
+    }
+
+    protected MfaMailHelper $coreMfaMailHelper {
+        get { return $this->getSharedExtensionsClass(MfaMailHelper::class); }
+    }
+
+    protected MfaHelper $coreMfaHelper {
+        get { return $this->getSharedExtensionsClass(MfaHelper::class); }
+    }
+
+    protected EmailVerificationHelper $coreEmailVerificationHelper {
+        get { return $this->getSharedExtensionsClass(EmailVerificationHelper::class); }
+    }
+
+    protected SmsSender $coreSmsSender {
+        get { return $this->getSharedExtensionsClass(SmsSender::class); }
     }
 
     protected LogReaderHelper $coreLogReaderHelper {
@@ -67,6 +86,10 @@ trait TraitCoreAdditionalHelpers
 
     protected AppConfigurationHelper $coreAppConfigurationHelper {
         get { return $this->getSharedExtensionsClass(AppConfigurationHelper::class); }
+    }
+
+    protected SmsConfigHelper $coreSmsConfigHelper {
+        get { return $this->getSharedExtensionsClass(SmsConfigHelper::class); }
     }
 
     protected AppConfigFormsHelper $coreAppConfigFormsHelper {
