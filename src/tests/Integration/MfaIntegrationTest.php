@@ -8,6 +8,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use YTassy\Tycms\Application;
 use YTassy\Tycms\CoreExts\Core\Helper\Mail\MfaMailHelper;
+use YTassy\Tycms\CoreExts\Core\Helper\Crypt\CryptHelper;
 use YTassy\Tycms\CoreExts\Core\Helper\MfaHelper;
 use YTassy\Tycms\CoreExts\Core\Mfa\Sms\SmsSender;
 use YTassy\Tycms\CoreExts\Core\Mfa\Totp;
@@ -233,6 +234,71 @@ final class MfaIntegrationTest extends TestCase
 
         $codes = $this->json($this->request($session, RequestMethod::POST, '/account/api/mfa/backup-codes'));
         self::assertCount(10, $codes['codes']);
+    }
+
+    #[Test]
+    #[\PHPUnit\Framework\Attributes\Group('SEC-094')]
+    public function enrollmentIsRefusedInVerifyMode(): void
+    {
+        $session = $this->session();
+        $token = $this->loginToken($session);
+        $this->request($session, RequestMethod::POST, '/auth/api/login', [
+            'token' => $token, 'email' => $this->email, 'password' => 'MotDePasseLong123',
+        ]);
+        $this->enrollFirstFactor($session);
+
+        $second = $this->session();
+        $secondToken = $this->loginToken($second);
+        $this->request($second, RequestMethod::POST, '/auth/api/login', [
+            'token' => $secondToken, 'email' => $this->email, 'password' => 'MotDePasseLong123',
+        ]);
+
+        // Session en mode verify : un appel direct à l'enrôlement doit être refusé.
+        $refused = $this->json($this->request($second, RequestMethod::POST, '/auth/api/mfa/enroll/start', [
+            'method' => 'totp',
+        ]));
+        self::assertTrue($refused['is_message']);
+        self::assertSame(1, $this->factorCount());
+        self::assertNull($this->sessionUser($second[0]));
+
+        $confirm = $this->json($this->request($second, RequestMethod::POST, '/auth/api/mfa/enroll/confirm', [
+            'method' => 'totp', 'code' => '000000',
+        ]));
+        self::assertTrue($confirm['is_message']);
+        self::assertSame(1, $this->factorCount());
+        self::assertNull($this->sessionUser($second[0]));
+    }
+
+    #[Test]
+    public function realSmsSenderReadsTheStoredFactorTokenVersion(): void
+    {
+        $db = $this->database->connection();
+        $row = $db->query("SELECT params FROM config WHERE extension = 'plg_core' AND space_id = 2")->fetch_assoc();
+        $original = $row['params'] ?? '{}';
+        $fresh = $this->session();
+        $app = $this->application($fresh, RequestMethod::GET, '/');
+        $crypto = $app->getOrAddSharedExtensionsClass(CryptHelper::class);
+
+        $params = json_decode($original, true, flags: JSON_THROW_ON_ERROR);
+        $params['mfa_sms_enabled'] = true;
+        $params['mfa_sms_provider'] = 'smsfactor';
+        $params['mfa_sms_sender'] = 'TyCMS';
+        $params['mfa_sms_factor_token'] = $crypto->encrypt('token-test', 'mfa-sms-factor:v1');
+        $params['mfa_sms_factor_token_key_version'] = 1;
+
+        $json = json_encode($params, JSON_THROW_ON_ERROR);
+        $statement = $db->prepare("UPDATE config SET params = ? WHERE extension = 'plg_core' AND space_id = 2");
+        $statement->bind_param('s', $json);
+        $statement->execute();
+
+        try {
+            $sender = new SmsSender($app);
+            self::assertTrue($sender->available(2), 'Le jeton SMS Factor enregistré est illisible.');
+        } finally {
+            $statement = $db->prepare("UPDATE config SET params = ? WHERE extension = 'plg_core' AND space_id = 2");
+            $statement->bind_param('s', $original);
+            $statement->execute();
+        }
     }
 
     #[Test]
@@ -510,17 +576,106 @@ final class MfaIntegrationTest extends TestCase
         $this->database->connection()->query(
             'UPDATE user_mfa_challenges SET last_sent = DATE_SUB(current_timestamp(), INTERVAL 61 SECOND) WHERE user_id = ' . $this->userId,
         );
+        // L'envoi d'enrôlement et les deux envois de connexion atteignent le plafond de trois.
         $third = $this->json($this->request($second, RequestMethod::POST, '/auth/api/mfa/send', [
             'method' => 'sms', 'factorId' => $factorId,
         ]));
-        self::assertTrue($third['sent'] ?? false, json_encode($third));
+        self::assertTrue($third['is_message'], json_encode($third));
+    }
+
+    #[Test]
+    #[\PHPUnit\Framework\Attributes\Group('SEC-095')]
+    public function cancelPreservesFailedAttemptsForLockout(): void
+    {
+        $session = $this->session();
+        $token = $this->loginToken($session);
+        $this->request($session, RequestMethod::POST, '/auth/api/login', [
+            'token' => $token, 'email' => $this->email, 'password' => 'MotDePasseLong123',
+        ]);
+        $factorId = $this->enrollFirstFactor($session);
+
+        $second = $this->session();
+        $secondToken = $this->loginToken($second);
+        $this->request($second, RequestMethod::POST, '/auth/api/login', [
+            'token' => $secondToken, 'email' => $this->email, 'password' => 'MotDePasseLong123',
+        ]);
+        for ($attempt = 1; $attempt <= 19; $attempt++) {
+            $failed = $this->json($this->request($second, RequestMethod::POST, '/auth/api/mfa/verify', [
+                'method' => 'totp', 'factorId' => $factorId, 'code' => '000000',
+            ]));
+            self::assertTrue($failed['is_message'], 'tentative ' . $attempt);
+        }
+        $this->request($second, RequestMethod::POST, '/auth/api/mfa/cancel');
+
+        // Les 19 échecs restent comptés malgré l'annulation.
+        $third = $this->session();
+        $thirdToken = $this->loginToken($third);
+        $login = $this->json($this->request($third, RequestMethod::POST, '/auth/api/login', [
+            'token' => $thirdToken, 'email' => $this->email, 'password' => 'MotDePasseLong123',
+        ]));
+        self::assertTrue($login['mfa']);
+        $this->request($third, RequestMethod::POST, '/auth/api/mfa/verify', [
+            'method' => 'totp', 'factorId' => $factorId, 'code' => '000000',
+        ]);
+
+        $fourth = $this->session();
+        $fourthToken = $this->loginToken($fourth);
+        $locked = $this->json($this->request($fourth, RequestMethod::POST, '/auth/api/login', [
+            'token' => $fourthToken, 'email' => $this->email, 'password' => 'MotDePasseLong123',
+        ]));
+        self::assertTrue($locked['is_message']);
+        self::assertStringContainsString('Trop de tentatives', (string) $locked['message']);
+    }
+
+    #[Test]
+    #[\PHPUnit\Framework\Attributes\Group('SEC-095')]
+    public function cancelPreservesSmsSendCounters(): void
+    {
+        $this->setMfaMethods(['sms']);
+        $session = $this->session();
+        $token = $this->loginToken($session);
+        $this->request($session, RequestMethod::POST, '/auth/api/login', [
+            'token' => $token, 'email' => $this->email, 'password' => 'MotDePasseLong123',
+        ]);
+        $this->request($session, RequestMethod::POST, '/auth/api/mfa/enroll/start', [
+            'method' => 'sms', 'phone' => '+33612345678',
+        ]);
+        $code = $this->codeFromSms((string) $this->smsMessages[0]['message']);
+        $this->request($session, RequestMethod::POST, '/auth/api/mfa/enroll/confirm', [
+            'method' => 'sms', 'code' => $code,
+        ]);
+        $factorId = (int) $this->database->connection()->query(
+            'SELECT id FROM user_mfa_factors WHERE user_id = ' . $this->userId . " AND type = 'sms' LIMIT 1",
+        )->fetch_assoc()['id'];
+
+        $second = $this->session();
+        $secondToken = $this->loginToken($second);
+        $this->request($second, RequestMethod::POST, '/auth/api/login', [
+            'token' => $secondToken, 'email' => $this->email, 'password' => 'MotDePasseLong123',
+        ]);
+        $firstSend = $this->json($this->request($second, RequestMethod::POST, '/auth/api/mfa/send', [
+            'method' => 'sms', 'factorId' => $factorId,
+        ]));
+        self::assertTrue($firstSend['sent'] ?? false, json_encode($firstSend));
+        $this->request($second, RequestMethod::POST, '/auth/api/mfa/cancel');
+
+        // L'envoi d'enrôlement et celui d'avant annulation restent comptés.
+        $third = $this->session();
+        $thirdToken = $this->loginToken($third);
+        $this->request($third, RequestMethod::POST, '/auth/api/login', [
+            'token' => $thirdToken, 'email' => $this->email, 'password' => 'MotDePasseLong123',
+        ]);
+        $secondSend = $this->json($this->request($third, RequestMethod::POST, '/auth/api/mfa/send', [
+            'method' => 'sms', 'factorId' => $factorId,
+        ]));
+        self::assertTrue($secondSend['sent'] ?? false, json_encode($secondSend));
         $this->database->connection()->query(
             'UPDATE user_mfa_challenges SET last_sent = DATE_SUB(current_timestamp(), INTERVAL 61 SECOND) WHERE user_id = ' . $this->userId,
         );
-        $fourth = $this->json($this->request($second, RequestMethod::POST, '/auth/api/mfa/send', [
+        $thirdSend = $this->json($this->request($third, RequestMethod::POST, '/auth/api/mfa/send', [
             'method' => 'sms', 'factorId' => $factorId,
         ]));
-        self::assertTrue($fourth['is_message']);
+        self::assertTrue($thirdSend['is_message'], json_encode($thirdSend));
     }
 
     #[Test]

@@ -34,8 +34,12 @@
                     Compte : {{ state.email }}. Les moyens autorisés par votre espace sont :
                     {{ state.methods.map(methodLabel).join(', ') || 'aucun' }}.
                 </p>
+                <p v-if="!visibleSectionCount" class="alert alert-info" role="status">
+                    Aucun moyen MFA n’est disponible pour cet espace. Contactez un administrateur
+                    pour activer le transport ou autoriser un moyen.
+                </p>
 
-                <section v-if="settings.show_totp" class="border-top pt-3 mt-3">
+                <section v-if="settings.show_totp && (canAdd('totp') || factorsOf('totp').length)" class="border-top pt-3 mt-3">
                     <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
                         <h4 class="h6 mb-0">Applications d’authentification</h4>
                         <button v-if="!settings.readonly && canAdd('totp')" type="button" class="btn btn-sm btn-outline-primary" @click="openAdd('totp')">
@@ -57,7 +61,7 @@
                     </ul>
                 </section>
 
-                <section v-if="settings.show_sms" class="border-top pt-3 mt-3">
+                <section v-if="settings.show_sms && (canAdd('sms') || factorsOf('sms').length)" class="border-top pt-3 mt-3">
                     <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
                         <h4 class="h6 mb-0">Numéros SMS</h4>
                         <button v-if="!settings.readonly && canAdd('sms')" type="button" class="btn btn-sm btn-outline-primary" @click="openAdd('sms')">
@@ -78,7 +82,7 @@
                     </ul>
                 </section>
 
-                <section v-if="settings.show_email" class="border-top pt-3 mt-3">
+                <section v-if="settings.show_email && (canAdd('email') || factorsOf('email').length)" class="border-top pt-3 mt-3">
                     <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
                         <h4 class="h6 mb-0">Code par e-mail</h4>
                         <button v-if="!settings.readonly && canAdd('email') && !factorsOf('email').length" type="button" class="btn btn-sm btn-outline-primary" @click="openAdd('email')">
@@ -96,7 +100,7 @@
                     </ul>
                 </section>
 
-                <section v-if="settings.show_backup_codes" class="border-top pt-3 mt-3">
+                <section v-if="settings.show_backup_codes && hasFactors" class="border-top pt-3 mt-3">
                     <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
                         <h4 class="h6 mb-0">Codes de secours</h4>
                         <button v-if="!settings.readonly && hasFactors" type="button" class="btn btn-sm btn-outline-primary" :disabled="busy" @click="generateCodes">
@@ -208,6 +212,18 @@ export default {
     },
     computed: {
         hasFactors() { return (this.state?.factors ?? []).length > 0 },
+        visibleSectionCount() {
+            if (!this.state) return 0
+            const types = [
+                ['totp', this.settings.show_totp],
+                ['sms', this.settings.show_sms],
+                ['email', this.settings.show_email],
+            ]
+            let count = types.filter(([type, shown]) => shown
+                && (this.canAdd(type) || this.factorsOf(type).length > 0)).length
+            if (this.settings.show_backup_codes && this.hasFactors) count += 1
+            return count
+        },
         setupTitle() {
             return this.setup.method === 'totp' ? 'Ajouter une application d’authentification'
                 : this.setup.method === 'sms' ? 'Ajouter un numéro SMS' : 'Activer le code par e-mail'

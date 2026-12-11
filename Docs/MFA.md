@@ -53,7 +53,9 @@ Après un mot de passe ou un SSO valide :
    porte uniquement `mfa_pending` (15 minutes). L'utilisateur est redirigé vers
    `/mfa` ;
 4. si l'espace impose le MFA et qu'aucun moyen n'existe, `/mfa` passe en mode
-   enrôlement ;
+   enrôlement. L'API d'enrôlement vérifie que la session est bien en mode
+   `enroll` : une session en mode `verify` ne peut pas ajouter un moyen, même
+   par un appel direct ;
 5. en cas d'exemption SSO sans moyen, la session s'ouvre normalement.
 
 La session intermédiaire ne pose pas `user_id` : aucune route protégée n'est
@@ -126,7 +128,9 @@ ses propres contrôles.
 
 Le composant liste plusieurs TOTP et plusieurs SMS avec leur libellé, le moyen
 e-mail unique, les codes de secours restants et l'état de validation de
-l'adresse. Il permet d'ajouter, de supprimer et de régénérer après
+l'adresse. Une section sans moyen configuré et sans transport disponible est
+masquée ; un moyen existant devenu inutilisable reste affiché pour permettre sa
+suppression. Il permet d'ajouter, de supprimer et de régénérer après
 réauthentification. Retirer le dernier moyen utilisable est refusé lorsque
 l'espace principal impose le MFA. Sans obligation, retirer le dernier moyen
 supprime aussi les codes de secours.
@@ -283,9 +287,11 @@ complet, adresse complète ni réponse distante brute n'est journalisé.
   codes de secours, E.164, contrats SMS Factor/OVH.
 - `Unit/Plugins/Core/MfaComponentTest.php` : rendu anonyme, catalogue, options,
   absence de secret dans l'aperçu.
-- `Integration/MfaIntegrationTest.php` : enrôlement obligatoire, connexion,
-  code invalide, TOTP, SMS, e-mail, code de secours à usage unique, rejeu TOTP,
-  exemption SSO, plafond d'envoi, blocage après 20 échecs.
+- `Integration/MfaIntegrationTest.php` : enrôlement obligatoire, refus de
+  l'enrôlement en mode `verify`, connexion, code invalide, TOTP, SMS, e-mail,
+  code de secours à usage unique, rejeu TOTP, réservation atomique du pas,
+  conservation des compteurs après annulation, exemption SSO, plafond d'envoi,
+  blocage après 20 échecs.
 - `Integration/EmailValidationIntegrationTest.php` : inscription non validée,
   lien d'activation, connexion après validation.
 - `Integration/MyAccountIntegrationTest.php` : SEC-019, réauthentification et

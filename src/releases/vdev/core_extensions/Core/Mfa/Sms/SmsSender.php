@@ -71,7 +71,7 @@ class SmsSender extends BaseHelper
         if ($provider === 'smsfactor') {
             $token = $this->decrypt(
                 (string) ($params['mfa_sms_factor_token'] ?? ''),
-                (int) ($params['mfa_sms_factor_key_version'] ?? 0),
+                (int) ($params['mfa_sms_factor_token_key_version'] ?? 0),
                 'mfa-sms-factor:v1',
             );
             if ($token === '') {

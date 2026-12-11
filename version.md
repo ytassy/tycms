@@ -21,6 +21,8 @@ Ce document présente uniquement les changements utiles aux utilisateurs de Tycm
 ## Corrections
 
 - Sécurité : une session compromise ne suffit plus à changer l'adresse de récupération, et un administrateur `USERS_CRUD` ne peut plus changer l'adresse d'authentification d'un compte.
-- Le MFA est bloqué quinze minutes après vingt tentatives échouées ; les compteurs sont conservés même lorsque la requête renvoie une erreur.
+- Le MFA est bloqué quinze minutes après vingt tentatives échouées ; les compteurs sont conservés même lorsque la requête renvoie une erreur, y compris après une annulation ou une expiration de la vérification.
+- Les sections MFA sans moyen configuré et sans transport disponible sont masquées ; le code de secours est proposé directement au-dessus de la saisie du code.
+- SMS Factor : le jeton API enregistré est de nouveau reconnu comme disponible dans l'interface MFA.
 - Menus : une entrée protégée par un rôle d’accès n’est plus seulement masquée du menu. Sa page répond désormais « Accès interdit » (403) aux visiteurs qui n’ont pas ce rôle, même par un accès direct. La restriction s’applique aussi aux entrées enfants d’un parent protégé.
 

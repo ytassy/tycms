@@ -9,7 +9,7 @@
                 Compte : <strong>{{ email }}</strong>. Saisissez un code pour terminer la connexion.
             </p>
 
-            <div v-if="methods.length > 1" class="mb-3">
+            <div v-if="methods.length > 1 && !backup" class="mb-3">
                 <label class="form-label" for="mfa-factor">Moyen de vérification</label>
                 <select id="mfa-factor" v-model="selectedFactorId" class="form-select" :disabled="busy" @change="resetCode">
                     <option v-for="factor in methods" :key="factor.factor_id" :value="factor.factor_id">
@@ -17,8 +17,20 @@
                     </option>
                 </select>
             </div>
-            <p v-else-if="currentFactor" class="small text-body-secondary mb-2">
+            <p v-else-if="currentFactor && !backup" class="small text-body-secondary mb-2">
                 {{ currentFactor.label }}<template v-if="currentFactor.destination"> — {{ currentFactor.destination }}</template>
+            </p>
+
+            <div v-if="backupCodesRemaining > 0" class="mb-2">
+                <button v-if="!backup" type="button" class="btn btn-link px-0" :disabled="busy" @click="useBackup">
+                    Utiliser un code de secours
+                </button>
+                <button v-else-if="currentFactor" type="button" class="btn btn-link px-0" :disabled="busy" @click="useFactor">
+                    Revenir au code initial
+                </button>
+            </div>
+            <p v-if="backup" class="alert alert-info py-2 small" role="status">
+                Saisissez l’un de vos codes de secours au format XXXXX-XXXXX.
             </p>
 
             <div v-if="needsSend" class="mb-3">
@@ -29,8 +41,8 @@
             </div>
 
             <div class="mb-3">
-                <label class="form-label" for="mfa-code">Code</label>
-                <input id="mfa-code" v-model="code" class="form-control form-control-lg" inputmode="numeric"
+                <label class="form-label" for="mfa-code">{{ backup ? 'Code de secours' : 'Code' }}</label>
+                <input id="mfa-code" ref="codeInput" v-model="code" class="form-control form-control-lg" inputmode="numeric"
                     autocomplete="one-time-code" maxlength="12" autofocus :disabled="busy || (needsSend && !sent)"
                     @keyup.enter="verify">
             </div>
@@ -38,12 +50,6 @@
             <button type="button" class="btn btn-primary" :disabled="busy || !code" @click="verify">
                 Valider
             </button>
-
-            <div v-if="backupCodesRemaining > 0" class="mt-3">
-                <button type="button" class="btn btn-link px-0" :disabled="busy" @click="useBackup">
-                    Utiliser un code de secours
-                </button>
-            </div>
 
             <p class="mt-4 mb-0">
                 <button type="button" class="btn btn-link px-0 text-body-secondary" :disabled="busy" @click="cancel">
@@ -214,6 +220,15 @@ export default {
             this.backup = true
             this.sent = true
             this.code = ''
+            this.notice = ''
+            this.$nextTick(() => this.$refs.codeInput?.focus())
+        },
+        useFactor() {
+            this.backup = false
+            this.sent = false
+            this.code = ''
+            this.notice = ''
+            this.$nextTick(() => this.$refs.codeInput?.focus())
         },
         async sendCode() {
             if (this.busy || !this.currentFactor) return

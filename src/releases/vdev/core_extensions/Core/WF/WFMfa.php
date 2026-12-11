@@ -321,7 +321,7 @@ class WFMfa extends BaseWF
 
         $challenge = $this->pendingChallenge($pending, $method, $factorId);
         if ($challenge !== null && !$this->challengeUsable($challenge, (int) $user->id)) {
-            $this->coreMfaHelper->deleteChallenge((int) $challenge->id);
+            $this->coreMfaHelper->closeChallenge((int) $challenge->id);
             $pending = $this->forgetPendingChallenge($pending);
             $challenge = null;
         }
@@ -340,7 +340,7 @@ class WFMfa extends BaseWF
         }
 
         if (!$this->deliverOtp($method, $user, $space, $factor, $code)) {
-            $this->coreMfaHelper->deleteChallenge((int) $challenge->id);
+            $this->coreMfaHelper->closeChallenge((int) $challenge->id);
             $this->forgetPendingChallenge($pending);
             ExceptionResponse::throwWarning('L’envoi du code a échoué. Réessayez avec un autre moyen.');
         }
@@ -398,7 +398,7 @@ class WFMfa extends BaseWF
             $challenge = $this->createEnrollmentChallenge($user, $method, $secretData, $codeHash);
             $this->coreMfaHelper->markChallengeSent((int) $challenge->id, self::ENROLLMENT_TTL);
             if (!$this->deliverOtp('sms', $user, $space, (object) ['secret_data' => $secretData], $code, 'mfa-enroll:v1')) {
-                $this->coreMfaHelper->deleteChallenge((int) $challenge->id);
+                $this->coreMfaHelper->closeChallenge((int) $challenge->id);
                 $this->clearEnrollment();
                 ExceptionResponse::throwWarning('L’envoi du SMS a échoué.');
             }
@@ -413,7 +413,7 @@ class WFMfa extends BaseWF
             $challenge = $this->createEnrollmentChallenge($user, $method, null, $codeHash);
             $this->coreMfaHelper->markChallengeSent((int) $challenge->id, self::ENROLLMENT_TTL);
             if (!$this->deliverOtp('email', $user, $space, (object) [], $code)) {
-                $this->coreMfaHelper->deleteChallenge((int) $challenge->id);
+                $this->coreMfaHelper->closeChallenge((int) $challenge->id);
                 $this->clearEnrollment();
                 ExceptionResponse::throwWarning('L’envoi du code par e-mail a échoué.');
             }
@@ -490,7 +490,7 @@ class WFMfa extends BaseWF
         }
 
         $this->coreMfaHelper->consumeChallenge((int) $challenge->id);
-        $this->coreMfaHelper->deleteChallenge((int) $challenge->id);
+        $this->coreMfaHelper->closeChallenge((int) $challenge->id);
         $this->logger->setContext(['user_id' => (int) $user->id, 'method' => $method, 'factor_id' => $factorId]);
         $this->logInfo('Moyen de double authentification activé.', [
             'user_id' => (int) $user->id, 'method' => $method,
@@ -896,7 +896,7 @@ class WFMfa extends BaseWF
         $challenge = $this->createStepupChallenge($user, (string) $factor->type, (int) $factor->id, $this->hashOtp($userId, $code));
         $this->coreMfaHelper->markChallengeSent((int) $challenge->id, self::OTP_TTL);
         if (!$this->deliverOtp((string) $factor->type, $user, $space, $factor, $code)) {
-            $this->coreMfaHelper->deleteChallenge((int) $challenge->id);
+            $this->coreMfaHelper->closeChallenge((int) $challenge->id);
             $this->clearStepup();
             ExceptionResponse::throwWarning('L’envoi du code a échoué.');
         }
@@ -1000,11 +1000,12 @@ class WFMfa extends BaseWF
         return ['mfa' => false, 'url' => $destination];
     }
 
-    private function clearPending(bool $deleteChallenge = true): void
+    private function clearPending(): void
     {
         $pending = $this->session->get(self::SESSION_PENDING);
-        if ($deleteChallenge && is_array($pending) && is_int($pending['challenge_id'] ?? null)) {
-            $this->coreMfaHelper->deleteChallenge($pending['challenge_id']);
+        if (is_array($pending) && is_int($pending['challenge_id'] ?? null)) {
+            // Conserver la ligne et ses compteurs jusqu'à la purge.
+            $this->coreMfaHelper->closeChallenge($pending['challenge_id']);
         }
         $this->session->remove(self::SESSION_PENDING);
     }
@@ -1073,6 +1074,11 @@ class WFMfa extends BaseWF
     {
         if ($pending) {
             $state = $this->pending();
+            // L'enrôlement n'est ouvert que si le serveur a créé la session
+            // intermédiaire en mode enroll ; verify ne peut pas ajouter un moyen.
+            if (($state['mode'] ?? '') !== 'enroll') {
+                ExceptionResponse::throwWarning('L’enrôlement n’est pas disponible dans cette session.');
+            }
             $user = $this->coreMfaHelper->findUser((int) $state['user_id']);
             $space = $this->coreSpaceHelper->getSpace((int) $state['principal_space_id']);
         } else {
@@ -1131,7 +1137,11 @@ class WFMfa extends BaseWF
     private function clearEnrollment(): void
     {
         // Le challenge reste jusqu'à la purge : il porte le compteur d'échecs
-        // qui alimente le blocage après trop de tentatives.
+        // et d'envois. Le secret en attente est effacé à la fermeture.
+        $enrollment = $this->session->get(self::SESSION_ENROLLMENT);
+        if (is_array($enrollment) && is_int($enrollment['challenge_id'] ?? null)) {
+            $this->coreMfaHelper->closeChallenge($enrollment['challenge_id']);
+        }
         $this->session->remove(self::SESSION_ENROLLMENT);
     }
 
@@ -1196,11 +1206,11 @@ class WFMfa extends BaseWF
         return $stepup;
     }
 
-    private function clearStepup(bool $deleteChallenge = true): void
+    private function clearStepup(): void
     {
         $stepup = $this->session->get(self::SESSION_STEPUP);
-        if ($deleteChallenge && is_array($stepup) && is_int($stepup['challenge_id'] ?? null)) {
-            $this->coreMfaHelper->deleteChallenge($stepup['challenge_id']);
+        if (is_array($stepup) && is_int($stepup['challenge_id'] ?? null)) {
+            $this->coreMfaHelper->closeChallenge($stepup['challenge_id']);
         }
         $this->session->remove(self::SESSION_STEPUP);
     }
@@ -1256,13 +1266,13 @@ class WFMfa extends BaseWF
         if ($attempts >= self::CHALLENGE_MAX_ATTEMPTS) {
             $this->coreMfaHelper->markChallengeFailed((int) $challenge->id);
             // Conserver la ligne : elle porte les tentatives qui bloquent le MFA.
-            $this->clearPending(false);
-            $this->clearStepup(false);
+            $this->clearPending();
+            $this->clearStepup();
         }
 
         if ($this->coreMfaHelper->sumRecentAttempts((int) $user->id, self::FAILURE_WINDOW) >= self::MAX_FAILURES) {
-            $this->clearPending(false);
-            $this->clearStepup(false);
+            $this->clearPending();
+            $this->clearStepup();
         }
 
         $this->logWarning('Échec de vérification MFA.', [

@@ -757,6 +757,13 @@ ferme.
   (`last_used_step IS NULL OR last_used_step < pas`), pas par une lecture suivie
   d'une écriture. Deux sessions concurrentes ne peuvent pas réussir sur le même
   pas ; la seconde est refusée.
+- **Mode d'enrôlement** : une session intermédiaire en mode `verify` ne peut pas
+  appeler l'enrôlement pour ajouter un moyen et ouvrir la session. Le contrôle
+  est fait dans `enrollmentContext()`.
+- **Compteurs de challenge** : les lignes ne sont plus supprimées à
+  l'annulation, à l'expiration ou après validation. Elles sont fermées et leur
+  secret effacé, mais `attempts` et `sends` restent comptés jusqu'à la purge.
+  Une annulation ne remet donc pas les plafonds à zéro.
 - **Horloge** : la fenêtre TOTP de ±1 pas absorbe un décalage d'environ
   30 secondes. L'horloge du serveur doit rester synchronisée (NTP) ; aucune
   marge plus large n'est appliquée.
@@ -848,9 +855,10 @@ classes métier.
 - Aucun envoi SMTP/SMS réel dans la suite. Les transports sont simulés en
   mémoire, comme pour la récupération de mot de passe.
 - Build Vue et test Node de la bibliothèque QR si elle est ajoutée.
-- Intégration MFA : enrôlement obligatoire, connexion TOTP, SMS et e-mail avec
-  transports simulés, code de secours à usage unique, rejeu TOTP, réservation
-  atomique du pas, exemption SSO, plafond d'envoi, blocage après 20 échecs.
+- Intégration MFA : enrôlement obligatoire, refus en mode `verify`, connexion
+  TOTP, SMS et e-mail avec transports simulés, code de secours à usage unique,
+  rejeu TOTP, réservation atomique du pas, conservation des compteurs après
+  annulation, exemption SSO, plafond d'envoi, blocage après 20 échecs.
 - Intégration validation d'adresse : login refusé, lien consommé, login accepté.
 - Intégration SEC-019 : refus sans preuve, demande après réauthentification,
   confirmation, ancienne adresse conservée puis remplacée, jeton effacé.

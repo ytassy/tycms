@@ -290,6 +290,19 @@ class MfaHelper extends BaseHelper
         $this->db->execute('DELETE FROM user_mfa_challenges WHERE id = %', [$challengeId]);
     }
 
+    /**
+     * Ferme un challenge sans le supprimer : les compteurs d'échecs et d'envois
+     * restent comptés jusqu'à la purge, même après annulation ou expiration.
+     */
+    public function closeChallenge(int $challengeId): void
+    {
+        $this->db->execute(
+            'UPDATE user_mfa_challenges SET consumed_at = COALESCE(consumed_at, current_timestamp()), '
+                . 'secret_data = NULL, code_hash = NULL WHERE id = %',
+            [$challengeId],
+        );
+    }
+
     public function countRecentChallenges(int $userId, string $context, int $seconds): int
     {
         $row = $this->db->selectOneOrNull(
