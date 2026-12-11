@@ -47,6 +47,28 @@ class Configuration extends ConfigurationBase
 
     // --- Autres options : ne décommenter que les surcharges nécessaires ---
 
+    // Limites MFA par compte.
+    // Fenêtre glissante commune aux plafonds d'envoi SMS et e-mail.
+    // public int $mfa_send_window_seconds = 900;
+    // Nombre maximal d'envois SMS sur cette fenêtre.
+    // public int $mfa_sms_send_window_max = 5;
+    // Nombre maximal d'envois e-mail sur cette fenêtre.
+    // public int $mfa_email_send_window_max = 20;
+    // Plafond des envois SMS et e-mail confondus sur 24 heures.
+    // public int $mfa_daily_send_max = 50;
+    // Délai minimal entre deux envois du même challenge.
+    // public int $mfa_send_cooldown_seconds = 20;
+    // Tentatives autorisées dans un challenge avant sa fermeture.
+    // public int $mfa_challenge_max_attempts = 20;
+    // Échecs MFA autorisés par compte sur la fenêtre ci-dessous.
+    // public int $mfa_account_max_failures = 30;
+    // Fenêtre glissante des échecs, avant blocage temporaire.
+    // public int $mfa_failure_window_seconds = 900;
+    // Durée de validité de la réauthentification.
+    // public int $mfa_reauth_ttl_seconds = 600;
+    // Durée de validité d'un challenge d'enrôlement.
+    // public int $mfa_enrollment_ttl_seconds = 600;
+
     // Développement et diagnostic : garder false en production.
     // RESET_DATABASE réinitialise la base à chaque requête : garder false.
     // public $debug = false;

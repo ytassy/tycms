@@ -232,9 +232,11 @@ class MfaHelper extends BaseHelper
 
     public function findChallenge(int $challengeId, bool $lock = false): ?object
     {
+        $cooldown = max(1, min(3600, (int) ($this->app->getConf()->mfa_send_cooldown_seconds ?? 60)));
+
         return $this->db->selectOneOrNull(
             'SELECT *, (expires_at > current_timestamp()) AS is_fresh, '
-                . '(last_sent IS NOT NULL AND last_sent > DATE_SUB(current_timestamp(), INTERVAL 60 SECOND)) AS recently_sent '
+                . '(last_sent IS NOT NULL AND last_sent > DATE_SUB(current_timestamp(), INTERVAL ' . $cooldown . ' SECOND)) AS recently_sent '
                 . 'FROM user_mfa_challenges WHERE id = %' . ($lock ? ' FOR UPDATE' : ''),
             [$challengeId],
         );
@@ -336,13 +338,16 @@ class MfaHelper extends BaseHelper
         return (int) ($row->total ?? 0);
     }
 
-    public function sumRecentSends(int $userId, int $seconds): int
+    public function sumRecentSends(int $userId, int $seconds, ?string $method = null): int
     {
-        $row = $this->db->selectOneOrNull(
-            'SELECT COALESCE(SUM(sends), 0) AS total FROM user_mfa_challenges '
-                . 'WHERE user_id = % AND created > DATE_SUB(current_timestamp(), INTERVAL % SECOND)',
-            [$userId, $seconds],
-        );
+        $sql = 'SELECT COALESCE(SUM(sends), 0) AS total FROM user_mfa_challenges '
+            . 'WHERE user_id = % AND created > DATE_SUB(current_timestamp(), INTERVAL % SECOND)';
+        $params = [$userId, $seconds];
+        if ($method === 'sms' || $method === 'email') {
+            $sql .= ' AND method = %';
+            $params[] = $method;
+        }
+        $row = $this->db->selectOneOrNull($sql, $params);
 
         return (int) ($row->total ?? 0);
     }

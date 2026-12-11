@@ -78,9 +78,10 @@ affiché pour les appareils sans scan.
 ### SMS et e-mail
 
 Un code est envoyé à la demande, jamais au chargement de la page. Il est valable
-10 minutes. Le renvoi est espacé de 60 secondes, plafonné à 3 envois par
-15 minutes et 10 par jour et par compte. Chaque envoi est journalisé sans code
-ni numéro complet.
+10 minutes. Le renvoi est espacé de 20 secondes par défaut, avec des plafonds
+distincts par canal sur une fenêtre commune de 15 minutes : 5 SMS et 20 e-mails
+par compte, et 50 envois SMS+e-mail sur 24 heures. Chaque envoi est journalisé
+sans code ni numéro complet.
 
 ### Codes de secours
 
@@ -280,6 +281,10 @@ Codes stables : `MFA_CHALLENGE_FAILED`, `MFA_LOCKED`, `MFA_FACTOR_ENABLED`,
 Événements : `core.user.mfa.enabled`, `core.user.mfa.disabled`,
 `core.user.mfa.reset`, `core.user.email.changed`. Aucun code, secret, numéro
 complet, adresse complète ni réponse distante brute n'est journalisé.
+`MFA_SMS_SEND_FAILED` conserve un champ `reason` limité à un code d'adaptateur
+stable (`SMS_FACTOR_HTTP_500`, `SMS_OVH_*`, `SMS_HTTP_*`, etc.). Le journal
+applique une liste blanche de contexte : les clés inconnues et les messages
+bruts sont écartés.
 
 ## Tests
 
@@ -302,6 +307,25 @@ complet, adresse complète ni réponse distante brute n'est journalisé.
   administrative du MFA.
 
 ## Limites
+
+Les plafonds d'envoi MFA sont configurables par installation :
+
+```php
+// configuration.php
+public int $mfa_send_window_seconds = 900;       // fenêtre des plafonds SMS/e-mail
+public int $mfa_sms_send_window_max = 5;         // SMS maximum sur la fenêtre
+public int $mfa_email_send_window_max = 20;      // e-mails maximum sur la fenêtre
+public int $mfa_daily_send_max = 50;             // SMS + e-mail sur 24 h
+public int $mfa_send_cooldown_seconds = 20;      // délai entre deux envois du même challenge
+public int $mfa_challenge_max_attempts = 20;     // tentatives par challenge
+public int $mfa_account_max_failures = 30;       // échecs par compte sur la fenêtre
+public int $mfa_failure_window_seconds = 900;    // fenêtre des échecs
+public int $mfa_reauth_ttl_seconds = 600;        // validité de la réauthentification
+public int $mfa_enrollment_ttl_seconds = 600;    // validité d'un challenge d'enrôlement
+```
+
+Les valeurs par défaut sont celles ci-dessus. Les tests d'intégration fixent leur
+propre configuration pour ne pas dépendre du fichier local.
 
 - Pas de WebAuthn/passkeys ni de clé physique dans ce lot ; c'est le lot F.
 - Pas d'appareil de confiance : chaque nouvelle session redemande un moyen.

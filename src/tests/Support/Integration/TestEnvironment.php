@@ -121,6 +121,17 @@ final readonly class TestEnvironment
         $configuration->db_password = $this->password;
         $configuration->session_handler = 'database';
         $configuration->mailonline = false;
+        // Les tests de plafond MFA ne doivent pas dépendre de configuration.php.
+        $configuration->mfa_send_window_seconds = 900;
+        $configuration->mfa_sms_send_window_max = 5;
+        $configuration->mfa_email_send_window_max = 20;
+        $configuration->mfa_daily_send_max = 50;
+        $configuration->mfa_send_cooldown_seconds = 20;
+        $configuration->mfa_challenge_max_attempts = 20;
+        $configuration->mfa_account_max_failures = 30;
+        $configuration->mfa_failure_window_seconds = 900;
+        $configuration->mfa_reauth_ttl_seconds = 600;
+        $configuration->mfa_enrollment_ttl_seconds = 600;
         $configuration->medias_root = $root . '/medias';
         $configuration->fonts_root = $root . '/fonts';
         $configuration->tmp_path = $root . '/tmp';

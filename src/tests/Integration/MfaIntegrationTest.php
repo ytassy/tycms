@@ -561,26 +561,20 @@ final class MfaIntegrationTest extends TestCase
         $this->request($second, RequestMethod::POST, '/auth/api/login', [
             'token' => $secondToken, 'email' => $this->email, 'password' => 'MotDePasseLong123',
         ]);
-        $first = $this->json($this->request($second, RequestMethod::POST, '/auth/api/mfa/send', [
+        // L'envoi d'enrôlement compte pour le plafond SMS de cinq sur la fenêtre.
+        for ($index = 1; $index <= 4; $index++) {
+            $send = $this->json($this->request($second, RequestMethod::POST, '/auth/api/mfa/send', [
+                'method' => 'sms', 'factorId' => $factorId,
+            ]));
+            self::assertTrue($send['sent'] ?? false, 'envoi ' . $index . ' : ' . json_encode($send));
+            $this->database->connection()->query(
+                'UPDATE user_mfa_challenges SET last_sent = DATE_SUB(current_timestamp(), INTERVAL 61 SECOND) WHERE user_id = ' . $this->userId,
+            );
+        }
+        $blocked = $this->json($this->request($second, RequestMethod::POST, '/auth/api/mfa/send', [
             'method' => 'sms', 'factorId' => $factorId,
         ]));
-        self::assertTrue($first['sent'] ?? false, json_encode($first));
-        // Contourner le délai de renvoi pour atteindre le plafond de trois envois.
-        $this->database->connection()->query(
-            'UPDATE user_mfa_challenges SET last_sent = DATE_SUB(current_timestamp(), INTERVAL 61 SECOND) WHERE user_id = ' . $this->userId,
-        );
-        $secondSend = $this->json($this->request($second, RequestMethod::POST, '/auth/api/mfa/send', [
-            'method' => 'sms', 'factorId' => $factorId,
-        ]));
-        self::assertTrue($secondSend['sent'] ?? false, json_encode($secondSend));
-        $this->database->connection()->query(
-            'UPDATE user_mfa_challenges SET last_sent = DATE_SUB(current_timestamp(), INTERVAL 61 SECOND) WHERE user_id = ' . $this->userId,
-        );
-        // L'envoi d'enrôlement et les deux envois de connexion atteignent le plafond de trois.
-        $third = $this->json($this->request($second, RequestMethod::POST, '/auth/api/mfa/send', [
-            'method' => 'sms', 'factorId' => $factorId,
-        ]));
-        self::assertTrue($third['is_message'], json_encode($third));
+        self::assertTrue($blocked['is_message'], json_encode($blocked));
     }
 
     #[Test]
@@ -607,21 +601,36 @@ final class MfaIntegrationTest extends TestCase
         }
         $this->request($second, RequestMethod::POST, '/auth/api/mfa/cancel');
 
-        // Les 19 échecs restent comptés malgré l'annulation.
+        // 19 échecs conservés, puis 10 autres dans un nouveau challenge.
         $third = $this->session();
         $thirdToken = $this->loginToken($third);
         $login = $this->json($this->request($third, RequestMethod::POST, '/auth/api/login', [
             'token' => $thirdToken, 'email' => $this->email, 'password' => 'MotDePasseLong123',
         ]));
         self::assertTrue($login['mfa']);
-        $this->request($third, RequestMethod::POST, '/auth/api/mfa/verify', [
+        for ($attempt = 1; $attempt <= 10; $attempt++) {
+            $failed = $this->json($this->request($third, RequestMethod::POST, '/auth/api/mfa/verify', [
+                'method' => 'totp', 'factorId' => $factorId, 'code' => '000000',
+            ]));
+            self::assertTrue($failed['is_message'], 'seconde série ' . $attempt);
+        }
+        $this->request($third, RequestMethod::POST, '/auth/api/mfa/cancel');
+
+        // Le 30e échec est atteint après une nouvelle connexion.
+        $fourth = $this->session();
+        $fourthToken = $this->loginToken($fourth);
+        $login = $this->json($this->request($fourth, RequestMethod::POST, '/auth/api/login', [
+            'token' => $fourthToken, 'email' => $this->email, 'password' => 'MotDePasseLong123',
+        ]));
+        self::assertTrue($login['mfa']);
+        $this->request($fourth, RequestMethod::POST, '/auth/api/mfa/verify', [
             'method' => 'totp', 'factorId' => $factorId, 'code' => '000000',
         ]);
 
-        $fourth = $this->session();
-        $fourthToken = $this->loginToken($fourth);
-        $locked = $this->json($this->request($fourth, RequestMethod::POST, '/auth/api/login', [
-            'token' => $fourthToken, 'email' => $this->email, 'password' => 'MotDePasseLong123',
+        $fifth = $this->session();
+        $fifthToken = $this->loginToken($fifth);
+        $locked = $this->json($this->request($fifth, RequestMethod::POST, '/auth/api/login', [
+            'token' => $fifthToken, 'email' => $this->email, 'password' => 'MotDePasseLong123',
         ]));
         self::assertTrue($locked['is_message']);
         self::assertStringContainsString('Trop de tentatives', (string) $locked['message']);
@@ -665,17 +674,21 @@ final class MfaIntegrationTest extends TestCase
         $this->request($third, RequestMethod::POST, '/auth/api/login', [
             'token' => $thirdToken, 'email' => $this->email, 'password' => 'MotDePasseLong123',
         ]);
-        $secondSend = $this->json($this->request($third, RequestMethod::POST, '/auth/api/mfa/send', [
+        // Le plafond SMS est de cinq : après l'enrôlement et l'envoi annulé, trois
+        // envois sont encore autorisés, le quatrième est refusé.
+        for ($index = 1; $index <= 3; $index++) {
+            $send = $this->json($this->request($third, RequestMethod::POST, '/auth/api/mfa/send', [
+                'method' => 'sms', 'factorId' => $factorId,
+            ]));
+            self::assertTrue($send['sent'] ?? false, 'envoi après annulation ' . $index . ' : ' . json_encode($send));
+            $this->database->connection()->query(
+                'UPDATE user_mfa_challenges SET last_sent = DATE_SUB(current_timestamp(), INTERVAL 61 SECOND) WHERE user_id = ' . $this->userId,
+            );
+        }
+        $blocked = $this->json($this->request($third, RequestMethod::POST, '/auth/api/mfa/send', [
             'method' => 'sms', 'factorId' => $factorId,
         ]));
-        self::assertTrue($secondSend['sent'] ?? false, json_encode($secondSend));
-        $this->database->connection()->query(
-            'UPDATE user_mfa_challenges SET last_sent = DATE_SUB(current_timestamp(), INTERVAL 61 SECOND) WHERE user_id = ' . $this->userId,
-        );
-        $thirdSend = $this->json($this->request($third, RequestMethod::POST, '/auth/api/mfa/send', [
-            'method' => 'sms', 'factorId' => $factorId,
-        ]));
-        self::assertTrue($thirdSend['is_message'], json_encode($thirdSend));
+        self::assertTrue($blocked['is_message'], json_encode($blocked));
     }
 
     #[Test]
@@ -766,7 +779,7 @@ final class MfaIntegrationTest extends TestCase
     }
 
     #[Test]
-    public function mfaIsLockedAfterTwentyFailedAttempts(): void
+    public function mfaIsLockedAfterThirtyFailedAttempts(): void
     {
         $session = $this->session();
         $token = $this->loginToken($session);
@@ -780,6 +793,7 @@ final class MfaIntegrationTest extends TestCase
         $this->request($second, RequestMethod::POST, '/auth/api/login', [
             'token' => $secondToken, 'email' => $this->email, 'password' => 'MotDePasseLong123',
         ]);
+        // Le challenge se ferme à 20 échecs ; les 10 suivants utilisent un nouveau challenge.
         for ($attempt = 1; $attempt <= 20; $attempt++) {
             $failed = $this->json($this->request($second, RequestMethod::POST, '/auth/api/mfa/verify', [
                 'method' => 'totp', 'factorId' => $factor, 'code' => '000000',
@@ -789,12 +803,25 @@ final class MfaIntegrationTest extends TestCase
 
         $third = $this->session();
         $thirdToken = $this->loginToken($third);
-        $locked = $this->json($this->request($third, RequestMethod::POST, '/auth/api/login', [
+        $login = $this->json($this->request($third, RequestMethod::POST, '/auth/api/login', [
             'token' => $thirdToken, 'email' => $this->email, 'password' => 'MotDePasseLong123',
+        ]));
+        self::assertTrue($login['mfa']);
+        for ($attempt = 1; $attempt <= 10; $attempt++) {
+            $failed = $this->json($this->request($third, RequestMethod::POST, '/auth/api/mfa/verify', [
+                'method' => 'totp', 'factorId' => $factor, 'code' => '000000',
+            ]));
+            self::assertTrue($failed['is_message'], 'seconde série ' . $attempt);
+        }
+
+        $fourth = $this->session();
+        $fourthToken = $this->loginToken($fourth);
+        $locked = $this->json($this->request($fourth, RequestMethod::POST, '/auth/api/login', [
+            'token' => $fourthToken, 'email' => $this->email, 'password' => 'MotDePasseLong123',
         ]));
         self::assertTrue($locked['is_message'], json_encode($locked));
         self::assertStringContainsString('Trop de tentatives', (string) $locked['message']);
-        self::assertNull($this->sessionUser($third[0]));
+        self::assertNull($this->sessionUser($fourth[0]));
     }
 
     /** @param array{0:string,1:string} $session */

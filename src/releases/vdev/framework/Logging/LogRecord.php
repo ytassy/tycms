@@ -30,6 +30,13 @@ final class LogRecord
             if (is_string($value) && preg_match('/\A[a-zA-Z0-9_.\[\]-]{1,100}\z/', $value)) $result[$key] = $value;
         }
 
+        // Code d'erreur stable d'un adaptateur (SMS_FACTOR_HTTP_500, etc.),
+        // jamais le message brut d'une exception.
+        $reason = $values['reason'] ?? null;
+        if (is_string($reason) && preg_match('/\A[A-Z][A-Z0-9_-]{1,80}\z/D', $reason)) {
+            $result['reason'] = $reason;
+        }
+
         // Diagnostics réseau numériques seulement : aucun corps ni en-tête distant.
         foreach (['http_status' => [100, 599], 'curl_errno' => [1, 999], 'deleted' => [0, 10_000_000]] as $key => [$min, $max]) {
             $value = $values[$key] ?? null;

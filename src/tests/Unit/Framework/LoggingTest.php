@@ -83,6 +83,29 @@ final class LoggingTest extends TestCase
         self::assertSame(['space_id' => 2], $result['entries'][0]['context']);
     }
 
+    public function testAdapterReasonIsKeptButArbitraryMessagesAreDropped(): void
+    {
+        $logger = $this->logger();
+        $logger->log('WARNING', 'mfa', 'MFA_SMS_SEND_FAILED', 'Envoi SMS échoué.', [
+            'space_id' => 2,
+            'reason' => 'SMS_FACTOR_HTTP_500',
+            'email' => 'private@example.test',
+            'token' => 'secret-token',
+        ]);
+        $entry = $logger->reader()->page([])['entries'][0];
+        self::assertSame(['space_id' => 2, 'reason' => 'SMS_FACTOR_HTTP_500'], $entry['context']);
+        $json = json_encode($entry);
+        self::assertStringNotContainsString('private@example.test', $json);
+        self::assertStringNotContainsString('secret-token', $json);
+
+        $logger->log('WARNING', 'mfa', 'MFA_SMS_SEND_FAILED', 'Envoi SMS échoué.', [
+            'reason' => 'Réponse brute du fournisseur avec un token secret',
+        ]);
+        $entries = $logger->reader()->page(['levels' => ['WARNING']])['entries'];
+        self::assertSame([], $entries[0]['context']);
+        self::assertSame(['space_id' => 2, 'reason' => 'SMS_FACTOR_HTTP_500'], $entries[1]['context']);
+    }
+
     public function testRetentionCanBeChangedForErrorWithoutChangingOtherLevels(): void
     {
         $this->configuration->log_levels['ERROR']['retention_days'] = 180;

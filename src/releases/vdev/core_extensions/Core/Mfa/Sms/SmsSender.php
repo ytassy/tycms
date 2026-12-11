@@ -50,11 +50,21 @@ class SmsSender extends BaseHelper
             // Le message des adaptateurs est un code stable, jamais une réponse brute.
             $this->logWarning('L’envoi du code MFA par SMS a échoué.', [
                 'space_id' => $spaceId,
-                'reason' => $error->getMessage(),
+                'reason' => $this->safeReason($error),
             ], 'MFA_SMS_SEND_FAILED', 'mfa');
 
             return false;
         }
+    }
+
+    /** Ne journaliser qu'un code d'adaptateur stable, jamais un message brut. */
+    private function safeReason(Throwable $error): string
+    {
+        $message = (string) $error->getMessage();
+
+        return preg_match('/\A[A-Z][A-Z0-9_-]{1,80}\z/D', $message) === 1
+            ? $message
+            : 'SMS_UNKNOWN_ERROR';
     }
 
     /** @return array<string,mixed>|null */

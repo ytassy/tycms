@@ -12,6 +12,19 @@ class Configuration extends ConfigurationBase
     public $site_name = 'Mon site';
     public $mailonline = true;
 
+    // Limites MFA de développement : mêmes valeurs que les défauts.
+    // Le défaut de production reste défini dans configuration.base.php.
+    public int $mfa_send_window_seconds = 900; // fenêtre des plafonds SMS/e-mail
+    public int $mfa_sms_send_window_max = 5; // SMS maximum sur la fenêtre
+    public int $mfa_email_send_window_max = 20; // e-mails maximum sur la fenêtre
+    public int $mfa_daily_send_max = 50; // SMS + e-mail sur 24 h
+    public int $mfa_send_cooldown_seconds = 20; // délai entre deux envois du même challenge
+    public int $mfa_challenge_max_attempts = 20; // tentatives par challenge
+    public int $mfa_account_max_failures = 30; // échecs par compte sur la fenêtre
+    public int $mfa_failure_window_seconds = 900; // fenêtre des échecs
+    public int $mfa_reauth_ttl_seconds = 600; // validité de la réauthentification
+    public int $mfa_enrollment_ttl_seconds = 600; // validité d'un challenge d'enrôlement
+
     // Journal des e-mails : activé par défaut, rétention de 90 jours.
     // public bool $mail_log_enabled = true;
     // public int $mail_log_retention_days = 90;

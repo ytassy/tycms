@@ -184,6 +184,7 @@ export default {
     },
     computed: {
         enrollMethods() { return this.enroll_methods.length ? this.enroll_methods : ['totp'] },
+        backupCodesRemaining() { return Number(this.backup_codes_remaining ?? 0) },
         currentFactor() { return this.methods.find(item => item.factor_id === this.selectedFactorId) ?? null },
         selectedType() { return this.backup ? 'backup' : (this.currentFactor?.type ?? 'totp') },
         needsSend() { return ['sms', 'email'].includes(this.selectedType) },

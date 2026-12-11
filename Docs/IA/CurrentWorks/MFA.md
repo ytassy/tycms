@@ -390,7 +390,7 @@ explication `noscript`. L'état est chargé par l'API de session.
   `autocomplete="one-time-code"`, collage accepté, autofocus.
 - Bouton **Valider**, désactivé pendant l'appel.
 - **Utiliser un autre moyen** : liste des moyens vérifiés.
-- **Recevoir un code** pour SMS/e-mail, avec compte à rebours de 60 secondes
+- **Recevoir un code** pour SMS/e-mail, avec compte à rebours de 20 secondes
   et trois envois maximum par challenge.
 - **Utiliser un code de secours** pour le format `XXXXX-XXXXX`.
 - **Annuler** : détruit la session et revient à la connexion.
@@ -743,8 +743,9 @@ ferme.
 - **Plafonds** :
   - 20 tentatives par challenge ;
   - 20 échecs par compte sur 15 minutes, puis blocage du MFA pendant 15 minutes ;
-  - 3 envois SMS/e-mail par 15 minutes et 10 par jour ;
-  - renvoi espacé de 60 secondes ;
+  - 5 envois SMS et 20 envois e-mail par 15 minutes, 50 envois tous canaux par
+    24 heures ;
+  - renvoi espacé de 20 secondes ;
   - état expiré à 15 minutes, OTP SMS/e-mail à 10 minutes.
 - **Compteurs d'échec** : les écritures de tentative sont validées même quand
   l'API renvoie un message d'erreur. Les contrôleurs MFA interceptent

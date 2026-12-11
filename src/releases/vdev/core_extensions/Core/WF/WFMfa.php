@@ -317,7 +317,7 @@ class WFMfa extends BaseWF
         }
 
         $factor = $this->ownedUsableFactor($user, $space, $policy, $factorId, $method);
-        $this->assertSendAllowed((int) $user->id);
+        $this->assertSendAllowed((int) $user->id, $method);
 
         $challenge = $this->pendingChallenge($pending, $method, $factorId);
         if ($challenge !== null && !$this->challengeUsable($challenge, (int) $user->id)) {
@@ -378,7 +378,8 @@ class WFMfa extends BaseWF
         $label = $this->normalizeLabel($label, $method, $phone);
         $secretData = null;
         $codeHash = null;
-        $response = ['method' => $method, 'label' => $label, 'expires_in' => self::ENROLLMENT_TTL];
+        $enrollmentTtl = $this->enrollmentTtlSeconds();
+        $response = ['method' => $method, 'label' => $label, 'expires_in' => $enrollmentTtl];
 
         if ($method === 'totp') {
             $secret = Totp::generateSecret();
@@ -391,12 +392,12 @@ class WFMfa extends BaseWF
             if ($phone === null) {
                 ExceptionResponse::throwWarning('Indiquez le numéro au format international, par exemple +33612345678.');
             }
-            $this->assertSendAllowed((int) $user->id);
+            $this->assertSendAllowed((int) $user->id, 'sms');
             $code = $this->newOtp();
             $secretData = $this->coreCryptHelper->encrypt($phone, 'mfa-enroll:v1');
             $codeHash = $this->hashOtp((int) $user->id, $code);
             $challenge = $this->createEnrollmentChallenge($user, $method, $secretData, $codeHash);
-            $this->coreMfaHelper->markChallengeSent((int) $challenge->id, self::ENROLLMENT_TTL);
+            $this->coreMfaHelper->markChallengeSent((int) $challenge->id, $enrollmentTtl);
             if (!$this->deliverOtp('sms', $user, $space, (object) ['secret_data' => $secretData], $code, 'mfa-enroll:v1')) {
                 $this->coreMfaHelper->closeChallenge((int) $challenge->id);
                 $this->clearEnrollment();
@@ -407,11 +408,11 @@ class WFMfa extends BaseWF
             if (!$this->coreMfaMailHelper->emailMfaAvailable((int) $space->id)) {
                 ExceptionResponse::throwWarning('Le code par e-mail n’est pas configuré pour cet espace.');
             }
-            $this->assertSendAllowed((int) $user->id);
+            $this->assertSendAllowed((int) $user->id, 'email');
             $code = $this->newOtp();
             $codeHash = $this->hashOtp((int) $user->id, $code);
             $challenge = $this->createEnrollmentChallenge($user, $method, null, $codeHash);
-            $this->coreMfaHelper->markChallengeSent((int) $challenge->id, self::ENROLLMENT_TTL);
+            $this->coreMfaHelper->markChallengeSent((int) $challenge->id, $enrollmentTtl);
             if (!$this->deliverOtp('email', $user, $space, (object) [], $code)) {
                 $this->coreMfaHelper->closeChallenge((int) $challenge->id);
                 $this->clearEnrollment();
@@ -890,7 +891,7 @@ class WFMfa extends BaseWF
             ExceptionResponse::throwWarning('Ce moyen ne demande pas de code envoyé.');
         }
 
-        $this->assertSendAllowed($userId);
+        $this->assertSendAllowed($userId, (string) $factor->type);
         $this->clearStepup();
         $code = $this->newOtp();
         $challenge = $this->createStepupChallenge($user, (string) $factor->type, (int) $factor->id, $this->hashOtp($userId, $code));
@@ -919,7 +920,7 @@ class WFMfa extends BaseWF
     {
         $this->session->set(self::SESSION_REAUTH, [
             'user_id' => $userId,
-            'expires' => time() + self::REAUTH_TTL,
+            'expires' => time() + $this->reauthTtlSeconds(),
         ]);
     }
 
@@ -1106,7 +1107,7 @@ class WFMfa extends BaseWF
             $this->hashToken($token),
             $secretData,
             $codeHash,
-            self::ENROLLMENT_TTL,
+            $this->enrollmentTtlSeconds(),
         );
         $this->session->set(self::SESSION_ENROLLMENT, [
             'user_id' => (int) $user->id,
@@ -1115,7 +1116,7 @@ class WFMfa extends BaseWF
             'method' => $method,
             'label' => '',
             'pending' => $this->session->get(self::SESSION_PENDING) !== null,
-            'expires' => time() + self::ENROLLMENT_TTL,
+            'expires' => time() + $this->enrollmentTtlSeconds(),
         ]);
 
         return $this->coreMfaHelper->findChallenge($challengeId);
@@ -1226,7 +1227,7 @@ class WFMfa extends BaseWF
         if ($challenge === null || (int) ($challenge->user_id ?? 0) !== $userId
             || ($challenge->consumed_at ?? null) !== null
             || (int) ($challenge->is_fresh ?? 0) !== 1
-            || (int) ($challenge->attempts ?? 0) >= self::CHALLENGE_MAX_ATTEMPTS) {
+            || (int) ($challenge->attempts ?? 0) >= $this->challengeMaxAttempts()) {
             ExceptionResponse::throwWarning('Code invalide ou expiré.');
         }
     }
@@ -1236,7 +1237,7 @@ class WFMfa extends BaseWF
         return (int) ($challenge->user_id ?? 0) === $userId
             && ($challenge->consumed_at ?? null) === null
             && (int) ($challenge->is_fresh ?? 0) === 1
-            && (int) ($challenge->attempts ?? 0) < self::CHALLENGE_MAX_ATTEMPTS;
+            && (int) ($challenge->attempts ?? 0) < $this->challengeMaxAttempts();
     }
 
     private function sentTooSoon(object $challenge): bool
@@ -1244,10 +1245,48 @@ class WFMfa extends BaseWF
         return (int) ($challenge->recently_sent ?? 0) === 1;
     }
 
-    private function assertSendAllowed(int $userId): void
+    private function mfaConfig(string $name, int $default, int $min, int $max): int
     {
-        if ($this->coreMfaHelper->sumRecentSends($userId, self::SEND_WINDOW) >= self::MAX_SENDS
-            || $this->coreMfaHelper->sumRecentSends($userId, 86400) >= self::DAILY_MAX_SENDS) {
+        $value = $this->app->getConf()->{$name} ?? $default;
+
+        return max($min, min($max, (int) $value));
+    }
+
+    private function challengeMaxAttempts(): int
+    {
+        return $this->mfaConfig('mfa_challenge_max_attempts', self::CHALLENGE_MAX_ATTEMPTS, 1, 100);
+    }
+
+    private function accountMaxFailures(): int
+    {
+        return $this->mfaConfig('mfa_account_max_failures', self::MAX_FAILURES, 1, 1000);
+    }
+
+    private function failureWindowSeconds(): int
+    {
+        return $this->mfaConfig('mfa_failure_window_seconds', self::FAILURE_WINDOW, 60, 86400);
+    }
+
+    private function reauthTtlSeconds(): int
+    {
+        return $this->mfaConfig('mfa_reauth_ttl_seconds', self::REAUTH_TTL, 60, 3600);
+    }
+
+    private function enrollmentTtlSeconds(): int
+    {
+        return $this->mfaConfig('mfa_enrollment_ttl_seconds', self::ENROLLMENT_TTL, 60, 3600);
+    }
+
+    private function assertSendAllowed(int $userId, string $method): void
+    {
+        $window = $this->mfaConfig('mfa_send_window_seconds', self::SEND_WINDOW, 60, 86400);
+        $channelMax = $method === 'sms'
+            ? $this->mfaConfig('mfa_sms_send_window_max', 5, 1, 1000)
+            : $this->mfaConfig('mfa_email_send_window_max', 20, 1, 1000);
+        $dailyMax = $this->mfaConfig('mfa_daily_send_max', 50, 1, 10000);
+
+        if ($this->coreMfaHelper->sumRecentSends($userId, $window, $method) >= $channelMax
+            || $this->coreMfaHelper->sumRecentSends($userId, 86400) >= $dailyMax) {
             $this->logWarning('Plafond d’envoi de codes MFA atteint.', [
                 'user_id' => $userId,
             ], 'MFA_SEND_LIMIT', 'mfa');
@@ -1263,14 +1302,14 @@ class WFMfa extends BaseWF
     private function registerFailure(object $challenge, object $user, string $method): void
     {
         $attempts = $this->coreMfaHelper->incrementChallengeAttempts((int) $challenge->id);
-        if ($attempts >= self::CHALLENGE_MAX_ATTEMPTS) {
+        if ($attempts >= $this->challengeMaxAttempts()) {
             $this->coreMfaHelper->markChallengeFailed((int) $challenge->id);
             // Conserver la ligne : elle porte les tentatives qui bloquent le MFA.
             $this->clearPending();
             $this->clearStepup();
         }
 
-        if ($this->coreMfaHelper->sumRecentAttempts((int) $user->id, self::FAILURE_WINDOW) >= self::MAX_FAILURES) {
+        if ($this->coreMfaHelper->sumRecentAttempts((int) $user->id, $this->failureWindowSeconds()) >= $this->accountMaxFailures()) {
             $this->clearPending();
             $this->clearStepup();
         }
@@ -1284,7 +1323,7 @@ class WFMfa extends BaseWF
 
     private function isLocked(int $userId): bool
     {
-        return $this->coreMfaHelper->sumRecentAttempts($userId, self::FAILURE_WINDOW) >= self::MAX_FAILURES;
+        return $this->coreMfaHelper->sumRecentAttempts($userId, $this->failureWindowSeconds()) >= $this->accountMaxFailures();
     }
 
     // ---------------------------------------------------------------------
