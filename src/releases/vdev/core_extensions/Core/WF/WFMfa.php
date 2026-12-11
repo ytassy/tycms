@@ -256,8 +256,10 @@ class WFMfa extends BaseWF
         }
         $this->assertChallengeUsable($challenge, (int) $user->id);
 
+        $totpStep = null;
         $success = match ($method) {
-            'totp' => $this->verifyTotp($factor, $code),
+            'totp' => ($totpStep = $this->verifyTotp($factor, $code)) !== null
+                && $this->coreMfaHelper->claimTotpStep((int) $factor->id, $totpStep),
             'backup' => $this->verifyBackupCode($user, $code),
             default => $this->verifyOtp($user, $challenge, $code),
         };
@@ -273,8 +275,8 @@ class WFMfa extends BaseWF
 
         if ($method === 'backup') {
             $this->markBackupCode((int) $success);
-        } else {
-            $this->touchFactor($factor, $method === 'totp' ? $this->lastTotpStep($factor, $code) : null);
+        } elseif ($method !== 'totp') {
+            $this->touchFactor($factor);
             if ($method === 'email') {
                 $this->coreMfaHelper->setEmailVerified((int) $user->id, true);
             }
@@ -832,13 +834,13 @@ class WFMfa extends BaseWF
         if ($type === 'totp') {
             $challenge = $this->ensureStepupChallenge($user, 'totp', (int) $factor->id);
             $this->assertChallengeUsable($challenge, $userId);
-            if (!$this->verifyTotp($factor, (string) $code)) {
+            $step = $this->verifyTotp($factor, (string) $code);
+            if ($step === null || !$this->coreMfaHelper->claimTotpStep((int) $factor->id, $step)) {
                 $this->registerFailure($challenge, $user, 'totp');
                 ExceptionResponse::throwWarning('Code invalide ou expiré.');
             }
             $this->coreMfaHelper->consumeChallenge((int) $challenge->id);
             $this->clearStepup();
-            $this->touchFactor($factor, $this->lastTotpStep($factor, (string) $code));
             $this->markReauth($userId);
 
             return $this->accountState($userId);
@@ -1300,23 +1302,7 @@ class WFMfa extends BaseWF
         return $factor;
     }
 
-    private function verifyTotp(object $factor, string $code): bool
-    {
-        $secret = $this->factorSecret($factor, 'mfa-totp:v1');
-        $step = Totp::verify($secret, $code);
-        if ($step === null) {
-            return false;
-        }
-
-        // Refuser le rejeu d'un code déjà consommé pour ce facteur.
-        if ($factor->last_used_step !== null && $step <= (int) $factor->last_used_step) {
-            return false;
-        }
-
-        return true;
-    }
-
-    private function lastTotpStep(object $factor, string $code): ?int
+    private function verifyTotp(object $factor, string $code): ?int
     {
         $secret = $this->factorSecret($factor, 'mfa-totp:v1');
 

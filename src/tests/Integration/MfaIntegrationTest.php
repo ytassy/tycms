@@ -8,6 +8,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use YTassy\Tycms\Application;
 use YTassy\Tycms\CoreExts\Core\Helper\Mail\MfaMailHelper;
+use YTassy\Tycms\CoreExts\Core\Helper\MfaHelper;
 use YTassy\Tycms\CoreExts\Core\Mfa\Sms\SmsSender;
 use YTassy\Tycms\CoreExts\Core\Mfa\Totp;
 use YTassy\Tycms\CoreExts\Core\Helper\Space\SpaceHelper;
@@ -586,6 +587,27 @@ final class MfaIntegrationTest extends TestCase
     {
         self::assertSame(1, preg_match('/\b([0-9]{6})\b/', $message, $matches), $message);
         return $matches[1];
+    }
+
+    #[Test]
+    public function totpStepClaimIsAtomic(): void
+    {
+        $session = $this->session();
+        $token = $this->loginToken($session);
+        $this->request($session, RequestMethod::POST, '/auth/api/login', [
+            'token' => $token, 'email' => $this->email, 'password' => 'MotDePasseLong123',
+        ]);
+        $factorId = $this->enrollFirstFactor($session);
+
+        $fresh = $this->session();
+        $app = $this->application($fresh, RequestMethod::GET, '/');
+        $helper = $app->getOrAddSharedExtensionsClass(MfaHelper::class);
+        $step = intdiv(time(), 30) + 100;
+
+        self::assertTrue($helper->claimTotpStep($factorId, $step));
+        self::assertFalse($helper->claimTotpStep($factorId, $step));
+        self::assertFalse($helper->claimTotpStep($factorId, $step - 1));
+        self::assertTrue($helper->claimTotpStep($factorId, $step + 1));
     }
 
     #[Test]

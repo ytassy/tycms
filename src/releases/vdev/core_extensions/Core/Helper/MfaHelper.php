@@ -122,6 +122,22 @@ class MfaHelper extends BaseHelper
         );
     }
 
+    /**
+     * Réserve un pas TOTP en une seule écriture conditionnelle.
+     *
+     * Deux sessions qui ont lu le même `last_used_step` ne peuvent pas réserver
+     * le même pas : la seconde mise à jour ne touche aucune ligne.
+     */
+    public function claimTotpStep(int $factorId, int $timeStep): bool
+    {
+        return $this->db->execute(
+            'UPDATE user_mfa_factors SET last_used_step = %, last_used_at = current_timestamp(), '
+                . 'updated = current_timestamp() WHERE id = % '
+                . 'AND (last_used_step IS NULL OR last_used_step < %)',
+            [$timeStep, $factorId, $timeStep],
+        ) > 0;
+    }
+
     public function deleteFactor(int $factorId, int $userId): bool
     {
         return $this->db->execute(

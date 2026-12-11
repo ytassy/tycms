@@ -63,7 +63,11 @@ connexion et après la réussite MFA.
 ### TOTP
 
 Code de six chiffres. Le pas de temps consommé est stocké dans
-`user_mfa_factors.last_used_step` : un même code ne peut pas être rejoué.
+`user_mfa_factors.last_used_step` : un même code ne peut pas être rejoué. Le pas
+est réservé par une écriture conditionnelle atomique
+(`last_used_step IS NULL OR last_used_step < pas`), afin que deux sessions
+concurrentes ne puissent pas consommer le même pas. La seconde réservation
+échoue et le code est refusé.
 L'interface propose les liens Android/iPhone vers Google Authenticator,
 Microsoft Authenticator, Duo Mobile, FreeOTP, Proton Authenticator et Bitwarden
 Authenticator, ainsi qu'un QR code construit localement. Le secret manuel reste

@@ -753,6 +753,10 @@ ferme.
   conservées jusqu'à la purge horaire.
 - **Rejeu** : pas TOTP déjà utilisé refusé ; OTP et codes de secours à usage
   unique ; jetons de confirmation à usage unique.
+- **Atomicité TOTP** : le pas est réservé par une mise à jour conditionnelle
+  (`last_used_step IS NULL OR last_used_step < pas`), pas par une lecture suivie
+  d'une écriture. Deux sessions concurrentes ne peuvent pas réussir sur le même
+  pas ; la seconde est refusée.
 - **Horloge** : la fenêtre TOTP de ±1 pas absorbe un décalage d'environ
   30 secondes. L'horloge du serveur doit rester synchronisée (NTP) ; aucune
   marge plus large n'est appliquée.
@@ -845,8 +849,8 @@ classes métier.
   mémoire, comme pour la récupération de mot de passe.
 - Build Vue et test Node de la bibliothèque QR si elle est ajoutée.
 - Intégration MFA : enrôlement obligatoire, connexion TOTP, SMS et e-mail avec
-  transports simulés, code de secours à usage unique, rejeu TOTP, exemption
-  SSO, plafond d'envoi, blocage après 20 échecs.
+  transports simulés, code de secours à usage unique, rejeu TOTP, réservation
+  atomique du pas, exemption SSO, plafond d'envoi, blocage après 20 échecs.
 - Intégration validation d'adresse : login refusé, lien consommé, login accepté.
 - Intégration SEC-019 : refus sans preuve, demande après réauthentification,
   confirmation, ancienne adresse conservée puis remplacée, jeton effacé.
