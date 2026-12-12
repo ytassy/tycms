@@ -148,10 +148,30 @@ appliquent la même méthode serveur : limite de taille configurée, normalisati
 du document v3, contrôle des composants, des médias et du HTML. Les contrôles
 de droits et de contexte restent propres à chaque route.
 
-À l'ouverture ou à la création d'une page, le serveur prépare tous les
+À l'ouverture d'une page, le serveur prépare tous les
 contextes des types ajoutables et leurs formulaires PHP. Le champ de lien
 partagé lit les MenuItem dans ce contexte, sans API propre à chaque occurrence.
 Les composants Vue spécialisés peuvent conserver leurs appels métier.
+
+## URL d'édition et création
+
+L'atelier possède sa propre URL dans le shell d'administration :
+`#/content/pages/{id}/edit` sous `/administrator`. La liste reste
+`#/content/pages`. Un rechargement direct ouvre la page demandée ; les
+navigations internes et l'historique du navigateur passent par la confirmation
+de sortie lorsque le brouillon est modifié.
+
+Le bouton « Nouvelle page » ouvre un formulaire qui demande le nom, le Space et
+le type. La page est créée immédiatement par l'API, puis ouverte à son URL
+d'édition ; le type HTML brut reste réservé à ROOT. Le Space est fixé à la
+création et n'est plus modifiable dans les paramètres de la page.
+
+Sur le site public, un petit bouton « crayon + page » est positionné en haut à
+droite du contenu principal `<main>`, en superposition et sans décaler le
+contenu. Il est transparent au repos et devient visible au survol ou au focus.
+Il n'est pas fixé au-dessus du menu. Il n'apparaît que si l'utilisateur possède `PAGE_READ` et `PAGE_CRUD` sur
+le Space de la page, et ROOT pour une page en HTML brut. Il ouvre l'URL
+d'édition dans l'onglet courant.
 
 Pendant l'enregistrement, `showModaleWait()` couvre l'écran ; un `finally`
 appelle `hideModaleWait()`, puis `showModaleSuccess()` annonce la réussite.

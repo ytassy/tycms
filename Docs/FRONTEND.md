@@ -862,7 +862,9 @@ section en sous-titre ; les pages ne répètent plus ce titre dans leur contenu.
 `#/ty_catalog`, etc.) sont redirigées vers la nouvelle page. Le routeur porte
 les rubriques du menu et les pages d'extension ; leurs routes sont ajoutées à
 partir du registre `adminPageRegistry.js`. Les éditeurs et modales internes
-des pages Core ne créent pas de routes. Le routeur ne rend aucun composant :
+des pages Core ne créent pas de routes, sauf l'atelier de pages qui expose sa
+propre URL `#/content/pages/{id}/edit` ; la création se fait par un formulaire
+Nom/Space/Type qui ouvre ensuite cette URL. Le routeur ne rend aucun composant :
 `App` choisit l’écran à partir de `$route`, et les routes déclarent un composant
 vide pour satisfaire Vue Router. Une route de page d'extension porte
 `meta.adminPageId` ; le shell y monte le composant déclaré. Une adresse

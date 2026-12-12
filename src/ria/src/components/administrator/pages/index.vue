@@ -4,7 +4,7 @@
 		<PageWorkspace v-if="current" @close="close" @save="save" />
 		<template v-else>
 			<div class="d-flex justify-content-between align-items-center mb-3">
-				<button type="button" class="btn btn-primary btn-sm" :disabled="!editableSpaces.length" @click="create">+ Nouvelle page</button>
+				<button type="button" class="btn btn-primary btn-sm" :disabled="!editableSpaces.length" @click="openCreate">+ Nouvelle page</button>
 			</div>
 			<div v-if="!store.loading && store.spaces.length" class="d-flex flex-wrap gap-2 mb-3" role="group" aria-label="Filtrer les pages par Space">
 				<button type="button" class="badge p-2 rounded-pill border-0" :class="selectedSpaceId === null ? 'text-bg-primary' : 'text-bg-secondary'"
@@ -49,6 +49,40 @@
 				</template>
 			</data-table>
 		</template>
+
+		<modal v-if="createVisible" :visible="true" width="520px" :closable="!creating" @close="closeCreate">
+			<template #header>Nouvelle page</template>
+			<template #body>
+				<form id="page-create-form" @submit.prevent="createPage">
+					<div v-if="createError" class="alert alert-warning" role="alert">{{ createError }}</div>
+					<div class="mb-3">
+						<label for="page-create-name" class="form-label">Nom</label>
+						<input id="page-create-name" v-model.trim="createForm.name" class="form-control"
+							maxlength="100" required :disabled="creating">
+					</div>
+					<div class="mb-3">
+						<label for="page-create-space" class="form-label">Space</label>
+						<select id="page-create-space" v-model.number="createForm.space_id" class="form-select" :disabled="creating">
+							<option v-for="space in editableSpaces" :key="space.id" :value="space.id">{{ space.title }}</option>
+						</select>
+					</div>
+					<div class="mb-3">
+						<label for="page-create-type" class="form-label">Type</label>
+						<select id="page-create-type" v-model.number="createForm.type" class="form-select" :disabled="creating">
+							<option :value="2">Éditeur visuel</option>
+							<option v-if="acl.isRoot()" :value="1">HTML brut</option>
+						</select>
+					</div>
+					<p class="small text-muted mb-0">La page est créée immédiatement puis ouverte dans l’éditeur.</p>
+				</form>
+			</template>
+			<template #footer>
+				<button type="button" class="btn btn-outline-secondary me-2 esc" :disabled="creating" @click="closeCreate">Annuler</button>
+				<button type="submit" form="page-create-form" class="btn btn-primary" :disabled="creating">
+					{{ creating ? 'Création…' : 'Créer et modifier' }}
+				</button>
+			</template>
+		</modal>
 	</section>
 </template>
 
@@ -60,6 +94,8 @@ export default {
 	emits: ['workspace-change'],
 	data: () => ({
 		error: '', selectedSpaceId: null, showArchived: false, showTrashed: false, processingPageId: null,
+		createVisible: false, creating: false, createError: '',
+		createForm: { name: '', space_id: null, type: 2 },
 		statuses: [1, 0, -1, -2],
 		fields: [
 			{ key: 'id', label: 'Id', sortable: true, filter: 'search' },
@@ -80,16 +116,85 @@ export default {
 				.map(page => ({ ...page, space_title: this.spaceName(page.space_id) }))
 		},
 		editableSpaces() { return this.store.spaces.filter(space => space.canEdit) },
+		routePageId() {
+			if (this.$route.name !== 'admin-page-edit') return null
+			const id = Number(this.$route.params.pageId)
+			return Number.isInteger(id) && id > 0 ? id : null
+		},
 	},
-	watch: { current(value) { this.$emit('workspace-change', Boolean(value)) } },
+	watch: {
+		current(value) { this.$emit('workspace-change', Boolean(value)) },
+		routePageId() { this.syncRoute() },
+	},
+	created() {
+		// Couvre les changements d'URL internes à la page Pages (éditeur A, éditeur B,
+		// retour à la liste) ; le shell garde le contrôle en quittant le groupe.
+		this.removeEditorGuard = this.$router.beforeEach(async (to, from) => {
+			if (this.routePageOf(from) !== 'pages' || this.routePageOf(to) !== 'pages') return true
+			const fromId = from.name === 'admin-page-edit' ? Number(from.params.pageId) : null
+			const toId = to.name === 'admin-page-edit' ? Number(to.params.pageId) : null
+			if (fromId === toId) return true
+			if (!this.store.current || !this.store.isDirty) return true
+			return await this.askYesNoAsync('Quitter cette page sans enregistrer les modifications ?')
+		})
+	},
 	async mounted() {
 		this.$emit('workspace-change', Boolean(this.current))
 		try { await this.store.loadDirectory() } catch (error) { this.error = error.message }
+		await this.syncRoute()
 	},
-	beforeUnmount() { this.$emit('workspace-change', false) },
+	beforeUnmount() {
+		this.removeEditorGuard?.()
+		this.$emit('workspace-change', false)
+	},
 	methods: {
 		spaceName(spaceId) { return this.store.spaces.find(space => space.id === spaceId)?.title ?? `Espace #${spaceId}` },
-		async open(id) { this.error = ''; try { await this.store.open(id) } catch (error) { this.error = error.message } },
+		routePageOf(route) {
+			return route.meta?.page ?? (route.name === 'admin-page' ? route.params.page : '')
+		},
+		async syncRoute() {
+			const id = this.routePageId
+			if (id === null) {
+				if (this.store.current) this.store.close()
+				return
+			}
+			if (this.store.current?.id === id) return
+			this.error = ''
+			try { await this.store.open(id) } catch (error) { this.error = error.message }
+		},
+		async open(id) {
+			this.error = ''
+			await this.$router.push({ name: 'admin-page-edit', params: { pageId: id } })
+		},
+		openCreate() {
+			this.createError = ''
+			this.creating = false
+			this.createForm = { name: '', space_id: this.editableSpaces[0]?.id ?? null, type: 2 }
+			this.createVisible = true
+		},
+		closeCreate() {
+			if (this.creating) return
+			this.createVisible = false
+			this.createError = ''
+		},
+		async createPage() {
+			if (this.creating) return
+			const name = this.createForm.name.trim()
+			const spaceId = Number(this.createForm.space_id)
+			if (name === '') { this.createError = 'Le nom de la page est requis.'; return }
+			if (!Number.isInteger(spaceId) || spaceId < 1) { this.createError = 'Choisissez un Space.'; return }
+			this.creating = true
+			this.createError = ''
+			try {
+				const page = await this.store.createPage({ name, spaceId, type: Number(this.createForm.type) })
+				this.createVisible = false
+				await this.$router.push({ name: 'admin-page-edit', params: { pageId: page.id } })
+			} catch (error) {
+				this.createError = error.message
+			} finally {
+				this.creating = false
+			}
+		},
 		async processPage(page, action) {
 			if (this.processingPageId !== null) return
 			this.processingPageId = page.id
@@ -102,7 +207,6 @@ export default {
 			if (this.processingPageId !== null || !await this.askYesNoAsync(`Supprimer définitivement « ${page.name} » ?`)) return
 			await this.processPage(page, () => this.store.deletePage(page.id))
 		},
-		async create() { this.error = ''; try { await this.store.startNew(this.editableSpaces[0].id) } catch (error) { this.error = error.message } },
 		async canLeave() {
 			return !this.store.current || !this.store.isDirty || await this.askYesNoAsync('Quitter cette page sans enregistrer les modifications ?')
 		},
@@ -110,6 +214,7 @@ export default {
 			if (!await this.canLeave()) return
 			this.store.close()
 			this.error = ''
+			if (this.routePageId !== null) await this.$router.push({ path: '/content/pages' })
 		},
 		async save() {
 			this.error = ''

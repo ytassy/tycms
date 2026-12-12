@@ -115,12 +115,6 @@ export const useAdminPagesStore = {
                     }
                     setPageComponentDefinitions(this.components)
                 },
-                async loadEditorContext(spaceId) {
-                    const response = await application.api.get('/administrator/api/pages/editor-context', { spaceId })
-                    this.editContext = response.context ?? {}
-                    this.forms = response.forms ?? {}
-                    this.applyFormDefaults()
-                },
                 async previewComponent(nodeId) {
                     // L'aperçu API valide tout le document : nettoyer la copie évite
                     // qu'une saisie de style en cours bloque les autres composants.
@@ -130,24 +124,15 @@ export const useAdminPagesStore = {
                         data: canvasDraft(this.current.data, { applyConditions: this.applyConditions }),
                     } }, false, { silent: true })
                 },
-                async startNew(spaceId) {
-                    await this.loadEditorContext(spaceId)
-					this.editorSession++
-					this.previewTabs = {}
-					this.previewAccordion = {}
-					this.current = {
-						id: null, space_id: spaceId, name: '', description: '', type: 2,
-						raw_html: '', raw_scss: '',
-						data: emptyDocument(), roles: this.spaces.find(space => space.id === spaceId)?.roles ?? [],
-						revision: null, canEdit: true,
-					}
-					this.previewLocale = this.spaces.find(space => space.id === spaceId)?.defaultLocale ?? 'fr'
-					this.baseline = ''
-					this.spacingResizing = false
-					this.spacingPreview = null
-					this.selectedId = null
-					this.activeTab = 'page'
-				},
+                async createPage({ name, spaceId, type }) {
+                    const response = await application.api.post('/administrator/api/pages/create', { data: {
+                        space_id: Number(spaceId), name: String(name), description: '', type: Number(type),
+                        raw_html: '', raw_scss: '', data: Number(type) === 2 ? emptyDocument() : null,
+                        revision: null,
+                    } }, false, { silent: true })
+                    await this.loadDirectory()
+                    return response.page
+                },
 				setPageType(type) {
 					if (!this.current?.canEdit) return
 					this.current.type = Number(type)

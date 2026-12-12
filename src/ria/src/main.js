@@ -135,6 +135,7 @@ if (roots.length > 0) {
 					{ path: '/administration/sso', name: 'admin-sso-providers', component: routePlaceholder, meta: { page: 'sso_providers' } },
 					{ path: '/administration/sso/new', name: 'admin-sso-provider-new', component: routePlaceholder, meta: { page: 'sso_providers' } },
 					{ path: '/administration/sso/:providerId(\\d+)/edit', name: 'admin-sso-provider-edit', component: routePlaceholder, meta: { page: 'sso_providers' } },
+					{ path: '/content/pages/:pageId(\\d+)/edit', name: 'admin-page-edit', component: routePlaceholder, meta: { page: 'pages' } },
 					{ path: '/content/forms/:formId(\\d+)/edit', alias: '/forms/:formId(\\d+)/edit', name: 'admin-form-edit', component: routePlaceholder, meta: { page: 'forms' } },
 					{ path: '/content/forms/:formId(\\d+)/responses', alias: '/forms/:formId(\\d+)/responses', name: 'admin-form-responses', component: routePlaceholder, meta: { page: 'forms' } },
 					{ path: '/content/dataviz', redirect: { name: 'admin-dataviz-dashboards' } },

@@ -2,11 +2,6 @@
 	<div class="page-panel-content">
 		<h2 class="h5 mb-3">Paramètres de la page</h2>
 		<fieldset :disabled="!current.canEdit">
-			<label class="page-field">Espace
-				<select v-model.number="current.space_id" class="form-select form-select-sm" :disabled="current.id != null" @change="spaceChanged">
-					<option v-for="space in editableSpaces" :key="space.id" :value="space.id">{{ space.title }}</option>
-				</select>
-			</label>
 			<label class="page-field">Nom
 				<input v-model="current.name" maxlength="100" class="form-control form-control-sm" required>
 			</label>
@@ -40,18 +35,6 @@ export default {
 	computed: {
 		store() { return this.stores.useAdminPagesStore() },
 		current() { return this.store.current },
-		editableSpaces() { return this.store.spaces.filter(space => space.canEdit || space.id === this.current.space_id) },
-	},
-	methods: {
-		async spaceChanged() {
-			const space = this.store.spaces.find(space => space.id === this.current.space_id)
-
-			// Le brouillon d'une nouvelle page adopte immédiatement la langue de
-			// son nouveau Space pour garder les deux aperçus cohérents.
-			this.current.roles = space?.roles ?? []
-			this.store.previewLocale = space?.defaultLocale ?? 'fr'
-			await this.store.loadEditorContext(this.current.space_id)
-		},
 	},
 }
 </script>
