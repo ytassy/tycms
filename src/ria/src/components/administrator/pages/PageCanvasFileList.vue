@@ -3,7 +3,7 @@
 		<span v-if="options.folder == null" class="page-canvas-placeholder">Liste de fichiers : choisissez un dossier dans les propriétés.</span>
 		<span v-else-if="!canReadMedia" class="page-canvas-placeholder">Liste de fichiers : aperçu disponible avec la lecture des médias.</span>
 		<span v-else-if="loading" class="page-canvas-placeholder">Chargement des fichiers…</span>
-		<span v-else-if="error" class="page-canvas-placeholder">{{ error }}</span>
+		<span v-else-if="error" class="page-canvas-error" role="alert">{{ error }}</span>
 		<div v-else-if="html" v-html="html"></div>
 		<span v-else class="page-canvas-placeholder">Aucun fichier dans ce dossier.</span>
 	</div>
@@ -43,7 +43,7 @@ export default {
 				const { common, ...options } = this.options
 				const result = await this.api.post('/administrator/api/medias/page-files', {
 					spaceId: this.store.current.space_id, locale: this.store.previewLocale, options,
-				})
+				}, false, { silent: true })
 				// Ce HTML provient uniquement du renderer serveur qui échappe les noms des fichiers.
 				if (version === this.requestVersion) this.html = result.html ?? ''
 			} catch (error) {

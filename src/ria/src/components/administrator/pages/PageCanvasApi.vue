@@ -1,7 +1,7 @@
 <template>
 	<div class="page-canvas-api">
 		<span v-if="loading" class="page-canvas-placeholder">Préparation de l’aperçu…</span>
-		<span v-else-if="error" class="page-canvas-placeholder">{{ error }}</span>
+		<span v-else-if="error" class="page-canvas-error" role="alert">{{ error }}</span>
 		<iframe ref="frame" v-else-if="result" :srcdoc="documentHtml" title="Aperçu du composant" sandbox="allow-scripts"
 			:style="{ width: '100%', height: `${height}px`, border: 0, pointerEvents: 'none' }" />
 	</div>
@@ -19,18 +19,21 @@ export default {
 			const ancestorVisibility = []
 			let parentId = findNode(page?.data, this.item.id)?.parentId
 
-			// Le serveur applique aussi la visibilité des conteneurs du composant.
-			while (parentId && parentId !== 'page') {
-				const parent = findNode(page.data, parentId)
-				if (!parent) break
-				const common = parent.node.props?.common
-				ancestorVisibility.push([common?.visible, common?.languages, common?.role_ids])
-				parentId = parent.parentId
+			// Le serveur applique la visibilité des ancêtres seulement quand le
+			// mode Conditions est actif ; les rôles restent ignorés dans le canevas.
+			if (this.store.applyConditions) {
+				while (parentId && parentId !== 'page') {
+					const parent = findNode(page.data, parentId)
+					if (!parent) break
+					const common = parent.node.props?.common
+					ancestorVisibility.push([common?.visible, common?.languages])
+					parentId = parent.parentId
+				}
 			}
 
 			// Comparer le contenu évite aussi un appel après une copie inchangée de l'arbre.
 			return JSON.stringify([this.store.editorSession, page?.id, page?.space_id,
-				this.store.previewLocale, this.item, ancestorVisibility])
+				this.store.previewLocale, this.store.applyConditions, this.item, ancestorVisibility])
 		},
 		documentHtml() { return pagePreviewDocument(this.result, this.store.previewLocale, window.location.origin, { resizeToken: this.resizeToken }) },
 	},

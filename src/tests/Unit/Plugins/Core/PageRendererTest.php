@@ -19,7 +19,7 @@ final class PageRendererTest extends TestCase
             JSON_THROW_ON_ERROR,
         );
 
-        // La même normalisation est exécutée avant l'écriture en base et l'aperçu serveur.
+        // La même normalisation est exécutée avant l'écriture en base et dans le canevas API.
         $page = (new \ReflectionClass(Page::class))->newInstanceWithoutConstructor();
         $page->id = 7;
         $page->space_id = 1;

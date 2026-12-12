@@ -4,7 +4,7 @@
 		<i class="fa-solid fa-window-maximize fs-2 d-block mb-2" aria-hidden="true"></i>
 		<strong>Iframe</strong>
 		<div class="small text-break">{{ item.props.src || 'URL HTTPS à définir' }}</div>
-		<small>Contenu disponible dans l’aperçu fidèle et sur le site.</small>
+		<small>Contenu disponible sur le site public.</small>
 	</div>
 </template>
 <script>

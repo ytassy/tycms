@@ -13,7 +13,7 @@ test('le canevas isolé autorise uniquement son pont de mesure et supprime les m
 	assert.ok(!html.includes("script-src 'unsafe-inline'"))
 })
 
-test('le rendu fidèle conserve son espacement sans activer le protocole de mesure', () => {
+test('le document autonome conserve son espacement sans activer le protocole de mesure', () => {
 	const html = pagePreviewDocument({ html: '<p>Bonjour</p>', css: 'a{content:"</style>"}' }, 'fr', 'https://site.test', { assetsBase })
 	assert.ok(html.includes('body{padding:1.5rem;margin:0;border:0}'))
 	assert.ok(!html.includes('page-canvas-size.js'))

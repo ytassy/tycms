@@ -41,8 +41,8 @@ encore, et le projet est mené par une seule personne.
 ## Fonctionnalités
 
 - **Pages et composants** : éditeur visuel, composants Core (texte, images,
-  onglets, accordéons, vidéos, Mermaid), historique des versions et aperçu
-  serveur. Voir le [guide de l'éditeur](Docs/PAGE_EDITOR.md).
+  onglets, accordéons, vidéos, Mermaid), historique des versions et canevas
+  interactif. Voir le [guide de l'éditeur](Docs/PAGE_EDITOR.md).
 - **Espaces, langues et permissions** : plusieurs Spaces (Espaces) sur une installation.
   Un Espace correspond à un site avec son domaine ou un sous-site. Plusieurs
   langues par Space, rôles et ACL contrôlés côté serveur. Voir

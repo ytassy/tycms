@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { backgroundPositionAxes, canvasStyle, hasLayeredBackground, hasLinkColor } from '../src/components/administrator/pages/pageCommonStyle.js'
+import { backgroundPositionAxes, canvasStyle, commonStyleIssues, hasLayeredBackground, hasLinkColor, styleFieldLabel } from '../src/components/administrator/pages/pageCommonStyle.js'
 
 test('link color uses a validated inherited variable and accepts template colors', () => {
 	for (const value of ['#fff', '#FFFFFF80', 'var(--bs-primary)']) {
@@ -39,6 +39,35 @@ test('canvas applies only supported common text alignment', () => {
 	assert.equal(canvasStyle({ style: { text_align: 'center' } }).textAlign, 'center')
 	assert.deepEqual(canvasStyle({ style: {} }), {})
 	assert.deepEqual(canvasStyle({ style: { text_align: 'center;display:none' } }), {})
+})
+
+test('les styles incomplets sont signalés avec le même contrat que le serveur', () => {
+	const issues = style => commonStyleIssues({ style })
+
+	assert.deepEqual(issues({ margin_bottom: '12' }).map(issue => issue.key), ['margin_bottom'])
+	assert.match(issues({ margin_bottom: '12' })[0].message, /longueur/)
+	assert.deepEqual(issues({ margin_bottom: '12px', padding_left: '0', border_top: '2rem', offset_right: '4px' }), [])
+	assert.deepEqual(issues({ margin_top: '-1rem' }), [])
+	assert.deepEqual(issues({ padding_top: '-1rem' }).map(issue => issue.key), ['padding_top'])
+	assert.deepEqual(issues({ border_radius: '8px' }), [])
+	assert.deepEqual(issues({ color: '#fff', link_color: 'var(--bs-primary)', background_color: '#11223344' }), [])
+	assert.deepEqual(issues({ color: 'red' }).map(issue => issue.key), ['color'])
+	assert.deepEqual(issues({ background_image: '/medias/cover.jpg', background_image_opacity: '50' }), [])
+	assert.deepEqual(issues({ background_image: '../cover.jpg', background_image_opacity: '101' }).map(issue => issue.key), ['background_image', 'background_image_opacity'])
+	assert.deepEqual(issues({ background_position: '25% 75%', background_size: 'cover', text_align: 'center', position: 'sticky' }), [])
+	assert.deepEqual(issues({ margin_top: '' }), [])
+	assert.deepEqual(issues({ margin_top: 12 }).map(issue => issue.key), ['margin_top'])
+	assert.deepEqual(issues({ inconnu: '1px' }).map(issue => issue.key), ['inconnu'])
+	assert.deepEqual(commonStyleIssues({}), [])
+	assert.deepEqual(commonStyleIssues({ style: null }), [])
+})
+
+test('les libellés de style restent lisibles dans le canevas', () => {
+	assert.equal(styleFieldLabel('margin_bottom'), 'Marge basse')
+	assert.equal(styleFieldLabel('padding_left'), 'Marge intérieure gauche')
+	assert.equal(styleFieldLabel('border_top'), 'Bordure haute')
+	assert.equal(styleFieldLabel('offset_right'), 'Décalage droite')
+	assert.equal(styleFieldLabel('background_image'), 'Image de fond')
 })
 
 test('custom background position accepts only X and Y from 0 to 100 percent', () => {

@@ -194,7 +194,9 @@ export default {
 			{ title: 'À droite', value: 'float-end' },
 			{ title: 'Centrée', value: 'mx-auto d-block' },
 		],
-		toolbar_sticky: true,
+		// Ne pas coller la barre au haut de la fenêtre quand un long contenu
+		// dépasse l'écran : la barre doit rester dans l'éditeur.
+		toolbar_sticky: false,
 		toolbar_mode: 'sliding',
 		resize: true,
 			readonly: this.disabled,

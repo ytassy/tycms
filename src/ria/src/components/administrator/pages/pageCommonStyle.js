@@ -14,6 +14,81 @@ const backgroundPercentPosition = /^((?:100|[1-9]?[0-9]))% ((?:100|[1-9]?[0-9]))
 
 export const styleSides = sides.map(id => ({ id, label: { top: 'Haut', right: 'Droite', bottom: 'Bas', left: 'Gauche' }[id] }))
 
+const sideNames = { top: 'haute', right: 'droite', bottom: 'basse', left: 'gauche' }
+const fixedStyleLabels = {
+	border_style: 'Type de bordure', border_color: 'Couleur de bordure', border_radius: 'Rayon des angles',
+	color: 'Couleur du texte', link_color: 'Couleur des liens', background_color: 'Couleur de fond',
+	background_image: 'Image de fond', background_position: 'Placement de l’image', background_size: 'Taille de l’image',
+	background_image_opacity: 'Opacité de l’image de fond', background_image_tint: 'Filigrane',
+	text_align: 'Alignement du texte', position: 'Position',
+}
+const lengthHint = 'Saisissez 0 ou une longueur en px, rem, em ou %.'
+const positiveLengthHint = 'Saisissez 0 ou une longueur positive en px, rem, em ou %.'
+const colorHint = 'Choisissez un code hexadécimal ou une couleur de la template.'
+const choiceHint = 'Choisissez une valeur proposée.'
+
+/**
+ * Mêmes champs et mêmes règles que PageCommonStyles::validate.
+ * L'aperçu s'en sert pour signaler une saisie incomplète sans appeler le serveur.
+ */
+function styleRule(key) {
+	const side = /^(margin|padding|border|offset)_(top|right|bottom|left)$/.exec(key)?.[2]
+	if (side) {
+		const prefix = key.slice(0, key.indexOf('_'))
+		return {
+			test: value => (prefix === 'margin' || prefix === 'offset' ? length : positiveLength).test(value),
+			message: prefix === 'margin' || prefix === 'offset' ? lengthHint : positiveLengthHint,
+		}
+	}
+	switch (key) {
+		case 'border_radius': return { test: value => positiveLength.test(value), message: positiveLengthHint }
+		case 'border_color': case 'color': case 'link_color': case 'background_color':
+			return { test: value => isPageColor(value), message: colorHint }
+		case 'background_image_tint': return { test: value => isPageColor(value, false), message: colorHint }
+		case 'background_image':
+			return { test: value => image.test(value) && !value.includes('..'), message: 'Choisissez un chemin local commençant par /, sans « .. ».' }
+		case 'background_image_opacity': return { test: value => percent.test(value), message: 'Choisissez un entier de 0 à 100.' }
+		case 'background_position':
+			return { test: value => backgroundPositions.includes(value) || backgroundPercentPosition.test(value), message: choiceHint }
+		case 'background_size': return { test: value => backgroundSizes.includes(value), message: choiceHint }
+		case 'border_style': return { test: value => borderStyles.includes(value), message: choiceHint }
+		case 'text_align': return { test: value => textAlignments.includes(value), message: choiceHint }
+		case 'position': return { test: value => positions.includes(value), message: choiceHint }
+		default: return null
+	}
+}
+
+export function styleFieldLabel(key) {
+	if (fixedStyleLabels[key]) return fixedStyleLabels[key]
+	const match = /^(margin|padding|border|offset)_(top|right|bottom|left)$/.exec(key)
+	if (!match) return key
+	const prefix = { margin: 'Marge', padding: 'Marge intérieure', border: 'Bordure', offset: 'Décalage' }[match[1]]
+	return `${prefix} ${sideNames[match[2]]}`
+}
+
+/** Retourne les champs de style refusés par le serveur, avec un message lisible. */
+export function commonStyleIssues(common) {
+	const style = common?.style
+	if (style === undefined || style === null) return []
+	if (typeof style !== 'object' || Array.isArray(style)) {
+		return [{ key: 'style', label: 'Styles', message: 'La valeur des styles doit être un objet.' }]
+	}
+	const issues = []
+	for (const [key, value] of Object.entries(style)) {
+		const rule = styleRule(key)
+		if (!rule) {
+			issues.push({ key, label: styleFieldLabel(key), message: 'Ce champ de style n’est pas reconnu.' })
+			continue
+		}
+		// Le serveur accepte une chaîne vide ; les contrôles ne portent que sur les valeurs renseignées.
+		if (typeof value === 'string' && value === '') continue
+		if (typeof value !== 'string' || !rule.test(value)) {
+			issues.push({ key, label: styleFieldLabel(key), message: rule.message })
+		}
+	}
+	return issues
+}
+
 export function backgroundPositionAxes(value) {
 	const match = typeof value === 'string' ? backgroundPercentPosition.exec(value) : null
 	return match ? { x: Number(match[1]), y: Number(match[2]) } : null

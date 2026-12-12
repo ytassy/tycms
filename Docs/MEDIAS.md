@@ -371,7 +371,7 @@ transport ne remplace aucune ACL et n'empêche pas le téléchargement du flux.
 
 La CSP admet le worker et les sources média `blob:` sans élargir `script-src` ;
 voir [Architecture](ARCHITECTURE.md#politique-de-sécurité-http). Ne pas retirer
-l'isolation de l'aperçu fidèle pour y forcer la lecture HLS.
+l'isolation des iframes d'aperçu pour y forcer la lecture HLS.
 
 ### Balise sec_video dans le HTML PHP
 

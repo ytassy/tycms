@@ -32,7 +32,7 @@ final class ShortCodePreviewTest extends FrameworkTestCase
         $page->raw_css = null;
         $page->data = PageFixtures::normalize(PageFixtures::decode('{"items":[{"type":"core.row","columns":[{"items":[{"type":"core.html","props":{"content":"<p>[[USER_name]]</p>"}}]}]}]}', false, 512, JSON_THROW_ON_ERROR));
 
-        // Le rendu fidèle et le site public passent tous deux par ce renderer.
+        // Le canevas API et le site public passent tous deux par ce renderer.
         $shortcodes = $this->createMock(ShortCodeHelper::class);
         $shortcodes->expects(self::once())->method('applyShortCodes')
             ->with($source, 7)->willReturn('<p>Ada</p>');

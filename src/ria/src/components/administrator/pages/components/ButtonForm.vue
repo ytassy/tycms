@@ -222,7 +222,7 @@ export default {
 			this.api.get('/administrator/api/automation/scenario-choices', {
 				spaceId: this.spaceId,
 				triggerId: 'core.page.button.clicked',
-			}).then(response => {
+			}, false, { silent: true }).then(response => {
 				if (request !== this.automationRequest) return
 				this.automationScenarios = response.scenarios ?? []
 			}).catch(error => {

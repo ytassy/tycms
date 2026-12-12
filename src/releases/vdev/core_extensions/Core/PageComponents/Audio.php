@@ -101,7 +101,7 @@ final class Audio extends CorePageComponent
         try { $this->assertMediaInSpace($props, $spaceId); }
         catch (RuntimeException) { return ''; }
 
-        // Repli utilisable sans JavaScript et dans l’aperçu fidèle isolé.
+        // Repli utilisable sans JavaScript et dans le canevas API isolé.
         $style = $props->audio_style ?? new \stdClass();
         $css = 'display:flex;align-items:center;width:100%;min-height:' . ($style->height ?? 56) . 'px;'
             . 'background:' . ($style->background_color ?? '#f1f3f5') . ';border-radius:' . ($style->border_radius ?? '8px');

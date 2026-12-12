@@ -17,7 +17,6 @@
 					</div>
 				</div>
 				<button type="button" class="btn btn-outline-secondary btn-sm" :disabled="!store.current.id" @click="showHistory = true">Historique</button>
-				<button type="button" class="btn btn-outline-secondary btn-sm" :disabled="store.previewing || !store.current.canEdit" @click="showPreview = true">Rendu fidèle</button>
 				<button type="button" class="btn btn-primary btn-sm ctrl-s" :disabled="!store.current.canEdit || !store.isDirty" @click="$emit('save')">{{ store.saving ? 'Enregistrement…' : 'Enregistrer' }}</button>
 			</div>
 		</header>
@@ -34,24 +33,30 @@
 							class="btn btn-sm rounded-pill px-2 py-0" :class="store.previewLocale === locale ? 'btn-primary' : 'btn-outline-secondary'"
 							:aria-pressed="store.previewLocale === locale" @click="store.previewLocale = locale">{{ locale.toUpperCase() }}</button>
 					</div>
-					<div v-if="store.current.type === 2" class="btn-group btn-group-sm page-viewport-options ms-auto" role="group" aria-label="Largeur de l’aperçu">
-						<button v-for="option in viewports" :key="option.id" type="button" class="btn"
-							:class="viewport === option.id ? 'btn-secondary' : 'btn-outline-secondary'"
-							:aria-pressed="viewport === option.id" :title="`${option.width} px`" @click="viewport = option.id">{{ option.label }}</button>
+					<div v-if="store.current.type === 2" class="d-flex flex-wrap align-items-center gap-3 ms-auto">
+						<input_switch class="mb-0" title="Afficher ou masquer l’habillage d’édition"
+							:model-value="store.showOutlines" @update:model-value="store.setOutlines">Contours</input_switch>
+						<input_switch class="mb-0" title="Appliquer ou ignorer la visibilité par langue et par taille"
+							:model-value="store.applyConditions" @update:model-value="store.setConditions">Conditions</input_switch>
+						<div class="btn-group btn-group-sm page-viewport-options" role="group" aria-label="Largeur de l’aperçu">
+							<button v-for="option in viewports" :key="option.id" type="button" class="btn"
+								:class="viewport === option.id ? 'btn-secondary' : 'btn-outline-secondary'"
+								:aria-pressed="viewport === option.id" :title="`${option.width} px`" @click="viewport = option.id">{{ option.label }}</button>
+						</div>
 					</div>
 				</div>
-				<div v-if="store.current.type === 2" class="page-canvas-stage">
-					<div class="page-canvas-viewport" :style="{ width: `${selectedViewport.width}px` }">
+				<div v-if="store.current.type === 2" class="page-canvas-stage" :class="{ 'page-canvas-stage--clean': cleanRender }"
+					@click.self="store.clearSelection()">
+					<div class="page-canvas-viewport" :style="{ width: `${selectedViewport.width}px` }" @click.self="store.clearSelection()">
 						<div class="page-canvas-container" :style="{ maxWidth: store.current.data.container.fluid || !selectedViewport.containerWidth ? 'none' : `${selectedViewport.containerWidth}px` }">
 							<PageCanvasItems :items="store.current.data.items" parent-id="page" :viewport="viewport" />
 						</div>
 					</div>
 				</div>
-				<div v-else class="page-canvas-stage"><p class="text-muted text-center p-4">Modifiez le HTML brut dans l’onglet Page, puis ouvrez le rendu fidèle.</p></div>
+				<div v-else class="page-canvas-stage"><p class="text-muted text-center p-4">Le HTML brut s’édite dans l’onglet Page. Il n’est pas prévisualisé dans l’atelier : enregistrez la page, puis consultez-la sur le site.</p></div>
 			</main>
 		</div>
 		<PageCanvasContextMenu ref="contextMenu" />
-		<PagePreview v-if="showPreview" @close="showPreview = false" />
 		<PageHistory
 			:visible="showHistory"
 			:page-id="store.current.id"
@@ -66,7 +71,6 @@
 import PageCanvasContextMenu from './PageCanvasContextMenu.vue'
 import PageCanvasItems from './PageCanvasItems.vue'
 import PageHistory from './PageHistory.vue'
-import PagePreview from './PagePreview.vue'
 import PageSidebar from './PageSidebar.vue'
 import { pagePreviewViewports } from './pagePreviewViewports'
 import { formatPageBytes } from './pageSize.js'
@@ -84,12 +88,12 @@ function loadSidebarWidth() {
 }
 
 export default {
-	components: { PageCanvasContextMenu, PageCanvasItems, PageHistory, PagePreview, PageSidebar },
+	components: { PageCanvasContextMenu, PageCanvasItems, PageHistory, PageSidebar },
 	emits: ['close', 'save'],
 	provide() { return { openPageContextMenu: (event, id) => this.$refs.contextMenu?.open(event, id) } },
 	data() {
 		const sidebarWidth = loadSidebarWidth()
-		return { viewport: 'lg', viewports: pagePreviewViewports, showPreview: false, showHistory: false, sidebarWidth, preferredSidebarWidth: sidebarWidth, sidebarMax: 900, resizingSidebar: false, resizeOffset: 0 }
+		return { viewport: 'lg', viewports: pagePreviewViewports, showHistory: false, sidebarWidth, preferredSidebarWidth: sidebarWidth, sidebarMax: 900, resizingSidebar: false, resizeOffset: 0 }
 	},
 	computed: {
 		store() { return this.stores.useAdminPagesStore() },
@@ -97,6 +101,9 @@ export default {
 		sizeLabel() { return formatPageBytes(this.store.pageSize) },
 		limitLabel() { return formatPageBytes(this.store.maxPageSize) },
 		selectedViewport() { return this.viewports.find(option => option.id === this.viewport) ?? this.viewports[0] },
+		// Pendant un glisser-déposer, les zones de dépôt et les contours doivent
+		// revenir même en rendu net : sinon la cible d'insertion n'existe plus.
+		cleanRender() { return !this.store.showOutlines && !this.store.dragPayload },
 	},
 	mounted() {
 		document.documentElement.classList.add('page-editor-fullscreen-open')

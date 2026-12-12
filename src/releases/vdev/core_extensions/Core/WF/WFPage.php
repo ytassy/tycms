@@ -218,65 +218,6 @@ class WFPage extends BaseWF
         ];
     }
 
-    /** Render an unsaved draft through the public PHP renderer without persisting it. */
-    public function preview(object $input): array
-    {
-        $pageId = $input->page_id ?? null;
-        if ($pageId !== null && (!is_int($pageId) || $pageId < 1)) {
-            ExceptionResponse::throwWarning('Page invalide.');
-        }
-        $page = $pageId === null ? null : $this->getPageForRead($pageId);
-        $spaceId = $page?->space_id ?? (int) ($input->space_id ?? 0);
-        if (!$this->canEdit($spaceId)) ExceptionResponse::throwDanger('Vous ne pouvez pas prévisualiser cette page.');
-        if ($page !== null) $this->assertCanEditPage($page);
-        $type = (int) ($input->type ?? 0);
-        if (!in_array($type, [1, 2], true)) ExceptionResponse::throwWarning('Type de page invalide.');
-        if ($type === 1 && !$this->coreAclHelper->isRoot()) {
-            ExceptionResponse::throwDanger('Le HTML brut est réservé aux super administrateurs.');
-        }
-        $html = $type === 1 ? (string) ($input->raw_html ?? '') : '';
-        if ($type === 1 && strlen($html) > HtmlSanitizer::MAX_INPUT_BYTES) {
-            ExceptionResponse::throwWarning($this->htmlTooLongMessage());
-        }
-        $scss = (string) ($input->raw_scss ?? '');
-        $this->validateScssSource($scss);
-        $document = null;
-        if ($type === 2) {
-            $document = $this->validatePageDocument($input->data ?? null, $spaceId);
-        }
-        $draft = $page === null ? new Page($this) : clone $page;
-        $draft->id = $page?->id ?? 0;
-        $draft->space_id = $spaceId;
-        $draft->type = $type;
-        $draft->data = $document;
-        // Réutiliser le nettoyage de la sauvegarde avant de rendre le brouillon HTML.
-        $draft->raw_html = HtmlSanitizer::sanitize($html);
-
-        // La purification peut ajouter des attributs : mesurer la valeur conservée.
-        if ($type === 1 && strlen($draft->raw_html) > HtmlSanitizer::MAX_HTML_BYTES) {
-            ExceptionResponse::throwWarning($this->htmlTooLongMessage());
-        }
-        $draft->raw_scss = $scss;
-        $draft->raw_css = '';
-        $css = $this->compilePageCss($scss, $spaceId, $draft->id, $document);
-        $locale = $input->locale ?? $this->corePublicLocaleHelper->locale()
-            ?? $this->coreSpaceLanguageHelper->getDefaultLocale($spaceId);
-
-        if (!is_string($locale) || !in_array($locale, array_map(
-            static fn ($language) => $language->locale,
-            $this->coreSpaceLanguageHelper->listActiveForSpace($spaceId),
-        ), true)) {
-            ExceptionResponse::throwWarning('Langue de prévisualisation invalide.');
-        }
-
-        $rendered = (new PageRenderer($this))->render($draft, $locale, \YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageRenderMode::PREVIEW);
-        return [
-            'html' => $rendered->getHtml(true),
-            'css' => $css,
-            'security_sources' => $this->securityPolicyHelper->forSpace($spaceId)->previewSources(),
-        ];
-    }
-
     public function canvas(object $input): array
     {
         $validated = $this->validateDraft($input);

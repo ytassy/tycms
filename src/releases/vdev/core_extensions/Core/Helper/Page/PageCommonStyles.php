@@ -14,6 +14,8 @@ final class PageCommonStyles
     private const PERCENT = '/^(?:100|[1-9]?[0-9])$/';
     private const IMAGE = '#^/(?!/)[a-zA-Z0-9_./%~-]+$#';
 
+    // pageCommonStyle.js reproduit ces règles pour signaler une saisie incomplète
+    // dans le canevas ; les deux listes doivent rester alignées.
     public static function validate(object $props): void
     {
         $style = $props->common->style ?? null;

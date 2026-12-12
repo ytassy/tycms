@@ -3,7 +3,7 @@
 		<i class="fa-solid fa-circle-play fs-2 d-block mb-2" aria-hidden="true"></i>
 		<strong>Vidéo Bunny</strong>
 		<div class="small">{{ options.library_id || 'Bibliothèque à définir' }} / {{ options.video_id || 'Vidéo à définir' }}</div>
-		<small>Lecteur disponible dans le rendu fidèle</small>
+		<small>Lecteur disponible sur le site public</small>
 	</div>
 	<SecureVideo v-else-if="options.source === 'hls' && options.src && spaceId" :src="options.src" :space-id="spaceId" />
 	<video v-else-if="mediaUrl" :src="mediaUrl" controls playsinline preload="metadata" style="display:block;width:100%;max-width:100%"></video>

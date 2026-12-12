@@ -8,8 +8,9 @@ les contextes, les formulaires et les registres Vue.
 ## Stockage et normalisation
 
 `pages.type = 1` utilise `raw_html`. Son édition reste réservée à ROOT dans le
-Space de la page. Le sanitizer commun nettoie la saisie avant stockage, dans
-l'aperçu et au rendu des anciennes pages HTML brut.
+Space de la page. Le sanitizer commun nettoie la saisie avant stockage et au
+rendu des anciennes pages HTML brut. L'atelier ne prévisualise pas ce mode :
+il faut enregistrer la page puis la consulter sur le site.
 
 `pages.type = 2` utilise uniquement `data`, au format JSON v3. `zones` contient
 les collections de corps `columns`, `tabs`, `panels` ou celles d'une extension.
@@ -85,7 +86,7 @@ ou à ses parents ; une liste de rôles est interprétée en OU. Aucun cache HTM
 partagé entre visiteurs ne contourne ces contrôles. Le canevas de l'éditeur
 fait exception : il rend les composants soumis à des rôles même si l'éditeur
 ne possède pas le rôle choisi, afin qu'ils restent sélectionnables et
-modifiables. L'aperçu fidèle et le site public conservent ce filtre.
+modifiables. Le site public applique ce filtre.
 
 Les composants Core sont des classes de `Core/PageComponents`, inscrites dans
 le même registre que celles des plugins. Les contrôles de liens MenuItem,
@@ -138,7 +139,7 @@ révision existant. Aucune gestion supplémentaire d'édition simultanée n'est
 ajoutée.
 
 Routes sous `/administrator/api/pages` : répertoire, `read`, `editor-context`,
-`link-menu-items`, `create`, `update`, `status`, `delete`, `preview`, `canvas`, `validate-draft`,
+`link-menu-items`, `create`, `update`, `status`, `delete`, `canvas`, `validate-draft`,
 `history`, `history/version`, `ai/sanitize-html` et `ai/validate-draft`. Les
 mutations et aperçus POST restent soumis au CSRF.
 
@@ -287,22 +288,63 @@ du navigateur après ce réglage ; une réduction due à une fenêtre étroite n
 remplace pas cette préférence. Le bouton « Plein écran » du texte riche ouvre
 le mode plein écran de TinyMCE sur le même brouillon, sans autre sauvegarde.
 
-L'aperçu Vue montre immédiatement les changements et garde les zones vides
-sélectionnables. Le texte riche et le HTML personnalisé y affichent le HTML du brouillon
-nettoyé par DOMPurify, avant la purification PHP de l'enregistrement. Cet aperçu
-est réservé au brouillon de l'éditeur et ne sert pas au rendu public. Il
-utilise les canevas Vue inscrits au registre ou un fragment PHP par API
-dans une iframe isolée ; un substitut reste disponible si aucun aperçu n'est fourni. `POST /administrator/api/pages/preview` reçoit le
-brouillon non enregistré, vérifie les droits d'édition, normalise et valide le
-document, compile le SCSS en mémoire, puis rend avec `PageRenderer`. Le résultat
-est montré dans un iframe `sandbox="allow-scripts"` sans `allow-same-origin`.
-Seul le moteur Mermaid et ses modules sont autorisés par la CSP locale ; les
-composants Vue publics d'extension utilisent leur rendu PHP de repli.
-Les shortcodes sont interprétés par le helper Core après nettoyage dans le
-rendu fidèle et sur le site public. Le canevas conserve leur syntaxe littérale,
-sans conversion ni appel API dédié ; voir `Docs/SHORTCODES.md`.
-Le rendu fidèle s'applique aux droits de
-l'utilisateur courant ; la simulation d'autres visiteurs n'est pas livrée.
+L'aperçu interactif central est le seul aperçu de l'atelier. Il montre
+immédiatement les changements et garde les zones vides sélectionnables. Le
+texte riche et le HTML personnalisé y affichent le HTML du brouillon nettoyé
+par DOMPurify, avant la purification PHP de l'enregistrement. Il utilise les
+canevas Vue inscrits au registre ou un fragment PHP par API dans une iframe
+isolée ; un substitut reste disponible si aucun aperçu n'est fourni. Il reste
+réservé au brouillon de l'éditeur et ne sert pas au rendu public.
+
+Deux interrupteurs de la barre d'outils changent l'affichage sans modifier la
+page :
+
+- « Contours » affiche ou masque l'habillage d'édition (pointillés, badges,
+  zones de dépôt et marge interne réservée au badge). Désactivé, il laisse les
+  seules marges, bordures et couleurs de la page.
+- « Conditions » applique ou ignore la visibilité `visible`, les langues et les
+  tailles masquées. Une taille masquée s'applique à ce format et aux plus
+  grands, comme la classe Bootstrap `d-*-none`. Les rôles restent toujours visibles
+  dans le canevas afin de garder les composants sélectionnables et modifiables.
+  Quand les conditions sont ignorées, tous les nœuds sont affichés et les nœuds
+  masqués manuellement restent estompés avec leur badge.
+
+À l'ouverture d'une page, « Contours » est activé et « Conditions » désactivé.
+Le choix reste en mémoire pendant la session de l'éditeur.
+
+Le contour du nœud sélectionné est une ombre (`box-shadow`) et non une bordure :
+il ne modifie ni les dimensions ni le rendu. En mode sans contours, l'ombre de
+sélection reste visible, et un survol affiche une ombre plus claire pour
+retrouver le nœud sous la souris. Pendant un glisser-déposer, les contours et
+les zones de dépôt reviennent automatiquement pour offrir les cibles
+d'insertion, puis le rendu net reprend au relâchement.
+
+Les styles communs incomplets sont contrôlés localement avec la même grammaire
+que le serveur. Un composant feuille dont un style commun n'est pas encore
+valide est remplacé dans le canevas par un message qui nomme le champ et le
+format attendu. Pour un conteneur, le message est affiché en bandeau et ses
+enfants restent visibles.
+Le champ concerné est aussi signalé dans l'onglet Styles. Ces erreurs ne
+bloquent jamais la saisie et n'ouvrent aucune modale. La sauvegarde reste
+stricte : le serveur refuse les styles invalides.
+
+Le même principe s'applique aux chargements serveur déclenchés par le canevas :
+aperçu d'un composant à canevas API, liste de fichiers et choix des scénarios
+d'un bouton. Leurs erreurs restent dans la zone du composant. Seule la
+validation d'enregistrement conserve sa modale explicite.
+
+`POST /administrator/api/pages/canvas` reçoit le brouillon, `page_id`,
+`space_id`, `node_id` et `locale`, puis rend le fragment d'un composant sans
+écriture. Les conditions de rôle sont ignorées dans ce mode éditorial. Le
+client temporise les requêtes et ignore les réponses périmées. Ce sont des
+appels d'arrière-plan silencieux : une erreur s'affiche dans la zone d'aperçu
+du composant, jamais dans une modale. La copie envoyée au serveur retire les
+styles invalides et les conditions ignorées, afin qu'une saisie en cours
+n'empêche pas les autres composants de s'afficher.
+
+Les shortcodes sont interprétés par le helper Core après nettoyage sur le site
+public. Le canevas conserve leur syntaxe littérale, sans conversion ni appel
+API dédié ; voir `Docs/SHORTCODES.md`.
 
 Un type d'extension devenu indisponible reste dans le document et peut être
 sauvegardé. Il est signalé dans les propriétés et omis du rendu public.
@@ -371,8 +413,8 @@ couleurs sont des codes hexadécimaux ou des références `var(--nom)` déclaré
 par la template, et l'image de fond est un chemin local
 sans `..` ni caractère
 de contrôle. Le positionnement accepte `static`, `relative`, `absolute` et
-`sticky`. Les valeurs inconnues ou invalides sont refusées à la sauvegarde et
-à l'aperçu serveur.
+`sticky`. Les valeurs inconnues ou invalides sont refusées à la sauvegarde.
+Le canevas les ignore et les signale sans bloquer la saisie.
 
 Le placement de l'image de fond accepte les cinq positions prédéfinies ou un
 couple `X% Y%`, chaque axe étant un entier de 0 à 100. Le mode personnalisé
@@ -388,9 +430,10 @@ nœud devient positionné (`relative`) si sa position était `static` ou non dé
 
 `PageCommonStyles` génère des règles ciblées par `#page-ID` et `data-page-node`
 pour les nœuds du brouillon. Elles sont ajoutées au CSS compilé de la page,
-stockées dans `raw_css` à la sauvegarde et retournées avec le rendu fidèle sans
-écriture. `pageCommonStyle.js` applique les mêmes valeurs validées dans l'aperçu
-Vue interactif. Les colonnes gardent en plus leur alignement historique.
+stockées dans `raw_css` à la sauvegarde. Le canevas compile la feuille à la
+volée pour son fragment API, sans écriture. `pageCommonStyle.js` applique les
+mêmes valeurs validées dans l'aperçu Vue interactif et signale celles qui ne le
+sont pas. Les colonnes gardent en plus leur alignement historique.
 
 Le réglage « Couleur des liens » (`link_color`) s'applique aux liens de texte
 (`a` sans classe `btn` ni rôle `button`), dans tous leurs états, notamment au
@@ -460,9 +503,9 @@ variable conserve son stockage `var(--nom)` et reste accessible par son icône.
 
 Les pastilles et aperçus utilisent le thème du **Space courant**. Éditer un autre
 Space peut donc afficher une autre teinte, même si le catalogue et la validation
-utilisent bien le Space de la page. L’aperçu fidèle conserve son chargement
-existant de `/templates/main/css`. Aucune lecture du CSS ni modification globale
-du thème de l’administration n’est nécessaire.
+utilisent bien le Space de la page. Le canevas conserve son chargement existant
+de `/templates/main/css`. Aucune lecture du CSS ni modification globale du thème
+de l’administration n’est nécessaire.
 
 Le mode template du contrôle de couleur est activé pour les réglages de
 composants Core. Les champs génériques `core.color` et la configuration des
@@ -495,7 +538,7 @@ Un type absent du catalogue ne peut pas être ajouté par ces Tools.
 Le HTML proposé par l'IA pour un composant `core.html` ou `core.rich-text`
 est nettoyé par `/administrator/api/pages/ai/sanitize-html` avant d'entrer
 dans le brouillon. Le serveur applique encore son nettoyage normal à la
-sauvegarde et avant l'aperçu serveur. La saisie manuelle conserve son parcours actuel.
+sauvegarde et au canevas API. La saisie manuelle conserve son parcours actuel.
 Voir `Docs/AI.md` pour le chat, le budget des Tools et la réduction du contexte.
 
 
@@ -543,7 +586,7 @@ l’apparence du parent. Les styles communs restent sur les enveloppes habituell
 
 Le rendu utilise des groupes radio natifs, libellés échappés et panneaux associés,
 avec navigation clavier et focus visible. Le CSS commun `page-tabs.scss` choisit
-le corps actif sans script, y compris dans l’iframe d’aperçu fidèle. Sur une
+le corps actif sans script sur le site public. Sur une
 largeur étroite, les libellés peuvent passer à la ligne au-dessus du corps.
 Le canevas utilise les mêmes règles et des groupes distincts. Le choix temporaire
 d’un corps dans le canevas ne modifie pas l’onglet ouvert par défaut enregistré.
@@ -598,8 +641,8 @@ styles du panneau de propriétés sont partagés avec Tabs dans
 `PageContainerStyleFields.vue`.
 Le renderer émet des éléments natifs `details` / `summary` : les groupes `name`
 sont distincts par page et composant en mode exclusif, et absents en mode multiple.
-Le comportement public sans script, y compris dans l’aperçu fidèle, requiert un
-navigateur prenant en charge les groupes `details[name]` pour l’exclusivité.
+Le comportement public sans script requiert un navigateur prenant en charge les
+groupes `details[name]` pour l’exclusivité.
 Les panneaux non autorisés sont omis avec tout leur contenu avant le rendu.
 Les Tools IA parcourent les panneaux, y insèrent ou déplacent des composants et
 peuvent régler le mode, le booléen d’exclusivité et les paramètres de flèche.
@@ -634,7 +677,7 @@ avec retour du focus à l’élément d’origine. Les événements clavier de l
 ne déclenchent pas la fermeture des fenêtres d’administration situées derrière.
 Les URL et textes sont affectés comme attributs DOM, sans interpolation HTML.
 Sans JavaScript ou sans support de `dialog.showModal()`, l’image publique reste
-lisible mais l’agrandissement est inactif. L’iframe d’aperçu fidèle utilise
+lisible mais l’agrandissement est inactif. L’iframe du canevas API utilise
 `sandbox="allow-scripts"` avec une CSP limitée aux modules Mermaid ; ses liens
 et boutons ne sont pas interactifs. L’agrandissement se teste dans le canevas,
 et la navigation ainsi que le nouvel onglet se testent sur la page publique.
@@ -670,7 +713,7 @@ séparateurs dangereux sont refusés. `PageLinks::validate()` contrôle les type
 et les URL lors de la normalisation des composants Image et Bouton par le
 registre ; les textes et attributs restent échappés au rendu.
 Le canevas conserve la sélection au clic, sans navigation ; l’agrandissement y
-reste testable. Le rendu public et l’aperçu fidèle partagent le renderer PHP.
+reste testable. Le canevas API et le rendu public partagent le renderer PHP.
 Les dimensions en pourcentage d’une image liée sont appliquées à l’ancre,
 puis à 100 % sur son image enfant, pour éviter de multiplier les pourcentages.
 
@@ -767,7 +810,7 @@ ne peut plus modifier le brouillon.
 que le site. Le canevas attend 300 ms après une modification des options et ignore
 les réponses périmées. Les styles communs ne relancent pas le chargement.
 Les liens sont inactifs dans le canevas pour conserver la sélection du composant ;
-les actions se testent sur le site public. L’aperçu fidèle reprend le rendu PHP.
+les actions se testent sur le site public. Le canevas API reprend le rendu PHP.
 Les Tools IA disposent des champs du composant ; leur validation serveur conserve
 les mêmes droits et restrictions sur le dossier.
 
@@ -809,9 +852,9 @@ aucun témoignage et recalcule les positions avec `ResizeObserver`. Le délai va
 de 2 à 60 secondes (6 par défaut), avec pause au survol, au focus ou lorsque le
 document est masqué, bouton de pause et respect de la réduction des animations.
 Les flèches gauche/droite, Début et Fin fonctionnent lorsque la liste a le focus.
-La lecture automatique est désactivée par défaut. Le canevas et l'aperçu fidèle
-isolé conservent le défilement manuel ; ils n'exécutent pas cet enrichissement
-public et n'activent donc ni les boutons de navigation ni la lecture automatique.
+La lecture automatique est désactivée par défaut. Le canevas conserve le
+défilement manuel ; il n'exécute pas cet enrichissement public et n'active donc
+ni les boutons de navigation ni la lecture automatique.
 
 ## Chronologie (Timeline)
 
@@ -863,22 +906,25 @@ Les documents historiques sans ce champ conservent leur affichage initial.
 
 Quand `visible` vaut `false`, `PageRenderer` omet le nœud et ses descendants
 avant de les rendre. Un renderer d’extension masqué n’est pas exécuté. Le site
-public et l’aperçu fidèle appliquent la même règle ; une condition de rôle,
-de langue ou de taille reste indépendante. Réafficher le nœud ne contourne
-pas ces conditions, ni le masquage de son parent. Si l’onglet par défaut est
-masqué, le rendu public ouvre le premier onglet visible, comme pour les autres
-conditions de visibilité. Tous les corps masqués retirent le conteneur du rendu.
+public applique cette règle ; le canevas l’applique quand le mode Conditions est
+actif. Une condition de rôle, de langue ou de taille reste indépendante.
+Réafficher le nœud ne contourne pas ces conditions, ni le masquage de son
+parent. Si l’onglet par défaut est masqué, le rendu public ouvre le premier
+onglet visible, comme pour les autres conditions de visibilité. Tous les corps
+masqués retirent le conteneur du rendu.
 
-Le canevas interactif conserve les nœuds masqués manuellement : ils sont
-estompés et portent un badge « Masqué ». Il rend aussi les nœuds dont la
-condition de rôle n'est pas satisfaite par l'éditeur, pour ne pas les faire
-disparaître pendant l'édition ; l'aperçu fidèle et le rendu public les masquent
-selon les rôles du visiteur. L’opacité des parents masqués ne se
-cumule pas avec celle de leurs descendants. Les nœuds restent sélectionnables,
-modifiables et déplaçables. Les filtres de langue existants gardent leur effet
-sur le canevas ; l’arborescence conserve tous les nœuds et indique aussi leur
-masquage manuel. « Afficher le composant », au-dessus des onglets du panneau de
-propriétés, permet la même bascule pour chaque type de nœud.
+Quand les conditions sont ignorées, le canevas conserve tous les nœuds : les
+nœuds masqués manuellement sont estompés et portent un badge « Masqué ». Il
+rend aussi les nœuds dont la condition de rôle n'est pas satisfaite par
+l'éditeur, pour ne pas les faire disparaître pendant l'édition ; le site public
+les masque selon les rôles du visiteur. L’opacité des parents masqués ne se
+cumule pas avec celle de leurs descendants. Quand les conditions sont
+appliquées, le canevas masque `visible`, les langues et les tailles du format
+sélectionné ; les rôles restent visibles pour l’édition. Les nœuds restent
+sélectionnables, modifiables et déplaçables depuis l’arborescence.
+L’arborescence conserve tous les nœuds et indique aussi leur masquage manuel.
+« Afficher le composant », au-dessus des onglets du panneau de propriétés,
+permet la même bascule pour chaque type de nœud.
 
 Le clic droit dans le canevas ouvre un seul menu d’actions sur le nœud ciblé.
 Des séparateurs discrets distinguent copie/collage/duplication, déplacement,
@@ -1025,9 +1071,9 @@ rétablit son défaut. Les messages de chargement ou d’erreur peuvent augmente
 la hauteur du lecteur pour rester lisibles.
 
 Le rendu PHP fournit un lecteur natif de repli sans JavaScript. Le site public
-le remplace via le registre Vue public. L’aperçu fidèle isolé conserve ce repli,
-avec la hauteur minimale, le fond et les arrondis configurés : il ne charge pas
-le lecteur Vue et ne reproduit donc pas les commandes personnalisées. Les
+le remplace via le registre Vue public. Le canevas API conserve ce repli, avec la
+hauteur minimale, le fond et les arrondis configurés : il ne charge pas le
+lecteur Vue et ne reproduit donc pas les commandes personnalisées. Les
 formats MP3, WAV, OGG, M4A, etc. dépendent des codecs du navigateur ; aucune
 conversion n’est effectuée. Les règles de téléversement des médias continuent
 de s’appliquer et les URL des fichiers restent publiques.
@@ -1053,7 +1099,7 @@ Le mode Média choisit un fichier dans la bibliothèque du Space avec
 `MediaFileInput`, `media-type="video"` et saisie directe désactivée. Le sélecteur
 filtre le MIME `video/*`. Le workflow exige `MEDIA_READ` sur le
 Space réel de la page avant toute vérification du fichier, à la sauvegarde,
-dans l’aperçu serveur et pour la validation des propositions IA. Le composant `Core/PageComponents/Video`
+dans le canevas API et pour la validation des propositions IA. Le composant `Core/PageComponents/Video`
 vérifie ensuite l’appartenance au Space, le chemin canonique, la lisibilité et
 le MIME effectif via `MediaHelper::assertSelectableFile()`. Le rendu public
 revérifie le fichier ; une vidéo supprimée ou illisible est omise.
@@ -1072,7 +1118,7 @@ sanitizer du texte riche. Le canevas applique la même liste de fournisseurs.
 Aucun HTML d’iframe fourni par l’utilisateur n’est exécuté.
 
 Le mode Bunny montre un cadre statique dans le canevas, avec les identifiants.
-Le serveur produit le lecteur uniquement pour le site et le rendu fidèle,
+Le serveur produit le lecteur uniquement pour le site et le canevas API,
 avec `ShortCodeHelper::bunnyUrl()`, les clés et l’expiration configurées dans
 Core pour le Space de la page. Les clés ne sont jamais incluses dans les props
 ou dans le canevas. Les URL intégrées utilisent un cadre responsive 16:9 ;
@@ -1092,7 +1138,7 @@ une playlist `.m3u8` dans un dossier média du Space ; ce sélecteur exige
 `MEDIA_READ`. Une référence de bibliothèque externe peut
 être saisie directement, même sans droit de consultation des médias. Le
 canevas utilise le composant commun `SecureVideo` pour la prévisualisation.
-À la sauvegarde et dans l’aperçu serveur, le workflow vérifie que la
+À la sauvegarde et dans le canevas API, le workflow vérifie que la
 playlist existe dans le Space de la page ou dans une bibliothèque
 configurée. Il ne demande pas de permission de lecture vidéo. Le rendu
 PHP émet le balisage `sec_video` avec les attributs `src` et `space-id`,
@@ -1156,7 +1202,7 @@ interdites. Scripts et formulaires peuvent fonctionner à l’intérieur du cadr
 public, sous réserve des restrictions du navigateur et du service distant.
 
 Le canevas Vue affiche uniquement un emplacement avec l’URL, sans requête au
-service tiers. L’aperçu fidèle charge l’intégration en conservant son isolation
+service tiers. Le canevas API charge l’intégration en conservant son isolation
 externe existante : formulaires et certaines fonctions peuvent donc y être
 plus restreints que sur le site public. Aucun redimensionnement automatique
 selon la hauteur du contenu distant n’est prévu.

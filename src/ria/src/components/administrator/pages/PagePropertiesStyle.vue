@@ -1,5 +1,11 @@
 <template>
 	<fieldset :disabled="!store.current.canEdit">
+		<div v-if="issues.length" class="alert alert-warning py-2 px-2 small" role="status">
+			<strong>Valeurs à corriger :</strong>
+			<ul class="mb-0 ps-3">
+				<li v-for="issue in issues" :key="issue.key"><code>{{ issue.key }}</code> — {{ issue.message }}</li>
+			</ul>
+		</div>
 		<PageAudioStyle v-if="node.type === 'core.audio'" :node="node" />
 		<h3 class="page-panel-heading">Alignement</h3>
 		<label class="page-field">Alignement du texte
@@ -14,7 +20,7 @@
 			<strong class="page-style-group-label">{{ group.label }}</strong>
 			<div class="page-style-grid">
 				<label v-for="side in sides" :key="side.id" class="page-field">{{ side.label }}
-					<input :value="style[`${group.id}_${side.id}`] ?? ''" class="form-control form-control-sm" placeholder="0px"
+					<input :value="style[`${group.id}_${side.id}`] ?? ''" class="form-control form-control-sm" :class="{ 'is-invalid': invalid(`${group.id}_${side.id}`) }" placeholder="0px"
 						@input="setStyle(`${group.id}_${side.id}`, $event.target.value)">
 				</label>
 			</div>
@@ -23,7 +29,7 @@
 		<strong class="page-style-group-label">Épaisseur par côté</strong>
 		<div class="page-style-grid">
 			<label v-for="side in sides" :key="side.id" class="page-field">{{ side.label }}
-				<input :value="style[`border_${side.id}`] ?? ''" class="form-control form-control-sm" placeholder="1px"
+				<input :value="style[`border_${side.id}`] ?? ''" class="form-control form-control-sm" :class="{ 'is-invalid': invalid(`border_${side.id}`) }" placeholder="1px"
 					@input="setStyle(`border_${side.id}`, $event.target.value)">
 			</label>
 		</div>
@@ -39,7 +45,7 @@
 				@update:model-value="setStyle('border_color', $event)" />
 		</div>
 		<label class="page-field">Rayon des angles
-			<input :value="style.border_radius ?? ''" class="form-control form-control-sm" placeholder="8px" @input="setStyle('border_radius', $event.target.value)">
+			<input :value="style.border_radius ?? ''" class="form-control form-control-sm" :class="{ 'is-invalid': invalid('border_radius') }" placeholder="8px" @input="setStyle('border_radius', $event.target.value)">
 		</label>
 		<h3 class="page-panel-heading">Couleurs et fond</h3>
 		<div class="page-field">
@@ -111,7 +117,7 @@
 		</label>
 		<div class="page-style-grid">
 			<label v-for="side in sides" :key="side.id" class="page-field">{{ side.label }}
-				<input :value="style[`offset_${side.id}`] ?? ''" class="form-control form-control-sm" placeholder="0px"
+				<input :value="style[`offset_${side.id}`] ?? ''" class="form-control form-control-sm" :class="{ 'is-invalid': invalid(`offset_${side.id}`) }" placeholder="0px"
 					@input="setStyle(`offset_${side.id}`, $event.target.value)">
 			</label>
 		</div>
@@ -120,7 +126,7 @@
 
 <script>
 import PageColorInput from './PageColorInput.vue'
-import { backgroundPositionAxes, styleSides } from './pageCommonStyle'
+import { backgroundPositionAxes, commonStyleIssues, styleSides } from './pageCommonStyle'
 import MediaFileInput from '../../common/MediaFileInput.vue'
 import PageAudioStyle from './PageAudioStyle.vue'
 
@@ -134,10 +140,12 @@ export default {
 	computed: {
 		store() { return this.stores.useAdminPagesStore() },
 		style() { return this.node.props.common?.style ?? {} },
+		issues() { return commonStyleIssues(this.node.props.common) },
 		textAlign() { return this.style.text_align ?? (!this.node.type ? this.node.props.align ?? '' : '') },
 		backgroundPositionAxes() { return backgroundPositionAxes(this.style.background_position) },
 	},
 	methods: {
+		invalid(key) { return this.issues.some(issue => issue.key === key) },
 		setTextAlign(value) {
 			if (!this.node.type) delete this.node.props.align
 			this.setStyle('text_align', value)

@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { parsePageNode, pastePageNode, serializePageNode } from '../components/administrator/pages/pageClipboard.js'
 import { MAX_ZONE_BODIES, canDuplicateNode, duplicateNode, collectNodes, childZones, setPageComponentDefinitions, zoneDefinition, replaceNodeReference, createZone, createColumn, createTab, validTree, findNode, nearestInsertTarget, placeNode } from '../components/administrator/pages/pageEditorModel.js'
 import { pageJsonBytes, pageMaxSize } from '../components/administrator/pages/pageSize.js'
+import { canvasDraft } from '../components/administrator/pages/pageCanvasDraft.js'
 
 const emptyDocument = () => ({ version: 3, container: { fluid: false }, items: [] })
 const copy = value => JSON.parse(JSON.stringify(value))
@@ -13,7 +14,8 @@ export const useAdminPagesStore = {
 				spaces: [], pages: [], components: [], editContext: {}, forms: {}, current: null, baseline: '',
 				previewLocale: 'fr', previewTabs: {}, previewAccordion: {}, activeZones: {},
 				selectedId: null, activeTab: 'components', dragPayload: null, editorSession: 0,
-				loading: false, saving: false, previewing: false, pasting: false,
+				showOutlines: true, applyConditions: false,
+				loading: false, saving: false, pasting: false,
 			}),
 			getters: {
 				catalogue: state => state.components,
@@ -109,10 +111,13 @@ export const useAdminPagesStore = {
                     this.applyFormDefaults()
                 },
                 async previewComponent(nodeId) {
+                    // L'aperçu API valide tout le document : nettoyer la copie évite
+                    // qu'une saisie de style en cours bloque les autres composants.
                     return application.api.post('/administrator/api/pages/canvas', { data: {
                         page_id: this.current.id, space_id: this.current.space_id,
-                        node_id: nodeId, locale: this.previewLocale, data: this.current.data,
-                    } })
+                        node_id: nodeId, locale: this.previewLocale,
+                        data: canvasDraft(this.current.data, { applyConditions: this.applyConditions }),
+                    } }, false, { silent: true })
                 },
                 async startNew(spaceId) {
                     await this.loadEditorContext(spaceId)
@@ -136,6 +141,15 @@ export const useAdminPagesStore = {
 					if (this.current.type === 2 && !this.current.data) this.current.data = emptyDocument()
 					this.selectedId = null
 					if (this.current.type === 1) this.activeTab = 'page'
+				},
+				clearSelection() {
+					this.selectedId = null
+				},
+				setOutlines(value) {
+					this.showOutlines = Boolean(value)
+				},
+				setConditions(value) {
+					this.applyConditions = Boolean(value)
 				},
 				selectNode(id, { showProperties = true } = {}) {
 					if (!findNode(this.current?.data, id)) return
@@ -373,19 +387,6 @@ export const useAdminPagesStore = {
 					if (selectedId && findNode(document, selectedId)) this.selectedId = selectedId
 					else if (this.selectedId && !findNode(document, this.selectedId)) this.selectedId = null
 					return true
-				},
-				async preview() {
-					if (!this.current || this.previewing) return null
-					this.previewing = true
-					try {
-						return await application.api.post('/administrator/api/pages/preview', {
-							data: {
-								page_id: this.current.id, space_id: this.current.space_id, type: this.current.type,
-								locale: this.previewLocale,
-								data: this.current.data, raw_html: this.current.raw_html, raw_scss: this.current.raw_scss,
-							},
-						})
-					} finally { this.previewing = false }
 				},
 				async save() {
 					if (!this.current || this.saving || !this.current.canEdit) return false

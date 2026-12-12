@@ -2,10 +2,9 @@
 
 `core.my-account`, dans la catégorie **Authentification** de l'éditeur de pages,
 affiche le compte de l'utilisateur connecté. Un visiteur déconnecté ne voit
-aucun contenu. Le canevas et l'aperçu fidèle montrent des exemples fictifs,
-sans lire les données personnelles de l'éditeur.
-Ils utilisent le même conteneur neutre que le rendu public, sans carte ni
-cadre ajouté au composant.
+aucun contenu. Le canevas montre des exemples fictifs, sans lire les données
+personnelles de l'éditeur. Il utilise le même conteneur neutre que le rendu
+public, sans carte ni cadre ajouté au composant.
 
 ## Options et interface
 

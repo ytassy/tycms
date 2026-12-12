@@ -32,7 +32,7 @@ document.onkeydown = function(e) {
 	if (e.key === 'Escape') {
 		// A confirmation can sit above an editor: only act on the front window.
 		if (document.querySelector('.popover.show')) return
-		const windows = [...document.querySelectorAll('.modal-backdrop, .page-preview-backdrop')]
+		const windows = [...document.querySelectorAll('.modal-backdrop')]
 		const front = windows.reduce((top, window) =>
 			!top || Number(getComputedStyle(window).zIndex) >= Number(getComputedStyle(top).zIndex) ? window : top, null)
 		const scope = front ?? document

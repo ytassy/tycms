@@ -8,6 +8,7 @@ Ce document présente uniquement les changements utiles aux utilisateurs de Tycm
 - Page dédiée `/mfa` après la connexion, avant l'ouverture de la session, et composant de page « Double authentification (MFA) » pour gérer ses moyens.
 - Réglages d'espace : MFA obligatoire, MFA facultative pour les connexions SSO, types de moyens autorisés et validation des adresses e-mail par lien.
 - Validation d'adresse par e-mail à l'inscription locale et SSO lorsque le fournisseur ne l'atteste pas, avec renvoi du lien à la connexion.
+- Éditeur de pages : interrupteurs « Contours » (activé par défaut) et « Conditions » (désactivé par défaut) dans la barre du canevas. « Conditions » applique ou ignore la visibilité par langue et par taille. La sélection utilise une ombre, sans bordure qui décale le rendu ; en rendu net, un survol affiche aussi une ombre bleue plus claire.
 
 
 ## Changements
@@ -16,11 +17,16 @@ Ce document présente uniquement les changements utiles aux utilisateurs de Tycm
 - Un changement d'adresse e-mail administratif exige `USERS_ADMIN` ; le champ est verrouillé sans ce droit.
 - Le canal « Récupération des comptes » devient « Sécurité des comptes » et porte aussi les codes MFA et les messages de validation d'adresse.
 - La réauthentification protège aussi la liaison SSO, la gestion du MFA et le changement de mot de passe lorsqu'un moyen MFA est actif. Le dialogue propose « Se reconnecter » : après connexion, vous revenez sur la page d'origine avec une confirmation récente.
+- Éditeur de pages : l'aperçu « Rendu fidèle » est retiré, le canevas interactif central devient le seul aperçu. Les pages en HTML brut ne sont plus prévisualisées dans l'atelier : enregistrez-les puis consultez le site.
 - Dataviz : les graphiques adoptent le thème par défaut d'ECharts 6. Les couleurs, la position de la légende et les marges des axes évoluent ; les données et les réglages existants restent inchangés.
 
 
 ## Corrections
 
+- Éditeur de pages : une valeur de style incomplète (par exemple une marge sans unité) n'ouvre plus de modale pendant la frappe. Le composant concerné affiche le champ et le format attendu dans le canevas, et la saisie continue.
+- Éditeur de pages : les erreurs d'aperçu serveur (composant à canevas API, liste de fichiers, choix des scénarios d'un bouton) restent dans le canevas. Seule la validation à l'enregistrement affiche encore une modale.
+- Éditeur de pages : le clic droit sur une colonne n'affiche plus le menu du navigateur en plus du menu de l'éditeur.
+- Éditeur de texte riche : la barre d'outils ne se colle plus en haut de la fenêtre après le collage d'un long document.
 - Éditeur de scénario : un enregistrement sans nom indique désormais que le nom du scénario est requis, au lieu d’un message de longueur sans champ. Les erreurs de validation serveur précisent aussi le champ concerné.
 - Administration : une confirmation demandée pendant un changement de page ou une opération en cours n'est plus perdue ; les boutons ne restent plus bloqués après une réponse manquée.
 - Un appel API sans réponse affiche désormais un message et abandonne (trente secondes pour une action courante, dix minutes pour une opération lourde), au lieu de laisser l'interface silencieuse.

@@ -101,14 +101,6 @@ class AdminPageController extends BaseController
         return new ApiResponse(['success' => true]);
     }
 
-    #[ControllerMethod(name: 'preview', path: 'preview', methods: [RequestMethod::POST])]
-    #[ControllerParam1(name: 'data', required: true, varType: VarType::JSON)]
-    public function preview(object $data): ApiResponse
-    {
-        $response = new ApiResponse($this->wfPage->preview($data));
-        return $response;
-    }
-
     #[ControllerMethod(name: 'validate_draft', path: 'validate-draft', methods: [RequestMethod::POST])]
     #[ControllerParam1(name: 'data', required: true, varType: VarType::JSON)]
     public function validate_draft(object $data): ApiResponse

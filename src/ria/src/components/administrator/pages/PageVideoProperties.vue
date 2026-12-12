@@ -23,7 +23,7 @@
 	<template v-else>
 		<label class="page-field">Identifiant de bibliothèque Bunny<input v-model.trim="node.props.library_id" inputmode="numeric" maxlength="15" class="form-control form-control-sm"></label>
 		<label class="page-field">Identifiant de vidéo Bunny<input v-model.trim="node.props.video_id" maxlength="100" class="form-control form-control-sm"></label>
-		<p class="small text-muted">Les clés de cette bibliothèque sont celles de la configuration Core du Space. Le lecteur apparaît dans le rendu fidèle et sur le site public.</p>
+		<p class="small text-muted">Les clés de cette bibliothèque sont celles de la configuration Core du Space. Le lecteur apparaît sur le site public.</p>
 	</template>
 </template>
 <script>

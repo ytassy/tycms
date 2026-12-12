@@ -1,7 +1,7 @@
 import { pageCatalogue } from './fixtures/pageCatalogue.js'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { visibleInLocale } from '../src/components/administrator/pages/pageVisibility.js'
+import { hiddenAtViewport, visibleInCanvas, visibleInLocale } from '../src/components/administrator/pages/pageVisibility.js'
 
 test('la visibilité de la page suit les langues sélectionnées', () => {
 	const node = languages => ({ props: { common: { languages } } })
@@ -11,6 +11,29 @@ test('la visibilité de la page suit les langues sélectionnées', () => {
 	assert.equal(visibleInLocale(node(['fr']), 'fr'), true)
 	assert.equal(visibleInLocale(node(['fr']), 'en'), false)
 	assert.equal(visibleInLocale(node(null), 'fr'), false)
+})
+
+test('les tailles masquées suivent le format sélectionné', () => {
+	const node = hidden => ({ props: { common: { hidden_at: hidden } } })
+
+	assert.equal(hiddenAtViewport(node(['lg']), 'md'), false)
+	assert.equal(hiddenAtViewport(node(['lg']), 'lg'), true)
+	assert.equal(hiddenAtViewport(node(['lg']), 'xl'), true)
+	assert.equal(hiddenAtViewport(node(['sm']), 'md'), true)
+	assert.equal(hiddenAtViewport(node(['sm']), 'xs'), false)
+	assert.equal(hiddenAtViewport(node([]), 'lg'), false)
+	assert.equal(hiddenAtViewport(node(['inconnue']), 'lg'), false)
+	assert.equal(hiddenAtViewport({ props: {} }, 'lg'), false)
+})
+
+test('le mode conditions peut ignorer visible, langues et tailles', () => {
+	const node = { props: { common: { visible: false, languages: ['en'], hidden_at: ['lg'] } } }
+
+	assert.equal(visibleInCanvas(node, 'fr', 'lg', true), false)
+	assert.equal(visibleInCanvas(node, 'fr', 'lg', false), true)
+	assert.equal(visibleInCanvas({ props: { common: { languages: ['en'] } } }, 'fr', 'md', true), false)
+	assert.equal(visibleInCanvas({ props: { common: { hidden_at: ['md'] } } }, 'fr', 'md', true), false)
+	assert.equal(visibleInCanvas({ props: { common: { hidden_at: ['md'] } } }, 'fr', 'sm', true), true)
 })
 
 test('le masquage manuel reste distinct du filtre de langue du canevas', async () => {
@@ -56,4 +79,22 @@ test('les commandes de visibilité restent dans le brouillon et respectent les �
 	store.current.canEdit = true
 	assert.equal(store.setNodeVisibility(row.id, 'false'), false)
 	assert.equal(store.setNodeVisibility('absent', false), false)
+})
+
+test('les modes du canevas ont les valeurs par défaut demandées', async () => {
+	const { createPinia, setActivePinia } = await import('pinia')
+	const { useAdminPagesStore } = await import('../src/stores/admin_pages.js')
+	setActivePinia(createPinia())
+	const store = useAdminPagesStore.get(null, {})()
+
+	assert.equal(store.showOutlines, true)
+	assert.equal(store.applyConditions, false)
+	store.setOutlines(false)
+	store.setConditions(true)
+	assert.equal(store.showOutlines, false)
+	assert.equal(store.applyConditions, true)
+	store.setOutlines(1)
+	store.setConditions(0)
+	assert.equal(store.showOutlines, true)
+	assert.equal(store.applyConditions, false)
 })

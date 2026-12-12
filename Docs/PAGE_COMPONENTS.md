@@ -348,8 +348,8 @@ sont définies par `getGeneralForm()` dans l’onglet Général, avec `core.swit
 et `core.localized_text`, en mode riche pour les mentions et les CGU. Ils
 réutilisent le formulaire commun en mode `condensed`, activé dans Général pour
 tous les composants déclaratifs, sans panneau Vue spécifique.
-Le canevas API et l’aperçu fidèle montrent un formulaire inerte ; le rendu
-public monte `page/Authentication.vue` avec son store `authentication`.
+Le canevas API montre un formulaire inerte ; le rendu public monte
+`page/Authentication.vue` avec son store `authentication`.
 JavaScript est nécessaire pour les actions locales. Aucun titre « Connexion »
 ou « Inscription » n’est ajouté au formulaire ou à son aperçu ; un titre peut
 être composé séparément dans la page.
@@ -471,18 +471,27 @@ que rendue avec une visibilité ou une liste fausse.
 
 ## Aperçus API dans le canevas
 
-`POST /administrator/api/pages/canvas` reçoit le brouillon complet, `page_id`,
+`POST /administrator/api/pages/canvas` reçoit le brouillon, `page_id`,
 `space_id`, `node_id` et `locale`. Il contrôle les droits, le Space, le document,
-les références et la langue avant de rendre le fragment, en respectant la
-visibilité de ses ancêtres. Les conditions de rôle sont ignorées dans ce mode
-éditorial : un composant réservé à un rôle que l'éditeur ne possède pas reste
-visible pour la sélection et la modification. Aucun identifiant de classe ni
-contexte client n'est exécuté. Le client temporise les requêtes et ignore les réponses périmées.
+les références et la langue avant de rendre le fragment. Quand le mode
+Conditions est actif, il respecte la visibilité des ancêtres ; quand il est
+ignoré, le client retire `visible` et `languages` de la copie envoyée. Les
+conditions de rôle sont toujours ignorées dans ce mode éditorial : un composant
+réservé à un rôle que l'éditeur ne possède pas reste visible pour la sélection
+et la modification. Aucun identifiant de classe ni contexte client n'est
+exécuté. Le client temporise les requêtes et ignore les réponses périmées.
 Il recharge le fragment lorsque le contenu du composant (descendants compris),
-la visibilité d'un ancêtre, la page, le Space, la langue ou la session d'édition
-change. Les modifications des autres composants ne déclenchent aucun appel ;
-une copie de l'arbre sans changement de ces données non plus. Le brouillon
-complet reste envoyé au serveur pour ses contrôles.
+la visibilité d'un ancêtre, la page, le Space, la langue, le mode Conditions ou
+la session d'édition change. Les modifications des autres composants ne
+déclenchent aucun appel ; une copie de l'arbre sans changement de ces données
+non plus.
+
+Les appels d'aperçu sont silencieux : une erreur est affichée dans la zone du
+composant, sans modale. Le client retire aussi de la copie les styles communs de
+nœud que le canevas Vue ignore déjà, afin qu'une valeur en cours de frappe ne
+bloque pas les autres fragments. La structure complète du document reste
+envoyée ; seuls les champs d'aperçu inutilisables sont retirés. La sauvegarde
+conserve sa validation stricte.
 
 Les réponses d’aperçu fournissent aussi `security_sources` depuis la
 configuration Sécurité du Space réel, pour les cadres, images, médias, styles
@@ -496,8 +505,7 @@ autorisés sont Mermaid et le fichier statique de mesure du canevas. Un
 la fenêtre exacte de l'iframe, son origine opaque, le jeton du document courant
 et un entier entre 24 et 100 000 pixels. Il retire son écouteur au démontage.
 Les marges, le padding et la bordure du `body` sont à zéro dans cet aperçu ; les
-styles configurés des composants restent appliqués. Le rendu fidèle complet
-conserve son espacement habituel et n'active pas le pont de mesure.
+styles configurés des composants restent appliqués.
 
 ## Enregistrement
 

@@ -118,7 +118,7 @@ final class PageTabsTest extends TestCase
         self::assertStringContainsString('Corps', $canvas);
         self::assertStringContainsString('Premier', $canvas);
 
-        // L’aperçu fidèle et le rendu public continuent d’appliquer le rôle.
+        // Le rendu public continue d’appliquer le rôle.
         self::assertStringNotContainsString('Corps', $renderer->render($page, 'fr')->getHtml());
     }
 

@@ -147,7 +147,7 @@ class PageRenderer extends BaseHelper
         $roles = $props->common->role_ids ?? [];
         // Le canevas d’édition doit toujours montrer le composant pour pouvoir
         // le sélectionner et le modifier, même si l’éditeur n’a pas le rôle choisi.
-        // L’aperçu fidèle et le site public conservent ce filtre.
+        // Le site public conserve ce filtre ; le canevas l’ignore.
         if ($this->renderMode === PageRenderMode::CANVAS || !is_array($roles) || $roles === []) return true;
         foreach ($roles as $roleId) {
             if (is_int($roleId) && $roleId > 0 && $this->coreAclHelper->hasGlobalRole($roleId, $page->space_id)) return true;

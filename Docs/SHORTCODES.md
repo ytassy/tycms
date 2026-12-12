@@ -114,7 +114,7 @@ en conservant les shortcodes tels quels. Il ne les convertit pas et ne fait
 aucun appel API pour leur affichage. Le composant Mermaid commun reste disponible
 pour le site public et les extensions qui choisissent de l'utiliser.
 
-L’aperçu fidèle conserve son iframe sans cadre de template. Il utilise
+L’iframe du canevas API conserve son document sans cadre de template. Elle utilise
 `sandbox="allow-scripts"`, sans `allow-same-origin`, formulaires ni navigation
 supérieure. Le document charge uniquement `mermaid/preview.mjs` et ses modules.
 Une CSP locale restreint les scripts au répertoire Mermaid, interdit les scripts
