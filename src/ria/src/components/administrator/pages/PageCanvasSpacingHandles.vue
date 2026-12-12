@@ -2,7 +2,7 @@
 	<div v-if="editable && handles.length" class="page-spacing-handles" aria-hidden="true">
 		<div v-for="handle in handles" :key="handle.key" class="page-spacing-handle"
 			:class="[`page-spacing-handle--${handle.kind}`, `page-spacing-handle--${handle.side}`]"
-			:style="[handle.style, previewStyle(handle)]" :title="label(handle)"
+			:style="handle.style" :title="label(handle)"
 			@pointerdown.prevent.stop="start(handle, $event)" @dragstart.prevent.stop />
 		<span v-if="drag" class="page-spacing-value" :style="valueStyle">{{ drag.previewValue }} px</span>
 	</div>
@@ -34,11 +34,6 @@ export default {
 	methods: {
 		label(handle) { return spacingHandleLabel(handle.kind, handle.side) },
 
-		previewStyle(handle) {
-			if (!this.drag || this.drag.key !== handle.key || this.drag.handle.kind === 'padding') return null
-			return { transform: `translate(${this.drag.dx}px, ${this.drag.dy}px)` }
-		},
-
 		valueStyle() {
 			return { left: `${this.drag.pointerX + 12}px`, top: `${this.drag.pointerY - 12}px` }
 		},
@@ -67,7 +62,7 @@ export default {
 			this.drag = {
 				handle, key, startX: event.clientX, startY: event.clientY,
 				startValue, pointerId: event.pointerId, handleElement: event.currentTarget,
-				dx: 0, dy: 0, previewValue: startValue, moved: false,
+				previewValue: startValue, moved: false,
 				pointerX: event.clientX, pointerY: event.clientY,
 			}
 			event.currentTarget.setPointerCapture?.(event.pointerId)
@@ -89,17 +84,15 @@ export default {
 				dy: event.clientY - this.drag.startY,
 				step: event.shiftKey ? 10 : 1,
 			})
-			this.drag.dx = event.clientX - this.drag.startX
-			this.drag.dy = event.clientY - this.drag.startY
 			this.drag.pointerX = event.clientX
 			this.drag.pointerY = event.clientY
 			this.drag.previewValue = value
 			this.drag.moved = this.drag.moved || value !== this.drag.startValue
-			if (this.drag.handle.kind === 'padding') {
-				this.store.setSpacingPreview({
-					nodeId: this.node.id, kind: 'padding', side: this.drag.handle.side, value,
-				})
-			}
+			// Aperçu uniquement : la valeur n'est écrite qu'au relâchement.
+			this.store.setSpacingPreview({
+				nodeId: this.node.id, kind: this.drag.handle.kind,
+				side: this.drag.handle.side, value,
+			})
 		},
 
 		end(event) {

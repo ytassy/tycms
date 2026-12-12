@@ -109,7 +109,7 @@
 // Repères d’espacement, uniquement en rendu net.
 .page-spacing-overlay { position: absolute; z-index: 3; inset: 0; overflow: visible; pointer-events: none; }
 .page-spacing-zone { position: absolute; pointer-events: none; }
-.page-spacing-zone--margin { background: rgb(56 189 248 / 26%); }
+.page-spacing-zone--margin { background: rgb(56 189 248 / 26%); pointer-events: auto; }
 .page-spacing-zone--padding { background: rgb(167 139 250 / 28%); }
 .page-spacing-handles { position: absolute; z-index: 5; inset: 0; overflow: visible; pointer-events: none; }
 .page-spacing-handle { position: absolute; pointer-events: auto; touch-action: none; border-radius: 2px; opacity: .8; }

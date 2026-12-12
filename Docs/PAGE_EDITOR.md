@@ -321,9 +321,11 @@ Quand « Marges » est actif et qu'un nœud est sélectionné, des poignées de
 redimensionnement apparaissent : bleues à 6 px au-delà du bord extérieur de
 chaque marge, bordure comprise, violettes collées au contenu pour les paddings.
 Les quatre barres de marge existent même quand la marge n'est pas encore saisie.
-Pendant le glissement, la poignée se décale avec la souris et une bulle affiche
-la valeur ; pour un padding, la zone violette suit aussi le geste, mais le
-contenu n'est réellement déplacé qu'au relâchement. Échap annule, Maj utilise un
+La zone bleue est cliquable : elle sélectionne le nœud qui porte la marge, pas
+son parent.
+Pendant le glissement, la poignée et la zone colorée suivent la souris — bleue
+pour une marge, violette pour un padding — et une bulle affiche la valeur. Le
+document, lui, n'est écrit qu'au relâchement. Échap annule, Maj utilise un
 pas de 10 px et les valeurs restent des pixels entiers (0 à 9999). Les marges
 restent positives ; une barre à marge zéro permet d'en créer une. Une valeur
 existante en `rem`, `em` ou `%` est convertie en pixels au premier relâchement.
