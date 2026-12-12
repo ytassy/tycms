@@ -25,6 +25,8 @@ final class LogRecord
             // notification et du CRON : valeurs contrôlées par le code, jamais
             // une entrée utilisateur.
             'event_type', 'channel', 'listener', 'extension', 'hook',
+            // Fournisseur d'un envoi externe (smsfactor, ovh...), choisi par la configuration.
+            'provider',
         ] as $key) {
             $value = $values[$key] ?? null;
             if (is_string($value) && preg_match('/\A[a-zA-Z0-9_.\[\]-]{1,100}\z/', $value)) $result[$key] = $value;
@@ -38,7 +40,8 @@ final class LogRecord
         }
 
         // Diagnostics réseau numériques seulement : aucun corps ni en-tête distant.
-        foreach (['http_status' => [100, 599], 'curl_errno' => [1, 999], 'deleted' => [0, 10_000_000]] as $key => [$min, $max]) {
+        // `sms_status` est le statut applicatif renvoyé par un fournisseur SMS.
+        foreach (['http_status' => [100, 599], 'curl_errno' => [1, 999], 'deleted' => [0, 10_000_000], 'sms_status' => [-100, 100]] as $key => [$min, $max]) {
             $value = $values[$key] ?? null;
             if (is_int($value) && $value >= $min && $value <= $max) $result[$key] = $value;
         }

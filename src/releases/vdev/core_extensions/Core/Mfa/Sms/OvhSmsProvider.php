@@ -31,7 +31,7 @@ final class OvhSmsProvider implements SmsProvider
         $service = trim((string) ($configuration['service'] ?? ''));
         $sender = trim((string) ($configuration['sender'] ?? ''));
         if ($applicationKey === '' || $applicationSecret === '' || $consumerKey === '' || $service === '') {
-            throw new \RuntimeException('SMS_OVH_CONFIG_MISSING');
+            throw new SmsProviderException('SMS_OVH_CONFIG_MISSING');
         }
 
         $time = $this->serverTime($base);
@@ -58,7 +58,10 @@ final class OvhSmsProvider implements SmsProvider
         ], $body);
 
         if ($response['status'] < 200 || $response['status'] >= 300) {
-            throw new \RuntimeException('SMS_OVH_HTTP_' . $response['status']);
+            throw new SmsProviderException(
+                'SMS_OVH_HTTP_' . $response['status'],
+                (int) $response['status'],
+            );
         }
 
         return true;
@@ -68,7 +71,7 @@ final class OvhSmsProvider implements SmsProvider
     {
         $response = $this->client->request('GET', $base . '/auth/time');
         if ($response['status'] !== 200 || preg_match('/\A[0-9]{9,11}\z/D', trim($response['body'])) !== 1) {
-            throw new \RuntimeException('SMS_OVH_TIME_INVALID');
+            throw new SmsProviderException('SMS_OVH_TIME_INVALID', (int) $response['status']);
         }
 
         return (int) trim($response['body']);

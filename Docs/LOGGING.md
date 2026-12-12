@@ -77,11 +77,12 @@ Le contexte n'accepte que les IDs entiers positifs `space_id`, `user_id`,
 valeurs techniques courtes pour
 `route`, `method`, `mode`, `kind`, `source`, `pattern`, `auth_method`,
 `google_error`, `google_reason`, `google_operation`, `event_type`, `channel`,
-`listener`, `extension`, `hook`. Les autres champs sont écartés ; aucun objet
-métier ou objet Request n'est sérialisé. Les diagnostics réseau acceptent aussi
-`http_status` entier de 100 à 599, `curl_errno` entier de 1 à 999 et `deleted`
-entier de 0 à 10 000 000 pour un compteur de purge ; les chaînes et valeurs
-hors bornes sont écartées. Pour Google,
+`listener`, `extension`, `hook`, `provider`. Les autres champs sont écartés ;
+aucun objet métier ou objet Request n'est sérialisé. Les diagnostics réseau
+acceptent aussi `http_status` entier de 100 à 599, `curl_errno` entier de 1 à
+999, `sms_status` entier de -100 à 100 pour le statut applicatif d'un
+fournisseur SMS et `deleted` entier de 0 à 10 000 000 pour un compteur de purge ;
+les chaînes et valeurs hors bornes sont écartées. Pour Google,
 `google_error` est un code interne stable, `google_reason` la raison technique
 bornée et `google_operation` le nom court de l'action ; le message brut du
 fournisseur n'est jamais copié dans le journal. Exception ciblée :
@@ -205,6 +206,7 @@ avec ses seules métadonnées techniques.
 | `ai` | Erreurs réseau, HTTP et formats de réponses ; batch distant en échec ou annulé. Voir [le diagnostic IA](AI.md#diagnostiquer-les-erreurs). |
 | `system.update` | Demandes ROOT de téléchargement, préparation, reset et nettoyage en INFO (`UPDATE_*_REQUESTED`) ; échecs correspondants et recherche en WARNING (`UPDATE_*_FAILED`), configuration invalide en ERROR (`UPDATE_CONFIGURATION_INVALID`). Aucune version fournie, URL ou lien secret n'est enregistré. |
 | `mail` | Récupération : `PASSWORD_RESET_MAIL_FAILED` / `PASSWORD_RESET_MAIL_NOT_SENT`. Bienvenue : `WELCOME_MAIL_FAILED` / `WELCOME_MAIL_NOT_SENT`, avec la clé de modèle contrôlée dans `kind`. Essais SMTP et habillage : `SMTP_TEST_FAILED` / `SMTP_TEST_NOT_SENT`, `TEMPLATE_TEST_MAIL_FAILED` / `TEMPLATE_TEST_MAIL_NOT_SENT`. Exceptions en ERROR avec leurs causes internes ; retour `false` en WARNING, envoi désactivé inclus. Aucun destinataire, contenu, jeton ou réglage SMTP n'est ajouté. |
+| `mfa` | Échecs d'envoi du code MFA : `MFA_SMS_SEND_FAILED` en WARNING avec `provider`, `reason` stable, `http_status` et `sms_status` éventuel ; `MFA_SMS_NOT_SENT` quand le fournisseur refuse l'envoi sans erreur. Aucun numéro, code, jeton ni corps ou message distant n'est ajouté. |
 | `fonts` | `FONT_INSTALL_FAILED` et `FONT_CATALOG_REFRESH_FAILED` en WARNING avec les causes internes et le Space concerné ; aucun nom soumis ni URL de téléchargement. |
 | `media` | Échecs de stockage qualifiés par `MediaHelper`, conservés par `WFMedia` et les validations de sélection : `MEDIA_ROOT_UNAVAILABLE`, `MEDIA_DIRECTORY_CREATE_FAILED`, `MEDIA_UPLOAD_WRITE_FAILED`, `MEDIA_REPLACE_PREPARE_FAILED`, `MEDIA_REPLACE_FAILED`, `MEDIA_RENAME_FAILED`, `MEDIA_MOVE_FAILED`, `MEDIA_DELETE_FAILED`, `MEDIA_EDIT_WRITE_FAILED`, en ERROR. `MEDIA_RESTORE_FAILED` signale séparément une compensation qui a échoué. Seul le Space est ajouté, sans chemin ni nom ou contenu de fichier. |
 | `space` | Création/réservation du dossier média impossible : `SPACE_MEDIA_DIRECTORY_CREATE_FAILED` / `SPACE_MEDIA_DESTINATION_FAILED` en WARNING. Renommage/restauration impossible : `SPACE_MEDIA_RENAME_FAILED` / `SPACE_MEDIA_RESTORE_FAILED` en ERROR. `SPACE_MEDIA_RENAMED` en INFO est émis uniquement après le commit explicite du WF. |

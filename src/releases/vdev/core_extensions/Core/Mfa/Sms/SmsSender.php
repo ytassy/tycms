@@ -46,6 +46,18 @@ class SmsSender extends BaseHelper
             }
 
             return $sent;
+        } catch (SmsProviderException $error) {
+            // Statut HTTP, fournisseur et statut applicatif aident au diagnostic,
+            // sans numéro, code, jeton ni corps de réponse.
+            $this->logWarning('L’envoi du code MFA par SMS a échoué.', [
+                'space_id' => $spaceId,
+                'provider' => $configuration['provider'] ?? null,
+                'reason' => $error->reason,
+                'http_status' => $error->httpStatus,
+                'sms_status' => $error->providerStatus,
+            ], 'MFA_SMS_SEND_FAILED', 'mfa');
+
+            return false;
         } catch (Throwable $error) {
             // Le message des adaptateurs est un code stable, jamais une réponse brute.
             $this->logWarning('L’envoi du code MFA par SMS a échoué.', [

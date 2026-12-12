@@ -620,9 +620,14 @@ interface SmsProvider
 
 Deux implémentations sans SDK :
 
-- `SmsFactorProvider` : POST HTTPS JSON sur l'API SMS Factor, en-tête
-  `Authorization: Bearer`, expéditeur configuré. Le contrat exact (URL, corps,
-  réponse) est figé avec la documentation fournisseur au moment du lot.
+- `SmsFactorProvider` : POST HTTPS JSON sur `https://api.smsfactor.com/send`,
+  en-tête `Authorization: Bearer`. Le corps suit le contrat « campagne » de la
+  documentation et du SDK PHP officiels : `sms.message` (`text`, `pushtype`
+  `alert`, `sender` facultatif) et `sms.recipients.gsm[].value`, numéro E.164
+  sans `+`. Un statut applicatif négatif est traduit en code stable
+  (`SMS_FACTOR_AUTHENTICATION_FAILED`, `SMS_FACTOR_INVALID_REQUEST`,
+  `SMS_FACTOR_INSUFFICIENT_CREDITS`, `SMS_FACTOR_UNKNOWN`, `SMS_FACTOR_REJECTED`) ;
+  `-8` (campagne en modération) est accepté sans renvoi.
 - `OvhSmsProvider` : POST sur `/sms/{service}/jobs`, en-tête
   `X-Ovh-Application`, `X-Ovh-Consumer`, `X-Ovh-Timestamp`, signature
   `$1$sha1(secret + consumer + méthode + URL + corps + timestamp)` ; heure
@@ -633,8 +638,9 @@ Règles communes :
 - HTTPS obligatoire, TLS vérifié, redirections refusées, délai de 8 secondes.
 - Numéro normalisé E.164 (`+` puis 8 à 15 chiffres) ; sinon refus explicite.
 - Aucun code, numéro complet, jeton ou corps de réponse dans les journaux.
-- Un échec renvoie un message générique ; le code d'échec stable et le statut
-  HTTP assaini vont dans le journal.
+- Un échec renvoie un message générique ; le fournisseur, le code d'échec
+  stable, le statut HTTP et le statut applicatif numérique éventuel vont dans
+  le journal.
 - Jamais de nouvel essai automatique dans la requête de connexion : un renvoi
   est une action explicite de l'utilisateur, plafonnée.
 

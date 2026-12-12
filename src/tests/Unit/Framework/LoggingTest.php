@@ -88,22 +88,42 @@ final class LoggingTest extends TestCase
         $logger = $this->logger();
         $logger->log('WARNING', 'mfa', 'MFA_SMS_SEND_FAILED', 'Envoi SMS échoué.', [
             'space_id' => 2,
-            'reason' => 'SMS_FACTOR_HTTP_500',
+            'provider' => 'smsfactor',
+            'reason' => 'SMS_FACTOR_INVALID_REQUEST',
+            'http_status' => 200,
+            'sms_status' => -7,
             'email' => 'private@example.test',
             'token' => 'secret-token',
         ]);
         $entry = $logger->reader()->page([])['entries'][0];
-        self::assertSame(['space_id' => 2, 'reason' => 'SMS_FACTOR_HTTP_500'], $entry['context']);
+        self::assertSame([
+            'space_id' => 2,
+            'provider' => 'smsfactor',
+            'reason' => 'SMS_FACTOR_INVALID_REQUEST',
+            'http_status' => 200,
+            'sms_status' => -7,
+        ], $entry['context']);
         $json = json_encode($entry);
         self::assertStringNotContainsString('private@example.test', $json);
         self::assertStringNotContainsString('secret-token', $json);
 
+        // Un motif de refus brut, un fournisseur inconnu et un statut hors bornes
+        // restent hors du journal.
         $logger->log('WARNING', 'mfa', 'MFA_SMS_SEND_FAILED', 'Envoi SMS échoué.', [
+            'provider' => 'fournisseur avec espaces',
             'reason' => 'Réponse brute du fournisseur avec un token secret',
+            'http_status' => 999,
+            'sms_status' => -500,
         ]);
         $entries = $logger->reader()->page(['levels' => ['WARNING']])['entries'];
         self::assertSame([], $entries[0]['context']);
-        self::assertSame(['space_id' => 2, 'reason' => 'SMS_FACTOR_HTTP_500'], $entries[1]['context']);
+        self::assertSame([
+            'space_id' => 2,
+            'provider' => 'smsfactor',
+            'reason' => 'SMS_FACTOR_INVALID_REQUEST',
+            'http_status' => 200,
+            'sms_status' => -7,
+        ], $entries[1]['context']);
     }
 
     public function testRetentionCanBeChangedForErrorWithoutChangingOtherLevels(): void

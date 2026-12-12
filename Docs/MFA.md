@@ -304,10 +304,13 @@ Codes stables : `MFA_CHALLENGE_FAILED`, `MFA_LOCKED`, `MFA_FACTOR_ENABLED`,
 Événements : `core.user.mfa.enabled`, `core.user.mfa.disabled`,
 `core.user.mfa.reset`, `core.user.email.changed`. Aucun code, secret, numéro
 complet, adresse complète ni réponse distante brute n'est journalisé.
-`MFA_SMS_SEND_FAILED` conserve un champ `reason` limité à un code d'adaptateur
-stable (`SMS_FACTOR_HTTP_500`, `SMS_OVH_*`, `SMS_HTTP_*`, etc.). Le journal
-applique une liste blanche de contexte : les clés inconnues et les messages
-bruts sont écartés.
+`MFA_SMS_SEND_FAILED` conserve le fournisseur (`provider`), un champ `reason`
+limité à un code d'adaptateur stable (`SMS_FACTOR_AUTHENTICATION_FAILED`,
+`SMS_FACTOR_INVALID_REQUEST`, `SMS_FACTOR_INSUFFICIENT_CREDITS`,
+`SMS_FACTOR_UNKNOWN`, `SMS_FACTOR_REJECTED`, `SMS_FACTOR_HTTP_*`, `SMS_OVH_*`,
+`SMS_HTTP_*`, etc.), le statut HTTP `http_status` et, si le fournisseur en
+renvoie un, son statut applicatif `sms_status`. Le journal applique une liste
+blanche de contexte : les clés inconnues et les messages bruts sont écartés.
 
 ## Tests
 

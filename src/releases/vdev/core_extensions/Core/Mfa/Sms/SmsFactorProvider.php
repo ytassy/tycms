@@ -7,13 +7,40 @@ namespace YTassy\Tycms\CoreExts\Core\Mfa\Sms;
 /**
  * Adaptateur SMS Factor.
  *
- * Le contrat exact de l'API (URL, corps, code de succès) est isolé ici pour
- * pouvoir être ajusté sans toucher au workflow MFA. Le jeton reste déchiffré
- * uniquement le temps de l'appel.
+ * Le contrat de l'API vient de la documentation fournisseur et du SDK PHP
+ * officiel : un envoi unique est décrit comme une campagne à un destinataire.
+ * Le jeton reste déchiffré uniquement le temps de l'appel.
  */
 final class SmsFactorProvider implements SmsProvider
 {
     public const ENDPOINT = 'https://api.smsfactor.com/send';
+
+    /** Statut applicatif d'une campagne acceptée mais en modération. */
+    private const STATUS_MODERATION = -8;
+
+    /**
+     * Type d'envoi SMS Factor.
+     *
+     * `alert` est le SMS d'alerte, c'est-à-dire transactionnel (code de
+     * connexion) : il n'est pas soumis aux horaires et à la mention STOP du
+     * SMS marketing, qui correspond à `marketing`.
+     */
+    private const PUSHTYPE_TRANSACTIONAL = 'alert';
+
+    /**
+     * Statuts applicatifs négatifs traduits en codes stables.
+     *
+     * -2 (XML), -6 (JSON) et -7 (données) signifient tous « Invalid Request ».
+     * Un statut inconnu reste générique : aucune valeur distante n'est copiée.
+     */
+    private const STATUS_REASONS = [
+        -1 => 'SMS_FACTOR_AUTHENTICATION_FAILED',
+        -2 => 'SMS_FACTOR_INVALID_REQUEST',
+        -3 => 'SMS_FACTOR_INSUFFICIENT_CREDITS',
+        -6 => 'SMS_FACTOR_INVALID_REQUEST',
+        -7 => 'SMS_FACTOR_INVALID_REQUEST',
+        -99 => 'SMS_FACTOR_UNKNOWN',
+    ];
 
     public function __construct(private readonly SmsHttpClient $client)
     {
@@ -24,35 +51,64 @@ final class SmsFactorProvider implements SmsProvider
         $token = trim((string) ($configuration['token'] ?? ''));
         $sender = trim((string) ($configuration['sender'] ?? ''));
         if ($token === '') {
-            throw new \RuntimeException('SMS_FACTOR_TOKEN_MISSING');
+            throw new SmsProviderException('SMS_FACTOR_TOKEN_MISSING');
         }
 
-        $sms = [
-            // SMS Factor attend le numéro sans le « + » dans son API JSON.
-            'to' => ltrim($recipient, '+'),
-            'text' => $message,
-        ];
+        // Le message porte le texte, le type de push et l'expéditeur ; les
+        // destinataires sont des numéros E.164 sans le « + ».
+        $messagePart = ['text' => $message, 'pushtype' => self::PUSHTYPE_TRANSACTIONAL];
         if ($sender !== '') {
-            $sms['sender'] = $sender;
+            $messagePart['sender'] = $sender;
         }
 
-        $body = json_encode(['sms' => [$sms]], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+        $body = json_encode([
+            'sms' => [
+                'message' => $messagePart,
+                'recipients' => ['gsm' => [['value' => ltrim($recipient, '+')]]],
+            ],
+        ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+
         $response = $this->client->request('POST', self::ENDPOINT, [
             'Authorization: Bearer ' . $token,
             'Content-Type: application/json',
             'Accept: application/json',
         ], $body);
 
-        if ($response['status'] < 200 || $response['status'] >= 300) {
-            throw new \RuntimeException('SMS_FACTOR_HTTP_' . $response['status']);
+        $httpStatus = (int) $response['status'];
+
+        // L'API répond souvent 200 avec un statut applicatif négatif, mais un
+        // refus HTTP peut porter le même corps : lire le JSON avant le code HTTP.
+        $status = self::applicationStatus($response['body']);
+        if ($status !== null && $status < 0) {
+            // -8 : campagne en modération ; le SMS part, un renvoi créerait un doublon.
+            if ($status === self::STATUS_MODERATION) {
+                return true;
+            }
+
+            throw new SmsProviderException(
+                self::STATUS_REASONS[$status] ?? 'SMS_FACTOR_REJECTED',
+                $httpStatus,
+                $status,
+            );
         }
 
-        // Certaines réponses conservent un statut applicatif dans le JSON.
-        $decoded = json_decode($response['body'], true);
-        if (is_array($decoded) && isset($decoded['status']) && is_int($decoded['status']) && $decoded['status'] < 0) {
-            throw new \RuntimeException('SMS_FACTOR_STATUS_' . $decoded['status']);
+        if ($httpStatus < 200 || $httpStatus >= 300) {
+            throw new SmsProviderException('SMS_FACTOR_HTTP_' . $httpStatus, $httpStatus);
         }
 
         return true;
+    }
+
+    /** Statut applicatif du JSON, sans dépendre du code HTTP ni du type exact. */
+    private static function applicationStatus(string $body): ?int
+    {
+        $decoded = json_decode($body, true);
+        if (!is_array($decoded) || !array_key_exists('status', $decoded)) {
+            return null;
+        }
+
+        $status = filter_var($decoded['status'], FILTER_VALIDATE_INT);
+
+        return $status === false ? null : $status;
     }
 }
