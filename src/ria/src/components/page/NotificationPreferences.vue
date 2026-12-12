@@ -1,11 +1,5 @@
 <template>
     <div class="notification-preferences">
-        <!--
-            Les pages publiques n'ont pas la racine App.vue : sans ce montage,
-            les messages d'erreur et les confirmations communs ne s'afficheraient
-            pas, alors que le client API les déclenche déjà.
-        -->
-        <AppDialogs />
         <p v-if="!authenticated" class="text-body-secondary">
             Connectez-vous pour gérer vos préférences de notifications.
         </p>
@@ -389,8 +383,6 @@
 </template>
 
 <script>
-import AppDialogs from '../common/AppDialogs.vue'
-
 const TEST_ERRORS = {
     http_error: 'Le service distant a refusé le message.',
     secret_invalid: 'Le secret enregistré est illisible ; ressaisissez-le.',
@@ -422,7 +414,6 @@ const EMPTY_FORM = {
 }
 
 export default {
-    components: { AppDialogs },
     props: { authenticated: Boolean },
     data() {
         return {

@@ -1,6 +1,5 @@
 <template>
     <template v-if="authenticated">
-        <common_app />
         <p v-if="loading" role="status">Chargement du compte…</p>
         <div v-else-if="loadError" class="alert alert-warning" role="alert">
             {{ loadError }} <button type="button" class="btn btn-link" @click="load">Réessayer</button>

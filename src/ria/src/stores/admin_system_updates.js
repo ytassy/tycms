@@ -17,7 +17,7 @@ export const useAdminSystemUpdatesStore = {
 					this.checking = true
 					try {
 						const payload = this.context?.simulation_allowed ? { sourceVersion } : {}
-						this.result = await application.api.post('/administrator/api/system-updates/check', payload)
+						this.result = await application.api.post('/administrator/api/system-updates/check', payload, false, { longRequest: true })
 					} finally {
 						this.checking = false
 					}
@@ -30,7 +30,7 @@ export const useAdminSystemUpdatesStore = {
 					this.downloaded = null
 					this.prepared = null
 					try {
-						await application.api.post('/administrator/api/system-updates/reset', {})
+						await application.api.post('/administrator/api/system-updates/reset', {}, false, { longRequest: true })
 						// L'état de nettoyage et les sauvegardes restantes ont changé.
 						this.context = await application.api.get('/administrator/api/system-updates')
 						return true
@@ -42,7 +42,7 @@ export const useAdminSystemUpdatesStore = {
 					if (this.checking || this.downloading || this.preparing || this.resetting || this.cleaning) return false
 					this.cleaning = true
 					try {
-						await application.api.post('/administrator/api/system-updates/cleanup', {})
+						await application.api.post('/administrator/api/system-updates/cleanup', {}, false, { longRequest: true })
 						this.prepared = null
 						this.context = await application.api.get('/administrator/api/system-updates')
 						return true
@@ -57,7 +57,7 @@ export const useAdminSystemUpdatesStore = {
 					if (receipt.simulation) payload.sourceVersion = receipt.source_version
 					this.preparing = true
 					try {
-						this.prepared = await application.api.post('/administrator/api/system-updates/prepare', payload)
+						this.prepared = await application.api.post('/administrator/api/system-updates/prepare', payload, false, { longRequest: true })
 					} finally {
 						this.preparing = false
 					}
@@ -71,7 +71,7 @@ export const useAdminSystemUpdatesStore = {
 					this.downloaded = null
 					this.downloading = true
 					try {
-						this.downloaded = await application.api.post('/administrator/api/system-updates/download', payload)
+						this.downloaded = await application.api.post('/administrator/api/system-updates/download', payload, false, { longRequest: true })
 					} finally {
 						this.downloading = false
 					}

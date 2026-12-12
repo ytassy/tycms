@@ -942,7 +942,10 @@ le cycle d'une requête.
 
 ## Frontend Vue et stores
 
-Le frontend utilise Vue 3 et Pinia. Les composants présentent les données ;
+Le frontend utilise Vue 3 et Pinia. Une page ne crée qu'un contexte applicatif
+et qu'une Pinia, partagés par toutes ses racines Vue ; les stores sont résolus
+par le contexte et jamais par la Pinia « active » de Pinia. Un seul hôte de
+dialogues est monté par page. Les composants présentent les données ;
 les stores métier portent l'état partagé et les appels API. Le
 [guide frontend](FRONTEND.md) détaille les factories de stores, le mixin global,
 les modales d'attente/succès, les confirmations asynchrones, les classes

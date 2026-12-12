@@ -27,7 +27,10 @@ export const useAdminMediasStore = {
 					data.append('path', path)
 					data.append('overwrite', String(overwrite))
 					data.append('file', file, file.name)
-					await application.api.post('/administrator/api/medias/upload', data, false, onProgress ? { onUploadProgress: onProgress } : {})
+					await application.api.post('/administrator/api/medias/upload', data, false, {
+						longRequest: true,
+						...(onProgress ? { onUploadProgress: onProgress } : {}),
+					})
 				},
 
 				async rename(spaceId, path, name) {

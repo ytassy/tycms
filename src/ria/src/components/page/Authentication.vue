@@ -1,5 +1,4 @@
 <template>
-    <common_app />
     <div class="authentication">
         <p v-if="!available" class="text-body-secondary" role="status">
             {{ register ? 'L’inscription est indisponible dans cet espace.' : 'Ce formulaire de connexion n’est pas configuré.' }}

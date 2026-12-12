@@ -15,6 +15,7 @@ export const useNotificationStore = {
             state: () => ({
                 items: [],
                 counts: { ...EMPTY_COUNTS },
+                countsLoading: false,
                 next: null,
                 loading: false,
                 loadingMore: false,
@@ -25,7 +26,7 @@ export const useNotificationStore = {
                     this.loading = true
                     this.error = ''
                     try {
-                        const result = await application.api.get('/notifications/api')
+                        const result = await application.api.get('/notifications/api', null, false, { silent: true })
                         this.items = result.items ?? []
                         this.counts = result.counts ?? { ...EMPTY_COUNTS }
                         this.next = result.next ?? null
@@ -42,7 +43,7 @@ export const useNotificationStore = {
                         const result = await application.api.get('/notifications/api', {
                             before: this.next.before,
                             beforeId: this.next.id,
-                        })
+                        }, false, { silent: true })
                         this.items.push(...(result.items ?? []))
                         this.counts = result.counts ?? this.counts
                         this.next = result.next ?? null
@@ -54,11 +55,18 @@ export const useNotificationStore = {
                 },
                 /** Relu régulièrement par le badge, sans charger la liste. */
                 async refreshCounts() {
+                    // Une requête à la fois : les relances du focus et du minuteur ne
+                    // doivent pas s'empiler derrière un serveur lent.
+                    if (this.countsLoading) return
+
+                    this.countsLoading = true
                     try {
-                        const result = await application.api.get('/notifications/api/count')
+                        const result = await application.api.get('/notifications/api/count', null, false, { silent: true })
                         this.counts = result.counts ?? this.counts
                     } catch (error) {
                         // Le badge est accessoire : un échec ne doit pas gêner la page.
+                    } finally {
+                        this.countsLoading = false
                     }
                 },
                 async markSeen(ids) {

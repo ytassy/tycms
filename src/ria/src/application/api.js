@@ -3,6 +3,15 @@
 
 import axios from "axios"
 
+// Délais maximaux : une action courante ne doit pas laisser l'interface muette,
+// et une opération lourde garde un plafond plus large sans bloquer indéfiniment.
+const REQUEST_TIMEOUT_MS = 30000
+const LONG_REQUEST_TIMEOUT_MS = 600000
+
+const resolveTimeout = (options) => options.longRequest === true
+	? LONG_REQUEST_TIMEOUT_MS
+	: (options.timeout ?? REQUEST_TIMEOUT_MS)
+
 const APImimeToExt = {
   'application/epub+zip':                      'epub',
   'application/pdf':                           'pdf',
@@ -44,8 +53,8 @@ export default {
 
 			//example : exampleApi.get(app),
 
-			get(url, params, fileResponseExptected = false){
-				return this.request(url, 'get', params, fileResponseExptected);
+			get(url, params, fileResponseExptected = false, options = {}){
+				return this.request(url, 'get', params, fileResponseExptected, options);
 			},
 
 			post(url, params, fileResponseExptected = false, options = {}){
@@ -69,15 +78,20 @@ export default {
 				}
 		
 				return new Promise((resolve, reject) => {
-					let appStore = app.stores.useAppStore();
+					// Le store vient du contexte de la page : la Pinia ne dépend pas de la
+					// dernière racine Vue montée. Le repli sert aux contextes réduits
+					// (tests, appels hors application) qui ne fournissent pas bindStore.
+					let appStore = app.bindStore === undefined
+						? app.stores.useAppStore()
+						: app.bindStore(app.stores.useAppStore);
 					let nextApiUi = appStore.nextApiUi;
-					if (nextApiUi != null) app.stores.useAppStore().showModaleWait();
-		
+					if (nextApiUi != null) appStore.showModaleWait();
+
 					let nextApiUiSuccess = () => {
 						if (nextApiUi != null) {
-							app.stores.useAppStore().hideModaleWait();
-							if (nextApiUi.useSuccessModale) app.stores.useAppStore().showModaleSuccess(nextApiUi.textConfirm);
-							else if (nextApiUi.textConfirm != "") app.stores.useAppStore().showModaleConfirm(nextApiUi.textConfirm);
+							appStore.hideModaleWait();
+							if (nextApiUi.useSuccessModale) appStore.showModaleSuccess(nextApiUi.textConfirm);
+							else if (nextApiUi.textConfirm != "") appStore.showModaleConfirm(nextApiUi.textConfirm);
 
 							appStore.resetNextApiUi();
 						}
@@ -86,7 +100,7 @@ export default {
 
 					let nextApiUiError = () => {
 						if (nextApiUi != null) {
-							app.stores.useAppStore().hideModaleWait();
+							appStore.hideModaleWait();
 
 							appStore.resetNextApiUi();
 						}
@@ -119,8 +133,26 @@ export default {
 						}
 					}
 
+					// Un échec sans réponse structurée ne doit pas rester invisible : c'est
+					// ce silence qui faisait croire à des boutons « morts ».
+					let reportFailure = (error) => {
+						if (silent) return
+
+						let message = error?.response?.data?.message
+
+						if (typeof message === 'string' && message !== '') {
+							appStore.showModaleError(message)
+						} else if (!error?.response || error?.code === 'ECONNABORTED') {
+							appStore.showModaleError('Le serveur ne répond pas. Vérifiez la connexion puis rechargez la page.')
+						}
+					}
+
 		
-					if (method == 'get') axios.get(url, axiosGetParams)
+					if (method == 'get') axios.get(url, {
+						...axiosGetParams,
+						timeout: resolveTimeout(options),
+						...(options.signal ? { signal: options.signal } : {}),
+					})
 						.then(function (response) {
 							
 							if (isMessageOrErrorResponse(response.data))
@@ -152,8 +184,8 @@ export default {
 							nextApiUiError();
 							if (isMessageOrErrorResponse(error.response?.data)) {
 								processMessageOrErrorResponse(error.response.data);
-							} else if (error.response?.data?.message) {
-								appStore.showModaleError(error.response.data.message);
+							} else {
+								reportFailure(error);
 							}
 							reject(error);
 						})
@@ -165,8 +197,13 @@ export default {
 					const postOptions = csrfToken && new URL(url, window.location.href).origin === window.location.origin
 						? { ...options, headers: { ...options.headers, 'X-CSRF-Token': csrfToken } }
 						: options
+					const postRequestOptions = {
+						...postOptions,
+						timeout: resolveTimeout(options),
+						...(options.signal ? { signal: options.signal } : {}),
+					}
 
-					if (method == 'post') axios.post(url, formData, postOptions)
+					if (method == 'post') axios.post(url, formData, postRequestOptions)
 						.then(function (response) {
 							if (isMessageOrErrorResponse(response.data))
 							{
@@ -184,7 +221,7 @@ export default {
 							console.log(error);
 							nextApiUiError();
 
-							if (!silent && error.response?.data?.message) appStore.showModaleError(error.response.data.message)
+							reportFailure(error);
 							reject(error);
 						})
 						.finally(function () {

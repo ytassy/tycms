@@ -1,5 +1,5 @@
 import { createApp } from 'vue'
-import { applicationKey, createApplicationContext } from './context'
+import { applicationKey, getPageApplication } from './context'
 import { registerStores } from './stores'
 import { registerMixin } from './mixin'
 import { registerDirectives } from './directives'
@@ -32,10 +32,10 @@ export function mountPublicPageComponents() {
 				'global',
 			)
 
-			// Les composants de page sont des racines Vue distinctes.
-			// Installer leur dictionnaire, leur contexte API et tous les registres communs.
+			// Les composants de page sont des racines Vue distinctes, mais elles
+			// partagent le contexte et la Pinia de la page : un seul état applicatif.
 			app.use(createLanguageI18n(globalConfiguration))
-			const application = createApplicationContext(globalConfiguration)
+			const application = getPageApplication(globalConfiguration)
 			registerStores(app, application)
 			app.provide(applicationKey, application)
 			registerDirectives(app, application)

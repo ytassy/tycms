@@ -9,7 +9,7 @@ export const useExampleStore = {
 			}),
 
 			getters: {
-				app: () => application.stores.useAppStore(),
+				app: () => application.bindStore(application.stores.useAppStore),
 			},
 
 			actions: {

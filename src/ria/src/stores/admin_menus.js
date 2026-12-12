@@ -11,7 +11,7 @@ export const useAdminMenusStore = {
 	}),
 
 	getters: {
-		app: () => application.stores.useAppStore(),
+		app: () => application.bindStore(application.stores.useAppStore),
 
 		menuList: (state) => Object.entries(state.menus ?? {}).flatMap(([spaceId, menus]) =>
 			Object.values(menus ?? {}).map(menu => ({

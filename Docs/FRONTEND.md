@@ -50,8 +50,8 @@ avec le runtime partagé et les points d’enregistrement de `@tycms/api`.
 Les pages RIA enregistrées par une extension reçoivent les mêmes mixins,
 directives, composants et factories de stores que les pages Core.
 Voir le [contrat des extensions](EXTENSIONS.md) pour les builds, l’Import Map,
-les stores et le développement Docker. Les instances de contexte et de Pinia
-restent distinctes entre racines.
+les stores et le développement Docker. Une page ne crée qu'un contexte et
+qu'une Pinia, partagés par toutes ses racines.
 
 ## URL des assets Core
 
@@ -125,13 +125,15 @@ les autres permissions.
 
 En Composition API, utiliser `useApplication()` depuis
 [`application/context.js`](../src/ria/src/application/context.js) pour
-retrouver le même contexte injecté. Chaque racine `[data-vue-app]` crée son
-contexte et ses stores ; le bus et l'état Pinia ne sont pas partagés implicitement
-entre deux racines distinctes. Les racines publiques de composants de page
-(`data-page-vue`) disposent elles aussi de leur propre contexte, de leurs stores,
-du mixin, des directives et des composants globaux communs ; leurs appels
-utilisent le client API et son CSRF. Chaque racine Vue enregistre ses propres
-directives avant son montage ; elles ne sont pas héritées d’une autre racine. `conf` expose `getSpace()`, `getUser()`,
+retrouver le même contexte injecté. Une page crée **un seul contexte applicatif
+et une seule Pinia**, partagés par toutes ses racines Vue (`data-vue-app` et
+`data-page-vue`) : le bus, le client API et l'état des stores sont donc communs
+à la page. Un store est résolu par le contexte (`application.bindStore(factory)`,
+ou l'injection dans un composant), jamais par la Pinia « active » de Pinia, qui
+est globale au document et dépend de l'ordre de montage. Un seul hôte de
+dialogues (`AppDialogs`) est monté par page : un composant de page ne monte pas
+`common_app`. Chaque racine Vue enregistre ses propres directives avant son
+montage ; elles ne sont pas héritées d’une autre racine. `conf` expose `getSpace()`, `getUser()`,
 `getLanguage()`, `getTimezones()`, `getAcl()`, `getExtensions()` et `getCsrfToken()`.
 `getExtensions()` liste les identifiants des extensions chargées, par exemple
 `plg_automation`, pour masquer une entrée d’administration dont l’extension est

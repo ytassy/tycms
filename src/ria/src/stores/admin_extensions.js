@@ -37,7 +37,7 @@ export const useAdminExtensionsStore = {
 	}),
 
 	getters: {
-		app: () => application.stores.useAppStore(),
+		app: () => application.bindStore(application.stores.useAppStore),
 
 		extensionList: (state) => Object.values(state.extensions ?? {})
 			.sort((first, second) => (first.title || first.name).localeCompare(second.title || second.name)),
@@ -150,7 +150,7 @@ export const useAdminExtensionsStore = {
 			try {
 				const response = await application.api.post('/administrator/api/ext/migrations/run', {
 					extension: extensionName,
-				})
+				}, false, { longRequest: true })
 
 				// Le serveur relit l'état réel après l'exécution ; ne pas le deviner.
 				const entry = this.migrations?.[extensionName]
@@ -190,12 +190,16 @@ export const useAdminExtensionsStore = {
 				const prepared = await application.api.post(
 					'/administrator/api/extension-sources/update',
 					{ data: { sourceId, identifier, version } },
+					false,
+					{ longRequest: true },
 				)
 
 				try {
 					const result = await application.api.post(
 						'/administrator/api/extension-sources/update/finalize',
 						{ data: { identifier, operationId: prepared.operation_id } },
+						false,
+						{ longRequest: true },
 					)
 					await this.refreshAfterUpdate()
 
@@ -223,6 +227,8 @@ export const useAdminExtensionsStore = {
 				const result = await application.api.post(
 					'/administrator/api/extension-sources/update/finalize',
 					{ data: { identifier, operationId } },
+					false,
+					{ longRequest: true },
 				)
 				await this.refreshAfterUpdate()
 
@@ -246,6 +252,8 @@ export const useAdminExtensionsStore = {
 				const result = await application.api.post(
 					'/administrator/api/extension-sources/update/rollback',
 					{ data: { identifier, operationId } },
+					false,
+					{ longRequest: true },
 				)
 				await this.refreshAfterUpdate()
 
@@ -282,6 +290,8 @@ export const useAdminExtensionsStore = {
 				const result = await application.api.post(
 					'/administrator/api/ext/uninstall',
 					{ extension: identifier },
+					false,
+					{ longRequest: true },
 				)
 
 				// L'extension disparaît de la liste au prochain chargement.

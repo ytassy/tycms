@@ -1,13 +1,21 @@
 import { inject } from 'vue'
-import Api from './api'
-import Acl from './acl'
-import { PubSub } from './pubsub'
-import { initAndGetTools } from './tools'
+import { createPinia } from 'pinia'
+import Api from './api.js'
+import Acl from './acl.js'
+import { PubSub } from './pubsub.js'
+import { initAndGetTools } from './tools.js'
 
 export const applicationKey = Symbol('application')
 
 export function createApplicationContext(globalConfiguration = {}) {
 	const application = {}
+
+	// Une page = un contexte applicatif. La Pinia est portée par le contexte puis
+	// partagée par toutes ses racines Vue : aucun code ne doit dépendre de la
+	// Pinia « active » de Pinia, qui est globale au document et dépend de l'ordre
+	// de montage des racines.
+	application.pinia = createPinia()
+	application.bindStore = (useStoreDefinition) => useStoreDefinition(application.pinia)
 
 	application.conf = {
 		getSpace: () => globalConfiguration.space ?? null,
@@ -26,6 +34,15 @@ export function createApplicationContext(globalConfiguration = {}) {
 	application.acl = Acl.getAcl(application)
 
 	return application
+}
+
+// Contexte partagé par toutes les racines Vue d'une même page.
+// Il est créé au premier montage, puis réutilisé par les composants de page.
+let pageApplication = null
+
+export function getPageApplication(globalConfiguration = {}) {
+	pageApplication ??= createApplicationContext(globalConfiguration)
+	return pageApplication
 }
 
 export function useApplication() {

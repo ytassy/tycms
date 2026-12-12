@@ -1,5 +1,4 @@
 <template>
-    <common_app />
     <div class="mfa-settings">
         <p v-if="!authenticated" class="text-body-secondary">
             Connectez-vous pour gérer votre double authentification.

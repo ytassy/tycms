@@ -21,6 +21,8 @@ Ce document présente uniquement les changements utiles aux utilisateurs de Tycm
 
 ## Corrections
 
+- Administration : une confirmation demandée pendant un changement de page ou une opération en cours n'est plus perdue ; les boutons ne restent plus bloqués après une réponse manquée.
+- Un appel API sans réponse affiche désormais un message et abandonne (trente secondes pour une action courante, dix minutes pour une opération lourde), au lieu de laisser l'interface silencieuse.
 - Sécurité : une session compromise ne suffit plus à changer l'adresse de récupération, et un administrateur `USERS_CRUD` ne peut plus changer l'adresse d'authentification d'un compte.
 - Le MFA est bloqué quinze minutes après vingt tentatives échouées ; les compteurs sont conservés même lorsque la requête renvoie une erreur, y compris après une annulation ou une expiration de la vérification.
 - Les sections MFA sans moyen configuré et sans transport disponible sont masquées ; le code de secours est proposé directement au-dessus de la saisie du code.

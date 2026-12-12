@@ -35,7 +35,7 @@ export default {
 
 	methods: {
 		async ping() {
-			if (this.processing || !await this.stores.useAppStore().askYesNo('Sûr ?')) return
+			if (this.processing || !await this.askYesNoAsync('Sûr ?')) return
 
 			this.error = null
 			this.pong = null

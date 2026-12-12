@@ -48,7 +48,7 @@ export default {
 		},
 		async close() {
 			if (this.saving) return
-			if (this.canSave && !await this.stores.useAppStore().askYesNo('Fermer sans enregistrer les modifications ?')) return
+			if (this.canSave && !await this.askYesNoAsync('Fermer sans enregistrer les modifications ?')) return
 			this.$emit('close')
 		},
 		async save(closeAfterSave) {

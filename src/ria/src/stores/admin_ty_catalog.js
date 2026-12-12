@@ -99,7 +99,7 @@ export const useAdminTyCatalogStore = {
 					this.versionsError = null
 
 					try {
-						const result = await application.api.post(url, payload)
+						const result = await application.api.post(url, payload, false, { longRequest: true })
 						await this.loadVersions(catalogId, true)
 						return result
 					} catch (exception) {
@@ -121,6 +121,8 @@ export const useAdminTyCatalogStore = {
 						const result = await application.api.post(
 							`/administrator/api/ty-catalog/versions/${action}`,
 							{ data },
+							false,
+							{ longRequest: true },
 						)
 						await this.loadVersions(catalogId, true)
 						return result
@@ -140,6 +142,8 @@ export const useAdminTyCatalogStore = {
 						const result = await application.api.post(
 							'/administrator/api/ty-catalog/versions/cleanup',
 							{ data: { catalogId } },
+							false,
+							{ longRequest: true },
 						)
 						await this.loadVersions(catalogId, true)
 						return result

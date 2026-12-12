@@ -1,6 +1,6 @@
 <template>
 		<div>
-				<modal :visible="visible" :showHeader="true" width="700px" :zIndex="9999995">
+				<modal :visible="visible" :showHeader="true" width="700px" :zIndex="10000000">
 			<template v-slot:header>
 				Question
 			</template>

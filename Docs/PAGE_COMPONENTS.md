@@ -326,10 +326,11 @@ Le même objet API fournit `registerFormFieldComponent` et
 depuis `@tycms/api`. Vue et Pinia proviennent du runtime partagé du CMS.
 L’ancien `assets/page-components.js` intégré au build Core doit être adapté.
 
-Les racines publiques `data-page-vue` installent un contexte applicatif,
-leurs stores Pinia, le mixin, les directives et les composants globaux communs,
-sans partage implicite d’état entre racines. Le premier montage attend la fin
-de l’enregistrement de toutes les extensions. Les paramètres proviennent de
+Les racines publiques `data-page-vue` réutilisent le contexte applicatif et la
+Pinia de la page, et installent le mixin, les directives et les composants
+globaux communs. L’état des stores est donc partagé entre les racines d’une
+même page ; un composant de page ne monte pas `common_app`. Le premier montage
+attend la fin de l’enregistrement de toutes les extensions. Les paramètres proviennent de
 `getPublicProps()` ; ce hook n’expose aucun secret et ne fait aucune mutation.
 Ils sont encodés en JSON et échappés comme attributs HTML, sans compilation de
 HTML en template Vue.

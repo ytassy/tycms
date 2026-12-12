@@ -1,5 +1,4 @@
 <template>
-    <common_app />
     <div class="space-switch">
         <p v-if="loading" class="text-body-secondary" role="status">Chargement des espaces…</p>
         <div v-else-if="error" class="alert alert-warning" role="alert">

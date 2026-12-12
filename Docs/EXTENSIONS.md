@@ -201,15 +201,21 @@ qui définit sa propre CSP doit aussi y autoriser ce nonce.
   configuration propre à l’extension, décrite ci-dessous ;
 - `registerExtensionStore('useLmsStore', factory)` : factory suivant le contrat
   `get(vueApp, application)` des stores Core, sans remplacement d’un nom Core ;
-- `useApplication()` : contexte de la racine courante, notamment API et CSRF,
-  configuration, ACL, bus et factories de stores.
+- `useApplication()` : contexte de la page, notamment API et CSRF,
+  configuration, ACL, bus, Pinia et factories de stores ; ses stores sont
+  partagés par toutes les racines de la page.
 
 Le Core monte ces pages et composants avec ses mixins, directives, composants
 globaux et factories de stores. En Options API, utiliser `this.stores`,
 `this.api`, `this.conf` et les méthodes des mixins. En Composition API,
-utiliser `useApplication()`. Voir [Frontend](FRONTEND.md). Chaque racine garde
-son propre contexte et sa propre instance Pinia ; partager le runtime ne
-fusionne pas leurs états. Les pages Core existantes restent prioritaires.
+utiliser `useApplication()`. Voir [Frontend](FRONTEND.md). Toutes les racines
+d'une page partagent le contexte et la Pinia : les stores sont communs à la page
+et ne doivent pas supposer une isolation par racine. Un composant de page ne
+monte pas `common_app` : la page possède un seul hôte de dialogues. Hors
+composant, résoudre un store par `useApplication().bindStore(factory)`, jamais
+par la Pinia « active ». Une extension qui monte encore `common_app` reste
+inoffensive — un seul hôte de dialogues est actif — mais doit être mise à jour.
+Les pages Core existantes restent prioritaires.
 Une extension qui crée elle-même une application avec `createApp()` ne reçoit
 pas automatiquement ces installations : privilégier les montages du Core.
 

@@ -106,8 +106,9 @@ if ($vueMode == VueMode::FULL_BODY) {
 }
 
 if ($vueMode == VueMode::HEADER_ONLY) {
+    // Le contenu RIA monte sa propre racine (ria.php) : l'en-tête reste du HTML
+    // statique pour ne créer qu'une application Vue et un seul hôte de dialogues.
     $vueBootstrapId = bin2hex(random_bytes(8));
-    $headerVueAttributes = 'data-vue-app';
 }
 
 ?><!DOCTYPE html>

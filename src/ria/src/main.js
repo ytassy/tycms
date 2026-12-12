@@ -2,7 +2,7 @@ import { createApp, createStaticVNode, defineAsyncComponent, h } from 'vue'
 import { resolveRiaPage } from './application/extensionRegistry.js'
 import { createRouter, createWebHashHistory } from 'vue-router'
 import App from './App.vue'
-import { applicationKey, createApplicationContext } from './application/context'
+import { applicationKey, getPageApplication } from './application/context'
 import { parseBootstrap } from './application/bootstrap'
 import { createLanguageI18n } from './application/language'
 import { registerStores } from './application/stores'
@@ -54,6 +54,8 @@ if (roots.length > 0) {
 		document.getElementById('app-bootstrap'),
 		'global',
 	)
+	// Un seul contexte et une seule Pinia pour toutes les racines de la page.
+	const application = getPageApplication(globalConfiguration)
 	const pageModules = import.meta.glob('./pages/**/*.vue')
 
 	roots.forEach((root) => {
@@ -152,7 +154,6 @@ if (roots.length > 0) {
 			}))
 		}
 
-		const application = createApplicationContext(globalConfiguration)
 		app.use(createLanguageI18n(globalConfiguration))
 		registerStores(app, application)
 

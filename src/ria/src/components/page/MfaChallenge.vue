@@ -1,5 +1,4 @@
 <template>
-    <common_app />
     <div class="mfa-challenge">
         <p v-if="error" class="alert alert-warning" role="alert">{{ error }}</p>
         <p v-if="notice" class="alert alert-info" role="status">{{ notice }}</p>

@@ -12,7 +12,7 @@ export const useAdminServiceAccountsStore = {
 			}),
 
 			getters: {
-				app: () => application.stores.useAppStore(),
+				app: () => application.bindStore(application.stores.useAppStore),
 
 				selectedAccount() {
 					return this.accounts.find(account => String(account.id) === String(this.selectedId)) ?? null

@@ -97,24 +97,34 @@ export const useAppStore = {
 					options,
 					callback = null,
 				) {
+					// Une seule question à la fois : l'attente précédente est abandonnée
+					// explicitement pour ne jamais laisser une promesse pendante.
+					this.modalQuestionCallback?.(false)
+
 					this.modalQuestionText = text
 					this.modalQuestionCallback = callback
 					this.modalQuestionOptions = options
 				},
 
-				hideModaleQuestion() {
+				hideModaleQuestion(answer = false) {
+					const callback = this.modalQuestionCallback
+
 					this.modalQuestionText = null
 					this.modalQuestionCallback = null
 					this.modalQuestionOptions = null
-				},
 
-				answerQuestion(answer) {
-					const callback = this.modalQuestionCallback
-					this.hideModaleQuestion()
 					callback?.(answer)
 				},
 
+				answerQuestion(answer) {
+					this.hideModaleQuestion(answer)
+				},
+
 				askYesNo(question) {
+					// Un texte absent n'afficherait aucune question : répondre false évite
+					// une attente qui ne se résoudrait jamais.
+					if (question === null || question === undefined) return Promise.resolve(false)
+
 					return new Promise((resolve) => {
 						this.showModaleQuestionYesNo(question, resolve)
 					})

@@ -4,7 +4,6 @@
 		{{ label }}
 	</button>
 	<span v-else :class="classes + ' disabled'" aria-disabled="true">{{ label }}</span>
-	<common_app />
 </template>
 
 <script>

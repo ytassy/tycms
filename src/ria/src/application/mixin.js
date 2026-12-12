@@ -47,16 +47,18 @@ export function registerMixin(vueApp, application) {
 			]),
 
 			askYesNo(text, callback) {
-				useAppStore().showModaleQuestionYesNo(text, callback)
+				application.bindStore(useAppStore).showModaleQuestionYesNo(text, callback)
 			},
 
 			askYesNoAsync(text) {
 				// La modale Question renvoie une promesse utilisable dans les actions async.
-				return useAppStore().askYesNo(text)
+				// La Pinia vient du contexte : l'appel reste correct depuis un garde de
+				// navigation ou une continuation après await, hors instance de composant.
+				return application.bindStore(useAppStore).askYesNo(text)
 			},
 
 			askYes(text, callback) {
-				useAppStore().showModaleQuestionYesNo(text, (answer) => {
+				application.bindStore(useAppStore).showModaleQuestionYesNo(text, (answer) => {
 					if (answer) callback(answer)
 				})
 			},

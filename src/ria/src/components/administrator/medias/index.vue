@@ -255,7 +255,7 @@ export default {
 			await this.runAction(async () => { await this.adminMediasStore.rename(this.selectedSpaceId, entry.path, name); this.forgetExpandedPath(entry.path); await this.loadListing() })
 		},
 		async deleteEntry(entry) {
-			if (!await this.stores.useAppStore().askYesNo(`Supprimer « ${entry.name} » ?`)) return
+			if (!await this.askYesNoAsync(`Supprimer « ${entry.name} » ?`)) return
 			await this.runAction(async () => { await this.adminMediasStore.delete(this.selectedSpaceId, entry.path); this.forgetExpandedPath(entry.path); await this.loadListing() })
 		},
 		async showCopyFallback(url) {
