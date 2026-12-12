@@ -84,7 +84,7 @@
 .page-canvas-item--layered-background::after, .page-canvas-column--layered-background::after { z-index: -1; background-color: var(--page-background-tint-color, transparent); }
 .page-canvas-item:hover, .page-canvas-column:hover { border-color: #0d6efd; }
 // Le contour de sélection ne prend pas de place : le rendu reste fidèle.
-.page-canvas-item--selected, .page-canvas-column--selected { box-shadow: 0 0 0 2px #0d6efd; }
+.page-canvas-item--selected, .page-canvas-column--selected { z-index: 6; box-shadow: 0 0 0 2px #0d6efd; }
 .page-canvas-stage:not(.page-canvas-stage--clean) .page-canvas-item--selected,
 .page-canvas-stage:not(.page-canvas-stage--clean) .page-canvas-column--selected { background: rgb(13 110 253 / 4%); }
 // En rendu net, le survol garde un repère plus clair que la sélection.
@@ -111,6 +111,15 @@
 .page-spacing-zone { position: absolute; pointer-events: none; }
 .page-spacing-zone--margin { background: rgb(56 189 248 / 26%); }
 .page-spacing-zone--padding { background: rgb(167 139 250 / 28%); }
+.page-spacing-handles { position: absolute; z-index: 5; inset: 0; overflow: visible; pointer-events: none; }
+.page-spacing-handle { position: absolute; pointer-events: auto; touch-action: none; border-radius: 2px; opacity: .8; }
+.page-spacing-handle:hover { opacity: 1; }
+.page-spacing-handle--margin { background: rgb(56 189 248 / 80%); }
+.page-spacing-handle--padding { background: rgb(167 139 250 / 85%); }
+.page-spacing-handle--top, .page-spacing-handle--bottom { left: 0; right: 0; height: 6px; cursor: ns-resize; }
+.page-spacing-handle--left, .page-spacing-handle--right { top: 0; bottom: 0; width: 6px; cursor: ew-resize; }
+.page-spacing-value { position: fixed; z-index: 7; padding: .15rem .4rem; border-radius: .25rem; background: #0d6efd; color: #fff; font-size: .7rem; font-variant-numeric: tabular-nums; line-height: 1.2; white-space: nowrap; pointer-events: none; transform: translateY(-100%); }
+body.page-spacing-resizing { user-select: none; }
 .page-canvas-content { white-space: pre-wrap; }
 .page-canvas-html { white-space: normal; pointer-events: none; }
 // Reprendre la couleur héritée sur les liens de texte, en préservant les boutons.

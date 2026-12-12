@@ -10,9 +10,18 @@ import { spacingZones } from './pageCanvasSpacing.js'
 
 export default {
 	name: 'PageCanvasSpacingOverlay',
-	props: { nodeStyle: { type: Object, default: () => ({}) } },
+	props: {
+		nodeStyle: { type: Object, default: () => ({}) },
+		nodeId: { type: String, default: '' },
+	},
 	computed: {
-		zones() { return spacingZones(this.nodeStyle) },
+		store() { return this.stores.useAdminPagesStore() },
+		effectiveStyle() {
+			const preview = this.store.spacingPreview
+			if (!preview || preview.nodeId !== this.nodeId) return this.nodeStyle
+			return { ...this.nodeStyle, [`${preview.kind}_${preview.side}`]: `${preview.value}px` }
+		},
+		zones() { return spacingZones(this.effectiveStyle) },
 	},
 }
 </script>

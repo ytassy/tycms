@@ -34,8 +34,8 @@
 							:aria-pressed="store.previewLocale === locale" @click="store.previewLocale = locale">{{ locale.toUpperCase() }}</button>
 					</div>
 					<div v-if="store.current.type === 2" class="d-flex flex-wrap align-items-center gap-3 ms-auto">
-						<input_switch class="mb-0" title="Afficher ou masquer l’habillage d’édition"
-							:model-value="store.showOutlines" @update:model-value="store.setOutlines">Contours</input_switch>
+						<input_switch class="mb-0" title="Afficher ou masquer la structure d’édition"
+							:model-value="store.showOutlines" @update:model-value="store.setOutlines">Structure</input_switch>
 						<input_switch class="mb-0" title="Appliquer ou ignorer la visibilité par langue et par taille"
 							:model-value="store.applyConditions" @update:model-value="store.setConditions">Conditions</input_switch>
 						<input_switch class="mb-0" title="Afficher les marges (bleu) et les paddings (violet) ; repère plus précis en rendu net"
@@ -103,7 +103,7 @@ export default {
 		sizeLabel() { return formatPageBytes(this.store.pageSize) },
 		limitLabel() { return formatPageBytes(this.store.maxPageSize) },
 		selectedViewport() { return this.viewports.find(option => option.id === this.viewport) ?? this.viewports[0] },
-		// Pendant un glisser-déposer, les zones de dépôt et les contours doivent
+		// Pendant un glisser-déposer, les zones de dépôt et la structure doivent
 		// revenir même en rendu net : sinon la cible d'insertion n'existe plus.
 		cleanRender() { return !this.store.showOutlines && !this.store.dragPayload },
 	},

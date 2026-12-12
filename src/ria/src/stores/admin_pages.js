@@ -20,6 +20,8 @@ export const useAdminPagesStore = {
 					showOutlines: displayModes.showOutlines,
 					applyConditions: displayModes.applyConditions,
 					showSpacing: displayModes.showSpacing,
+					spacingResizing: false,
+					spacingPreview: null,
 					loading: false, saving: false, pasting: false,
 				}
 			},
@@ -68,6 +70,8 @@ export const useAdminPagesStore = {
 					this.selectedId = selectedId && findNode(this.current?.data, selectedId) ? selectedId : null
 					this.activeTab = this.current.type === 2 ? activeTab : 'page'
 					this.dragPayload = null
+					this.spacingResizing = false
+					this.spacingPreview = null
 					if (!preserveWorkspace) {
 						this.editorSession++
 						this.previewTabs = {}
@@ -139,6 +143,8 @@ export const useAdminPagesStore = {
 					}
 					this.previewLocale = this.spaces.find(space => space.id === spaceId)?.defaultLocale ?? 'fr'
 					this.baseline = ''
+					this.spacingResizing = false
+					this.spacingPreview = null
 					this.selectedId = null
 					this.activeTab = 'page'
 				},
@@ -163,6 +169,36 @@ export const useAdminPagesStore = {
 				setSpacing(value) {
 					this.showSpacing = Boolean(value)
 					savePageDisplayModes(this)
+				},
+				startSpacingResize() {
+					this.spacingResizing = true
+				},
+				stopSpacingResize() {
+					this.spacingResizing = false
+					this.spacingPreview = null
+				},
+				setSpacingPreview(preview) {
+					this.spacingPreview = preview
+				},
+				clearSpacingPreview() {
+					this.spacingPreview = null
+				},
+				setNodeStyleField(id, key, value) {
+					if (!this.current?.canEdit || this.current.type !== 2 || this.saving) return false
+					if (!/^(?:margin|padding)_(?:top|right|bottom|left)$/.test(key)) return false
+					const found = findNode(this.current.data, id)
+					if (!found) return false
+
+					const common = found.node.props.common ??= {}
+					const style = common.style ??= {}
+					if (value === null || value === undefined || value === '') {
+						delete style[key]
+						if (Object.keys(style).length === 0) delete common.style
+						if (Object.keys(common).length === 0) delete found.node.props.common
+					} else {
+						style[key] = String(value)
+					}
+					return true
 				},
 				selectNode(id, { showProperties = true } = {}) {
 					if (!findNode(this.current?.data, id)) return
@@ -425,6 +461,8 @@ export const useAdminPagesStore = {
 					this.baseline = ''
 					this.selectedId = null
 					this.dragPayload = null
+					this.spacingResizing = false
+					this.spacingPreview = null
 				},
 			},
 		})

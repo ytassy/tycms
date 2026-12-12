@@ -299,7 +299,7 @@ réservé au brouillon de l'éditeur et ne sert pas au rendu public.
 Trois interrupteurs de la barre d'outils changent l'affichage sans modifier la
 page :
 
-- « Contours » affiche ou masque l'habillage d'édition (pointillés, badges,
+- « Structure » affiche ou masque l'habillage d'édition (pointillés, badges,
   zones de dépôt et marge interne réservée au badge). Désactivé, il laisse les
   seules marges, bordures et couleurs de la page.
 - « Conditions » applique ou ignore la visibilité `visible`, les langues et les
@@ -310,14 +310,26 @@ page :
   masqués manuellement restent estompés avec leur badge.
 - « Marges » affiche les marges en bleu clair et les paddings en violet clair
   de tous les nœuds visibles. Le repère est exact en Rendu net ; en mode
-  Contours, le padding et la bordure d'édition peuvent le décaler. L'overlay
+  Structure, le padding et la bordure d'édition peuvent le décaler. L'overlay
   lit `props.common.style` et ne dessine que les valeurs en `px`, `rem` ou `em`
   réellement renseignées ; les pourcentages et les marges négatives ne sont pas
   représentés. Il montre la valeur déclarée de chaque nœud, pas l'espace
   résultant après fusion des marges adjacentes. Les trois interrupteurs sont
   indépendants.
 
-À l'ouverture d'une page, « Contours » est activé ; « Conditions » et « Marges »
+Quand « Marges » est actif et qu'un nœud est sélectionné, des poignées de
+redimensionnement apparaissent : bleues à 6 px au-delà du bord extérieur de
+chaque marge, bordure comprise, violettes collées au contenu pour les paddings.
+Les quatre barres de marge existent même quand la marge n'est pas encore saisie.
+Pendant le glissement, la poignée se décale avec la souris et une bulle affiche
+la valeur ; pour un padding, la zone violette suit aussi le geste, mais le
+contenu n'est réellement déplacé qu'au relâchement. Échap annule, Maj utilise un
+pas de 10 px et les valeurs restent des pixels entiers (0 à 9999). Les marges
+restent positives ; une barre à marge zéro permet d'en créer une. Une valeur
+existante en `rem`, `em` ou `%` est convertie en pixels au premier relâchement.
+L'affichage est exact en Rendu net et approximatif en mode Structure.
+
+À l'ouverture d'une page, « Structure » est activé ; « Conditions » et « Marges »
 sont désactivés. Les trois choix sont mémorisés dans le stockage local du
 navigateur et restaurés à la prochaine ouverture ; une valeur absente ou
 invalide revient au défaut.
@@ -328,12 +340,12 @@ template publique : une surcharge de `--bs-gutter-*` par la template n'y est pas
 reflétée, contrairement aux iframes d'aperçu API qui chargent ce CSS.
 
 Le contour du nœud sélectionné est une ombre (`box-shadow`) et non une bordure :
-il ne modifie ni les dimensions ni le rendu. En mode sans contours, l'ombre de
+il ne modifie ni les dimensions ni le rendu. En Rendu net, l'ombre de
 sélection reste visible, et un survol affiche une ombre plus claire. Pour une
 colonne, dont le bas coïncide avec celui de sa ligne, le repère est un liseré
-intérieur afin de ne pas chevaucher la ligne suivante. Pendant un glisser-déposer, les contours et
+intérieur afin de ne pas chevaucher la ligne suivante. Pendant un glisser-déposer, la structure et
 les zones de dépôt reviennent automatiquement pour offrir les cibles
-d'insertion, puis le rendu net reprend au relâchement.
+d'insertion, puis le Rendu net reprend au relâchement.
 
 Les styles communs incomplets sont contrôlés localement avec la même grammaire
 que le serveur. Un composant feuille dont un style commun n'est pas encore

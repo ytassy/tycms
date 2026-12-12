@@ -68,3 +68,59 @@ export function spacingZones(style) {
 
 	return zones
 }
+
+const handleLength = (value, positive = false) => spacingLength(value, { positive }) ?? '0'
+const paddingHandle = (style, side) => handleLength(style[`padding_${side}`], true)
+const outerOffset = (...parts) => {
+	const values = parts.map(rawOrZero).filter(value => value !== '0')
+	return values.length ? `calc(-6px - ${values.join(' - ')})` : '-6px'
+}
+const outerEdge = (...parts) => {
+	const values = parts.map(rawOrZero).filter(value => value !== '0')
+	return values.length ? `calc(-1 * (${values.join(' + ')}))` : '0'
+}
+
+/**
+ * Poignées de redimensionnement. Les barres de marge forment un cadre à
+ * 6 px au-delà du bord extérieur de la marge, bordure comprise ; celles de
+ * padding restent collées au contenu. Les quatre barres de marge existent
+ * même à marge zéro.
+ */
+export function spacingHandleStyles(style) {
+	const source = style && typeof style === 'object' && !Array.isArray(style) ? style : {}
+	const margin = Object.fromEntries(sides.map(side => [side, spacingLength(source[`margin_${side}`]) ?? '0']))
+	const border = Object.fromEntries(sides.map(side => [side, borderWidth(source, side)]))
+	const padding = Object.fromEntries(sides.map(side => [side, paddingHandle(source, side)]))
+	const handle = (kind, side, css) => ({ key: `${kind}-${side}`, kind, side, style: css })
+
+	return [
+		handle('margin', 'top', {
+			top: outerOffset(margin.top, border.top),
+			left: outerOffset(margin.left, border.left),
+			right: outerOffset(margin.right, border.right),
+			height: '6px',
+		}),
+		handle('margin', 'bottom', {
+			bottom: outerOffset(margin.bottom, border.bottom),
+			left: outerOffset(margin.left, border.left),
+			right: outerOffset(margin.right, border.right),
+			height: '6px',
+		}),
+		handle('margin', 'left', {
+			left: outerOffset(margin.left, border.left),
+			top: outerEdge(margin.top, border.top),
+			bottom: outerEdge(margin.bottom, border.bottom),
+			width: '6px',
+		}),
+		handle('margin', 'right', {
+			right: outerOffset(margin.right, border.right),
+			top: outerEdge(margin.top, border.top),
+			bottom: outerEdge(margin.bottom, border.bottom),
+			width: '6px',
+		}),
+		handle('padding', 'top', { top: padding.top, left: '0', right: '0', height: '6px' }),
+		handle('padding', 'bottom', { bottom: padding.bottom, left: '0', right: '0', height: '6px' }),
+		handle('padding', 'left', { left: padding.left, top: '0', bottom: '0', width: '6px' }),
+		handle('padding', 'right', { right: padding.right, top: '0', bottom: '0', width: '6px' }),
+	]
+}

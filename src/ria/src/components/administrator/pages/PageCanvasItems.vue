@@ -3,7 +3,7 @@
 		<PageDropZone :target="{ kind: 'items', parentId, index: 0 }" />
 		<template v-for="(item, index) in items" :key="item.id">
 			<div v-if="isVisible(item)" class="page-canvas-item" :class="{ 'page-canvas-node--hidden': isNodeHidden(item), 'page-canvas-item--selected': store.selectedId === item.id, 'page-canvas-item--layered-background': hasLayeredBackground(item.props?.common), 'page-canvas-node--link-color': hasLinkColor(item.props?.common) }" :style="canvasStyle(item.props?.common)"
-				:data-page-node="item.id" :draggable="canEdit" @click.stop="store.selectNode(item.id)" @contextmenu.stop="openContext($event, item.id)"
+				:data-page-node="item.id" :draggable="canEdit && !store.spacingResizing" @click.stop="store.selectNode(item.id)" @contextmenu.stop="openContext($event, item.id)"
 				@dragstart.stop="startDrag($event, item.id)" @dragend.stop="store.endDrag()">
 				<span class="page-canvas-badge">{{ nodeLabel(item, store.components) }} <span v-if="isNodeHidden(item)" class="page-node-hidden-badge">Masqué</span><span v-if="conditionalVisibility(item)"> · visibilité conditionnelle</span></span>
 				<!-- Un conteneur garde ses enfants sous le bandeau ; le composant fautif est remplacé. -->
@@ -11,7 +11,8 @@
 				<PageCanvasLeaf v-if="!styleIssues(item).length || hasChildren(item)" :item="item" :components="store.components" :viewport="viewport">
 					<template #zone="{ zone }"><PageCanvasZone :zone="zone" :viewport="viewport" /></template>
 				</PageCanvasLeaf>
-				<PageCanvasSpacingOverlay v-if="store.spacingVisible && !styleIssues(item).length" :node-style="item.props?.common?.style ?? {}" />
+				<PageCanvasSpacingOverlay v-if="store.spacingVisible && !styleIssues(item).length" :node-style="item.props?.common?.style ?? {}" :node-id="item.id" />
+				<PageCanvasSpacingHandles v-if="store.spacingVisible && store.selectedId === item.id && !styleIssues(item).length" :node="item" />
 			</div>
 			<PageDropZone :target="{ kind: 'items', parentId, index: index + 1 }" />
 		</template>
@@ -24,6 +25,7 @@
 
 <script>
 import PageCanvasLeaf from './PageCanvasLeaf.vue'
+import PageCanvasSpacingHandles from './PageCanvasSpacingHandles.vue'
 import PageCanvasSpacingOverlay from './PageCanvasSpacingOverlay.vue'
 import PageCanvasStyleError from './PageCanvasStyleError.vue'
 import PageCanvasZone from './PageCanvasZone.vue'
@@ -36,7 +38,7 @@ import { isNodeHidden, visibleInCanvas } from './pageVisibility'
 export default {
 	name: 'PageCanvasItems',
 	inject: { openPageContextMenu: { default: null } },
-	components: { PageCanvasLeaf, PageCanvasSpacingOverlay, PageCanvasStyleError, PageCanvasZone, PageDropZone },
+	components: { PageCanvasLeaf, PageCanvasSpacingHandles, PageCanvasSpacingOverlay, PageCanvasStyleError, PageCanvasZone, PageDropZone },
 	props: {
 		items: { type: Array, required: true }, parentId: { type: String, required: true },
 		viewport: { type: String, default: 'lg' },
@@ -74,7 +76,7 @@ export default {
 			return { flex: '0 0 auto', width: `${size / 12 * 100}%` }
 		},
 		startDrag(event, id) {
-			if (!this.canEdit) { event.preventDefault(); return }
+			if (!this.canEdit || this.store.spacingResizing) { event.preventDefault(); return }
 			this.store.beginDrag({ kind: 'node', id })
 			event.dataTransfer.effectAllowed = 'move'
 			event.dataTransfer.setData('text/plain', id)
