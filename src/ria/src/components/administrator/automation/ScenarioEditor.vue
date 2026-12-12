@@ -1143,6 +1143,13 @@ export default {
             this.notice = ''
             this.publishDiagnostics = []
 
+            // Le schéma serveur refuse un nom vide ; le message doit désigner le
+            // champ avant l'appel API, sans renvoyer au libellé technique.
+            if (String(this.form.name ?? '').trim() === '') {
+                this.error = 'Le nom du scénario est requis.'
+                return false
+            }
+
             try {
                 const data = {
                     name: this.form.name,

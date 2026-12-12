@@ -258,10 +258,11 @@ return [
 ```
 
 Le contrôleur reçoit une `stdClass` normalisée. En développement, une erreur
-de schéma contient le paramètre et le détail ObjectValidator ; hors
-développement, le routeur retourne le message générique du paramètre. Cette
-validation ne vérifie ni les ACL ni les règles métier : le WF doit encore
-contrôler le périmètre autorisé et la cohérence de la configuration.
+de schéma contient le paramètre, le champ concerné et le détail
+ObjectValidator ; hors développement, le routeur retourne le message générique
+du paramètre. Cette validation ne vérifie ni les ACL ni les règles métier : le
+WF doit encore contrôler le périmètre autorisé et la cohérence de la
+configuration.
 
 Un formulaire déclaré avec `core.json` doit utiliser le même fichier de schéma
 pour son éditeur Vue et pour `schemaFile`. Voir `Docs/FORMS.md` pour le contrat

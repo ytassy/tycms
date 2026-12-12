@@ -21,6 +21,7 @@ Ce document présente uniquement les changements utiles aux utilisateurs de Tycm
 
 ## Corrections
 
+- Éditeur de scénario : un enregistrement sans nom indique désormais que le nom du scénario est requis, au lieu d’un message de longueur sans champ. Les erreurs de validation serveur précisent aussi le champ concerné.
 - Administration : une confirmation demandée pendant un changement de page ou une opération en cours n'est plus perdue ; les boutons ne restent plus bloqués après une réponse manquée.
 - Un appel API sans réponse affiche désormais un message et abandonne (trente secondes pour une action courante, dix minutes pour une opération lourde), au lieu de laisser l'interface silencieuse.
 - Sécurité : une session compromise ne suffit plus à changer l'adresse de récupération, et un administrateur `USERS_CRUD` ne peut plus changer l'adresse d'authentification d'un compte.

@@ -72,6 +72,7 @@ plutôt qu'en modifiant la configuration du serveur en cours de test.
 ```bash
 ./docker/dev/npm.sh run test:language
 ./docker/dev/npm.sh exec -- node --test tests/pageEditorModel.test.js tests/pageClipboard.test.js
+./docker/dev/npm.sh exec -- node --test tests/appStore.test.js tests/pageApplication.test.js
 ./docker/dev/npm.sh run build
 ```
 

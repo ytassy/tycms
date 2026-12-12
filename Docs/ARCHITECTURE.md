@@ -763,7 +763,14 @@ propre plafond, sans erreur.
 sessions et vérifier qu'un compte existe et reste actif. La révocation de toutes
 les sessions d'un utilisateur est disponible avec le stockage en base. Le stockage
 PHP permet de détruire la session courante et contrôle le compte à chaque reprise.
-Voir [Utilisateurs](USERS.md) et [Récupération](PASSWORD_RESET.md).
+
+Le stockage PHP verrouille le fichier de session pendant toute la requête
+(`session_start`) : deux requêtes API d'une même session sont donc sérialisées
+côté serveur, et une requête bloquée gèle les suivantes jusqu'à sa fin ou son
+abandon. Le stockage en base ne pose pas ce verrou, au prix d'écritures
+concurrentes de session en dernier-écrit-gagne. Les délais des appels API ne
+changent pas ce comportement. Voir [Utilisateurs](USERS.md) et
+[Récupération](PASSWORD_RESET.md).
 
 Les définitions de formulaires PHP sont regroupées par ressource dans un
 `FormsHelper` de son namespace métier (`Helper/Menu`, `Helper/Space`,

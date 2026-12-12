@@ -160,6 +160,23 @@ final class ObjectValidatorTest extends FrameworkTestCase
     }
 
     #[Test]
+    public function itNamesTheInvalidFieldInTheHumanReadableError(): void
+    {
+        $result = $this->validator->validate((object) ['name' => ''], [
+            'type' => 'object',
+            'properties' => [
+                'name' => ['type' => 'string', 'minLength' => 1],
+            ],
+        ]);
+
+        self::assertFalse($result->isValid());
+        self::assertSame(
+            'Champ « name » : Le texte doit contenir au moins 1 caractère(s).',
+            $result->getErrorsAsString(),
+        );
+    }
+
+    #[Test]
     public function itValidatesTheMenuItemCreateSchemaLoadedByTheControllerParameter(): void
     {
         $schemaFile = APP_ROOT . '/releases/vdev/core_extensions/Core/Controllers/Admin/Schemas/MenuItemCreate.php';

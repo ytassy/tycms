@@ -202,6 +202,8 @@ async save() {
 
 Utiliser le voile commun pendant l'enregistrement ; ne pas désactiver chaque
 champ pour cette attente. La lecture seule liée aux droits reste indépendante.
+Le voile est un état unique : ne pas superposer deux opérations qui l'affichent,
+la première fermeture le retirerait pour les deux.
 Le client API affiche déjà les messages d'erreur structurés du serveur : éviter
 de les afficher une seconde fois dans chaque appelant. Traiter séparément les
 erreurs locales ou réseau qui demandent une information supplémentaire.
@@ -233,6 +235,12 @@ méthode de confirmation. Les variantes à callbacks `askYesNo(text, callback)`
 et `askYes(text, callback)` restent disponibles ; la seconde appelle le callback
 seulement pour Oui. `askInput(title, label, value = '')` renvoie la valeur ou
 `null` à l'annulation. La validation métier reste au serveur.
+
+Une seule question est affichée à la fois : une nouvelle question abandonne
+l'attente précédente, qui reçoit `false`. `hideModaleQuestion(answer = false)`
+résout l'attente en cours, et un texte absent répond `false` sans attendre. La
+question est au-dessus du voile d'attente et du succès, sous les messages
+d'erreur.
 
 Pour un choix personnalisé, `showModaleQuestion(text, options, callback)`
 alimente la même modale : `options` associe chaque valeur de réponse à son
@@ -284,9 +292,16 @@ Le [client API](../src/ria/src/application/api.js) expose :
 
 | Appel | Résultat / particularité |
 | --- | --- |
-| `get(url, params)` | Paramètres de requête, réponse JSON directement. |
+| `get(url, params, false, options)` | Paramètres de requête, réponse JSON directement. |
 | `post(url, params, false, options)` | Envoi des données ; `options` est facultatif. |
 | `get(url, params, true)` | Téléchargement : `{ data, fileName, contentType }`, avec `data` de type Blob. |
+
+Chaque requête est bornée dans le temps : 30 s pour une action courante, 10 min
+avec `{ longRequest: true }` pour une opération lourde (téléversement, mise à
+jour, migration), ou une valeur propre via `{ timeout }`. `{ silent: true }`
+supprime la modale commune d'un appel d'arrière-plan qui présente son propre
+message. Un serveur injoignable ou un délai dépassé affiche désormais un message
+au lieu de rester muet.
 
 Le client sérialise les objets imbriqués des paramètres en JSON et modifie
 l'objet de paramètres fourni. Construire un payload neuf, par exemple
