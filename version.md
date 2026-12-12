@@ -8,7 +8,7 @@ Ce document présente uniquement les changements utiles aux utilisateurs de Tycm
 - Page dédiée `/mfa` après la connexion, avant l'ouverture de la session, et composant de page « Double authentification (MFA) » pour gérer ses moyens.
 - Réglages d'espace : MFA obligatoire, MFA facultative pour les connexions SSO, types de moyens autorisés et validation des adresses e-mail par lien.
 - Validation d'adresse par e-mail à l'inscription locale et SSO lorsque le fournisseur ne l'atteste pas, avec renvoi du lien à la connexion.
-- Éditeur de pages : interrupteurs « Contours » (activé par défaut) et « Conditions » (désactivé par défaut) dans la barre du canevas. « Conditions » applique ou ignore la visibilité par langue et par taille. La sélection utilise une ombre, sans bordure qui décale le rendu ; en rendu net, un survol affiche aussi une ombre bleue plus claire.
+- Éditeur de pages : interrupteurs « Contours » (activé par défaut), « Conditions » et « Marges » (désactivés par défaut) dans la barre du canevas ; ces trois choix sont mémorisés dans le navigateur. « Conditions » applique ou ignore la visibilité par langue et par taille. « Marges » affiche les marges en bleu clair et les paddings en violet clair, pour les valeurs en px/rem/em et les marges positives ; le repère est exact en rendu net, approximatif en mode Contours. La sélection utilise une ombre, sans bordure qui décale le rendu ; en rendu net, un survol affiche aussi une ombre bleue plus claire ; pour les colonnes, un liseré intérieur évite de chevaucher la ligne suivante.
 
 
 ## Changements
@@ -26,6 +26,8 @@ Ce document présente uniquement les changements utiles aux utilisateurs de Tycm
 - Éditeur de pages : une valeur de style incomplète (par exemple une marge sans unité) n'ouvre plus de modale pendant la frappe. Le composant concerné affiche le champ et le format attendu dans le canevas, et la saisie continue.
 - Éditeur de pages : les erreurs d'aperçu serveur (composant à canevas API, liste de fichiers, choix des scénarios d'un bouton) restent dans le canevas. Seule la validation à l'enregistrement affiche encore une modale.
 - Éditeur de pages : le clic droit sur une colonne n'affiche plus le menu du navigateur en plus du menu de l'éditeur.
+- Éditeur de pages : les marges et paddings d'un composant à aperçu serveur (Login, etc.) ne sont plus appliqués deux fois ; l'enveloppe du canevas et l'iframe ne cumulent plus leurs espacements.
+- Éditeur de pages : les lignes du canevas utilisent les mêmes gouttières Bootstrap que le rendu public.
 - Éditeur de texte riche : la barre d'outils ne se colle plus en haut de la fenêtre après le collage d'un long document.
 - Éditeur de scénario : un enregistrement sans nom indique désormais que le nom du scénario est requis, au lieu d’un message de longueur sans champ. Les erreurs de validation serveur précisent aussi le champ concerné.
 - Administration : une confirmation demandée pendant un changement de page ou une opération en cours n'est plus perdue ; les boutons ne restent plus bloqués après une réponse manquée.

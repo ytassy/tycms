@@ -11,6 +11,7 @@
 				<PageCanvasLeaf v-if="!styleIssues(item).length || hasChildren(item)" :item="item" :components="store.components" :viewport="viewport">
 					<template #zone="{ zone }"><PageCanvasZone :zone="zone" :viewport="viewport" /></template>
 				</PageCanvasLeaf>
+				<PageCanvasSpacingOverlay v-if="store.spacingVisible && !styleIssues(item).length" :node-style="item.props?.common?.style ?? {}" />
 			</div>
 			<PageDropZone :target="{ kind: 'items', parentId, index: index + 1 }" />
 		</template>
@@ -23,6 +24,7 @@
 
 <script>
 import PageCanvasLeaf from './PageCanvasLeaf.vue'
+import PageCanvasSpacingOverlay from './PageCanvasSpacingOverlay.vue'
 import PageCanvasStyleError from './PageCanvasStyleError.vue'
 import PageCanvasZone from './PageCanvasZone.vue'
 import PageDropZone from './PageDropZone.vue'
@@ -34,7 +36,7 @@ import { isNodeHidden, visibleInCanvas } from './pageVisibility'
 export default {
 	name: 'PageCanvasItems',
 	inject: { openPageContextMenu: { default: null } },
-	components: { PageCanvasLeaf, PageCanvasStyleError, PageCanvasZone, PageDropZone },
+	components: { PageCanvasLeaf, PageCanvasSpacingOverlay, PageCanvasStyleError, PageCanvasZone, PageDropZone },
 	props: {
 		items: { type: Array, required: true }, parentId: { type: String, required: true },
 		viewport: { type: String, default: 'lg' },

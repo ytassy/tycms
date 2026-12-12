@@ -237,7 +237,9 @@ class WFPage extends BaseWF
         $page->data = $validated['data'];
         return [
             'html' => (new PageRenderer($this))->renderCanvas($page, $nodeId, $locale),
-            'css' => $this->compilePageCss('', $spaceId, $page->id, $page->data),
+            // La boîte du nœud ciblé est déjà appliquée par l'enveloppe Vue du
+            // canevas : ne pas la répéter dans le CSS de l'iframe.
+            'css' => $this->compilePageCss('', $spaceId, $page->id, $page->data, $nodeId),
             'security_sources' => $this->securityPolicyHelper->forSpace($spaceId)->previewSources(),
         ];
     }
@@ -492,10 +494,11 @@ class WFPage extends BaseWF
         return $compiled;
     }
 
-    private function compilePageCss(string $scss, int $spaceId, int $pageId, ?object $document): string
+    private function compilePageCss(string $scss, int $spaceId, int $pageId, ?object $document,
+        ?string $skipBoxStylesNodeId = null): string
     {
         $css = $this->compilePageScss($scss, $spaceId, $pageId);
-        $common = $document === null ? '' : PageCommonStyles::compile($document, $pageId);
+        $common = $document === null ? '' : PageCommonStyles::compile($document, $pageId, $skipBoxStylesNodeId);
         $buttons = $document === null ? '' : PageButtonStyles::compile($document, $pageId);
         $tabs = $document === null ? '' : PageTabs::compile($document, $pageId);
         $accordion = $document === null ? '' : PageAccordion::compile($document, $pageId);

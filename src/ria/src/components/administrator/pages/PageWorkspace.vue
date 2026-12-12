@@ -38,6 +38,8 @@
 							:model-value="store.showOutlines" @update:model-value="store.setOutlines">Contours</input_switch>
 						<input_switch class="mb-0" title="Appliquer ou ignorer la visibilité par langue et par taille"
 							:model-value="store.applyConditions" @update:model-value="store.setConditions">Conditions</input_switch>
+						<input_switch class="mb-0" title="Afficher les marges (bleu) et les paddings (violet) ; repère plus précis en rendu net"
+							:model-value="store.showSpacing" @update:model-value="store.setSpacing">Marges</input_switch>
 						<div class="btn-group btn-group-sm page-viewport-options" role="group" aria-label="Largeur de l’aperçu">
 							<button v-for="option in viewports" :key="option.id" type="button" class="btn"
 								:class="viewport === option.id ? 'btn-secondary' : 'btn-outline-secondary'"

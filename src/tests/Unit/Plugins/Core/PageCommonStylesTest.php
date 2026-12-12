@@ -83,6 +83,39 @@ final class PageCommonStylesTest extends TestCase
         self::assertStringContainsString('top:4px', $css);
     }
 
+    public function testCanvasTargetKeepsOnlyInheritedStylesBecauseVueWrapperOwnsTheBox(): void
+    {
+        $document = PageFixtures::normalize(PageFixtures::decode(json_encode(['items' => [[
+            'id' => 'row_1', 'type' => 'core.row', 'props' => ['common' => ['style' => [
+                'margin_top' => '20px', 'padding_left' => '12px', 'border_bottom' => '1px',
+                'background_color' => '#ffffff', 'background_image' => '/cover.jpg',
+                'background_image_opacity' => '50', 'color' => '#111111',
+                'text_align' => 'center', 'link_color' => '#000000',
+            ]]],
+            'columns' => [[
+                'id' => 'col_1', 'props' => ['common' => ['style' => ['padding_left' => '8px']]],
+                'items' => [[
+                    'id' => 'title_1', 'type' => 'core.heading',
+                    'props' => ['level' => 2, 'common' => ['style' => ['margin_top' => '4px']]],
+                ]],
+            ]],
+        ]]], JSON_THROW_ON_ERROR)));
+
+        $css = PageCommonStyles::compile($document, 42, 'row_1');
+        $target = '#page-42 [data-page-node="row_1"]';
+        self::assertStringContainsString($target . '{color:#111111;--page-link-color:#000000;text-align:center}', $css);
+        self::assertStringContainsString($target . ' a:not(.btn):not([role="button"]){color:var(--page-link-color)}', $css);
+        self::assertStringNotContainsString('margin-top:20px', $css);
+        self::assertStringNotContainsString('padding-left:12px', $css);
+        self::assertStringNotContainsString('border-bottom-width:1px', $css);
+        self::assertStringNotContainsString('background-color:#ffffff', $css);
+        self::assertStringNotContainsString('[data-page-node="row_1"]::before', $css);
+
+        // Les enfants restent dans l'iframe et gardent leur boîte complète.
+        self::assertStringContainsString('#page-42 [data-page-node="col_1"]{padding-left:8px}', $css);
+        self::assertStringContainsString('#page-42 [data-page-node="title_1"]{margin-top:4px}', $css);
+    }
+
     public function testRejectsCssInjectionInStructuredStyles(): void
     {
         $this->expectException(ExceptionResponse::class);

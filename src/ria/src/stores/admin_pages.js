@@ -3,6 +3,7 @@ import { parsePageNode, pastePageNode, serializePageNode } from '../components/a
 import { MAX_ZONE_BODIES, canDuplicateNode, duplicateNode, collectNodes, childZones, setPageComponentDefinitions, zoneDefinition, replaceNodeReference, createZone, createColumn, createTab, validTree, findNode, nearestInsertTarget, placeNode } from '../components/administrator/pages/pageEditorModel.js'
 import { pageJsonBytes, pageMaxSize } from '../components/administrator/pages/pageSize.js'
 import { canvasDraft } from '../components/administrator/pages/pageCanvasDraft.js'
+import { loadPageDisplayModes, savePageDisplayModes } from '../components/administrator/pages/pageDisplayModes.js'
 
 const emptyDocument = () => ({ version: 3, container: { fluid: false }, items: [] })
 const copy = value => JSON.parse(JSON.stringify(value))
@@ -10,13 +11,18 @@ const copy = value => JSON.parse(JSON.stringify(value))
 export const useAdminPagesStore = {
 	get(vueApp, application) {
 		return defineStore('admin_pages', {
-			state: () => ({
-				spaces: [], pages: [], components: [], editContext: {}, forms: {}, current: null, baseline: '',
-				previewLocale: 'fr', previewTabs: {}, previewAccordion: {}, activeZones: {},
-				selectedId: null, activeTab: 'components', dragPayload: null, editorSession: 0,
-				showOutlines: true, applyConditions: false,
-				loading: false, saving: false, pasting: false,
-			}),
+			state: () => {
+				const displayModes = loadPageDisplayModes()
+				return {
+					spaces: [], pages: [], components: [], editContext: {}, forms: {}, current: null, baseline: '',
+					previewLocale: 'fr', previewTabs: {}, previewAccordion: {}, activeZones: {},
+					selectedId: null, activeTab: 'components', dragPayload: null, editorSession: 0,
+					showOutlines: displayModes.showOutlines,
+					applyConditions: displayModes.applyConditions,
+					showSpacing: displayModes.showSpacing,
+					loading: false, saving: false, pasting: false,
+				}
+			},
 			getters: {
 				catalogue: state => state.components,
 				maxPageSize: state => pageMaxSize(state.editContext),
@@ -25,6 +31,7 @@ export const useAdminPagesStore = {
 				isDirty: state => Boolean(state.current && (state.current.id == null || JSON.stringify(state.current) !== state.baseline)),
 				currentSpaceLanguages: state => state.spaces.find(space => space.id === state.current?.space_id)?.languages ?? [],
 				currentSpaceConfiguredLanguages: state => state.spaces.find(space => space.id === state.current?.space_id)?.configuredLanguages ?? [],
+				spacingVisible: state => state.showSpacing,
 			},
 			actions: {
 				async loadDirectory() {
@@ -147,9 +154,15 @@ export const useAdminPagesStore = {
 				},
 				setOutlines(value) {
 					this.showOutlines = Boolean(value)
+					savePageDisplayModes(this)
 				},
 				setConditions(value) {
 					this.applyConditions = Boolean(value)
+					savePageDisplayModes(this)
+				},
+				setSpacing(value) {
+					this.showSpacing = Boolean(value)
+					savePageDisplayModes(this)
 				},
 				selectNode(id, { showProperties = true } = {}) {
 					if (!findNode(this.current?.data, id)) return

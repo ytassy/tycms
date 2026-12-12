@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { backgroundPositionAxes, canvasStyle, commonStyleIssues, hasLayeredBackground, hasLinkColor, styleFieldLabel } from '../src/components/administrator/pages/pageCommonStyle.js'
+import { backgroundPositionAxes, canvasStyle, commonStyleIssues, hasLayeredBackground, hasLinkColor, spacingLength, styleFieldLabel } from '../src/components/administrator/pages/pageCommonStyle.js'
 
 test('link color uses a validated inherited variable and accepts template colors', () => {
 	for (const value of ['#fff', '#FFFFFF80', 'var(--bs-primary)']) {
@@ -60,6 +60,19 @@ test('les styles incomplets sont signalés avec le même contrat que le serveur'
 	assert.deepEqual(issues({ inconnu: '1px' }).map(issue => issue.key), ['inconnu'])
 	assert.deepEqual(commonStyleIssues({}), [])
 	assert.deepEqual(commonStyleIssues({ style: null }), [])
+})
+
+test('une longueur de style exploitable exclut les pourcentages et les valeurs invalides', () => {
+	assert.equal(spacingLength('12px'), '12px')
+	assert.equal(spacingLength('1rem'), '1rem')
+	assert.equal(spacingLength('-2em'), '-2em')
+	assert.equal(spacingLength('-2em', { positive: true }), null)
+	assert.equal(spacingLength('10%'), null)
+	assert.equal(spacingLength('10%', { allowPercent: true }), '10%')
+	assert.equal(spacingLength('0'), '0')
+	assert.equal(spacingLength('auto'), null)
+	assert.equal(spacingLength(''), null)
+	assert.equal(spacingLength(12), null)
 })
 
 test('les libellés de style restent lisibles dans le canevas', () => {

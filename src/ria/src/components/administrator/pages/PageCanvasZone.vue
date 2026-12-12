@@ -7,16 +7,18 @@
 		<span class="page-canvas-badge">{{ label }}</span>
 		<PageCanvasStyleError v-if="styleIssues.length" :issues="styleIssues" compact />
 		<PageCanvasItems :items="zone.items" :parent-id="zone.id" :viewport="viewport" />
+		<PageCanvasSpacingOverlay v-if="store.spacingVisible && !styleIssues.length" :node-style="zone.props?.common?.style ?? {}" />
 	</div>
 </template>
 <script>
 import { defineAsyncComponent } from 'vue'
+import PageCanvasSpacingOverlay from './PageCanvasSpacingOverlay.vue'
 import PageCanvasStyleError from './PageCanvasStyleError.vue'
 import { findNode, zoneDefinition } from './pageEditorModel.js'
 import { canvasStyle, commonStyleIssues, hasLinkColor } from './pageCommonStyle.js'
 import { isNodeHidden, visibleInCanvas } from './pageVisibility.js'
 export default {
-	components: { PageCanvasItems: defineAsyncComponent(() => import('./PageCanvasItems.vue')), PageCanvasStyleError },
+	components: { PageCanvasItems: defineAsyncComponent(() => import('./PageCanvasItems.vue')), PageCanvasSpacingOverlay, PageCanvasStyleError },
 	inject: { openPageContextMenu: { default: null } },
 	props: { zone: { type: Object, required: true }, viewport: { type: String, required: true } },
 	computed: {

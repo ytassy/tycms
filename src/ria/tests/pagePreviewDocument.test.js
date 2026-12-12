@@ -8,7 +8,7 @@ test('le canevas isolé autorise uniquement son pont de mesure et supprime les m
 	const html = pagePreviewDocument({ html: '<p>Bonjour</p>', css: '' }, 'fr', 'https://site.test', { resizeToken: 'frame-1', assetsBase })
 	assert.ok(html.includes('data-page-canvas-token="frame-1"'))
 	assert.ok(html.includes('script-src https://site.test/assets_core_v1_2_3/plg_core/mermaid/ https://site.test/assets_core_v1_2_3/plg_core/page-canvas-size.js;'))
-	assert.ok(html.includes('body{padding:0;margin:0;border:0}'))
+	assert.ok(html.includes('body{padding:0;margin:0;border:0;background:transparent}'))
 	assert.ok(html.includes('<script defer src="https://site.test/assets_core_v1_2_3/plg_core/page-canvas-size.js"></script>'))
 	assert.ok(!html.includes("script-src 'unsafe-inline'"))
 })

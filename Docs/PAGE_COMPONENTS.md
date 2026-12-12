@@ -493,6 +493,13 @@ bloque pas les autres fragments. La structure complète du document reste
 envoyée ; seuls les champs d'aperçu inutilisables sont retirés. La sauvegarde
 conserve sa validation stricte.
 
+Le CSS de l'iframe ne recompile pas la boîte du nœud ciblé : l'enveloppe Vue du
+canevas applique déjà ses marges, paddings, bordure, fond et position. Seules
+les propriétés héritées par le contenu (couleur, couleur des liens, alignement)
+sont reprises dans l'iframe, qui est un document séparé. Les descendants du
+nœud gardent leur CSS complet. Sans cette distinction, marges et paddings
+seraient appliqués deux fois.
+
 Les réponses d’aperçu fournissent aussi `security_sources` depuis la
 configuration Sécurité du Space réel, pour les cadres, images, médias, styles
 et polices. Le document isolé applique ces listes sans élargir les scripts
@@ -504,8 +511,9 @@ autorisés sont Mermaid et le fichier statique de mesure du canevas. Un
 `ResizeObserver` remet la hauteur au parent par `postMessage`. Le parent exige
 la fenêtre exacte de l'iframe, son origine opaque, le jeton du document courant
 et un entier entre 24 et 100 000 pixels. Il retire son écouteur au démontage.
-Les marges, le padding et la bordure du `body` sont à zéro dans cet aperçu ; les
-styles configurés des composants restent appliqués.
+Les marges, le padding et la bordure du `body` sont à zéro dans cet aperçu, et
+son fond est transparent pour laisser apparaître la boîte du nœud rendue par
+l'enveloppe Vue. Les styles configurés des composants restent appliqués.
 
 ## Enregistrement
 

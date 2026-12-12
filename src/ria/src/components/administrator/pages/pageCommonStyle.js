@@ -28,6 +28,18 @@ const colorHint = 'Choisissez un code hexadécimal ou une couleur de la template
 const choiceHint = 'Choisissez une valeur proposée.'
 
 /**
+ * Longueur exploitable hors du compilateur de styles, par exemple pour
+ * l'overlay des marges. Les pourcentages sont exclus par défaut : ils se
+ * calculent sur la largeur du parent, pas sur le nœud lui-même.
+ */
+export function spacingLength(value, { positive = false, allowPercent = false } = {}) {
+	if (typeof value !== 'string' || value === '') return null
+	if (!(positive ? positiveLength : length).test(value)) return null
+	if (!allowPercent && value.endsWith('%')) return null
+	return value
+}
+
+/**
  * Mêmes champs et mêmes règles que PageCommonStyles::validate.
  * L'aperçu s'en sert pour signaler une saisie incomplète sans appeler le serveur.
  */

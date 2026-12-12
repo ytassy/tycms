@@ -43,7 +43,7 @@ export function pagePreviewDocument(result, locale, origin, { resizeToken = null
 		<link rel="stylesheet" href="${escape(coreAssets)}css/index.css">
 		<link rel="stylesheet" href="${escape(origin)}/templates/main/css">
 		<link rel="stylesheet" href="${escape(assets)}style.css">
-		<style>${css}</style>${resizeToken ? '<style>html,body{height:auto;min-height:0}body{display:flow-root}</style>' : ''}<style>body{padding:${resizeToken ? '0' : '1.5rem'};margin:0;border:0}a,button,form{pointer-events:none}</style>
+		<style>${css}</style>${resizeToken ? '<style>html,body{height:auto;min-height:0}body{display:flow-root}</style>' : ''}<style>body{padding:${resizeToken ? '0' : '1.5rem'};margin:0;border:0${resizeToken ? ';background:transparent' : ''}}a,button,form{pointer-events:none}</style>
 		<script type="module" crossorigin="anonymous" src="${escape(assets)}preview.mjs"></script>
 		</head><body>${result?.html ?? ''}${resizeToken ? `<script defer src="${escape(resizeScript)}"></script>` : ''}</body></html>`
 }

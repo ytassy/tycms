@@ -296,7 +296,7 @@ canevas Vue inscrits au registre ou un fragment PHP par API dans une iframe
 isolée ; un substitut reste disponible si aucun aperçu n'est fourni. Il reste
 réservé au brouillon de l'éditeur et ne sert pas au rendu public.
 
-Deux interrupteurs de la barre d'outils changent l'affichage sans modifier la
+Trois interrupteurs de la barre d'outils changent l'affichage sans modifier la
 page :
 
 - « Contours » affiche ou masque l'habillage d'édition (pointillés, badges,
@@ -308,14 +308,30 @@ page :
   dans le canevas afin de garder les composants sélectionnables et modifiables.
   Quand les conditions sont ignorées, tous les nœuds sont affichés et les nœuds
   masqués manuellement restent estompés avec leur badge.
+- « Marges » affiche les marges en bleu clair et les paddings en violet clair
+  de tous les nœuds visibles. Le repère est exact en Rendu net ; en mode
+  Contours, le padding et la bordure d'édition peuvent le décaler. L'overlay
+  lit `props.common.style` et ne dessine que les valeurs en `px`, `rem` ou `em`
+  réellement renseignées ; les pourcentages et les marges négatives ne sont pas
+  représentés. Il montre la valeur déclarée de chaque nœud, pas l'espace
+  résultant après fusion des marges adjacentes. Les trois interrupteurs sont
+  indépendants.
 
-À l'ouverture d'une page, « Contours » est activé et « Conditions » désactivé.
-Le choix reste en mémoire pendant la session de l'éditeur.
+À l'ouverture d'une page, « Contours » est activé ; « Conditions » et « Marges »
+sont désactivés. Les trois choix sont mémorisés dans le stockage local du
+navigateur et restaurés à la prochaine ouverture ; une valeur absente ou
+invalide revient au défaut.
+
+Les lignes du canevas utilisent la gouttière Bootstrap par défaut, comme le
+`<div class="row">` du rendu serveur. Le canevas ne charge pas le CSS de la
+template publique : une surcharge de `--bs-gutter-*` par la template n'y est pas
+reflétée, contrairement aux iframes d'aperçu API qui chargent ce CSS.
 
 Le contour du nœud sélectionné est une ombre (`box-shadow`) et non une bordure :
 il ne modifie ni les dimensions ni le rendu. En mode sans contours, l'ombre de
-sélection reste visible, et un survol affiche une ombre plus claire pour
-retrouver le nœud sous la souris. Pendant un glisser-déposer, les contours et
+sélection reste visible, et un survol affiche une ombre plus claire. Pour une
+colonne, dont le bas coïncide avec celui de sa ligne, le repère est un liseré
+intérieur afin de ne pas chevaucher la ligne suivante. Pendant un glisser-déposer, les contours et
 les zones de dépôt reviennent automatiquement pour offrir les cibles
 d'insertion, puis le rendu net reprend au relâchement.
 

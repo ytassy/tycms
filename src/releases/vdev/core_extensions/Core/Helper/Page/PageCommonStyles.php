@@ -31,14 +31,19 @@ final class PageCommonStyles
         }
     }
 
-    public static function compile(object $document, int $pageId): string
+    /**
+     * @param string|null $skipBoxStylesNodeId Nœud déjà stylé par l'enveloppe
+     *        Vue du canevas : ne compiler que ses propriétés héritées, sinon
+     *        ses marges et paddings seraient appliqués deux fois dans l'iframe.
+     */
+    public static function compile(object $document, int $pageId, ?string $skipBoxStylesNodeId = null): string
     {
         $rules = [];
-        $visit = function (array $items) use (&$visit, &$rules, $pageId): void {
+        $visit = function (array $items) use (&$visit, &$rules, $pageId, $skipBoxStylesNodeId): void {
             foreach ($items as $item) {
-                self::addRule($rules, $pageId, $item->id, $item->props);
+                self::addRule($rules, $pageId, $item->id, $item->props, $skipBoxStylesNodeId);
                 foreach (PageDocument::childZones($item) as $zone) {
-                    self::addRule($rules, $pageId, $zone->id, $zone->props);
+                    self::addRule($rules, $pageId, $zone->id, $zone->props, $skipBoxStylesNodeId);
                     $visit($zone->items);
                 }
             }
@@ -47,32 +52,45 @@ final class PageCommonStyles
         return implode("\n", $rules);
     }
 
-    private static function addRule(array &$rules, int $pageId, string $id, object $props): void
+    private static function addRule(array &$rules, int $pageId, string $id, object $props, ?string $skipBoxStylesNodeId = null): void
     {
         self::validate($props);
         $style = $props->common->style ?? null;
         if ($style === null) return;
+
+        // Le canevas applique déjà la boîte du nœud ciblé sur son enveloppe Vue.
+        // Seules les propriétés héritées doivent entrer dans l'iframe.
+        $inheritOnly = $id === $skipBoxStylesNodeId;
         $declarations = [];
-        $hasBorderWidth = false;
-        foreach (self::SIDES as $side) {
-            if (!empty($style->{'border_' . $side})) $hasBorderWidth = true;
-        }
-        if ($hasBorderWidth) $declarations[] = 'border-width:0';
-        foreach (self::SIDES as $side) {
-            foreach (['margin' => 'margin-', 'padding' => 'padding-', 'border' => 'border-'] as $field => $css) {
-                $key = $field . '_' . $side;
-                if (!isset($style->{$key}) || $style->{$key} === '') continue;
-                $declarations[] = $css . $side . ($field === 'border' ? '-width' : '') . ':' . $style->{$key};
+        if (!$inheritOnly) {
+            $hasBorderWidth = false;
+            foreach (self::SIDES as $side) {
+                if (!empty($style->{'border_' . $side})) $hasBorderWidth = true;
             }
-            $offset = 'offset_' . $side;
-            if (isset($style->{$offset}) && $style->{$offset} !== '') $declarations[] = $side . ':' . $style->{$offset};
+            if ($hasBorderWidth) $declarations[] = 'border-width:0';
+            foreach (self::SIDES as $side) {
+                foreach (['margin' => 'margin-', 'padding' => 'padding-', 'border' => 'border-'] as $field => $css) {
+                    $key = $field . '_' . $side;
+                    if (!isset($style->{$key}) || $style->{$key} === '') continue;
+                    $declarations[] = $css . $side . ($field === 'border' ? '-width' : '') . ':' . $style->{$key};
+                }
+                $offset = 'offset_' . $side;
+                if (isset($style->{$offset}) && $style->{$offset} !== '') $declarations[] = $side . ':' . $style->{$offset};
+            }
+            if ($hasBorderWidth || !empty($style->border_style)) $declarations[] = 'border-style:' . (($style->border_style ?? '') ?: 'solid');
+            foreach (['border_color' => 'border-color', 'border_radius' => 'border-radius',
+                'background_color' => 'background-color', 'position' => 'position'] as $key => $css) {
+                if (isset($style->{$key}) && $style->{$key} !== '') $declarations[] = $css . ':' . $style->{$key};
+            }
         }
-        if ($hasBorderWidth || !empty($style->border_style)) $declarations[] = 'border-style:' . (($style->border_style ?? '') ?: 'solid');
-        foreach (['border_color' => 'border-color', 'border_radius' => 'border-radius', 'color' => 'color',
-            'link_color' => '--page-link-color', 'background_color' => 'background-color', 'text_align' => 'text-align', 'position' => 'position'] as $key => $css) {
+
+        // Couleur, couleur des liens et alignement sont hérités par le contenu
+        // de l'iframe, qui est un document séparé.
+        foreach (['color' => 'color', 'link_color' => '--page-link-color', 'text_align' => 'text-align'] as $key => $css) {
             if (isset($style->{$key}) && $style->{$key} !== '') $declarations[] = $css . ':' . $style->{$key};
         }
-        $hasImage = !empty($style->background_image);
+
+        $hasImage = !$inheritOnly && !empty($style->background_image);
         $imageOpacity = isset($style->background_image_opacity) && $style->background_image_opacity !== ''
             ? (int) $style->background_image_opacity : 100;
         $tintColor = (string) ($style->background_image_tint ?? '');

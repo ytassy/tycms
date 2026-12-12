@@ -1,5 +1,6 @@
 <template>
-	<div class="row g-2 page-canvas-row">
+	<!-- Même gouttière Bootstrap que le `<div class="row">` du rendu serveur. -->
+	<div class="row page-canvas-row">
 		<div v-for="zone in item.zones.columns" v-show="isVisible(zone)" :key="zone.id" class="page-canvas-column-wrap" :style="columnStyle(zone)">
 			<slot name="zone" :zone="zone" />
 		</div>
