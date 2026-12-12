@@ -14,6 +14,7 @@ $admin-border-color: #c7d0d9 !default;
 
 // Panneau latéral
 $admin-sidebar-width: 260px !default;
+$admin-sidebar-rail-width: 72px !default;
 $admin-sidebar-bg: #1f2d3d !default;
 $admin-sidebar-color: #dfe7ef !default;
 $admin-sidebar-muted-color: #aebdca !default;
@@ -40,6 +41,12 @@ $admin-sidebar-link-hover-color: #ffffff !default;
 $admin-sidebar-link-active-bg: #2f6fa3 !default;
 $admin-sidebar-link-active-color: #ffffff !default;
 $admin-sidebar-icon-width: 1.1rem !default;
+$admin-sidebar-group-bg: rgba(255, 255, 255, 0.04) !default;
+$admin-sidebar-group-bg-alt: rgba(255, 255, 255, 0.09) !default;
+$admin-sidebar-group-border-color: rgba(255, 255, 255, 0.07) !default;
+$admin-sidebar-scrollbar-thumb: rgba(255, 255, 255, 0.26) !default;
+$admin-sidebar-scrollbar-thumb-hover: rgba(255, 255, 255, 0.42) !default;
+$admin-sidebar-scrollbar-track: rgba(0, 0, 0, 0.16) !default;
 
 // Bandeau du titre principal
 $admin-topbar-bg: #ffffff !default;

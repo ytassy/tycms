@@ -1,49 +1,73 @@
 <template>
     <div class="administrator-page d-flex">
-        <aside v-if="!editorMode" class="administrator-menu flex-shrink-0">
-            <div class="administrator-menu-brand">
-                <span class="administrator-menu-brand-icon fa-solid fa-shield-halved" aria-hidden="true"></span>
-                <div>
-                    <strong>Administration</strong>
-                    <small>{{ spaceTitle || 'TyCMS' }}</small>
-                </div>
-            </div>
+        <aside v-if="!editorMode" class="administrator-menu flex-shrink-0"
+            :class="{ 'administrator-menu--open': menuOpen, 'administrator-menu--rail': railMode }">
+            <!-- Une seule ligne sur petit écran : le panneau s'ouvre à la demande.
+                 Sur grand écran, ce bouton est masqué et le panneau reste déplié. -->
+            <button type="button" class="administrator-menu-toggle"
+                :aria-expanded="menuOpen" aria-controls="administrator-menu-body"
+                @click="toggleMenu">
+                <span>Menu administration</span>
+                <i class="fa-solid" :class="menuOpen ? 'fa-chevron-up' : 'fa-chevron-down'" aria-hidden="true"></i>
+            </button>
 
-            <nav class="administrator-menu-nav" aria-label="Navigation de l’administration">
-                <router-link class="menu-item administrator-menu-dashboard"
-                    :class="{active: page === 'dashboard'}"
-                    :aria-current="page === 'dashboard' ? 'page' : undefined"
-                    :to="{ path: '/dashboard' }">
-                    <i class="fa-solid fa-table-cells-large" aria-hidden="true"></i>
-                    <span>Tableau de bord</span>
-                </router-link>
-
-                <section v-for="menu in allMenus" :key="menu.id" class="administrator-menu-group">
-                    <button type="button" class="administrator-menu-title"
-                        :aria-expanded="isSectionOpen(menu)"
-                        :aria-controls="`administrator-menu-${menu.id}`"
-                        @click="toggleSection(menu)">
-                        <span>{{ menu.title }}</span>
-                        <i class="fa-solid" :class="isSectionOpen(menu) ? 'fa-chevron-up' : 'fa-chevron-down'" aria-hidden="true"></i>
-                    </button>
-
-                    <div v-show="isSectionOpen(menu)" :id="`administrator-menu-${menu.id}`" class="administrator-menu-items">
-                        <template v-for="item in menu.items" :key="item.id ?? item.page ?? item.pageId">
-                            <a v-if="item.href" class="menu-item" :href="item.href">
-                                <i v-if="item.icon" :class="item.icon" aria-hidden="true"></i>
-                                <span>{{ item.label }}</span>
-                            </a>
-                            <router-link v-else class="menu-item"
-                                :class="{active: item.pageId ? item.pageId === adminPageId : item.page === page}"
-                                :aria-current="(item.pageId ? item.pageId === adminPageId : item.page === page) ? 'page' : undefined"
-                                :to="item.pageId ? { name: item.routeName } : menuTarget(item)">
-                                <i v-if="item.icon" :class="item.icon" aria-hidden="true"></i>
-                                <span>{{ item.label }}</span>
-                            </router-link>
-                        </template>
+            <div id="administrator-menu-body" class="administrator-menu-body">
+                <div class="administrator-menu-brand">
+                    <span class="administrator-menu-brand-icon fa-solid fa-shield-halved" aria-hidden="true"></span>
+                    <div class="administrator-menu-brand-text">
+                        <strong>Administration</strong>
+                        <small>{{ spaceTitle || 'TyCMS' }}</small>
                     </div>
-                </section>
-            </nav>
+                    <button type="button" class="administrator-menu-collapse"
+                        :aria-label="railMode ? 'Déplier le menu' : 'Réduire le menu'"
+                        :title="railMode ? 'Déplier le menu' : 'Réduire le menu'"
+                        @click="toggleRail">
+                        <i class="fa-solid" :class="railMode ? 'fa-angles-right' : 'fa-angles-left'" aria-hidden="true"></i>
+                    </button>
+                </div>
+
+                <nav class="administrator-menu-nav" aria-label="Navigation de l’administration" @click="closeMenuOnNavigation">
+                    <router-link class="menu-item administrator-menu-dashboard"
+                        :class="{active: page === 'dashboard'}"
+                        :aria-current="page === 'dashboard' ? 'page' : undefined"
+                        :title="railMode ? 'Tableau de bord' : null"
+                        :to="{ path: '/dashboard' }">
+                        <i class="fa-solid fa-table-cells-large" aria-hidden="true"></i>
+                        <span>Tableau de bord</span>
+                    </router-link>
+
+                    <section v-for="menu in allMenus" :key="menu.id" class="administrator-menu-group">
+                        <!-- En rail, les entrées sont toujours déployées : le titre devient une étiquette. -->
+                        <button v-if="!railMode" type="button" class="administrator-menu-title"
+                            :aria-expanded="isSectionOpen(menu)"
+                            :aria-controls="`administrator-menu-${menu.id}`"
+                            @click="toggleSection(menu)">
+                            <span>{{ menu.title }}</span>
+                            <i class="fa-solid" :class="isSectionOpen(menu) ? 'fa-chevron-up' : 'fa-chevron-down'" aria-hidden="true"></i>
+                        </button>
+                        <p v-else class="administrator-menu-group-rail-title" :title="menu.title">{{ menu.title }}</p>
+
+                        <div v-show="railMode || isSectionOpen(menu)" :id="`administrator-menu-${menu.id}`" class="administrator-menu-items">
+                            <template v-for="item in menu.items" :key="item.id ?? item.page ?? item.pageId">
+                                <a v-if="item.href" class="menu-item" :href="item.href" :title="railMode ? item.label : null">
+                                    <i v-if="item.icon" :class="item.icon" aria-hidden="true"></i>
+                                    <i v-else-if="railMode" class="fa-solid fa-circle administrator-menu-rail-fallback" aria-hidden="true"></i>
+                                    <span>{{ item.label }}</span>
+                                </a>
+                                <router-link v-else class="menu-item"
+                                    :class="{active: item.pageId ? item.pageId === adminPageId : item.page === page}"
+                                    :aria-current="(item.pageId ? item.pageId === adminPageId : item.page === page) ? 'page' : undefined"
+                                    :title="railMode ? item.label : null"
+                                    :to="item.pageId ? { name: item.routeName } : menuTarget(item)">
+                                    <i v-if="item.icon" :class="item.icon" aria-hidden="true"></i>
+                                    <i v-else-if="railMode" class="fa-solid fa-circle administrator-menu-rail-fallback" aria-hidden="true"></i>
+                                    <span>{{ item.label }}</span>
+                                </router-link>
+                            </template>
+                        </div>
+                    </section>
+                </nav>
+            </div>
         </aside>
 
         <div class="administrator-main flex-grow-1 d-flex flex-column">
@@ -121,6 +145,7 @@ import { getAdminPage, getAdminPageSections } from '../../application/adminPageR
 import { ADMIN_PAGE_PATHS, adminPagePath } from '../../application/adminPagePaths.js'
 
 const SIDEBAR_STORAGE_KEY = 'tycms.admin.sidebar.sections.v1'
+const SIDEBAR_RAIL_STORAGE_KEY = 'tycms.admin.sidebar.rail.v1'
 
 /** Lire les préférences d'ouverture sans faire échouer le shell si le stockage est indisponible. */
 function readStoredSections() {
@@ -129,6 +154,15 @@ function readStoredSections() {
         return stored !== null && typeof stored === 'object' && !Array.isArray(stored) ? stored : {}
     } catch {
         return {}
+    }
+}
+
+/** Lire la préférence de panneau réduit, avec la même tolérance de stockage. */
+function readStoredRail() {
+    try {
+        return window.localStorage.getItem(SIDEBAR_RAIL_STORAGE_KEY) === '1'
+    } catch {
+        return false
     }
 }
 
@@ -145,6 +179,12 @@ export default {
 
 		return {
 			editorOpen: false,
+			// Sur petit écran, le panneau démarre replié sur sa ligne de titre.
+			menuOpen: false,
+			// Sur grand écran, le panneau peut se réduire en colonne d'icônes.
+			menuRail: readStoredRail(),
+			desktopLayout: window.matchMedia('(min-width: 768px)').matches,
+			railMedia: null,
 			openSections: readStoredSections(),
 		}
 	},
@@ -189,6 +229,10 @@ export default {
 		},
 		editorMode() {
 			return this.editorOpen && this.page === 'pages'
+		},
+		railMode() {
+			// Le rail n'a de sens qu'au-delà du palier mobile défini par le thème.
+			return this.menuRail && this.desktopLayout
 		},
 		spaceTitle() {
 			return this.conf.getSpace()?.title ?? ''
@@ -383,8 +427,14 @@ export default {
 	},
 	watch: {
 		availablePages() { this.ensureAvailableRoute() },
-		page() { this.ensureActiveSectionOpen() },
-		adminPageId() { this.ensureActiveSectionOpen() },
+		page() {
+			this.ensureActiveSectionOpen()
+			this.collapseMenu()
+		},
+		adminPageId() {
+			this.ensureActiveSectionOpen()
+			this.collapseMenu()
+		},
 		allMenus() { this.ensureActiveSectionOpen() },
 	},
 
@@ -445,17 +495,44 @@ export default {
 	},
 
 	async mounted() {
+		// Suivre le palier mobile : le rail ne doit pas rester actif en colonne.
+		this.railMedia = window.matchMedia('(min-width: 768px)')
+		this.desktopLayout = this.railMedia.matches
+		this.railMedia.addEventListener('change', this.onRailMediaChange)
 		await this.$router.isReady()
 		this.ensureAvailableRoute()
 		this.ensureActiveSectionOpen()
 	},
 
 	beforeUnmount() {
+		this.railMedia?.removeEventListener('change', this.onRailMediaChange)
 		this.removeAdminGuard?.()
 		this.removeAdminAfterEach?.()
 	},
 
 	methods: {
+		toggleMenu() {
+			this.menuOpen = !this.menuOpen
+		},
+		toggleRail() {
+			this.menuRail = !this.menuRail
+			try {
+				window.localStorage.setItem(SIDEBAR_RAIL_STORAGE_KEY, this.menuRail ? '1' : '0')
+			} catch {
+				// Le stockage peut être indisponible ; l'état reste valable en mémoire.
+			}
+		},
+		onRailMediaChange(event) {
+			this.desktopLayout = event.matches
+		},
+		collapseMenu() {
+			this.menuOpen = false
+		},
+		closeMenuOnNavigation(event) {
+			// Seul le choix d'une page replie le panneau ; les titres de section
+			// gardent leur état d'ouverture.
+			if (event.target?.closest?.('a.menu-item')) this.collapseMenu()
+		},
 		menuTarget(item) {
 			// Dataviz ouvre toujours son onglet d'entrée, jamais le dernier sous-onglet.
 			if (item.page === 'dataviz') return { name: 'admin-dataviz-dashboards' }

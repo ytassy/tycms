@@ -19,6 +19,11 @@ Ce document présente uniquement les changements utiles aux utilisateurs de Tycm
 - Le canal « Récupération des comptes » devient « Sécurité des comptes » et porte aussi les codes MFA et les messages de validation d'adresse.
 - La réauthentification protège aussi la liaison SSO, la gestion du MFA et le changement de mot de passe lorsqu'un moyen MFA est actif. Le dialogue propose « Se reconnecter » : après connexion, vous revenez sur la page d'origine avec une confirmation récente.
 - Éditeur de pages : l'aperçu « Rendu fidèle » est retiré, le canevas interactif central devient le seul aperçu. Les pages en HTML brut ne sont plus prévisualisées dans l'atelier : enregistrez-les puis consultez le site.
+- Éditeur de pages : sous 900 px de large, le panneau d'outils occupe un écran entier, au-dessus de l'aperçu. L'éditeur défile sur deux hauteurs d'écran ; l'aperçu n'est plus comprimé dans le reste d'un seul écran.
+- Administration : sous 768 px de large, le panneau de navigation se replie sur une seule ligne « Menu administration ». Le bouton l'ouvre sur la hauteur de l'écran, avec un défilement interne, et le choix d'une page le replie.
+- Administration : les groupes dépliables du panneau de navigation ont chacun un fond alterné et une carte arrondie, pour les distinguer d'un coup d'œil.
+- Administration : sur grand écran, un bouton réduit le panneau de navigation en une colonne d'icônes. Les titres de groupe restent visibles en petit, les libellés passent en infobulle et le choix est mémorisé.
+- Administration : la barre de défilement du panneau reprend les couleurs sombres du thème, avec un survol plus clair. Les navigateurs qui ne gèrent pas la personnalisation gardent leur barre habituelle.
 - Dataviz : les graphiques adoptent le thème par défaut d'ECharts 6. Les couleurs, la position de la légende et les marges des axes évoluent ; les données et les réglages existants restent inchangés.
 
 

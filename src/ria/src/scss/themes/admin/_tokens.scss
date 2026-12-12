@@ -10,6 +10,7 @@
 
     // Panneau latéral
     --admin-sidebar-width: #{$admin-sidebar-width};
+    --admin-sidebar-rail-width: #{$admin-sidebar-rail-width};
     --admin-sidebar-bg: #{$admin-sidebar-bg};
     --admin-sidebar-color: #{$admin-sidebar-color};
     --admin-sidebar-muted-color: #{$admin-sidebar-muted-color};
@@ -36,6 +37,12 @@
     --admin-sidebar-link-active-bg: #{$admin-sidebar-link-active-bg};
     --admin-sidebar-link-active-color: #{$admin-sidebar-link-active-color};
     --admin-sidebar-icon-width: #{$admin-sidebar-icon-width};
+    --admin-sidebar-group-bg: #{$admin-sidebar-group-bg};
+    --admin-sidebar-group-bg-alt: #{$admin-sidebar-group-bg-alt};
+    --admin-sidebar-group-border-color: #{$admin-sidebar-group-border-color};
+    --admin-sidebar-scrollbar-thumb: #{$admin-sidebar-scrollbar-thumb};
+    --admin-sidebar-scrollbar-thumb-hover: #{$admin-sidebar-scrollbar-thumb-hover};
+    --admin-sidebar-scrollbar-track: #{$admin-sidebar-scrollbar-track};
 
     // Bandeau du titre principal
     --admin-topbar-bg: #{$admin-topbar-bg};

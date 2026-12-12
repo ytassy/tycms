@@ -779,6 +779,29 @@ Les styles sont dans `src/ria/src/scss/themes/admin/` :
 | `_base.scss` | Structure : racine, bandeau, contenu, panneau latéral, sections repliables, bordures rehaussées, bordure haute des en-têtes de tableau et responsive. |
 | `_index.scss` | Importé par `scss/main.scss`. |
 
+Sous 768 px de large, le panneau latéral se replie par défaut sur une seule
+ligne « Menu administration ». Le bouton l'ouvre sur une hauteur d'écran et la
+navigation défile à l'intérieur ; le choix d'une page le replie, y compris
+lorsqu'un changement de route vient d'ailleurs. Au-delà de cette largeur, le
+bouton reste masqué et le panneau est toujours déplié.
+
+Chaque groupe dépliable du panneau porte une carte arrondie et deux nuances de
+fond alternées, pour séparer les groupes voisins. Les valeurs sont réglables par
+les tokens `--admin-sidebar-group-bg`, `--admin-sidebar-group-bg-alt` et
+`--admin-sidebar-group-border-color`.
+
+Sur grand écran, le bouton de l'en-tête réduit le panneau en une colonne
+d'icônes de `--admin-sidebar-rail-width` (72 px). Les libellés restent dans le
+document pour les lecteurs d'écran et s'affichent en infobulle, les titres de
+groupe passent en très petit texte tronqué, et toutes les entrées restent
+déployées. Le choix est mémorisé ; le rail ne s'applique pas sous 768 px.
+
+La barre de défilement du panneau et de son contenu mobile reprend les couleurs
+sombres du thème (`--admin-sidebar-scrollbar-thumb`,
+`--admin-sidebar-scrollbar-thumb-hover`, `--admin-sidebar-scrollbar-track`) avec
+`scrollbar-color`/`scrollbar-width` et le repli `::-webkit-scrollbar` ; un
+navigateur sans personnalisation garde sa barre habituelle.
+
 Les composants consomment uniquement les tokens `--admin-*`. Pour préparer un
 réglage par template, surcharger ces tokens sur `.administrator-page` ; ne pas
 les redéfinir sur `:root`, car le CSS généré par la template est chargé après

@@ -225,6 +225,11 @@ défiler horizontalement si l'espace disponible est plus étroit. Dès l'ouvertu
 d'une page, l'atelier occupe toute la fenêtre et bloque le défilement de la page
 d'administration. Le panneau gauche et le canevas défilent chacun dans la
 hauteur disponible, pour garder les deux zones accessibles sur une longue page.
+Sous 900 px de large, le panneau passe au-dessus du canevas comme une seule
+colonne et occupe un écran entier ; l'atelier mesure alors deux hauteurs
+d'écran et défile d'un bloc. Le panneau garde ainsi toute sa hauteur de
+travail, sans comprimer l'aperçu dans le peu de place restant sous lui. Les
+deux zones gardent leur propre défilement.
 Les colonnes reprennent la largeur définie pour le format choisi, ou celle du
 format inférieur.
 Le store `admin_pages` porte le brouillon, la sélection, l'état modifié et les

@@ -53,6 +53,46 @@
     border-top: 1px solid var(--admin-table-header-border-color);
 }
 
+// Bouton de repli du panneau latéral, réservé au petit écran (voir la media query).
+.administrator-menu-toggle {
+    display: none;
+}
+
+// Bouton de réduction en largeur, réservé au grand écran (voir la media query).
+.administrator-menu-collapse {
+    display: none;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    margin-left: auto;
+    padding: 0;
+    border: 0;
+    border-radius: 0.35rem;
+    background: transparent;
+    color: var(--admin-sidebar-muted-color);
+    font-size: 0.8rem;
+    cursor: pointer;
+}
+
+.administrator-menu-collapse:hover,
+.administrator-menu-collapse:focus-visible {
+    background-color: var(--admin-sidebar-link-hover-bg);
+    color: var(--admin-sidebar-link-hover-color);
+}
+
+.administrator-menu-collapse:focus-visible {
+    outline: 2px solid var(--admin-sidebar-link-active-bg);
+    outline-offset: -2px;
+}
+
+@media (min-width: 768px) {
+    .administrator-menu-collapse {
+        display: inline-flex;
+    }
+}
+
 .administrator-menu {
     display: flex;
     flex-direction: column;
@@ -86,6 +126,17 @@
             font-size: var(--admin-sidebar-brand-small-size);
             font-weight: 400;
         }
+
+        .administrator-menu-brand-text {
+            min-width: 0;
+
+            // Le bouton de réduction ne doit pas être poussé par un long titre de Space.
+            small {
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+        }
     }
 
     .administrator-menu-brand-icon {
@@ -101,6 +152,15 @@
 
     .administrator-menu-group {
         margin-bottom: var(--admin-sidebar-section-gap);
+        padding: 0 0.15rem 0.2rem;
+        border: 1px solid var(--admin-sidebar-group-border-color);
+        border-radius: 0.45rem;
+        background-color: var(--admin-sidebar-group-bg);
+
+        // Alterner deux nuances détache deux groupes voisins sans quitter le thème.
+        &:nth-of-type(2n) {
+            background-color: var(--admin-sidebar-group-bg-alt);
+        }
     }
 
     .administrator-menu-title {
@@ -172,6 +232,108 @@
     }
 }
 
+// Barre de défilement du panneau, accordée au fond sombre. Les propriétés
+// standard servent Firefox et les navigateurs récents ; le repli WebKit garde
+// le même rendu dans Safari et les moteurs Chromium plus anciens.
+.administrator-menu,
+.administrator-menu-body {
+    scrollbar-width: thin;
+    scrollbar-color: var(--admin-sidebar-scrollbar-thumb) var(--admin-sidebar-scrollbar-track);
+}
+
+.administrator-menu::-webkit-scrollbar,
+.administrator-menu-body::-webkit-scrollbar {
+    width: 1.25rem;
+    height: 1.25rem;
+}
+
+.administrator-menu::-webkit-scrollbar-track,
+.administrator-menu-body::-webkit-scrollbar-track {
+    background-color: var(--admin-sidebar-scrollbar-track);
+}
+
+.administrator-menu::-webkit-scrollbar-thumb,
+.administrator-menu-body::-webkit-scrollbar-thumb {
+    border: 2px solid transparent;
+    border-radius: 0.5rem;
+    background-color: var(--admin-sidebar-scrollbar-thumb);
+    background-clip: padding-box;
+}
+
+.administrator-menu::-webkit-scrollbar-thumb:hover,
+.administrator-menu-body::-webkit-scrollbar-thumb:hover {
+    background-color: var(--admin-sidebar-scrollbar-thumb-hover);
+}
+
+.administrator-menu::-webkit-scrollbar-corner,
+.administrator-menu-body::-webkit-scrollbar-corner {
+    background: transparent;
+}
+
+// Panneau réduit à une colonne d'icônes. Les libellés restent dans le document
+// pour les lecteurs d'écran, et l'infobulle les rend accessibles à la souris.
+.administrator-menu--rail {
+    width: var(--admin-sidebar-rail-width);
+    flex: 0 0 var(--admin-sidebar-rail-width);
+
+    .administrator-menu-brand {
+        gap: 0.35rem;
+        padding: 0.75rem 0.35rem;
+    }
+
+    .administrator-menu-brand-text {
+        display: none;
+    }
+
+    .administrator-menu-nav {
+        padding: 0.5rem 0.35rem;
+    }
+
+    .administrator-menu-group {
+        padding: 0.15rem;
+    }
+
+    // Titre de groupe réduit à une étiquette tronquée, lisible d'un coup d'œil.
+    .administrator-menu-group-rail-title {
+        min-width: 0;
+        margin: 0;
+        padding: 0.4rem 0.1rem 0.15rem;
+        overflow: hidden;
+        color: var(--admin-sidebar-section-title-color);
+        font-size: 0.5rem;
+        font-weight: var(--admin-sidebar-section-title-weight);
+        letter-spacing: 0.02em;
+        line-height: 1.2;
+        text-align: left;
+        text-overflow: ellipsis;
+        text-transform: uppercase;
+        white-space: nowrap;
+    }
+
+    .menu-item {
+        justify-content: center;
+        padding-right: 0;
+        padding-left: 0;
+    }
+
+    // Masquer le libellé sans le retirer de l'arbre d'accessibilité.
+    .menu-item span {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: -1px;
+        padding: 0;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+    }
+
+    .administrator-menu-rail-fallback {
+        font-size: 0.35rem;
+    }
+}
+
 @media (max-width: 767.98px) {
     .administrator-page {
         flex-direction: column;
@@ -188,6 +350,53 @@
         .administrator-menu-brand {
             border-bottom: 0;
         }
+    }
+
+    // Le panneau se replie par défaut sur une seule ligne. Ouvert, il occupe un
+    // écran entier et sa navigation défile à l'intérieur, sans pousser la page
+    // plus bas que nécessaire.
+    .administrator-menu-toggle {
+        display: flex;
+        flex: none;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+        width: 100%;
+        padding: 0.75rem 1rem;
+        border: 0;
+        background: transparent;
+        color: var(--admin-sidebar-color);
+        font-size: var(--admin-sidebar-brand-size);
+        font-weight: 600;
+        text-align: left;
+        cursor: pointer;
+    }
+
+    .administrator-menu-toggle:hover,
+    .administrator-menu-toggle:focus-visible {
+        background-color: var(--admin-sidebar-link-hover-bg);
+        color: var(--admin-sidebar-link-hover-color);
+    }
+
+    .administrator-menu-toggle:focus-visible {
+        outline: 2px solid var(--admin-sidebar-link-active-bg);
+        outline-offset: -2px;
+    }
+
+    .administrator-menu:not(.administrator-menu--open) .administrator-menu-body {
+        display: none;
+    }
+
+    .administrator-menu--open {
+        height: 100vh;
+        height: 100dvh;
+        overflow: hidden;
+    }
+
+    .administrator-menu--open .administrator-menu-body {
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
     }
 
     .administrator-topbar {

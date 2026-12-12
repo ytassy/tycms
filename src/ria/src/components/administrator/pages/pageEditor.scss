@@ -139,12 +139,20 @@ body.page-spacing-resizing { user-select: none; }
 .page-canvas-stage--clean .page-canvas-node--hidden { opacity: 1; }
 
 @media (max-width: 900px) {
-  .page-workspace-body { grid-template-columns: 1fr; }
+  // Sur petit écran, le panneau passe au-dessus de l’aperçu et occupe un écran
+  // entier : il reste utilisable sans être comprimé par un aperçu placé sous
+  // lui. La rangée de l’aperçu reçoit le reste des deux écrans, ce qui évite
+  // que le contenu déborde du cadre plein écran.
+  .page-workspace-body { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }
   .page-workspace-resizer { display: none; }
-  .page-editor-sidebar { min-height: 280px; border-right: 0; border-bottom: 1px solid #d9e0e8; }
-  .page-editor-panel { max-height: 300px; }
+  .page-editor-sidebar { height: 100vh; height: 100dvh; border-right: 0; border-bottom: 1px solid #d9e0e8; }
   .page-canvas-stage { padding: .75rem; }
   .page-canvas-viewport { padding: 1rem; }
+  // Le cadre reste plein écran mais son contenu mesure deux écrans : le
+  // défilement parcourt l’en-tête, les outils puis l’aperçu entier au lieu de
+  // comprimer l’aperçu dans ce qui reste d’un seul écran.
+  .page-editor--workspace { overflow-y: auto; overflow-x: hidden; }
+  .page-editor--workspace > .page-workspace { flex: none; height: 200vh; height: 200dvh; }
 }
 
 // Les éléments masqués restent manipulables, sans cumuler l’opacité des parents.
