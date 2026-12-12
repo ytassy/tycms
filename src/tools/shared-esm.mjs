@@ -4,7 +4,7 @@ export const sharedModules = ['vue', 'pinia', 'vue-i18n', 'vue-router', '@tycms/
 // Ces identifiants URL sont remappés localement par l'Import Map, sans appel réseau.
 export const sharedModuleUrl = (name) => `https://esm.tycms.invalid/${name}`;
 
-/** Vite 7 réécrit les imports en DEV : une URL externe reste remappable par le navigateur. */
+/** Vite 8 réécrit les imports en DEV : une URL externe reste remappable par le navigateur. */
 export function sharedEsmPlugin() {
     let development = false;
 
@@ -14,20 +14,10 @@ export function sharedEsmPlugin() {
         configResolved(config) { development = config.command === 'serve'; },
         config() {
             return {
-                optimizeDeps: {
-                    exclude: sharedModules,
-                    esbuildOptions: {
-                        plugins: [{
-                            name: 'tycms-shared-esm-dependencies',
-                            setup(build) {
-                                build.onResolve({ filter: /^(vue|pinia|vue-i18n|vue-router|@tycms\/api)$/ }, ({ path }) => ({
-                                    path: sharedModuleUrl(path), external: true,
-                                }));
-                            },
-                        }],
-                    },
-                },
-                build: { rollupOptions: { external: sharedModules } },
+                // Les modules partagés sont exclus du pré-bundling : leur résolution
+                // est prise en charge par `resolveId`, qui les rend externes.
+                optimizeDeps: { exclude: sharedModules },
+                build: { rolldownOptions: { external: sharedModules } },
             };
         },
         resolveId(id) {

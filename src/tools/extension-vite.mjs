@@ -43,7 +43,9 @@ export function extensionViteConfig({ directory, id, plugins = [] }) {
             manifest: true,
             lib: { entry: resolve(frontend, 'src/main.js'), formats: ['es'], fileName: () => 'build/index.js' },
             cssCodeSplit: true,
-            rollupOptions: { output: { chunkFileNames: 'build/chunks/[name]-[hash].js', assetFileNames: 'build/[name]-[hash][extname]' } },
+            rolldownOptions: {
+                output: { chunkFileNames: 'build/chunks/[name]-[hash].js', assetFileNames: 'build/[name]-[hash][extname]' },
+            },
         },
         server: {
             host: '0.0.0.0',

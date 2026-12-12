@@ -167,7 +167,7 @@ l’entrée. Les CSS des composants différés d’une bibliothèque sont aussi 
 rendu initial : le mode bibliothèque ne fournit pas le préchargement CSS
 d’une application Vite. Leurs chunks JavaScript restent différés.
 
-En DEV, Vite 7 transforme normalement les imports nus. Le plugin commun
+En DEV, Vite 8 transforme normalement les imports nus. Le plugin commun
 `shared-esm.mjs` les résout donc vers des identifiants URL réservés
 `https://esm.tycms.invalid/<module>`, que la même Import Map remappe vers les
 fichiers locaux. Aucun appel réseau à ce domaine n’est prévu. L’optimiseur

@@ -16,6 +16,7 @@ Ce document présente uniquement les changements utiles aux utilisateurs de Tycm
 - Un changement d'adresse e-mail administratif exige `USERS_ADMIN` ; le champ est verrouillé sans ce droit.
 - Le canal « Récupération des comptes » devient « Sécurité des comptes » et porte aussi les codes MFA et les messages de validation d'adresse.
 - La réauthentification protège aussi la liaison SSO, la gestion du MFA et le changement de mot de passe lorsqu'un moyen MFA est actif. Le dialogue propose « Se reconnecter » : après connexion, vous revenez sur la page d'origine avec une confirmation récente.
+- Dataviz : les graphiques adoptent le thème par défaut d'ECharts 6. Les couleurs, la position de la légende et les marges des axes évoluent ; les données et les réglages existants restent inchangés.
 
 
 ## Corrections

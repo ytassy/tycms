@@ -39,7 +39,7 @@ export default defineConfig({
     manifest: true,
     minify: false,
     emptyOutDir: false,
-    rollupOptions: {
+    rolldownOptions: {
       input: { index: path.resolve(__dirname, 'src/main.js'), 'extension-api': path.resolve(__dirname, 'src/extension-api.js') },
       output: {
         // The template can always load this entry point. Other chunks retain

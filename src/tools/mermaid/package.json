@@ -4,8 +4,8 @@
     "build": "node build.mjs"
   },
   "devDependencies": {
-    "esbuild": "0.25.12",
-    "mermaid": "12.2.0",
+    "esbuild": "0.28.2",
+    "mermaid": "12.4.1",
     "svg2roughjs": "^3.2.3"
   },
   "name": "tycms-mermaid",
