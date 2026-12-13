@@ -3,7 +3,12 @@
 namespace YTassy\Tycms\CoreExts\Core\Helper\Mail;
 
 use InvalidArgumentException;
-use PHPMailer\PHPMailer\PHPMailer;
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
+use Symfony\Component\Mailer\Transport\Smtp\EsmtpTransport;
+use Symfony\Component\Mailer\Transport\TransportInterface;
+use Symfony\Component\Mime\Address;
+use Symfony\Component\Mime\Email;
+use Symfony\Component\Mime\HtmlToTextConverter\DefaultHtmlToTextConverter;
 use Throwable;
 use YTassy\Tycms\Exceptions\ApplicationException;
 use YTassy\Tycms\Extensions\BaseTemplate;
@@ -388,64 +393,51 @@ class MailHelper extends BaseHelper
                 throw new ApplicationException('Configuration SMTP incomplète ou invalide pour cet espace.');
             }
 
-            $mailer = $this->createMailer();
-            $mailer->isSMTP();
-            $mailer->Host = $host;
-            $mailer->Port = $port;
-            $mailer->Timeout = 4;
-            $mailer->SMTPAuth = (bool) ($params['mail_smtp_auth'] ?? true);
-            $mailer->Username = (string) ($params['mail_smtp_user'] ?? '');
-            $mailer->Password = $this->smtpPassword($params);
-            $mailer->SMTPSecure = match ($secure) {
-                'ssl' => PHPMailer::ENCRYPTION_SMTPS,
-                'tls' => PHPMailer::ENCRYPTION_STARTTLS,
-                default => '',
-            };
-            $mailer->SMTPAutoTLS = false;
-            $mailer->CharSet = PHPMailer::CHARSET_UTF8;
-            $mailer->setFrom($from, (string) ($params['mail_from_name'] ?? ''));
+            $password = $this->smtpPassword($params);
+            $transport = $this->createTransport($params, $password);
 
             // Le mot de passe SMTP ne doit jamais ressortir dans un message
             // d'erreur conservé par le journal.
-            if ($mailer->Password !== '') {
-                $secretsForLog[] = $mailer->Password;
+            if ($password !== '') {
+                $secretsForLog[] = $password;
             }
 
-            $this->addAddresses($mailer, $to, 'to');
-            $this->addAddresses($mailer, $cc, 'cc');
-            $this->addAddresses($mailer, $bcc, 'bcc');
-            $this->addAddresses($mailer, $replyTo, 'replyTo');
+            $email = new Email();
+            $email->from(new Address($from, (string) ($params['mail_from_name'] ?? '')));
+            $email->subject($subject);
+            $email->to(...$this->addresses($to, 'to'));
+            if ($cc !== []) {
+                $email->cc(...$this->addresses($cc));
+            }
+            if ($bcc !== []) {
+                $email->bcc(...$this->addresses($bcc));
+            }
+            if ($replyTo !== []) {
+                $email->replyTo(...$this->addresses($replyTo));
+            }
             foreach ($attachments as $attachment) {
                 if (is_string($attachment)) {
-                    $mailer->addAttachment($attachment);
+                    $email->attachFromPath($attachment);
                 } else {
-                    $mailer->addAttachment($attachment['path'], $attachment['name'] ?? '');
+                    $email->attachFromPath($attachment['path'], $attachment['name'] ?? null);
                 }
             }
 
-            $mailer->isHTML(true);
-            $mailer->Subject = $subject;
-            $mailer->Body = $html;
-            $mailer->AltBody = $mailer->html2text($html);
-            $altBody = $mailer->AltBody;
+            $email->html($html, 'utf-8');
+            $altBody = $this->htmlToText($html);
+            $email->text($altBody, 'utf-8');
 
-            if ($mailer->send()) {
-                $this->finishMailLogDone($logId, $mailer, $altBody, $secretsForLog, $startedAt, $spaceId);
-                return true;
-            }
-
-            $this->finishMailLogFailed(
+            $sent = $transport->send($email);
+            $this->finishMailLogDone(
                 $logId,
-                'SMTP_NOT_ACCEPTED',
-                null,
-                'Le serveur SMTP n’a pas accepté le message.',
+                $sent?->getMessageId(),
                 $altBody,
                 $secretsForLog,
                 $startedAt,
                 $spaceId,
             );
 
-            return false;
+            return true;
         } catch (Throwable $exception) {
             $this->finishMailLogFailed(
                 $logId,
@@ -530,7 +522,7 @@ class MailHelper extends BaseHelper
     /** @param list<string> $secrets */
     private function finishMailLogDone(
         ?int $logId,
-        PHPMailer $mailer,
+        ?string $messageId,
         ?string $bodyText,
         array $secrets,
         float $startedAt,
@@ -541,7 +533,6 @@ class MailHelper extends BaseHelper
         }
 
         try {
-            $messageId = $mailer->getLastMessageID();
             $this->coreMailLogHelper->markDone(
                 $logId,
                 is_string($messageId) && $messageId !== '' ? $messageId : null,
@@ -613,16 +604,48 @@ class MailHelper extends BaseHelper
                 : 'SMTP_CONFIG';
         }
 
-        if ($exception instanceof \PHPMailer\PHPMailer\Exception) {
+        if ($exception instanceof TransportExceptionInterface) {
             return 'SMTP_SEND_FAILED';
         }
 
         return 'SMTP_SEND_FAILED';
     }
 
-    protected function createMailer(): PHPMailer
+    /** Version texte lisible du HTML, pour les clients sans rendu HTML. */
+    private function htmlToText(string $html): string
     {
-        return new PHPMailer(true);
+        $withBreaks = preg_replace(
+            '/<\s*(?:br|\/p|\/div|\/h[1-6]|\/li|\/tr|\/blockquote|\/pre)[^>]*>/i',
+            "\n",
+            $html,
+        ) ?? $html;
+        $text = (new DefaultHtmlToTextConverter())->convert($withBreaks, 'utf-8');
+        $text = preg_replace('/[ \t]+/', ' ', $text) ?? $text;
+        $text = preg_replace('/\n{3,}/', "\n\n", $text) ?? $text;
+
+        return trim($text);
+    }
+
+    /** Construit le transport SMTP à partir des réglages du Space. */
+    protected function createTransport(array $params, string $password): TransportInterface
+    {
+        $host = trim((string) ($params['mail_smtp_host'] ?? ''));
+        $port = (int) filter_var($params['mail_smtp_port'] ?? 0, FILTER_VALIDATE_INT);
+        $secure = (string) ($params['mail_smtp_secure'] ?? 'ssl');
+
+        // ssl = TLS implicite ; tls = STARTTLS obligatoire ; '' = pas de TLS.
+        // On conserve SMTPAutoTLS=false de l'ancien transport pour le mode sans TLS.
+        $transport = new EsmtpTransport($host, $port, $secure === 'ssl');
+        $transport->setAutoTls($secure === 'tls');
+        $transport->setRequireTls($secure === 'tls');
+        $transport->getStream()->setTimeout(4);
+
+        if ((bool) ($params['mail_smtp_auth'] ?? true)) {
+            $transport->setUsername((string) ($params['mail_smtp_user'] ?? ''));
+            $transport->setPassword($password);
+        }
+
+        return $transport;
     }
 
     /** @param array<string, mixed> $params */
@@ -651,8 +674,11 @@ class MailHelper extends BaseHelper
         return $space;
     }
 
-    /** @param string|array<int|string, string> $addresses */
-    private function addAddresses(PHPMailer $mailer, string|array $addresses, string $kind): void
+    /**
+     * @param string|array<int|string, string> $addresses
+     * @return list<Address>
+     */
+    private function addresses(string|array $addresses, string $kind = 'to'): array
     {
         if (is_string($addresses)) {
             $addresses = [$addresses];
@@ -661,18 +687,16 @@ class MailHelper extends BaseHelper
             throw new InvalidArgumentException('Au moins un destinataire est requis.');
         }
 
+        $result = [];
         foreach ($addresses as $email => $name) {
             if (is_int($email)) {
                 $email = $name;
                 $name = '';
             }
-            match ($kind) {
-                'to' => $mailer->addAddress($email, $name),
-                'cc' => $mailer->addCC($email, $name),
-                'bcc' => $mailer->addBCC($email, $name),
-                'replyTo' => $mailer->addReplyTo($email, $name),
-            };
+            $result[] = new Address((string) $email, (string) $name);
         }
+
+        return $result;
     }
 }
 

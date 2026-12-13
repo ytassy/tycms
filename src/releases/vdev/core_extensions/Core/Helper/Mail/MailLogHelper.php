@@ -147,7 +147,7 @@ class MailLogHelper extends BaseHelper
     /**
      * Termine une tentative acceptée par le serveur SMTP.
      *
-     * Le texte est déduit du HTML par PHPMailer : il est masqué ici avant
+     * Le texte est déduit du HTML par MailHelper : il est masqué ici avant
      * l'écriture, car il peut contenir les mêmes secrets que le corps HTML.
      *
      * @param list<string> $secrets

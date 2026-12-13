@@ -251,7 +251,7 @@ CSRF et transaction de route. Détail et aperçu portent
 ## Envoi direct et mise en page
 
 `Core\Helper\Mail\MailHelper` envoie immédiatement des messages HTML par SMTP avec
-PHPMailer. Les extensions y accèdent par la propriété typée `$this->coreMailHelper`
+Symfony Mailer. Les extensions y accèdent par la propriété typée `$this->coreMailHelper`
 de `TraitCoreSharedHelpers` (également composée par `TraitAllHelpers`).
 `sendHtml()` résout le Space source, applique par défaut l'habillage e-mail de
 sa Template, puis délègue l’envoi à une méthode protégée qui accepte des
@@ -385,7 +385,7 @@ passe. Le délai de connexion SMTP est limité à 4 secondes. Le
 Space avec les droits ROOT.
 
 `sendHtml()` retourne `false` sans ouvrir de connexion si `mailonline` ou
-`mail_online` est désactivé. Sinon il retourne le résultat de PHPMailer ; une
+`mail_online` est désactivé. Sinon il remet le message au transport Symfony Mailer ; une
 configuration invalide ou un échec de transport lève une exception. La réussite signifie que
 le serveur SMTP a accepté le message, pas qu’il est arrivé en boîte de réception.
 Une version texte est déduite du HTML pour les clients qui n’affichent pas le HTML.

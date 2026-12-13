@@ -5,7 +5,12 @@ declare(strict_types=1);
 namespace YTassy\Tycms\Tests\Unit\Plugins\Core;
 
 use InvalidArgumentException;
-use PHPMailer\PHPMailer\PHPMailer;
+use Symfony\Component\Mailer\Envelope;
+use Symfony\Component\Mailer\Exception\TransportException;
+use Symfony\Component\Mailer\SentMessage;
+use Symfony\Component\Mailer\Transport\TransportInterface;
+use Symfony\Component\Mime\Email;
+use Symfony\Component\Mime\RawMessage;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use YTassy\Tycms\Exceptions\ApplicationException;
@@ -29,7 +34,7 @@ final class MailHelperTest extends FrameworkTestCase
     {
         $app = $this->createMailApplication();
         $space = $this->space($app, 1);
-        $mailer = new RecordingMailer();
+        $mailer = new RecordingTransport();
         $helper = $this->helper($app, $space, [$space->id => $space], $mailer);
 
         self::assertTrue($helper->sendRawHtml(
@@ -43,25 +48,22 @@ final class MailHelperTest extends FrameworkTestCase
         ));
 
         self::assertTrue($mailer->sent);
-        self::assertSame('smtp.example.test', $mailer->Host);
-        self::assertSame(465, $mailer->Port);
-        self::assertSame(4, $mailer->Timeout);
-        self::assertSame(PHPMailer::ENCRYPTION_SMTPS, $mailer->SMTPSecure);
-        self::assertFalse($mailer->SMTPAutoTLS);
-        self::assertTrue($mailer->SMTPAuth);
-        self::assertSame('smtp-user', $mailer->Username);
-        self::assertSame('smtp-pass', $mailer->Password);
-        self::assertSame(PHPMailer::CHARSET_UTF8, $mailer->CharSet);
-        self::assertSame('source@example.test', $mailer->From);
-        self::assertSame('Source', $mailer->FromName);
-        self::assertSame('Sujet éè', $mailer->Subject);
-        self::assertSame('<p>Bonjour <strong>éè</strong></p>', $mailer->Body);
-        self::assertNotEmpty($mailer->AltBody);
-        self::assertCount(2, $mailer->getToAddresses());
-        self::assertCount(1, $mailer->getCcAddresses());
-        self::assertCount(1, $mailer->getBccAddresses());
-        self::assertCount(1, $mailer->getReplyToAddresses());
-        self::assertCount(1, $mailer->getAttachments());
+        self::assertSame('smtp.example.test', $mailer->params['mail_smtp_host']);
+        self::assertSame(465, $mailer->params['mail_smtp_port']);
+        self::assertSame('ssl', $mailer->params['mail_smtp_secure']);
+        self::assertTrue($mailer->params['mail_smtp_auth']);
+        self::assertSame('smtp-user', $mailer->params['mail_smtp_user']);
+        self::assertSame('smtp-pass', $mailer->password);
+        self::assertSame('source@example.test', $mailer->from()[0]->getAddress());
+        self::assertSame('Source', $mailer->from()[0]->getName());
+        self::assertSame('Sujet éè', $mailer->subject());
+        self::assertSame('<p>Bonjour <strong>éè</strong></p>', $mailer->html());
+        self::assertNotEmpty($mailer->text());
+        self::assertCount(2, $mailer->to());
+        self::assertCount(1, $mailer->cc());
+        self::assertCount(1, $mailer->bcc());
+        self::assertCount(1, $mailer->replyTo());
+        self::assertCount(1, $mailer->attachments());
     }
 
     public function testExplicitSpaceAndDisabledSending(): void
@@ -75,23 +77,22 @@ final class MailHelperTest extends FrameworkTestCase
             'mail_smtp_port' => 587,
             'mail_smtp_auth' => false,
         ]);
-        $mailer = new RecordingMailer();
+        $mailer = new RecordingTransport();
         $helper = $this->helper($app, $current, [1 => $current, 2 => $source], $mailer);
 
         self::assertTrue($helper->sendRawHtml('to@example.test', 'Sujet', '<p>HTML</p>', 2));
-        self::assertSame('other.example.test', $mailer->Host);
-        self::assertSame(PHPMailer::ENCRYPTION_STARTTLS, $mailer->SMTPSecure);
-        self::assertFalse($mailer->SMTPAuth);
+        self::assertSame('other.example.test', $mailer->params['mail_smtp_host']);
+        self::assertSame('tls', $mailer->params['mail_smtp_secure']);
+        self::assertFalse($mailer->params['mail_smtp_auth']);
 
         $source->params = (object) array_merge($source->params, ['mail_smtp_secure' => '', 'mail_smtp_port' => 25]);
-        $plainMailer = new RecordingMailer();
+        $plainMailer = new RecordingTransport();
         $helper = $this->helper($app, $current, [1 => $current, 2 => $source], $plainMailer);
         self::assertTrue($helper->sendRawHtml('to@example.test', 'Sujet', '<p>HTML</p>', $source));
-        self::assertSame('', $plainMailer->SMTPSecure);
-        self::assertFalse($plainMailer->SMTPAutoTLS);
+        self::assertSame('', $plainMailer->params['mail_smtp_secure']);
 
         $source->params = (object) array_merge((array) $source->params, ['mail_online' => false]);
-        $disabledMailer = new RecordingMailer();
+        $disabledMailer = new RecordingTransport();
         $helper = $this->helper($app, $current, [1 => $current, 2 => $source], $disabledMailer);
         self::assertFalse($helper->sendHtml('to@example.test', 'Sujet', '<p>HTML</p>', $source));
         self::assertFalse($disabledMailer->sent);
@@ -101,7 +102,7 @@ final class MailHelperTest extends FrameworkTestCase
     {
         $app = $this->createMailApplication();
         $space = $this->space($app, 1);
-        $mailer = new RecordingMailer();
+        $mailer = new RecordingTransport();
         $helper = $this->helper($app, $space, [1 => $space], $mailer);
 
         try {
@@ -120,7 +121,7 @@ final class MailHelperTest extends FrameworkTestCase
     {
         $app = $this->createMailApplication();
         $space = $this->space($app, 1);
-        $mailer = new RecordingMailer();
+        $mailer = new RecordingTransport();
         $helper = $this->helper($app, $space, [1 => $space], $mailer);
         $adminHelper = $this->adminHelper($app, $mailer);
 
@@ -130,7 +131,7 @@ final class MailHelperTest extends FrameworkTestCase
         self::assertSame($params, $adminHelper->protectSmtpPassword($params, ''));
         $space->params = $params;
         self::assertTrue($helper->sendRawHtml('to@example.test', 'Sujet', '<p>HTML</p>'));
-        self::assertSame('nouveau-secret', $mailer->Password);
+        self::assertSame('nouveau-secret', $mailer->password);
 
         $legacy = (array) $space->params;
         $legacy['mail_smtp_pass'] = 'ancien-secret';
@@ -139,10 +140,10 @@ final class MailHelperTest extends FrameworkTestCase
         self::assertSame(1, $upgraded['mail_smtp_pass_key_version']);
         self::assertNotSame('ancien-secret', $upgraded['mail_smtp_pass']);
         $space->params = $upgraded;
-        $mailer = new RecordingMailer();
+        $mailer = new RecordingTransport();
         $helper = $this->helper($app, $space, [1 => $space], $mailer);
         self::assertTrue($helper->sendRawHtml('to@example.test', 'Sujet', '<p>HTML</p>'));
-        self::assertSame('ancien-secret', $mailer->Password);
+        self::assertSame('ancien-secret', $mailer->password);
     }
 
     #[Group('SEC-041')]
@@ -151,7 +152,7 @@ final class MailHelperTest extends FrameworkTestCase
         $app = $this->createMailApplication();
         $space = $this->space($app, 2);
         $space->title = '<Espace test>';
-        $mailer = new RecordingMailer();
+        $mailer = new RecordingTransport();
         $adminHelper = $this->adminHelper($app, $mailer);
         $stored = $adminHelper->protectSmtpPassword((array) $space->params, 'secret-stocke');
         $space->params = $stored;
@@ -162,20 +163,20 @@ final class MailHelperTest extends FrameworkTestCase
             'mail_smtp_port' => '465',
             'mail_smtp_pass' => '',
         ]));
-        self::assertSame('smtp.example.test', $mailer->Host);
-        self::assertSame('Nom temporaire', $mailer->FromName);
-        self::assertSame('secret-stocke', $mailer->Password);
+        self::assertSame('smtp.example.test', $mailer->params['mail_smtp_host']);
+        self::assertSame('Nom temporaire', $mailer->from()[0]->getName());
+        self::assertSame('secret-stocke', $mailer->password);
         self::assertSame($stored, $space->params);
-        self::assertStringContainsString('&lt;Espace test&gt;', $mailer->Body);
+        self::assertStringContainsString('&lt;Espace test&gt;', $mailer->html());
 
-        $newMailer = new RecordingMailer();
+        $newMailer = new RecordingTransport();
         $adminHelper = $this->adminHelper($app, $newMailer);
         self::assertTrue($adminHelper->sendTestHtml($space, 'test@example.test', [
             'mail_smtp_host' => 'brouillon.example.test',
             'mail_smtp_pass' => 'secret-nouveau',
         ]));
-        self::assertSame('brouillon.example.test', $newMailer->Host);
-        self::assertSame('secret-nouveau', $newMailer->Password);
+        self::assertSame('brouillon.example.test', $newMailer->params['mail_smtp_host']);
+        self::assertSame('secret-nouveau', $newMailer->password);
         self::assertSame($stored, $space->params);
     }
 
@@ -185,7 +186,7 @@ final class MailHelperTest extends FrameworkTestCase
     {
         $app = $this->createMailApplication();
         $space = $this->space($app, 2);
-        $mailer = new RecordingMailer();
+        $mailer = new RecordingTransport();
         $helper = $this->adminHelper($app, $mailer);
         $stored = $helper->protectSmtpPassword((array) $space->params, 'secret-stocke');
         $space->params = $stored;
@@ -215,7 +216,7 @@ final class MailHelperTest extends FrameworkTestCase
         $app = $this->createMailApplication();
         $space = $this->space($app, 2);
         $space->title = 'Espace de test';
-        $mailer = new RecordingMailer();
+        $mailer = new RecordingTransport();
         $helper = $this->adminHelper($app, $mailer);
         $stored = $helper->protectSmtpPassword((array) $space->params, 'secret-stocke');
         $space->params = $stored;
@@ -226,8 +227,8 @@ final class MailHelperTest extends FrameworkTestCase
         self::assertSame(0, $updated['mail_smtp_pass_key_version']);
 
         self::assertTrue($helper->sendTestHtml($space, 'test@example.test', $change));
-        self::assertFalse($mailer->SMTPAuth);
-        self::assertSame('', $mailer->Password);
+        self::assertFalse($mailer->params['mail_smtp_auth']);
+        self::assertSame('', $mailer->password);
     }
 
     public function testGlobalMailSwitchBlocksRegularAndAdminSending(): void
@@ -237,12 +238,12 @@ final class MailHelperTest extends FrameworkTestCase
         $space = $this->space($app, 1);
         $space->title = 'Espace de test';
 
-        $mailer = new RecordingMailer();
+        $mailer = new RecordingTransport();
         $helper = $this->helper($app, $space, [1 => $space], $mailer);
         self::assertFalse($helper->sendHtml('to@example.test', 'Sujet', '<p>HTML</p>'));
         self::assertFalse($mailer->sent);
 
-        $adminMailer = new RecordingMailer();
+        $adminMailer = new RecordingTransport();
         $adminHelper = $this->adminHelper($app, $adminMailer);
         self::assertFalse($adminHelper->sendTestHtml($space, 'to@example.test', [
             'mail_online' => true,
@@ -274,25 +275,25 @@ final class MailHelperTest extends FrameworkTestCase
                 return [$config, $template];
             }
         );
-        $mailer = new RecordingMailer();
+        $mailer = new RecordingTransport();
         $helper = $this->helper($app, $current, [1 => $current, 2 => $source], $mailer, $templateHelper);
 
         self::assertTrue($helper->sendHtml('to@example.test', 'Sujet', '<p>Bonjour</p>', 2));
         self::assertSame([['tpl_main', 2]], $selected);
-        self::assertStringContainsString('https://source.example.test/medias/source/logo.png', $mailer->Body);
-        self::assertStringContainsString('© Espace source ' . date('Y'), $mailer->Body);
-        self::assertStringContainsString('#EAEAEA', $mailer->Body);
-        self::assertStringContainsString('<p>Bonjour</p>', $mailer->Body);
-        self::assertStringNotContainsString('.email-content', $mailer->AltBody);
+        self::assertStringContainsString('https://source.example.test/medias/source/logo.png', $mailer->html());
+        self::assertStringContainsString('© Espace source ' . date('Y'), $mailer->html());
+        self::assertStringContainsString('#EAEAEA', $mailer->html());
+        self::assertStringContainsString('<p>Bonjour</p>', $mailer->html());
+        self::assertStringNotContainsString('.email-content', $mailer->text());
 
         self::assertTrue($helper->sendBlankHtml('to@example.test', 'Sujet', '<p>Simple</p>', 2));
         self::assertSame([['tpl_main', 2], ['tpl_main', 2]], $selected);
-        self::assertStringContainsString('<p>Simple</p>', $mailer->Body);
-        self::assertStringNotContainsString('logo.png', $mailer->Body);
-        self::assertStringNotContainsString('<table', $mailer->Body);
+        self::assertStringContainsString('<p>Simple</p>', $mailer->html());
+        self::assertStringNotContainsString('logo.png', $mailer->html());
+        self::assertStringNotContainsString('<table', $mailer->html());
 
         self::assertTrue($helper->sendRawHtml('to@example.test', 'Sujet', '<p>Brut</p>', 2));
-        self::assertSame('<p>Brut</p>', $mailer->Body);
+        self::assertSame('<p>Brut</p>', $mailer->html());
         self::assertCount(2, $selected);
     }
 
@@ -309,19 +310,19 @@ final class MailHelperTest extends FrameworkTestCase
         $templateHelper = $this->createStub(TemplateHelper::class);
         $templateHelper->method('getTemplateAndExtension')
             ->willReturn([$config, new MainTemplate($app)]);
-        $mailer = new RecordingMailer();
+        $mailer = new RecordingTransport();
         $helper = $this->helper($app, $space, [1 => $space], $mailer, $templateHelper);
         $html = '<p><img src="/medias/source/photo.jpg" alt="Photo"></p>';
 
         self::assertTrue($helper->sendDefaultHtml('to@example.test', 'Sujet', $html));
         self::assertStringContainsString(
             'https://source.example.test/medias/source/photo.jpg',
-            $mailer->Body,
+            $mailer->html(),
         );
 
         // Le mode raw ne doit pas réécrire le HTML fourni.
         self::assertTrue($helper->sendRawHtml('to@example.test', 'Sujet', $html));
-        self::assertSame($html, $mailer->Body);
+        self::assertSame($html, $mailer->html());
     }
 
     public function testTemplateMailPreviewUsesDraftPresentationAndSavedSmtpSettings(): void
@@ -332,30 +333,30 @@ final class MailHelperTest extends FrameworkTestCase
         $space->params['main_host'] = 'preview.example.test';
         $templateHelper = $this->createStub(TemplateHelper::class);
         $templateHelper->method('getTemplateExtension')->willReturn(new MainTemplate($app));
-        $mailer = new RecordingMailer();
+        $mailer = new RecordingTransport();
         $adminHelper = $this->adminHelper($app, $mailer, $templateHelper);
 
         self::assertTrue($adminHelper->sendTemplateTestHtml($space, 'preview@example.test', (object) [
             'email_default_outer_background' => '#AABBCC',
             'email_blank_background' => '#DDEEFF',
         ], 'default'));
-        self::assertSame('source@example.test', $mailer->From);
-        self::assertSame('smtp.example.test', $mailer->Host);
-        self::assertStringContainsString('#AABBCC', $mailer->Body);
-        self::assertStringContainsString('https://preview.example.test', $mailer->Body);
+        self::assertSame('source@example.test', $mailer->from()[0]->getAddress());
+        self::assertSame('smtp.example.test', $mailer->params['mail_smtp_host']);
+        self::assertStringContainsString('#AABBCC', $mailer->html());
+        self::assertStringContainsString('https://preview.example.test', $mailer->html());
 
         self::assertTrue($adminHelper->sendTemplateTestHtml($space, 'preview@example.test', (object) [
             'email_blank_background' => '#DDEEFF',
         ], 'blank'));
-        self::assertStringContainsString('#DDEEFF', $mailer->Body);
-        self::assertStringNotContainsString('<table', $mailer->Body);
+        self::assertStringContainsString('#DDEEFF', $mailer->html());
+        self::assertStringNotContainsString('<table', $mailer->html());
     }
 
     public function testTemplatedMailRequiresTheSourceSpaceMainHost(): void
     {
         $app = $this->createMailApplication();
         $space = $this->space($app, 1);
-        $mailer = new RecordingMailer();
+        $mailer = new RecordingTransport();
         $helper = $this->helper($app, $space, [1 => $space], $mailer);
 
         $this->expectException(ApplicationException::class);
@@ -367,7 +368,7 @@ final class MailHelperTest extends FrameworkTestCase
     {
         $app = $this->createMailApplication();
         $space = $this->space($app, 1);
-        $helper = $this->helper($app, $space, [1 => $space], new RecordingMailer());
+        $helper = $this->helper($app, $space, [1 => $space], new RecordingTransport());
 
         $this->expectException(InvalidArgumentException::class);
         $helper->sendHtml('to@example.test', 'Sujet', '<p>HTML</p>', renderMode: 'unknown');
@@ -377,7 +378,7 @@ final class MailHelperTest extends FrameworkTestCase
     {
         $app = $this->createMailApplication();
         $space = $this->space($app, 1);
-        $mailer = new RecordingMailer();
+        $mailer = new RecordingTransport();
         $logHelper = new RecordingMailLogHelper($app);
         $helper = $this->helper($app, $space, [1 => $space], $mailer, null, $logHelper);
 
@@ -398,52 +399,19 @@ final class MailHelperTest extends FrameworkTestCase
         self::assertSame([], $logHelper->failed);
     }
 
-    public function testRefusedTransportMarksTheLogAndReturnsFalse(): void
-    {
-        $app = $this->createMailApplication();
-        $space = $this->space($app, 1);
-        $mailer = new class extends PHPMailer {
-            public function __construct()
-            {
-                parent::__construct(true);
-            }
-
-            public function send(): bool
-            {
-                return false;
-            }
-        };
-        $logHelper = new RecordingMailLogHelper($app);
-        $helper = $this->helper($app, $space, [1 => $space], $mailer, null, $logHelper);
-
-        self::assertFalse($helper->sendRawHtml('to@example.test', 'Sujet', '<p>HTML</p>'));
-        self::assertCount(1, $logHelper->failed);
-        self::assertSame('SMTP_NOT_ACCEPTED', $logHelper->failed[0]['errorCode']);
-        self::assertSame([], $logHelper->done);
-    }
-
     public function testTransportExceptionMarksTheLogAndIsRethrown(): void
     {
         $app = $this->createMailApplication();
         $space = $this->space($app, 1);
-        $mailer = new class extends PHPMailer {
-            public function __construct()
-            {
-                parent::__construct(true);
-            }
-
-            public function send(): bool
-            {
-                throw new \PHPMailer\PHPMailer\Exception('550 refusé');
-            }
-        };
+        $mailer = new RecordingTransport();
+        $mailer->failure = new TransportException('550 refusé');
         $logHelper = new RecordingMailLogHelper($app);
         $helper = $this->helper($app, $space, [1 => $space], $mailer, null, $logHelper);
 
         try {
             $helper->sendRawHtml('to@example.test', 'Sujet', '<p>HTML</p>');
             self::fail('Une exception SMTP doit remonter.');
-        } catch (\PHPMailer\PHPMailer\Exception $exception) {
+        } catch (TransportException $exception) {
             self::assertSame('550 refusé', $exception->getMessage());
         }
 
@@ -458,7 +426,7 @@ final class MailHelperTest extends FrameworkTestCase
         $space = $this->space($app, 1);
         $logHelper = new RecordingMailLogHelper($app);
         $logHelper->addFailure = new \RuntimeException('db down');
-        $helper = $this->helper($app, $space, [1 => $space], new RecordingMailer(), null, $logHelper);
+        $helper = $this->helper($app, $space, [1 => $space], new RecordingTransport(), null, $logHelper);
 
         self::assertTrue($helper->sendRawHtml('to@example.test', 'Sujet', '<p>HTML</p>'));
         self::assertSame([], $logHelper->added);
@@ -513,7 +481,7 @@ final class MailHelperTest extends FrameworkTestCase
 
     /** @param array<int, Space> $spaces */
     private function helper(
-        Application $app, Space $current, array $spaces, PHPMailer $mailer,
+        Application $app, Space $current, array $spaces, RecordingTransport $mailer,
         ?TemplateHelper $templateHelper = null, ?MailLogHelper $logHelper = null,
     ): MailHelper
     {
@@ -531,7 +499,7 @@ final class MailHelperTest extends FrameworkTestCase
                 Application $app,
                 private SpaceHelper $spaceHelper,
                 private CryptHelper $cryptHelper,
-                private PHPMailer $mailer,
+                private RecordingTransport $mailer,
                 private ?TemplateHelper $templateHelper,
                 private MailLogHelper $logHelper,
             ) {
@@ -548,21 +516,27 @@ final class MailHelperTest extends FrameworkTestCase
                 };
             }
 
-            protected function createMailer(): PHPMailer
+            public array $transportParams = [];
+
+            protected function createTransport(array $params, string $password): TransportInterface
             {
+                $this->transportParams = $params;
+                $this->mailer->params = $params;
+                $this->mailer->password = $password;
+
                 return $this->mailer;
             }
         };
     }
 
-    private function adminHelper(Application $app, PHPMailer $mailer, ?TemplateHelper $templateHelper = null): MailAdminHelper
+    private function adminHelper(Application $app, RecordingTransport $mailer, ?TemplateHelper $templateHelper = null): MailAdminHelper
     {
         $logHelper = new RecordingMailLogHelper($app);
 
         return new class($app, $mailer, $templateHelper, $logHelper) extends MailAdminHelper {
             public function __construct(
                 Application $app,
-                private PHPMailer $mailer,
+                private RecordingTransport $mailer,
                 private ?TemplateHelper $templateHelper,
                 private MailLogHelper $logHelper,
             )
@@ -580,28 +554,103 @@ final class MailHelperTest extends FrameworkTestCase
                 };
             }
 
-            protected function createMailer(): PHPMailer
+            public array $transportParams = [];
+
+            protected function createTransport(array $params, string $password): TransportInterface
             {
+                $this->transportParams = $params;
+                $this->mailer->params = $params;
+                $this->mailer->password = $password;
+
                 return $this->mailer;
             }
         };
     }
 }
 
-final class RecordingMailer extends PHPMailer
+final class RecordingTransport implements TransportInterface
 {
     public bool $sent = false;
 
-    public function __construct()
-    {
-        parent::__construct(true);
-    }
+    public ?Email $message = null;
 
-    public function send(): bool
+    /** @var array<string, mixed> */
+    public array $params = [];
+
+    public string $password = '';
+
+    public ?\Throwable $failure = null;
+
+    public function send(RawMessage $message, ?Envelope $envelope = null): ?SentMessage
     {
         $this->sent = true;
 
-        return true;
+        if ($this->failure !== null) {
+            throw $this->failure;
+        }
+
+        $this->message = $message instanceof Email ? $message : null;
+
+        return null;
+    }
+
+    public function html(): string
+    {
+        $body = $this->message?->getHtmlBody();
+
+        return is_string($body) ? $body : '';
+    }
+
+    public function text(): string
+    {
+        $body = $this->message?->getTextBody();
+
+        return is_string($body) ? $body : '';
+    }
+
+    public function subject(): string
+    {
+        return $this->message?->getSubject() ?? '';
+    }
+
+    /** @return list<\Symfony\Component\Mime\Address> */
+    public function from(): array
+    {
+        return $this->message?->getFrom() ?? [];
+    }
+
+    /** @return list<\Symfony\Component\Mime\Address> */
+    public function to(): array
+    {
+        return $this->message?->getTo() ?? [];
+    }
+
+    /** @return list<\Symfony\Component\Mime\Address> */
+    public function cc(): array
+    {
+        return $this->message?->getCc() ?? [];
+    }
+
+    /** @return list<\Symfony\Component\Mime\Address> */
+    public function bcc(): array
+    {
+        return $this->message?->getBcc() ?? [];
+    }
+
+    /** @return list<\Symfony\Component\Mime\Address> */
+    public function replyTo(): array
+    {
+        return $this->message?->getReplyTo() ?? [];
+    }
+
+    public function attachments(): array
+    {
+        return $this->message?->getAttachments() ?? [];
+    }
+
+    public function __toString(): string
+    {
+        return 'recording';
     }
 }
 

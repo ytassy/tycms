@@ -14,7 +14,7 @@ const root = resolve(source, '..');
 
 const allowed = new Set([
     'MIT', 'ISC', 'BSD-2-Clause', 'BSD-3-Clause', 'Apache-2.0', '0BSD',
-    'Unlicense', 'CC0-1.0', 'Zlib', 'OFL-1.1', 'CC-BY-4.0', 'LGPL-2.1-only',
+    'Unlicense', 'CC0-1.0', 'Zlib', 'OFL-1.1', 'CC-BY-4.0',
 ]);
 
 // Blocages déjà connus : le build peut passer avec --allow-known ; la CI doit

@@ -331,9 +331,7 @@ function writePhpNotices(string $release): void
         'LICENSE/NOTICE installés dans vendor/. Les paquets de développement sont',
         'exclus (composer install --no-dev).',
         '',
-        'PHPMailer est utilisé comme bibliothèque séparée sous LGPL-2.1-only : son',
-        'texte de licence est reproduit ci-dessous et son code source reste',
-        'disponible dans vendor/phpmailer/phpmailer.',
+        'Les licences et notices de chaque paquet installé sont reproduites ci-dessous.',
         '',
     ];
 
