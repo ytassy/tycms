@@ -406,7 +406,16 @@ export default {
 
 .rich-text-editor .jodit-container {
 	border-radius: var(--bs-border-radius);
-	overflow: hidden;
+	/* Ne pas créer de conteneur de défilement : la barre d’outils doit rester
+	   collée au haut du panneau ou de la modale qui défile. */
+	overflow: visible;
+}
+
+.rich-text-editor .jodit-toolbar__box {
+	position: sticky;
+	top: 0;
+	z-index: 12;
+	background: var(--bs-body-bg);
 }
 
 .rich-text-editor .jodit-wysiwyg,
