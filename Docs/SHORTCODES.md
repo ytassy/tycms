@@ -82,6 +82,16 @@ Les bundles versionnés sont sous `assets_core_vdev/plg_core/mermaid`. Le moteur
 `runtime.mjs` charge Mermaid et Svg2Roughjs à la demande et sérialise les dessins.
 La compilation reproductible est décrite dans [src/tools/mermaid](../src/tools/mermaid/README.md).
 
+Le layout ELK n'est pas embarqué, pour éviter sa licence EPL-2.0 dans un livrable
+MIT. Les diagrammes ou réglages qui demandent ce layout (par exemple `block`,
+`architecture`, ou un `layout: elk` explicite) retombent sur le layout `dagre`
+de Mermaid, avec un avertissement dans la console ; les autres types restent
+disponibles. Le fichier `LICENSES.txt` du bundle est généré
+depuis le metafile esbuild et couvre les paquets réellement compilés. La
+migration vers Mermaid 13 stable, qui supprime ELK en amont, est prévue à sa
+sortie ; elle devra être validée sur les thèmes, `mindmap`, `architecture`,
+`block`, Svg2Roughjs et l’aperçu.
+
 ## Composants Vue et chargement public
 
 ```vue

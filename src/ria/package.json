@@ -7,21 +7,27 @@
 	"scripts": {
 		"generate-icons": "node scripts/generate-icons.js",
 		"dev": "vite",
-		"build": "npm run build:runtime && vite build",
+		"build": "npm run build:runtime && vite build && node scripts/generate-notices.mjs",
 		"build:runtime": "vite build --config vite.runtime.config.mjs",
 		"build:runtime:dev": "vite build --config vite.runtime.config.mjs --mode development",
 		"test:language": "node tests/language.test.js",
 		"test:fonts": "node --test tests/fonts.test.js",
 		"test:automation": "node --test tests/automationFormat.test.js tests/scenarioCompletions.test.js tests/scenarioLanguage.test.js tests/scenarioSignatures.test.js",
-		"preview": "vite preview"
+		"preview": "vite preview",
+		"notices": "node scripts/generate-notices.mjs"
 	},
 	"dependencies": {
+		"@codemirror/commands": "^6.11.1",
 		"@codemirror/lang-css": "^6.3.1",
 		"@codemirror/lang-html": "^6.4.12",
 		"@codemirror/lang-javascript": "^6.2.5",
 		"@codemirror/lang-json": "^6.0.2",
 		"@codemirror/lang-sass": "^6.0.2",
 		"@codemirror/lang-sql": "^6.10.0",
+		"@codemirror/language": "^6.12.4",
+		"@codemirror/state": "^6.7.6",
+		"@codemirror/view": "^6.43.13",
+		"@popperjs/core": "^2.11.8",
 		"@vue/devtools-api": "^8.2.1",
 		"axios": "^1.22.0",
 		"bootstrap": "^5.3.9",
@@ -44,5 +50,5 @@
 		"vite": "^8.4.2"
 	},
 	"author": "",
-	"license": "ISC"
+	"license": "MIT"
 }

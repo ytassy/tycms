@@ -20,6 +20,7 @@ le résultat. Les détails des fonctionnalités livrées restent dans les guides
 | Iframe | Domaines configurables par ROOT et affichés dans l’éditeur. Isolation sans allow-same-origin conservée : compatibilité Google Slides et besoin de permissions supplémentaires à vérifier séparément sur le site public. | [Iframe](../PAGE_EDITOR.md#iframe) |
 | Couleurs des pages | Couleurs de template disponibles dans les propriétés, tous les TinyMCE et diagrams.net (Pages/Médias) ; opacité des variables non prise en charge dans les réglages de composants. Les aperçus utilisent le thème du Space courant. | [Couleurs de la template](../PAGE_EDITOR.md#couleurs-de-la-template) |
 | Diagrammes de page | PNG/JPEG refusés à la validation ; le collage dans l’iframe externe n’est pas bloqué immédiatement. Polices distantes et SVG hors du sous-ensemble autorisé refusés. | [Diagrammes](../PAGE_EDITOR.md#diagrammes-diagramsnet) |
+| Diagrammes Mermaid | Le layout ELK n'est pas embarqué (EPL-2.0) : les diagrammes ou réglages qui le demandent (par exemple `block`, `architecture`, ou `layout: elk`) retombent sur `dagre`, avec un avertissement. Les autres types restent disponibles. Migration vers Mermaid 13 stable à planifier : elle supprime ELK en amont. | [Shortcodes](../SHORTCODES.md#diagrammes-mermaid) |
 | Formulaires | Options dépendantes d'un autre champ non réévaluées automatiquement dans le formulaire déclaratif de composant de page ; utiliser un formulaire Vue spécialisé si nécessaire. | [Formulaires](../FORMS.md), [Composants](../PAGE_COMPONENTS.md#onglet-général--formulaire-php-ou-vue) |
 | Formulaires utilisateurs (`plg_form`) | Le lot Évaluation (en standby, onglet retiré) reste à livrer. Le lot 5 est livré : déclencheur de soumission, scénario unique, mode sans stockage, actions de lecture, message de scénario et préparation d’affichage sans trace. Le lot 6 est livré : administration des réponses, jetons consommés après suppression, index de liste, accessibilité et document hôte de démonstration. Les conditions exécutées, la migration `migrate` forcée dans l’éditeur, le captcha PoW, le catalogue natif du lot 2 et le bouton de soumission facultatif sont livrés : une autre extension peut fournir son propre déclencheur. | [Chantier](CurrentWorks/FORM.md), [Extensions](../EXTENSIONS.md) |
 | Suivi d’audience | Collecte serveur, score paramétrable, rétention, cookie visiteur optionnel, non-suivi, mise à jour GeoLite2, lecture géographique, modes IP `remote`/Cloudflare/X-Forwarded-For et événements navigateur (tag, beacon, temps, scroll, clics, téléchargements, vidéo) livrés. Les datasets `pageviews`, `sessions` et `events` sont exposés à Dataviz ; les écrans de visualisation appartiennent à cette extension. Le bouton MaxMind est synchrone et peut être interrompu par la limite de l’hébergeur, le CRON reprenant ensuite. | [Guide](../TRACKING.md), [Chantier](CurrentWorks/TRACKING.md) |
@@ -80,6 +81,11 @@ comme des choix déjà arrêtés :
   local de récupération ROOT et les essais réels des transports SMS et SMTP.
 - **Orchestration IA parallèle** : seulement après besoin constaté ; définir
   droits, budgets, conflits de brouillon et confirmation commune auparavant.
+- **Mermaid 13** : migrer dès la sortie stable. La bêta `13.0.0-beta.6` supprime
+  ELK/EPL en amont et rendrait le retrait ciblé inutile, mais elle retire KaTeX
+  et réorganise Mermaid en paquets `@mermaid-js/*`. Valider les thèmes,
+  `mindmap`, `architecture`, `block`, Svg2Roughjs et l'aperçu avant de
+  remplacer 12.4.1.
 
 Les idées produit supplémentaires restent hors du dépôt, sans être transformées
 en contrats livrés.

@@ -42,7 +42,8 @@ function releaseSource(string $path): bool
         'src/public/index.php', 'src/public/.htaccess',
         'src/releases/vdev/index.php', 'src/releases/vdev/version.php',
         'src/releases/vdev/configuration.base.php', 'src/releases/vdev/configuration.sample.php',
-        'src/releases/vdev/composer.json', 'src/releases/vdev/composer.lock', 'src/tools/core-assets.mjs', 'src/tools/shared-esm.mjs',
+        'src/releases/vdev/composer.json', 'src/releases/vdev/composer.lock', 'src/tools/core-assets.mjs',
+        'src/tools/shared-esm.mjs', 'src/tools/check-licenses.mjs',
     ], true)) {
         return true;
     }
@@ -318,6 +319,127 @@ function buildTree(string $source, string $target, string $root): void
     }
 }
 
+/** Reproduire les licences des dépendances PHP installées dans le paquet livré. */
+function writePhpNotices(string $release): void
+{
+    $lock = json_decode(file_get_contents($release . '/composer.lock'), true, 512, JSON_THROW_ON_ERROR);
+
+    $lines = [
+        'THIRD-PARTY NOTICES — dépendances PHP (Composer)',
+        '',
+        'Ce fichier est généré au build depuis composer.lock et les fichiers',
+        'LICENSE/NOTICE installés dans vendor/. Les paquets de développement sont',
+        'exclus (composer install --no-dev).',
+        '',
+        'PHPMailer est utilisé comme bibliothèque séparée sous LGPL-2.1-only : son',
+        'texte de licence est reproduit ci-dessous et son code source reste',
+        'disponible dans vendor/phpmailer/phpmailer.',
+        '',
+    ];
+
+    foreach ($lock['packages'] as $package) {
+        $name = (string) ($package['name'] ?? '');
+        $version = (string) ($package['version'] ?? '');
+        $licenses = $package['license'] ?? [];
+        $license = is_array($licenses) && $licenses !== []
+            ? implode(' OR ', $licenses)
+            : 'licence non déclarée';
+
+        $lines[] = str_repeat('=', 80);
+        $lines[] = trim($name . ' ' . $version . ' — ' . $license);
+        $lines[] = str_repeat('=', 80);
+
+        $directory = $release . '/vendor/' . $name;
+        $files = [];
+        if (is_dir($directory)) {
+            foreach (scandir($directory) ?: [] as $entry) {
+                if ($entry === '.' || $entry === '..') {
+                    continue;
+                }
+                if (!preg_match('/^(?:licen[cs]e|copying|notice|copyright)(?:\..*)?$/i', $entry)) {
+                    continue;
+                }
+
+                $path = $directory . '/' . $entry;
+                if (!is_file($path)) {
+                    continue;
+                }
+
+                $text = trim((string) file_get_contents($path));
+                if ($text !== '') {
+                    $files[] = "--- $entry ---\n" . $text;
+                }
+            }
+        }
+
+        if ($files === []) {
+            $source = $package['dist']['url'] ?? $package['source']['url'] ?? 'source non déclarée';
+            $lines[] = "Aucun fichier LICENSE/NOTICE dans vendor/$name.";
+            $lines[] = 'Source : ' . $source;
+            $lines[] = '';
+            continue;
+        }
+
+        $lines[] = implode("\n\n", $files);
+        $lines[] = '';
+    }
+
+    buildWrite($release . '/THIRD-PARTY-NOTICES.txt', implode("\n", $lines));
+}
+
+/** Regrouper les avis de tous les arbres livrés à la racine du paquet. */
+function writeRootNotices(string $package, string $suffix): void
+{
+    $updater = [];
+    foreach (glob($package . '/public/assets_updater/vendor/LICENSE-*.txt') ?: [] as $path) {
+        $updater[] = 'public/assets_updater/vendor/' . basename($path);
+    }
+
+    $documents = [
+        'PHP (Composer)' => ["releases/v$suffix/THIRD-PARTY-NOTICES.txt"],
+        'Bundles JavaScript (ria)' => ["public/assets_core_v$suffix/plg_core/THIRD-PARTY-NOTICES.txt"],
+        'Mermaid' => ["public/assets_core_v$suffix/plg_core/mermaid/LICENSES.txt"],
+        'Video.js' => ["public/assets_core_v$suffix/plg_core/videojs/LICENSE-videojs.txt"],
+        'Font Awesome' => ["public/assets_core_v$suffix/tpl_main/fa/LICENSE-fontawesome.txt"],
+        'Updater' => $updater,
+    ];
+
+    $lines = [
+        'THIRD-PARTY NOTICES — TyCMS',
+        '',
+        'Ce fichier regroupe les licences des composants tiers livrés avec TyCMS.',
+        'Les textes originaux restent également présents dans vendor/, les bundles',
+        'JavaScript et les dossiers d’assets concernés.',
+        '',
+    ];
+
+    foreach ($documents as $label => $paths) {
+        if ($paths === []) {
+            throw new RuntimeException('Avis de licence absent : ' . $label);
+        }
+
+        $lines[] = str_repeat('=', 80);
+        $lines[] = $label;
+        $lines[] = str_repeat('=', 80);
+
+        foreach ($paths as $relative) {
+            $path = $package . '/' . $relative;
+            if (!is_file($path)) {
+                throw new RuntimeException('Avis de licence absent : ' . $relative);
+            }
+
+            $lines[] = "--- $relative ---";
+            $lines[] = trim((string) file_get_contents($path));
+            $lines[] = '';
+        }
+    }
+
+    $lines[] = 'Les polices Google sont livrées avec leur OFL.txt dans public/assets/fonts/.';
+    $lines[] = '';
+
+    buildWrite($package . '/THIRD-PARTY-NOTICES.txt', implode("\n", $lines));
+}
+
 function buildRelease(string $repository, bool $prepareOnly): void
 {
     $repository = realpath($repository) ?: throw new RuntimeException('Dépôt introuvable.');
@@ -388,10 +510,15 @@ function compileRelease(string $work, string $distribution): void
     pruneAwsServices($release);
     buildCommand(['composer', 'dump-autoload', '--optimize', '--no-dev', '--no-plugins', '--no-scripts'], $release);
     buildCommand(['composer', 'check-platform-reqs', '--no-dev'], $release);
+    writePhpNotices($release);
     foreach (['tools/mermaid', 'ria'] as $project) {
         buildCommand(['npm', 'ci', '--include=dev', '--no-audit', '--no-fund'], $source . '/' . $project);
         buildCommand(['npm', 'run', 'build'], $source . '/' . $project);
     }
+
+    // --allow-known ne tolère que TinyMCE, déjà identifié ; toute nouvelle
+    // dépendance GPL/AGPL ou sans licence arrête le build.
+    buildCommand(['node', $source . '/tools/check-licenses.mjs', '--allow-known'], $source);
 
     // Assembler uniquement les arbres d'exécution dans un second dossier propre.
     $package = $work . '/package';
@@ -403,6 +530,7 @@ function compileRelease(string $work, string $distribution): void
         'public/assets/fonts', 'public/medias', 'public/assets_updater', 'var'] as $directory) {
         buildDirectory($package . '/' . $directory);
     }
+    writeRootNotices($package, $suffix);
     buildWrite($package . '/var/releases-states.json', json_encode([
         'schema_version' => 1, 'active_release' => 'v' . $suffix,
         'available_update' => null, 'active_operation' => null,
@@ -416,7 +544,7 @@ function compileRelease(string $work, string $distribution): void
         'public/assets_updater/vendor/bootstrap.min.css',
         'public/assets_updater/vendor/vue.runtime.global.prod.js',
         'public/assets_updater/vendor/vue3-sfc-loader.js',
-        'var/releases-states.json', 'var/last_update_data.json',
+        'THIRD-PARTY-NOTICES.txt', 'var/releases-states.json', 'var/last_update_data.json',
         "public/assets_core_v$suffix/plg_core/css/index.css",
         "public/assets_core_v$suffix/plg_core/js/index.js",
         "public/assets_core_v$suffix/plg_core/js/extension-api.js",

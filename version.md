@@ -25,6 +25,7 @@ Ce document présente uniquement les changements utiles aux utilisateurs de Tycm
 - Administration : sur grand écran, un bouton réduit le panneau de navigation en une colonne d'icônes. Les titres de groupe restent visibles en petit, les libellés passent en infobulle et le choix est mémorisé.
 - Administration : la barre de défilement du panneau reprend les couleurs sombres du thème, avec un survol plus clair. Les navigateurs qui ne gèrent pas la personnalisation gardent leur barre habituelle.
 - Dataviz : les graphiques adoptent le thème par défaut d'ECharts 6. Les couleurs, la position de la légende et les marges des axes évoluent ; les données et les réglages existants restent inchangés.
+- Diagrammes Mermaid : le layout ELK n'est plus embarqué. Les diagrammes ou réglages qui le demandent (par exemple `block`, `architecture`, ou `layout: elk`) retombent sur le layout `dagre` ; les autres types restent inchangés.
 
 
 ## Corrections

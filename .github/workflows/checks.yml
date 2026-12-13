@@ -104,6 +104,17 @@ jobs:
             "$NODE_IMAGE" \
             npm ci --no-audit --no-fund
 
+      # TinyMCE reste le seul blocage connu tant que sa licence commerciale ou
+      # son remplacement n'est pas tranché. Toute nouvelle dépendance GPL/AGPL ou
+      # sans licence arrête ce contrôle.
+      - name: Licences des dépendances
+        run: |
+          docker run --rm \
+            --mount "type=bind,src=$PWD,dst=/workspace" \
+            --workdir /workspace \
+            "$NODE_IMAGE" \
+            node src/tools/check-licenses.mjs --allow-known
+
       # Les suites Node sont dans `src/ria/tests` ; la composition varie selon le domaine.
       - name: Frontend unitaire
         run: |

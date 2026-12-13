@@ -1,6 +1,7 @@
 {
     "name": "ytassy/tycms",
     "type": "library",
+    "license": "MIT",
     "require": {
         "php": "^8.4",
         "ext-openssl": "*",
