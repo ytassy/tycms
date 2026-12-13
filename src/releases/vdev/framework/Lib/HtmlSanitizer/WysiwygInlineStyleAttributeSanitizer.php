@@ -14,7 +14,11 @@ final class WysiwygInlineStyleAttributeSanitizer implements AttributeSanitizerIn
     ];
     private const LINE_HEIGHTS = ['1', '1.1', '1.2', '1.3', '1.4', '1.5', '2'];
     private const LINE_HEIGHT_ELEMENTS = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p', 'li', 'td', 'th', 'div'];
-    private const TEXT_ALIGN_ELEMENTS = ['figure', 'p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'td', 'th', 'tr', 'div', 'ul', 'ol', 'li', 'pre'];
+    private const TEXT_ALIGN_ELEMENTS = ['figure', 'p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'td', 'th', 'tr', 'div', 'ul', 'ol', 'li', 'pre',
+        'table', 'caption', 'thead', 'tbody', 'tfoot'];
+    private const TABLE_ELEMENTS = ['table', 'caption', 'colgroup', 'col', 'thead', 'tbody', 'tfoot', 'tr', 'td', 'th'];
+    private const TABLE_LENGTH_PROPERTIES = ['width', 'min-width', 'max-width', 'height', 'min-height', 'max-height'];
+    private const TABLE_PADDING_ELEMENTS = ['table', 'td', 'th'];
 
     public function getSupportedElements(): ?array
     {
@@ -50,6 +54,21 @@ final class WysiwygInlineStyleAttributeSanitizer implements AttributeSanitizerIn
             } elseif ($element === 'img' && $property === 'float'
                 && in_array($candidate, ['left', 'right', 'none'], true)) {
                 $styles[$property] = $candidate;
+            } elseif (in_array($element, self::TABLE_ELEMENTS, true)) {
+                if (in_array($property, self::TABLE_LENGTH_PROPERTIES, true)) {
+                    $length = $this->normalizeLength($rawCandidate);
+                    if ($length !== null) $styles[$property] = $length;
+                } elseif ($property === 'padding' && in_array($element, self::TABLE_PADDING_ELEMENTS, true)) {
+                    $padding = $this->normalizeBoxLengths($rawCandidate);
+                    if ($padding !== null) $styles[$property] = $padding;
+                } elseif (in_array($property, ['color', 'background-color', 'border-color'], true)) {
+                    $color = $this->normalizeColor($rawCandidate);
+                    if ($color !== null) $styles[$property] = $color;
+                } elseif ($property === 'vertical-align'
+                    && in_array($element, ['table', 'tr', 'td', 'th'], true)
+                    && in_array($candidate, ['top', 'middle', 'bottom', 'baseline'], true)) {
+                    $styles[$property] = $candidate;
+                }
             }
         }
 
@@ -57,6 +76,32 @@ final class WysiwygInlineStyleAttributeSanitizer implements AttributeSanitizerIn
         $declarations = [];
         foreach ($styles as $property => $value) $declarations[] = $property . ':' . $value;
         return implode(';', $declarations);
+    }
+
+    /** Une longueur CSS simple : nombre, pourcentage ou « auto ». */
+    private function normalizeLength(string $value): ?string
+    {
+        $value = strtolower(trim($value));
+        if (preg_match('/^(?:auto|0|\d+(?:\.\d+)?|\.\d+)(?:px|%)?$/', $value)) return $value;
+
+        return null;
+    }
+
+    /** Padding CSS à 1 à 4 longueurs sûres, sans marge négative ni calcul. */
+    private function normalizeBoxLengths(string $value): ?string
+    {
+        $parts = preg_split('/\s+/', trim($value));
+        if ($parts === false || count($parts) < 1 || count($parts) > 4) return null;
+
+        $normalized = [];
+        foreach ($parts as $part) {
+            if ($part === 'auto') return null;
+            $length = $this->normalizeLength($part);
+            if ($length === null) return null;
+            $normalized[] = $length;
+        }
+
+        return implode(' ', $normalized);
     }
 
     private function normalizeColor(string $value): ?string

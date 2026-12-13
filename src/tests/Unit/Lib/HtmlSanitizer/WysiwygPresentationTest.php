@@ -72,6 +72,34 @@ final class WysiwygPresentationTest extends TestCase
     }
 
     #[Test]
+    public function itKeepsTableDimensionsAndSafeCellStyles(): void
+    {
+        $html = '<table style="width:100%;position:fixed"><colgroup><col style="width:25.0000%"></colgroup>'
+            . '<tbody><tr style="height:40px"><td style="width:25.0000%;height:30px;background-color:#ff0000;border-color:#00ff00;'
+            . 'padding:4px 8px;vertical-align:middle;text-align:center;position:absolute">A</td></tr></tbody></table>';
+
+        self::assertSame(
+            '<table style="width:100%"><colgroup><col style="width:25.0000%" /></colgroup>'
+            . '<tbody><tr style="height:40px"><td style="width:25.0000%;height:30px;background-color:#ff0000;border-color:#00ff00;'
+            . 'padding:4px 8px;vertical-align:middle;text-align:center">A</td></tr></tbody></table>',
+            HtmlSanitizer::sanitize($html),
+        );
+    }
+
+    #[Test]
+    public function itRejectsUnsafeTableStyleValues(): void
+    {
+        $html = '<table style="width:expression(alert(1));background:url(javascript:alert(1))"><tbody><tr><td '
+            . 'style="width:calc(100%);color:expression(alert(1));background-color:url(javascript:alert(1));'
+            . 'padding:4px -2px;text-align:left">A</td></tr></tbody></table>';
+
+        self::assertSame(
+            '<table><tbody><tr><td style="text-align:left">A</td></tr></tbody></table>',
+            HtmlSanitizer::sanitize($html),
+        );
+    }
+
+    #[Test]
     public function itKeepsSemanticContainersDirectionAndNamedAnchors(): void
     {
         self::assertSame(

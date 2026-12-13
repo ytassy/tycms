@@ -8,7 +8,7 @@ use Symfony\Component\HtmlSanitizer\HtmlSanitizerConfig;
 /**
  * Sanitizes the HTML produced by a WYSIWYG editor before it is stored or rendered.
  *
- * Inline styles are limited to editor colors, font sizes and line heights. Image sources are limited
+ * Inline styles are limited to editor colors, font sizes, line heights and safe table dimensions. Image sources are limited
  * to relative URLs; videos are limited to site media URLs. YouTube and Vimeo
  * embeds are restricted to their official player URLs. Legacy table
  * presentation attributes are limited to their relevant table elements.
@@ -96,7 +96,7 @@ final class HtmlSanitizer
                 'player.vimeo.com', 'vimeo.com', 'www.vimeo.com',
             ])
             ->allowRelativeMedias()
-            ->allowAttribute('style', ['span', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p', 'li', 'td', 'th', 'div', 'figure', 'tr', 'ul', 'ol', 'pre', 'img'])
+            ->allowAttribute('style', ['span', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p', 'li', 'td', 'th', 'div', 'figure', 'tr', 'ul', 'ol', 'pre', 'img', 'table', 'caption', 'colgroup', 'col', 'thead', 'tbody', 'tfoot'])
             ->allowAttribute('dir', ['p', 'div', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'blockquote', 'ul', 'ol', 'li', 'td', 'th', 'article', 'aside', 'section'])
             ->allowAttribute('id', ['a'])
             ->allowAttribute('title', ['a', 'img'])

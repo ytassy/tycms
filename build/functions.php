@@ -516,9 +516,8 @@ function compileRelease(string $work, string $distribution): void
         buildCommand(['npm', 'run', 'build'], $source . '/' . $project);
     }
 
-    // --allow-known ne tolère que TinyMCE, déjà identifié ; toute nouvelle
-    // dépendance GPL/AGPL ou sans licence arrête le build.
-    buildCommand(['node', $source . '/tools/check-licenses.mjs', '--allow-known'], $source);
+    // Toute dépendance GPL/AGPL ou sans licence arrête le build.
+    buildCommand(['node', $source . '/tools/check-licenses.mjs'], $source);
 
     // Assembler uniquement les arbres d'exécution dans un second dossier propre.
     $package = $work . '/package';

@@ -76,11 +76,21 @@ const BOOLEAN_ATTRIBUTES = new Set([
 	'reversed', 'selected',
 ])
 
-/** Marqueurs internes de TinyMCE : sélection, bookmarks et éléments factices. */
+/** Marqueurs internes de l’éditeur : sélection, bookmarks et éléments factices. */
 function isInternal(element) {
-	return element.hasAttribute('data-mce-type')
+	if (element.hasAttribute('data-mce-type')
 		|| element.hasAttribute('data-mce-bogus')
 		|| element.hasAttribute('data-mce-selected')
+		|| element.hasAttribute('data-jodit-selection_marker')
+		|| element.hasAttribute('data-jodit-temp')) {
+		return true
+	}
+
+	for (const attribute of element.attributes) {
+		if (attribute.name.startsWith('data-jodit-')) return true
+	}
+
+	return false
 }
 
 /** Un attribut qui ne sera pas conservé à l’enregistrement. */
@@ -88,7 +98,7 @@ function hasOnlyJunkAttributes(element) {
 	for (const attribute of element.attributes) {
 		const name = attribute.name.toLowerCase()
 
-		if (name.startsWith('data-mce-')) continue
+		if (name.startsWith('data-mce-') || name.startsWith('data-jodit-')) continue
 
 		const value = (attribute.value || '').trim()
 		if (value === '') continue
@@ -129,7 +139,7 @@ export function countExternalImages(root) {
 	let count = 0
 
 	for (const image of root.querySelectorAll('img')) {
-		const source = (image.getAttribute('src') || image.getAttribute('data-mce-src') || '').trim()
+		const source = (image.getAttribute('src') || image.getAttribute('data-mce-src') || image.getAttribute('data-jodit-src') || image.getAttribute('data-src') || '').trim()
 		if (source === '' || isRelativeMedia(source)) continue
 		count++
 	}
@@ -181,7 +191,7 @@ function removeOfficeResidues(root) {
 		for (const attribute of [...element.attributes]) {
 			const name = attribute.name.toLowerCase()
 
-			if (name.startsWith('data-mce-') || name === 'alt') continue
+			if (name.startsWith('data-mce-') || name.startsWith('data-jodit-') || name === 'alt') continue
 			if (BOOLEAN_ATTRIBUTES.has(name)) continue
 			if ((attribute.value || '').trim() !== '') continue
 
@@ -208,7 +218,7 @@ function removePasteAttributes(root) {
 		for (const attribute of [...element.attributes]) {
 			const name = attribute.name.toLowerCase()
 
-			if (name.startsWith('data-mce-')) continue
+			if (name.startsWith('data-mce-') || name.startsWith('data-jodit-')) continue
 			if (name.startsWith('data-') || name.startsWith('aria-')) element.removeAttribute(attribute.name)
 		}
 	}
@@ -378,6 +388,7 @@ export function formatTables(root) {
 
 		table.removeAttribute('style')
 		table.removeAttribute('data-mce-style')
+		table.removeAttribute('data-jodit-style')
 		table.setAttribute('border', '1')
 		table.setAttribute('cellpadding', '5')
 		table.setAttribute('cellspacing', '0')

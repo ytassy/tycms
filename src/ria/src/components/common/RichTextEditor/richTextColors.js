@@ -1,19 +1,23 @@
 import { templateColorName } from '../cssColorVariable.js'
 
-// Teintes natives de TinyMCE 8 : color_map_raw remplace la palette au lieu de la compléter.
+// Palette native reprise de l’ancien éditeur pour conserver les repères visuels
+// des utilisateurs et les couleurs déjà employées dans les contenus.
 const nativeColors = [
-	'#BFEDD2', 'Light Green', '#FBEEB8', 'Light Yellow', '#F8CAC6', 'Light Red',
-	'#ECCAFA', 'Light Purple', '#C2E0F4', 'Light Blue', '#2DC26B', 'Green',
-	'#F1C40F', 'Yellow', '#E03E2D', 'Red', '#B96AD9', 'Purple', '#3598DB', 'Blue',
-	'#169179', 'Dark Turquoise', '#E67E23', 'Orange', '#BA372A', 'Dark Red',
-	'#843FA1', 'Dark Purple', '#236FA1', 'Dark Blue', '#ECF0F1', 'Light Gray',
-	'#CED4D9', 'Medium Gray', '#95A5A6', 'Gray', '#7E8C8D', 'Dark Gray',
-	'#34495E', 'Navy Blue', '#000000', 'Black', '#FFFFFF', 'White',
+	'#BFEDD2', '#FBEEB8', '#F8CAC6', '#ECCAFA', '#C2E0F4', '#2DC26B', '#F1C40F', '#E03E2D',
+	'#B96AD9', '#3598DB', '#169179', '#E67E23', '#BA372A', '#843FA1', '#236FA1', '#ECF0F1',
+	'#CED4D9', '#95A5A6', '#7E8C8D', '#34495E', '#000000', '#FFFFFF',
 ]
 
-/** Les références appartiennent au contenu ; leurs teintes résolues ne servent qu’à l’aperçu. */
-export function richTextColorOptions(catalogue, resolvedColors = []) {
-	if (!Array.isArray(catalogue)) return { options: {}, contentCss: '' }
+/**
+ * Prépare la palette Jodit et les variables CSS de template.
+ *
+ * Les couleurs de template restent des références `var(--nom)` dans le contenu.
+ * Jodit ne sait pas appliquer une valeur `var()` via sa commande de couleur
+ * native : elles sont donc exposées séparément pour un sélecteur dédié.
+ */
+export function richTextColorPalette(catalogue, resolvedColors = []) {
+	if (!Array.isArray(catalogue)) return { templateEntries: [], nativeColors, variables: [] }
+
 	const seen = new Set()
 	const entries = catalogue.filter(entry => {
 		if (!entry || typeof entry.variable !== 'string' || templateColorName(`var(${entry.variable})`) !== entry.variable
@@ -21,14 +25,23 @@ export function richTextColorOptions(catalogue, resolvedColors = []) {
 		seen.add(entry.variable)
 		return true
 	})
-	if (!entries.length) return { options: {}, contentCss: '' }
+	if (!entries.length) return { templateEntries: [], nativeColors, variables: [] }
 
-	// Injecter seulement des noms validés et des hexadécimaux, jamais du CSS reçu tel quel.
-	const declarations = (Array.isArray(resolvedColors) ? resolvedColors : []).flatMap(entry =>
-		entry && seen.has(entry.variable) && typeof entry.color === 'string' && /^#[A-Fa-f0-9]{6}(?:[A-Fa-f0-9]{2})?$/.test(entry.color)
-			&& !/[\r\n]/.test(entry.color) ? [`${entry.variable}:${entry.color}`] : [])
+	const variables = (Array.isArray(resolvedColors) ? resolvedColors : [])
+		.filter(entry => entry && seen.has(entry.variable) && typeof entry.color === 'string'
+			&& /^#[A-Fa-f0-9]{6}(?:[A-Fa-f0-9]{2})?$/.test(entry.color) && !/[\r\n]/.test(entry.color))
+		.map(entry => ({ name: entry.variable, value: entry.color }))
+	const previews = new Map(variables.map(entry => [entry.name, entry.value]))
+
 	return {
-		options: { color_map_raw: [...entries.flatMap(entry => [`var(${entry.variable})`, `${entry.label} (template)`]), ...nativeColors] },
-		contentCss: declarations.length ? `:root{${declarations.join(';')}}` : '',
+		templateEntries: entries.map(entry => ({
+			value: `var(${entry.variable})`,
+			label: `${entry.label} (template)`,
+			// Le popup Jodit est monté hors du conteneur de l’éditeur : il ne peut pas
+			// résoudre var(--nom) pour la pastille, mais la valeur appliquée reste la référence.
+			preview: previews.get(entry.variable) ?? '#CED4D9',
+		})),
+		nativeColors,
+		variables,
 	}
 }
