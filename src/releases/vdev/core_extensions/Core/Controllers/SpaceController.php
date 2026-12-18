@@ -4,6 +4,7 @@ namespace YTassy\Tycms\CoreExts\Core\Controllers;
 
 use YTassy\Tycms\CoreExts\Core\WF\TraitWF;
 use YTassy\Tycms\Request\Request;
+use YTassy\Tycms\Request\RequestMethod;
 use YTassy\Tycms\Response\RedirectResponse;
 use YTassy\Tycms\Response\ExceptionResponse;
 use YTassy\Tycms\Routing\Annotation\Doc\Controller;
@@ -30,7 +31,7 @@ class SpaceController extends BaseController
         return $this->getViewResponse(new SpaceChoose($this));
     }
 
-    #[ControllerMethod(name: "ChoosePost", path: "choose", methods:['POST'])]
+    #[ControllerMethod(name: "ChoosePost", path: "choose", methods: [RequestMethod::POST])]
     #[ControllerParam1(name:'id', required: true, varType: VarType::INT)]
     #[ControllerParam2(name: 'csrf_token', required: true, varType: VarType::STRING)]
     public function choosePost(string $id, Request $_request, string $csrf_token)
@@ -42,7 +43,7 @@ class SpaceController extends BaseController
             ExceptionResponse::throwWarning('Jeton de formulaire invalide. Rechargez la page.');
         }
 
-        $space = $this->coreSpaceHelper->getSpace($id);
+        $space = $this->coreSpaceHelper->getSpace((int) $id);
         if ($space != null) $this->session->setSpaceId($space->id);
 
         return new RedirectResponse("/");

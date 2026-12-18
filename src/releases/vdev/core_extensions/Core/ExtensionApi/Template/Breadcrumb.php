@@ -15,14 +15,22 @@ final readonly class Breadcrumb
     /** @var list<BreadcrumbItem> */
     public array $items;
 
-    /** @param list<BreadcrumbItem> $items */
+    /** @param array<mixed> $items */
     public function __construct(array $items)
     {
         if (count($items) > 10) {
             throw new \InvalidArgumentException('Un fil d’Ariane ne peut pas dépasser dix éléments.');
         }
 
-        $this->items = array_values($items);
+        $validated = [];
+        foreach ($items as $item) {
+            if (!$item instanceof BreadcrumbItem) {
+                throw new \InvalidArgumentException('Élément de fil d’Ariane invalide.');
+            }
+            $validated[] = $item;
+        }
+
+        $this->items = $validated;
     }
 
     public function isEmpty(): bool

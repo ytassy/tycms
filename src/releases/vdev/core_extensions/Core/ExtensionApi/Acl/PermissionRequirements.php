@@ -15,7 +15,7 @@ final class PermissionRequirements
     /** @var array<string, list<string>> */
     private array $requirements = [];
 
-    /** @param array<string, array<string, PermDef>> $definitionsByExtension */
+    /** @param array<string, array<PermDef>> $definitionsByExtension */
     public function __construct(array $definitionsByExtension)
     {
         foreach ($definitionsByExtension as $definitions) {

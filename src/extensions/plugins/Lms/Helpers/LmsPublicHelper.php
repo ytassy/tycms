@@ -301,7 +301,7 @@ class LmsPublicHelper extends BaseHelper
         $locale = (string) ($options['locale'] ?? 'fr');
         $categoryIds = $this->categoryScope(
             (int) $spaceId,
-            array_values($options['categoryIds'] ?? []),
+            $options['categoryIds'] ?? [],
             (bool) ($options['includeSubCategories'] ?? true),
         );
 

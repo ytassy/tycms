@@ -51,7 +51,7 @@ final class MfaTelegramService extends BaseHelper
             'bot_id' => $botId,
             'auth_version' => $authVersion,
             'target' => $target,
-            'options' => array_values($options),
+            'options' => $options,
             'correct' => (int) $correct,
         ], self::CHALLENGE_PURPOSE);
 
@@ -59,7 +59,7 @@ final class MfaTelegramService extends BaseHelper
             'token' => $token,
             'secret' => $secret,
             'target' => $target,
-            'options' => array_values($options),
+            'options' => $options,
             'correct' => (int) $correct,
         ];
     }
@@ -178,7 +178,7 @@ final class MfaTelegramService extends BaseHelper
     }
 
     /**
-     * @param list<string> $options
+     * @param array<string> $options
      * @return array{ok:bool,result:mixed,error_code:int,description:string}
      */
     public function sendNumberChallenge(object $factor, int $challengeId, string $token, array $options, string $text): array

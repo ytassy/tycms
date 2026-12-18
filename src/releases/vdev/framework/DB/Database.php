@@ -93,7 +93,7 @@ class Database
 			);
 
 			if (defined('MYSQLI_OPT_SSL_VERIFY_SERVER_CERT')) {
-				mysqli_options($connection, MYSQLI_OPT_SSL_VERIFY_SERVER_CERT, $this->db_ssl_verifyservercert);
+				mysqli_options($connection, MYSQLI_OPT_SSL_VERIFY_SERVER_CERT, (int) $this->db_ssl_verifyservercert);
 			}
 
 			$flags |= MYSQLI_CLIENT_SSL;

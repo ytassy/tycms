@@ -274,10 +274,10 @@ final class AutomationTrigger extends BaseHelper
 
         $rows = $this->automationRepository->findActiveScenariosForTrigger($spaceId, $triggerId);
 
-        return array_values(array_map(
+        return array_map(
             static fn (object $row): int => (int) $row->scenario_id,
             $rows,
-        ));
+        );
     }
 
     private function normalizeDedupKey(?string $key): ?string

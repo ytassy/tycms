@@ -38,9 +38,9 @@ final class WFSsoProvider extends BaseWF
             ];
         }
         return [
-            'spaces' => array_values(array_map(static fn ($id) => [
+            'spaces' => array_map(static fn ($id) => [
                 'id' => $id, 'title' => $spaces[$id]->title,
-            ], $spaceIds)),
+            ], $spaceIds),
             'providers' => $items,
         ];
     }
