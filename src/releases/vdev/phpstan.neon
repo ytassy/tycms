@@ -1,0 +1,25 @@
+# Analyse statique du code produit.
+# Le niveau 0 est le premier garde-fou ; il sera relevé progressivement.
+parameters:
+    level: 0
+    phpVersion: 80400
+    paths:
+        - framework
+        - core_extensions
+        - ../../extensions
+    # Fournit APP_ROOT, les constantes de version et la classe Configuration
+    # d'analyse sans charger la configuration locale du site.
+    bootstrapFiles:
+        - ../../tests/bootstrap.php
+    ignoreErrors:
+        # base.php est inclus dans la portée de la classe Template, via la
+        # closure de Template::render() : les helpers protégés y sont valides.
+        - identifier: property.protected
+          path: core_extensions/MainTemplate/base.php
+        # FileTools est un utilitaire hérité, sans appel dans le dépôt, qui
+        # référence des classes supprimées (Config\Config, CommandTools).
+        # Ces constats restent à traiter en retirant ou réparant ce fichier.
+        - identifier: class.notFound
+          path: framework/Tools/FileTools.php
+        - identifier: variable.undefined
+          path: framework/Tools/FileTools.php

@@ -171,7 +171,7 @@ final class PageButtonHelper extends BaseHelper
     /** @return array{scenario: string, trigger: string, published: string} */
     public function diagnose(int $spaceId, string $key): array
     {
-        if (!$this->automationEnabled()) {
+        if (!$this->scenarios->automationEnabled()) {
             return ['scenario' => 'automation_disabled', 'trigger' => 'unknown', 'published' => 'unknown'];
         }
 

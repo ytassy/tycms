@@ -54,3 +54,6 @@ Ce document présente uniquement les changements utiles aux utilisateurs de Tycm
 - Les plafonds et délais MFA sont réglables dans `configuration.php` (`mfa_send_window_seconds`, `mfa_sms_send_window_max`, `mfa_email_send_window_max`, `mfa_telegram_send_window_max`, `mfa_daily_send_max`, `mfa_send_cooldown_seconds`, `mfa_challenge_max_attempts`, `mfa_account_max_failures`, `mfa_failure_window_seconds`, `mfa_reauth_ttl_seconds`, `mfa_enrollment_ttl_seconds`).
 - SMS Factor : le jeton API enregistré est de nouveau reconnu comme disponible dans l'interface MFA.
 - Menus : une entrée protégée par un rôle d’accès n’est plus seulement masquée du menu. Sa page répond désormais « Accès interdit » (403) aux visiteurs qui n’ont pas ce rôle, même par un accès direct. La restriction s’applique aussi aux entrées enfants d’un parent protégé.
+- Double authentification : la page `/mfa` ne provoque plus d’erreur lorsqu’un utilisateur déjà connecté l’ouvre.
+- Automatisation : le diagnostic d’un bouton de page fonctionne à nouveau, y compris lorsque l’automatisation est désactivée.
+- TyCatalog : la validation d’un jeton de publication ne s’interrompt plus sur une erreur de fuseau horaire.

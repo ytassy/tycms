@@ -82,6 +82,15 @@ jobs:
             --entrypoint php "$PHP_IMAGE" \
             src/releases/vdev/vendor/bin/phpunit --configuration src/releases/vdev/phpunit.xml --testsuite unit --no-coverage
 
+      # Analyse statique du code produit, sans base ni configuration locale.
+      - name: Analyse statique PHP
+        run: |
+          docker run --rm --user "$(id -u):$(id -g)" \
+            --mount "type=bind,src=$PWD,dst=/var/www/html" \
+            --workdir /var/www/html/src \
+            --entrypoint php "$PHP_IMAGE" \
+            releases/vdev/vendor/bin/phpstan analyse --configuration releases/vdev/phpstan.neon --no-progress
+
       # Le serveur de distribution possède sa propre suite, sans SQL ni service.
       - name: Serveur de distribution
         run: |

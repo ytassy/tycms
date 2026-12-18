@@ -11,7 +11,7 @@ code de sortie, avec ou sans terminal.
 | Modification | Contrôle adapté |
 | --- | --- |
 | Documentation seule | Cohérence avec le code touché, existence des chemins/liens et contrôle du diff. Aucun build ni accès SQL nécessaire. |
-| PHP | Syntaxe des fichiers modifiés et tests unitaires du contrat concerné. |
+| PHP | Syntaxe des fichiers modifiés, analyse statique et tests unitaires du contrat concerné. |
 | Routage, ACL, transaction, session ou données croisées | Tests ciblés puis intégration si le comportement demande réellement MySQL et le démarrage de l'application. |
 | JS / store / règles d'arbre | Tests Node existants du domaine, puis build si le bundle a changé. |
 | Vue / styles | Build Vite ; essai visuel ciblé avec le mainteneur si nécessaire. |
@@ -28,7 +28,16 @@ pas relancer toute la suite sans nouveau changement ou doute concret.
 ./docker/dev/php.sh -l releases/vdev/core_extensions/Core/Plugin.php
 ./docker/dev/php.sh releases/vdev/vendor/bin/phpunit --configuration releases/vdev/phpunit.xml tests/Unit/Plugins/Core/PageDocumentTest.php
 ./docker/dev/test.sh --testsuite unit
+./docker/dev/php.sh releases/vdev/vendor/bin/phpstan analyse --configuration releases/vdev/phpstan.neon --no-progress
 ```
+
+PHPStan est en niveau 0 dans `src/releases/vdev/phpstan.neon` et doit rester vert :
+son bootstrap reprend celui des tests, sans charger la configuration locale. Les
+seules exceptions sont commentées dans la configuration (accès protégé de la
+template inclus dans `Template`, utilitaire hérité `FileTools`). Élever le niveau
+se fait dans cette configuration après traitement des constats ; ne pas masquer
+une nouvelle catégorie de constats par une baseline ou un `ignoreErrors` sans
+décision explicite.
 
 Les tests restent partagés sous `src/tests` ; Composer et PHPUnit sont dans
 `src/releases/vdev`. Après une modification de l’autoload, le régénérer depuis

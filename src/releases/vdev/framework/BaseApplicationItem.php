@@ -125,6 +125,11 @@ class BaseApplicationItem  implements \JsonSerializable
         return $this->router->url($routeName, $params, $query);
     }
 
+    /**
+     * @template T of BaseApplicationItem
+     * @param class-string<T> $className
+     * @return T
+     */
     public function getSharedExtensionsClass(string $className): self {
         return $this->app->getOrAddSharedExtensionsClass($className);
     }

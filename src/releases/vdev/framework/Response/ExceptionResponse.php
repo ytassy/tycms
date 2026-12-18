@@ -22,7 +22,7 @@ class ExceptionResponse extends \Exception
 		return $this->response;
 	}
 
-	public static function throwException(string $message, ?\Throwable $exception = null){
+	public static function throwException(string $message, ?\Throwable $exception = null): never {
 		throw new self(new ApiMessageResponse(
 			$message,
 			RespLevel::ERROR,
@@ -30,7 +30,7 @@ class ExceptionResponse extends \Exception
 		), $exception);
 	}
 
-	public static function throwInfo(string $message){
+	public static function throwInfo(string $message): never {
 		throw new self(new ApiMessageResponse(
 			$message,
 			RespLevel::INFO,
@@ -38,7 +38,7 @@ class ExceptionResponse extends \Exception
 		));
 	}
 
-	public static function throwSuccess(string $message){
+	public static function throwSuccess(string $message): never {
 		throw new self(new ApiMessageResponse(
 			$message,
 			RespLevel::SUCCESS,
@@ -46,7 +46,7 @@ class ExceptionResponse extends \Exception
 		));
 	}
 
-	public static function throwWarning(string $message, ?\Throwable $exception = null){
+	public static function throwWarning(string $message, ?\Throwable $exception = null): never {
 		throw new self(new ApiMessageResponse(
 			$message,
 			RespLevel::WARNING,
@@ -54,7 +54,7 @@ class ExceptionResponse extends \Exception
 		), $exception);
 	}
 
-	public static function throwDanger(string $message, ?\Throwable $exception = null){
+	public static function throwDanger(string $message, ?\Throwable $exception = null): never {
 		throw new self(new ApiMessageResponse(
 			$message,
 			RespLevel::DANGER,

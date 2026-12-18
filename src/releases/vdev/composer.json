@@ -20,10 +20,12 @@
     },
     "require-dev": {
         "larapack/dd": "^1.1",
-        "phpunit/phpunit": "^13.3"
+        "phpunit/phpunit": "^13.3",
+        "phpstan/phpstan": "^2.4"
     },
     "scripts": {
         "test": "@php vendor/bin/phpunit --configuration phpunit.xml",
+        "phpstan": "@php vendor/bin/phpstan analyse --configuration phpstan.neon --no-progress",
         "test:db:prepare": "@php ../../tools/test_db_prepare.php --reset",
         "pre-autoload-dump": [
             "Google\\Task\\Composer::cleanup",

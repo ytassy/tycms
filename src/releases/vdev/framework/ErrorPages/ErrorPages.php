@@ -20,7 +20,7 @@ class ErrorPages
         bool $displayHomeButton = true,
         bool $displayTitle = true,
         bool $escapeMessageInHtml = true
-        ){
+        ): never {
         http_response_code($code);
 
         $title = HtmlTools::escape($title);
