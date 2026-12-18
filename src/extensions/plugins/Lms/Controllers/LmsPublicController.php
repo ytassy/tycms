@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace YTassy\Tycms\Plugins\Lms\Controllers;
 
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseController;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Template\TemplateResponse;
 use YTassy\Tycms\Plugins\Lms\Views\CoursePage;
 use YTassy\Tycms\Plugins\Lms\Views\LessonPage;
 use YTassy\Tycms\Plugins\Lms\WF\TraitLmsWF;
+use YTassy\Tycms\Response\HtmlResponse;
 use YTassy\Tycms\Response\RedirectResponse;
 use YTassy\Tycms\Routing\Annotation\Doc\Controller;
 use YTassy\Tycms\Routing\Annotation\Doc\ControllerMethod;
@@ -32,7 +32,7 @@ class LmsPublicController extends BaseController
         path: 'course/{courseId}/{slug}',
         where: ['locale' => self::LOCALE, 'courseId' => '\d+', 'slug' => '[A-Za-z0-9-]+'],
     )]
-    public function course(string $locale, int $courseId, string $slug): TemplateResponse|RedirectResponse
+    public function course(string $locale, int $courseId, string $slug): HtmlResponse|RedirectResponse
     {
         return $this->renderCourse($locale, $courseId, $slug);
     }
@@ -43,7 +43,7 @@ class LmsPublicController extends BaseController
         path: 'course/{courseId}',
         where: ['locale' => self::LOCALE, 'courseId' => '\d+'],
     )]
-    public function courseWithoutSlug(string $locale, int $courseId): TemplateResponse|RedirectResponse
+    public function courseWithoutSlug(string $locale, int $courseId): HtmlResponse|RedirectResponse
     {
         return $this->renderCourse($locale, $courseId, null);
     }
@@ -53,7 +53,7 @@ class LmsPublicController extends BaseController
         path: 'lesson/{lessonId}/{slug}',
         where: ['locale' => self::LOCALE, 'lessonId' => '\d+', 'slug' => '[A-Za-z0-9-]+'],
     )]
-    public function lesson(string $locale, int $lessonId, string $slug): TemplateResponse|RedirectResponse
+    public function lesson(string $locale, int $lessonId, string $slug): HtmlResponse|RedirectResponse
     {
         return $this->renderLesson($locale, $lessonId, $slug);
     }
@@ -64,12 +64,12 @@ class LmsPublicController extends BaseController
         path: 'lesson/{lessonId}',
         where: ['locale' => self::LOCALE, 'lessonId' => '\d+'],
     )]
-    public function lessonWithoutSlug(string $locale, int $lessonId): TemplateResponse|RedirectResponse
+    public function lessonWithoutSlug(string $locale, int $lessonId): HtmlResponse|RedirectResponse
     {
         return $this->renderLesson($locale, $lessonId, null);
     }
 
-    private function renderLesson(string $locale, int $lessonId, ?string $slug): TemplateResponse|RedirectResponse
+    private function renderLesson(string $locale, int $lessonId, ?string $slug): HtmlResponse|RedirectResponse
     {
         $page = $this->wfLmsPublic->lessonPage($locale, $lessonId, $slug);
 
@@ -86,7 +86,7 @@ class LmsPublicController extends BaseController
         );
     }
 
-    private function renderCourse(string $locale, int $courseId, ?string $slug): TemplateResponse|RedirectResponse
+    private function renderCourse(string $locale, int $courseId, ?string $slug): HtmlResponse|RedirectResponse
     {
         $page = $this->wfLmsPublic->coursePage($locale, $courseId, $slug);
 

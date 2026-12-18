@@ -155,7 +155,10 @@ final class FormPreparationService extends BaseHelper
         return $patched;
     }
 
-    /** @param array<string, mixed> $content @param array<string, mixed> $patch */
+    /**
+     * @param array<string, mixed> $content
+     * @param array<string, mixed> $patch
+     */
     private function applyPatch(array &$content, array $patch, mixed $types): void
     {
         $target = $patch['target'] ?? null;
@@ -300,7 +303,10 @@ final class FormPreparationService extends BaseHelper
         return $value;
     }
 
-    /** @param callable(array<string, mixed>&): void $patch */
+    /**
+     * @param array<string, mixed> $content
+     * @param callable(array<string, mixed>&): void $patch
+     */
     private function patchElement(array &$content, string $target, callable $patch): void
     {
         foreach ($content['pages'] as &$page) {

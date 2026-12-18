@@ -16,7 +16,7 @@ class WFMenu extends BaseWF
     use TraitAllHelpers;
 
     /**
-     * @return array<string,Menu>
+     * @return array<int, array<int, Menu>>
      */
     public function getMenus(): array
     {

@@ -52,8 +52,8 @@ class StringTools
 	/**
 	 * Strtoupper multibyte wrapper function with HTML entities handling.
 	 *
-	 * @param  string $string Text to convert
-	 * @return string Converted text
+	 * @param  string|null $string Text to convert
+	 * @return string|null Converted text, null when no value is given
 	 */
 	public static function stripAccents(?string $string = null)
 	{

@@ -153,7 +153,7 @@ abstract class BaseExtension extends BaseApplicationItem implements IMigration
 		return array_keys($this->_getMigrations());
 	}
 
-    /** @return array<string,array<BaseMigrationVersion>> */
+    /** @return array<string, list<class-string<BaseMigrationVersion>>> */
     abstract protected function _getMigrations(): array;
     // Return [
     //      '1.0.0' => [ Mig_1_0_0_p1::class, Mig_1_0_0_p2::class],

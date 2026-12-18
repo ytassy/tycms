@@ -20,6 +20,11 @@ class BaseOrmObject implements \JsonSerializable
         else throw new \Exception("Invalid app instance");
     }
 
+    /**
+     * @template T of BaseApplicationItem
+     * @param class-string<T> $className
+     * @return T
+     */
     public function getSharedExtensionsClass(string $className): BaseApplicationItem {
         return $this->_app->getOrAddSharedExtensionsClass($className);
     }

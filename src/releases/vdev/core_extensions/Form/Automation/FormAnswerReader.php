@@ -19,7 +19,6 @@ final class FormAnswerReader extends BaseHelper
 {
     use TraitFormHelpers;
 
-    /** @return array<string, mixed> */
     public function read(FormResponse $response, int $spaceId, string $questionId): mixed
     {
         $this->assertResponseSpace($response, $spaceId);

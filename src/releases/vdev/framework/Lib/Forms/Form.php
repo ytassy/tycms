@@ -663,7 +663,7 @@ final class Form extends BaseApplicationItem
     }
 
     /**
-     * @param array<string,array<string,mixed>> $references
+     * @param array<string,array<mixed>> $references
      * @param array<string,mixed> $field
      */
     private function addSubmissionReferences(array &$references, array $field, string $fieldName): void

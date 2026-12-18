@@ -1,7 +1,7 @@
 # Analyse statique du code produit.
-# Le niveau 2 est le garde-fou actuel ; il sera relevé progressivement.
+# Le niveau 3 est le garde-fou actuel ; il sera relevé progressivement.
 parameters:
-    level: 2
+    level: 3
     phpVersion: 80400
     paths:
         - framework

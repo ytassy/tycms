@@ -40,7 +40,7 @@ class ControllerParam1
 	
 	public ?VarType $varType;
 
-	private ?string $_schema;
+	private array|string|null $_schema;
 	private ?string $_schemaFile;
 
 	// Cache
@@ -126,4 +126,3 @@ class ControllerParam18 extends ControllerParam1 {}
 class ControllerParam19 extends ControllerParam1 {}
 #[Attribute()]
 class ControllerParam20 extends ControllerParam1 {}
-

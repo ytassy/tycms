@@ -526,7 +526,7 @@ class WFLmsPublic extends BaseWF
      * programme ne signale pas son existence. Les rôles sont vérifiés dans le
      * Space propriétaire du cours, celui où ils ont été choisis.
      *
-     * @return list<array{id:int,title:string,lessons:list<array{id:int,title:string,locked:bool}>}>
+     * @return list<array{id:int,title:string,lessons:list<array{id:int,slug:string,url:string,title:string,locked:bool,hasVideo:bool,modified:string}>}>
      */
     private function programme(int $courseId, int $ownerSpaceId, string $locale, bool $locked): array
     {

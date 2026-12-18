@@ -47,4 +47,3 @@ class BaseOrmObject extends ORMBaseOrmObject {
     }
     
 }
-

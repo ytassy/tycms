@@ -336,7 +336,10 @@ final class Validator
         }
     }
 
-    /** @param array<string, FunctionDecl> $functions @param list<Diagnostic> $diagnostics */
+    /**
+     * @param array<string, FunctionDecl> $functions
+     * @param list<Diagnostic> $diagnostics
+     */
     private function checkCall(Call $call, array $functions, array &$diagnostics): void
     {
         if ($call->isUserFunction()) {

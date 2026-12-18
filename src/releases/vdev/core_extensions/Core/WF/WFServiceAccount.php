@@ -23,7 +23,7 @@ final class WFServiceAccount extends BaseWF
 {
     use TraitAllHelpers;
 
-    /** @return array<string, mixed> */
+    /** @return list<array{id:int, spaceId:int, name:string, lastName:string, email:string, type:string, tokensCount:int}> */
     public function list(): array
     {
         $this->assertRoot();

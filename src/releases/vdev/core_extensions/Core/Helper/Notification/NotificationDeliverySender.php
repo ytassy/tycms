@@ -254,7 +254,9 @@ final class NotificationDeliverySender extends BaseHelper
         }
 
         return $this->runTransport(
-            static fn (): mixed => (new TelegramChannel($token, $chatId))->send($title, $message),
+            static function () use ($token, $chatId, $title, $message): void {
+                (new TelegramChannel($token, $chatId))->send($title, $message);
+            },
         );
     }
 
@@ -282,9 +284,13 @@ final class NotificationDeliverySender extends BaseHelper
         }
 
         return $this->runTransport(
-            static fn (): mixed => $discord
-                ? (new DiscordChannel($webhook))->send($title, $message)
-                : (new SlackChannel($webhook))->send($title, $message),
+            static function () use ($discord, $webhook, $title, $message): void {
+                if ($discord) {
+                    (new DiscordChannel($webhook))->send($title, $message);
+                } else {
+                    (new SlackChannel($webhook))->send($title, $message);
+                }
+            },
         );
     }
 
@@ -315,10 +321,12 @@ final class NotificationDeliverySender extends BaseHelper
         $clickUrl = $urlPath === null ? null : $this->absoluteUrlFor($spaceId, $urlPath);
 
         return $this->runTransport(
-            static fn (): mixed => (new NtfyChannel(
-                $topicUrl,
-                (string) ($secrets['token'] ?? ''),
-            ))->sendWithClick($title, $message, $clickUrl),
+            static function () use ($topicUrl, $secrets, $title, $message, $clickUrl): void {
+                (new NtfyChannel(
+                    $topicUrl,
+                    (string) ($secrets['token'] ?? ''),
+                ))->sendWithClick($title, $message, $clickUrl);
+            },
         );
     }
 
@@ -353,13 +361,15 @@ final class NotificationDeliverySender extends BaseHelper
         $clickUrl = $urlPath === null ? null : $this->absoluteUrlFor($spaceId, $urlPath);
 
         return $this->runTransport(
-            static fn (): mixed => (new GenericWebhookChannel(
-                $endpoint,
-                (string) ($config['method'] ?? 'post'),
-                (string) ($config['body_type'] ?? 'json'),
-                (string) ($config['body'] ?? ''),
-                (string) ($secrets['authorization'] ?? ''),
-            ))->sendWithClick($title, $message, $clickUrl),
+            static function () use ($endpoint, $config, $secrets, $title, $message, $clickUrl): void {
+                (new GenericWebhookChannel(
+                    $endpoint,
+                    (string) ($config['method'] ?? 'post'),
+                    (string) ($config['body_type'] ?? 'json'),
+                    (string) ($config['body'] ?? ''),
+                    (string) ($secrets['authorization'] ?? ''),
+                ))->sendWithClick($title, $message, $clickUrl);
+            },
         );
     }
 
@@ -417,7 +427,7 @@ final class NotificationDeliverySender extends BaseHelper
     }
 
     /**
-     * @param callable(): mixed $callback
+     * @param callable(): void $callback
      * @return array{status:'sent'|'skipped'|'failed', code:string, http_status?:int}
      */
     private function runTransport(callable $callback): array
