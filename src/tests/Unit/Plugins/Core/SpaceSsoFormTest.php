@@ -58,7 +58,7 @@ final class SpaceSsoFormTest extends FrameworkTestCase
         $mfaMethods = array_column($fields, null, 'name')['mfa_methods'];
         self::assertSame('dropdown-list', $mfaMethods['ui']['picker']);
         self::assertSame('Ajouter un moyen', $mfaMethods['ui']['addLabel']);
-        self::assertSame(['totp', 'sms', 'email'], array_column($mfaMethods['options'], 'value'));
+        self::assertSame(['totp', 'sms', 'email', 'telegram'], array_column($mfaMethods['options'], 'value'));
     }
 
     public function testOnlyTheRootSpaceCanRemainWithoutAParent(): void

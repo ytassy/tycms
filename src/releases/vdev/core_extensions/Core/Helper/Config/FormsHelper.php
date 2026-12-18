@@ -15,12 +15,13 @@ class FormsHelper extends BaseHelper
         ];
 
         // Centraliser ici les sections du formulaire du plugin Core.
+        // Version 9 : jeton du bot Telegram dédié à la MFA, réservé à ROOT.
         // Version 8 : le canal de sécurité porte aussi les codes MFA et la validation d'adresse.
         // qui restent dans le modèle d'e-mail de l'espace principal. Une valeur
         // absente reprend le défaut du champ ; pour les rétentions, ce défaut est
         // `0`, qui ne supprime rien : une installation existante ne perd aucun
         // historique. Un dossier de scripts vide désactive l'ajout.
-        return new Form($this, ['id' => 'plugin.core.config', 'version' => 8, 'sections' => [
+        return new Form($this, ['id' => 'plugin.core.config', 'version' => 9, 'sections' => [
             ['id' => 'mermaid', 'label' => 'Shortcodes', 'fields' => [
                 ['type' => 'core.note', 'description' => 'Syntaxe : [[DIAGRAM,width=600px,theme=forest]] puis le code Mermaid, puis [[/DIAGRAM]]. Les options du diagramme remplacent les valeurs par défaut.'],
                 ['name' => 'mermaid_default_width', 'type' => 'core.text', 'label' => 'Largeur', 'default' => '95%', 'validation' => ['pattern' => '^((?:10000|[1-9][0-9]{0,3})px|100%|[1-9][0-9]?%)$']],
@@ -120,6 +121,13 @@ class FormsHelper extends BaseHelper
                 ['name' => 'mfa_sms_ovh_service', 'type' => 'core.text', 'label' => 'Service SMS OVH', 'default' => '',
                     'validation' => ['maxLength' => 255]],
                 ['type' => 'core.note', 'description' => 'Le canal porte aussi le lien de validation d’adresse et les avis de sécurité. Le message de récupération utilise le modèle « Mot de passe oublié » ; les codes MFA et les liens utilisent leurs propres modèles, réservés à ROOT.'],
+            ]],
+            ['id' => 'mfa_telegram', 'label' => 'Double authentification Telegram', 'fields' => [
+                ['type' => 'core.note', 'description' => 'Bot dédié à la double authentification, distinct du bot de notifications. Le jeton est chiffré avec le secret de l’installation et n’est jamais réaffiché. Un bot déjà utilisé pour les notifications est refusé. À l’enregistrement d’un nouveau jeton, l’application vérifie le bot et supprime un éventuel webhook pour activer la relève périodique.'],
+                ['name' => 'mfa_telegram_enabled', 'type' => 'core.switch', 'label' => 'Activer la MFA par Telegram', 'default' => false],
+                ['name' => 'mfa_telegram_bot_token', 'type' => 'core.text', 'label' => 'Jeton du bot Telegram', 'default' => '',
+                    'ui' => ['inputType' => 'password'], 'validation' => ['maxLength' => 512],
+                    'description' => 'Vide conserve le jeton enregistré. Changer de bot oblige les comptes à réassocier leur chat.'],
             ]],
         ]]);
     }

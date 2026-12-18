@@ -33,6 +33,9 @@ use YTassy\Tycms\CoreExts\Core\Helper\Space\SpaceLanguageAdminHelper;
 use YTassy\Tycms\CoreExts\Core\Helper\SystemUpdate\SystemUpdateHelper;
 use YTassy\Tycms\CoreExts\Core\Helper\SystemUpdate\SystemUpdatePackageHelper;
 use YTassy\Tycms\CoreExts\Core\Helper\SystemUpdate\SystemUpdatePreparationHelper;
+use YTassy\Tycms\CoreExts\Core\Mfa\Telegram\HttpTelegramBotClient;
+use YTassy\Tycms\CoreExts\Core\Mfa\Telegram\MfaTelegramService;
+use YTassy\Tycms\CoreExts\Core\Mfa\Telegram\TelegramBotClient;
 
 trait TraitCoreAdditionalHelpers
 {
@@ -54,6 +57,22 @@ trait TraitCoreAdditionalHelpers
 
     protected SmsSender $coreSmsSender {
         get { return $this->getSharedExtensionsClass(SmsSender::class); }
+    }
+
+    protected MfaTelegramSettingsHelper $coreMfaTelegramSettingsHelper {
+        get { return $this->getSharedExtensionsClass(MfaTelegramSettingsHelper::class); }
+    }
+
+    protected MfaTelegramStateHelper $coreMfaTelegramStateHelper {
+        get { return $this->getSharedExtensionsClass(MfaTelegramStateHelper::class); }
+    }
+
+    protected TelegramBotClient $coreTelegramBotClient {
+        get { return $this->getSharedExtensionsClass(HttpTelegramBotClient::class); }
+    }
+
+    protected MfaTelegramService $coreMfaTelegramService {
+        get { return $this->getSharedExtensionsClass(MfaTelegramService::class); }
     }
 
     protected LogReaderHelper $coreLogReaderHelper {

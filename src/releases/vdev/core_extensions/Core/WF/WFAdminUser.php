@@ -346,6 +346,12 @@ class WFAdminUser extends BaseWF
             $userId, $firstName, $lastName, $email, $timezone, $blocked, $sendEmail
         );
 
+        // Un blocage invalide les sessions MFA déjà en attente, même si elles
+        // n'ont pas encore de user_id dans la session.
+        if ($blockedChanged && $blocked) {
+            $this->coreUserHelper->bumpAuthVersion($userId);
+        }
+
         if ($emailChanged) {
             $this->coreMfaHelper->deleteFactorsByType($userId, 'email');
             $this->coreMfaHelper->deleteEmailChange($userId);
@@ -395,6 +401,7 @@ class WFAdminUser extends BaseWF
         $this->validatePassword($password);
 
         $this->coreUserHelper->updatePassword($userId, $password);
+        $this->sessionManager->deleteUserSessions($userId);
 
         // La personne concernée est prévenue, pas les autres administrateurs :
         // le journal conserve l'auteur réel de l'opération.

@@ -15,6 +15,10 @@ test('la palette conserve les références de template et les couleurs fixes', (
 	assert.equal(palette.nativeColors.length, 22)
 	assert.ok(palette.nativeColors.includes('#000000'))
 	assert.ok(palette.nativeColors.includes('#FFFFFF'))
+	assert.deepEqual(palette.pickerColors, {
+		template: ['var(--Brand_Color)', 'var(--bs-body-bg)'],
+		palette: palette.nativeColors,
+	})
 	assert.deepEqual(palette.variables, [
 		{ name: '--Brand_Color', value: '#1A6B6B' },
 		{ name: '--bs-body-bg', value: '#FFFFFF' },
@@ -26,6 +30,7 @@ test('un catalogue absent laisse la palette native seule', () => {
 		const palette = richTextColorPalette(catalogue)
 		assert.deepEqual(palette.templateEntries, [])
 		assert.equal(palette.nativeColors.length, 22)
+		assert.deepEqual(palette.pickerColors, palette.nativeColors)
 		assert.deepEqual(palette.variables, [])
 	}
 })

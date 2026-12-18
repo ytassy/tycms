@@ -212,13 +212,14 @@ class FormsHelper extends BaseHelper
             ]);
             $form->addField('sso', 'mfa_methods', 'core.select', [
                 'label' => 'Moyens de double authentification autorisés',
-                'description' => 'SMS et e-mail restent dépendants du transport configuré par ROOT pour cet espace principal.',
+                'description' => 'SMS et e-mail restent dépendants du transport configuré par ROOT pour cet espace principal. Telegram dépend du bot configuré par ROOT.',
                 'multiple' => true,
                 'default' => ['totp'],
                 'options' => [
                     ['value' => 'totp', 'label' => 'Application d’authentification (TOTP)'],
                     ['value' => 'sms', 'label' => 'SMS'],
                     ['value' => 'email', 'label' => 'Code par e-mail'],
+                    ['value' => 'telegram', 'label' => 'Telegram'],
                 ],
                 'validation' => ['uniqueItems' => true],
                 // Même sélecteur à badges que les groupes : pas de liste multiple native.

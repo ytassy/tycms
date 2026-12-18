@@ -953,7 +953,7 @@ class WFSpace extends BaseWF
 
         return array_values(array_unique(array_intersect(
             array_map(static fn (mixed $method): string => strtolower((string) $method), $methods),
-            ['totp', 'sms', 'email'],
+            ['totp', 'sms', 'email', 'telegram'],
         )));
     }
 

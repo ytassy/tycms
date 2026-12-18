@@ -9,6 +9,7 @@ use YTassy\Tycms\Response\ApiResponse;
 use YTassy\Tycms\Response\ExceptionResponse;
 use YTassy\Tycms\Response\Response;
 use YTassy\Tycms\Routing\Annotation\Doc\{Controller, ControllerMethod, ControllerParam1, ControllerParam2, ControllerParam3, ControllerParam4, VarType};
+use YTassy\Tycms\Routing\Annotation\NoTransaction;
 
 #[Controller(name: 'MyAccount', isApi: true, path: 'account/api')]
 class MyAccountController extends BaseController
@@ -93,13 +94,25 @@ class MyAccountController extends BaseController
 
     #[ControllerMethod(name: 'MfaConfirm', path: 'mfa/confirm', methods: [RequestMethod::POST])]
     #[ControllerParam1(name: 'method', required: true, varType: VarType::STRING)]
-    #[ControllerParam2(name: 'code', required: true, varType: VarType::STRING)]
+    #[ControllerParam2(name: 'code', required: false, varType: VarType::STRING)]
     #[ControllerParam3(name: 'label', required: false, varType: VarType::STRING)]
-    public function mfaConfirm(string $method, string $code, ?string $label): Response
+    public function mfaConfirm(string $method, ?string $code, ?string $label): Response
     {
         $user = $this->wfMyAccount->requireAccount();
         try {
-            return $this->privateResponse($this->wfMfa->enrollConfirm($method, $code, $label ?? '', false));
+            return $this->privateResponse($this->wfMfa->enrollConfirm($method, $code ?? '', $label ?? '', false));
+        } catch (ExceptionResponse $error) {
+            return $error->getResponse();
+        }
+    }
+
+    #[ControllerMethod(name: 'MfaTelegramPoll', path: 'mfa/telegram/poll', methods: [RequestMethod::POST])]
+    #[NoTransaction]
+    public function mfaTelegramPoll(): Response
+    {
+        $user = $this->wfMyAccount->requireAccount();
+        try {
+            return $this->privateResponse($this->wfMfa->telegramAccountEnrollmentPoll((int) $user->id));
         } catch (ExceptionResponse $error) {
             return $error->getResponse();
         }
@@ -150,6 +163,41 @@ class MyAccountController extends BaseController
         $user = $this->wfMyAccount->requireAccount();
         try {
             return $this->privateResponse($this->wfMfa->reauthSend((int) $user->id, $factorId));
+        } catch (ExceptionResponse $error) {
+            return $error->getResponse();
+        }
+    }
+
+    #[ControllerMethod(name: 'ReauthTelegramStart', path: 'reauth/telegram/start', methods: [RequestMethod::POST])]
+    #[ControllerParam1(name: 'factorId', required: true, varType: VarType::INT)]
+    public function reauthTelegramStart(int $factorId): Response
+    {
+        $user = $this->wfMyAccount->requireAccount();
+        try {
+            return $this->privateResponse($this->wfMfa->startTelegramReauth((int) $user->id, $factorId));
+        } catch (ExceptionResponse $error) {
+            return $error->getResponse();
+        }
+    }
+
+    #[ControllerMethod(name: 'ReauthTelegramPoll', path: 'reauth/telegram/poll', methods: [RequestMethod::POST])]
+    #[NoTransaction]
+    public function reauthTelegramPoll(): Response
+    {
+        $user = $this->wfMyAccount->requireAccount();
+        try {
+            return $this->privateResponse($this->wfMfa->telegramReauthPoll((int) $user->id));
+        } catch (ExceptionResponse $error) {
+            return $error->getResponse();
+        }
+    }
+
+    #[ControllerMethod(name: 'ReauthTelegramComplete', path: 'reauth/telegram/complete', methods: [RequestMethod::POST])]
+    public function reauthTelegramComplete(): Response
+    {
+        $user = $this->wfMyAccount->requireAccount();
+        try {
+            return $this->privateResponse($this->wfMfa->completeTelegramReauth((int) $user->id));
         } catch (ExceptionResponse $error) {
             return $error->getResponse();
         }

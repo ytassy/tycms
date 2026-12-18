@@ -509,17 +509,18 @@ ignorer une réponse si la ligne ouverte a changé entre-temps.
 
 ### Couleurs du texte enrichi
 
-Toutes les instances de `rich_text_editor` utilisent la palette native TinyMCE
-pour le texte et le surlignage. Les variables de
-`conf.getTemplateColors()` sont proposées en premier via `color_map_raw`, suivies
-des 22 teintes fixes natives de TinyMCE 8. Sans catalogue, la palette par défaut
-reste utilisée. Aucun paramètre propre à l’éditeur de pages n’est nécessaire.
+Toutes les instances de `rich_text_editor` utilisent le sélecteur de couleur
+Jodit pour le texte et le surlignage, sans bouton de template séparé. Les
+variables de `conf.getTemplateColors()` sont proposées en premier dans la
+palette, sous forme d’entrées `var(--nom)`, suivies des 22 teintes fixes
+historiques. Sans catalogue, seules ces 22 teintes restent affichées. Aucun
+paramètre propre à l’éditeur de pages n’est nécessaire.
 
 Le HTML conserve `var(--nom)` ; les variables suivent donc la template au rendu.
-Pour l’iframe d’édition, les couleurs du thème du Space courant sont résolues à
-l’initialisation en hexadécimaux, puis injectées comme définitions CSS locales.
-Cette capture sert uniquement à l’aperçu et ne modifie pas le contenu enregistré.
-Après un changement de thème, remonter l’éditeur pour actualiser cette capture.
+Pour les pastilles du sélecteur, les couleurs du thème du Space courant sont
+résolues à l’initialisation en hexadécimaux. Cette capture sert uniquement à
+l’aperçu et ne modifie pas le contenu enregistré. Après un changement de thème,
+remonter l’éditeur pour actualiser cette capture.
 Le document qui affiche le HTML doit fournir les définitions CSS correspondantes,
 y compris hors du site ; une variable absente suit les règles CSS d’héritage.
 

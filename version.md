@@ -5,6 +5,7 @@ Ce document présente uniquement les changements utiles aux utilisateurs de Tycm
 ## Nouveautés
 
 - Double authentification : application TOTP, SMS (SMS Factor ou OVH SMS), code par e-mail et codes de secours. Un compte peut enregistrer plusieurs applications TOTP et plusieurs numéros SMS.
+- Double authentification par Telegram : bot dédié configuré par ROOT, appairage par lien direct ou commande manuelle avec confirmation sur le site, validation par choix d'un numéro parmi trois boutons et un refus, relève périodique sans webhook et réauthentification.
 - Page dédiée `/mfa` après la connexion, avant l'ouverture de la session, et composant de page « Double authentification (MFA) » pour gérer ses moyens.
 - Réglages d'espace : MFA obligatoire, MFA facultative pour les connexions SSO, types de moyens autorisés et validation des adresses e-mail par lien.
 - Validation d'adresse par e-mail à l'inscription locale et SSO lorsque le fournisseur ne l'atteste pas, avec renvoi du lien à la connexion.
@@ -14,6 +15,8 @@ Ce document présente uniquement les changements utiles aux utilisateurs de Tycm
 
 ## Changements
 
+- Les moyens de double authentification autorisés par un espace peuvent inclure Telegram ; le composant « Double authentification » propose l'option d'affichage Telegram.
+- Éditeur de texte riche : les deux boutons de couleurs de template sont remplacés par une intégration dans le sélecteur de couleur habituel ; les couleurs de template restent proposées en premier.
 - Le changement d'adresse e-mail demande une réauthentification récente et une confirmation par lien envoyé à la nouvelle adresse. L'ancienne adresse reste active jusqu'à validation.
 - Un changement d'adresse e-mail administratif exige `USERS_ADMIN` ; le champ est verrouillé sans ce droit.
 - Le canal « Récupération des comptes » devient « Sécurité des comptes » et porte aussi les codes MFA et les messages de validation d'adresse.
@@ -30,6 +33,9 @@ Ce document présente uniquement les changements utiles aux utilisateurs de Tycm
 
 ## Corrections
 
+- Un compte bloqué ou dont la version d'autorisation change (mot de passe, réinitialisation, blocage, reset MFA) ne peut plus terminer une session MFA en attente.
+- Les facteurs Telegram liés à un ancien bot ne sont plus proposés ; ils restent visibles comme inutilisables pour être retirés.
+- Éditeur de texte riche : sélectionner du texte n’affiche plus la barre flottante de mise en forme sous la sélection ; les commandes restent dans la barre d’outils du haut.
 - Éditeur de pages : une valeur de style incomplète (par exemple une marge sans unité) n'ouvre plus de modale pendant la frappe. Le composant concerné affiche le champ et le format attendu dans le canevas, et la saisie continue.
 - Éditeur de pages : les erreurs d'aperçu serveur (composant à canevas API, liste de fichiers, choix des scénarios d'un bouton) restent dans le canevas. Seule la validation à l'enregistrement affiche encore une modale.
 - Éditeur de pages : le clic droit sur une colonne n'affiche plus le menu du navigateur en plus du menu de l'éditeur.
@@ -45,7 +51,6 @@ Ce document présente uniquement les changements utiles aux utilisateurs de Tycm
 - Les échecs SMS indiquent désormais un code `reason` stable dans le journal (`MFA_SMS_SEND_FAILED`), sans réponse brute du fournisseur.
 - SMS Factor : l'envoi du code MFA respecte le contrat de l'API et corrige l'erreur « Invalid Request ». Les échecs journalisent aussi le fournisseur, le statut HTTP et le statut applicatif ; un SMS accepté en modération n'est plus traité comme un échec.
 - Les plafonds MFA sont datés par événement et leur réservation est sérialisée par compte ; un enrôlement ouvert ne peut plus aboutir pendant un blocage. La réservation relit les événements en `FOR UPDATE` sous REPEATABLE READ ; le reset administratif remet aussi les compteurs de compte à zéro.
-- Les plafonds et délais MFA sont réglables dans `configuration.php` (`mfa_send_window_seconds`, `mfa_sms_send_window_max`, `mfa_email_send_window_max`, `mfa_daily_send_max`, `mfa_send_cooldown_seconds`, `mfa_challenge_max_attempts`, `mfa_account_max_failures`, `mfa_failure_window_seconds`, `mfa_reauth_ttl_seconds`, `mfa_enrollment_ttl_seconds`).
+- Les plafonds et délais MFA sont réglables dans `configuration.php` (`mfa_send_window_seconds`, `mfa_sms_send_window_max`, `mfa_email_send_window_max`, `mfa_telegram_send_window_max`, `mfa_daily_send_max`, `mfa_send_cooldown_seconds`, `mfa_challenge_max_attempts`, `mfa_account_max_failures`, `mfa_failure_window_seconds`, `mfa_reauth_ttl_seconds`, `mfa_enrollment_ttl_seconds`).
 - SMS Factor : le jeton API enregistré est de nouveau reconnu comme disponible dans l'interface MFA.
 - Menus : une entrée protégée par un rôle d’accès n’est plus seulement masquée du menu. Sa page répond désormais « Accès interdit » (403) aux visiteurs qui n’ont pas ce rôle, même par un accès direct. La restriction s’applique aussi aux entrées enfants d’un parent protégé.
-

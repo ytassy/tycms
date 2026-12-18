@@ -16,6 +16,7 @@ use YTassy\Tycms\Routing\Annotation\Doc\ControllerParam1;
 use YTassy\Tycms\Routing\Annotation\Doc\ControllerParam2;
 use YTassy\Tycms\Routing\Annotation\Doc\ControllerParam3;
 use YTassy\Tycms\Routing\Annotation\Doc\VarType;
+use YTassy\Tycms\Routing\Annotation\NoTransaction;
 
 #[Controller(name: 'MfaApi', isApi: true, path: 'auth/api/mfa')]
 class MfaApiController extends BaseController
@@ -48,6 +49,38 @@ class MfaApiController extends BaseController
         }
     }
 
+    #[ControllerMethod(name: 'TelegramStart', path: 'telegram/start', methods: [RequestMethod::POST])]
+    #[ControllerParam1(name: 'factorId', required: true, varType: VarType::INT)]
+    public function telegramStart(int $factorId): Response
+    {
+        try {
+            return $this->privateResponse($this->wfMfa->startTelegramLogin($factorId));
+        } catch (ExceptionResponse $error) {
+            return $error->getResponse();
+        }
+    }
+
+    #[ControllerMethod(name: 'TelegramPoll', path: 'telegram/poll', methods: [RequestMethod::POST])]
+    #[NoTransaction]
+    public function telegramPoll(): Response
+    {
+        try {
+            return $this->privateResponse($this->wfMfa->telegramPendingPoll());
+        } catch (ExceptionResponse $error) {
+            return $error->getResponse();
+        }
+    }
+
+    #[ControllerMethod(name: 'TelegramComplete', path: 'telegram/complete', methods: [RequestMethod::POST])]
+    public function telegramComplete(): Response
+    {
+        try {
+            return $this->privateResponse($this->wfMfa->completeTelegramLogin());
+        } catch (ExceptionResponse $error) {
+            return $error->getResponse();
+        }
+    }
+
     #[ControllerMethod(name: 'EnrollStart', path: 'enroll/start', methods: [RequestMethod::POST])]
     #[ControllerParam1(name: 'method', required: true, varType: VarType::STRING)]
     #[ControllerParam2(name: 'phone', required: false, varType: VarType::STRING)]
@@ -63,12 +96,12 @@ class MfaApiController extends BaseController
 
     #[ControllerMethod(name: 'EnrollConfirm', path: 'enroll/confirm', methods: [RequestMethod::POST])]
     #[ControllerParam1(name: 'method', required: true, varType: VarType::STRING)]
-    #[ControllerParam2(name: 'code', required: true, varType: VarType::STRING)]
+    #[ControllerParam2(name: 'code', required: false, varType: VarType::STRING)]
     #[ControllerParam3(name: 'label', required: false, varType: VarType::STRING)]
-    public function enrollConfirm(string $method, string $code, ?string $label): Response
+    public function enrollConfirm(string $method, ?string $code, ?string $label): Response
     {
         try {
-            return $this->privateResponse($this->wfMfa->enrollConfirm($method, $code, $label ?? '', true));
+            return $this->privateResponse($this->wfMfa->enrollConfirm($method, $code ?? '', $label ?? '', true));
         } catch (ExceptionResponse $error) {
             return $error->getResponse();
         }

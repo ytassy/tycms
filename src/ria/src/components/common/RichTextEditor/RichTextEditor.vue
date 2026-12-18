@@ -60,6 +60,10 @@ import { Jodit } from 'jodit'
 import 'jodit/es2021/jodit.min.css'
 import 'jodit/esm/plugins/all.js'
 import fr from 'jodit/esm/langs/fr.js'
+import { Dom } from 'jodit/esm/core/dom/dom.js'
+import { css, dataBind } from 'jodit/esm/core/helpers/index.js'
+import { ColorPickerWidget } from 'jodit/esm/modules/widget/color-picker/color-picker.js'
+import { TabsWidget } from 'jodit/esm/modules/widget/tabs/tabs.js'
 import MediaPicker from '../MediaPicker.vue'
 import { mediaEntryHtml } from './richTextMedia.js'
 import { richTextColorPalette } from './richTextColors.js'
@@ -122,7 +126,6 @@ export default {
 		this.templateColors = palette.templateEntries
 		for (const variable of palette.variables) this.$el.style.setProperty(variable.name, variable.value)
 
-		const templateButtons = palette.templateEntries.length ? ['templateColor', 'templateBackground'] : []
 		const insertButtons = ['link', 'unlink', 'anchor', 'image', ...(this.canSelectMedia ? ['siteMedia'] : []), 'video', 'table', 'formatTables', 'hr']
 
 		const controls = {
@@ -160,16 +163,13 @@ export default {
 				name: 'formatTables', icon: 'formatTables', tooltip: 'Uniformiser les tableaux',
 				exec: () => this.applyTableFormat(),
 			},
-		}
-		if (palette.templateEntries.length) {
-			controls.templateColor = {
-				name: 'templateColor', icon: 'palette', tooltip: 'Couleur de template',
-				popup: (editor, current, close) => this.buildTemplateColorPopup(editor, close, 'color'),
-			}
-			controls.templateBackground = {
-				name: 'templateBackground', icon: 'brush', tooltip: 'Surlignage de template',
-				popup: (editor, current, close) => this.buildTemplateColorPopup(editor, close, 'backgroundColor'),
-			}
+			// Le sélecteur de couleur par défaut propose aussi les couleurs de la
+			// template, en tête de palette, et doit préserver leurs références var().
+			brush: {
+				...Jodit.defaultOptions.controls.brush,
+				popup: (editor, current, close, button) => this.buildColorPopup(editor, current, close, button),
+				exec: (editor, current, { button }) => this.execColor(editor, current, button),
+			},
 		}
 
 		const buttons = [
@@ -181,7 +181,7 @@ export default {
 			'---',
 			{ group: 'tycms-insert', buttons: insertButtons },
 			'---',
-			{ group: 'tycms-color', buttons: ['brush', ...templateButtons] },
+			{ group: 'tycms-color', buttons: ['brush'] },
 			'---',
 			{ group: 'tycms-search', buttons: ['find', 'symbols'] },
 			'---',
@@ -196,17 +196,19 @@ export default {
 			language: 'fr',
 			height: 'auto',
 			minHeight: 220,
-			maxHeight: 800,
+			//maxHeight: 800,
 			iframe: false,
 			className: 'tycms-jodit',
 			editorClassName: 'tycms-rich-text-content',
 			toolbarSticky: false,
 			toolbarInline: true,
+			// Pas de barre flottante sur une sélection de texte : elle masque le
+			// contenu et la barre d’outils du haut fournit déjà ces commandes.
+			toolbarInlineForSelection: false,
 			// Le mode source doit rester autonome : Ace et js-beautify sont chargés
 			// depuis cdnjs par défaut, ce que la CSP du CMS bloque.
 			sourceEditor: 'area',
 			beautifyHTML: false,
-			toolbarInlineForSelection: true,
 			showCharsCounter: true,
 			showWordsCounter: true,
 			showXPathInStatusbar: false,
@@ -215,7 +217,7 @@ export default {
 			buttonsMD: buttons,
 			buttonsSM: buttons,
 			buttonsXS: buttons,
-			colors: palette.nativeColors,
+			colors: palette.pickerColors,
 			controls,
 			extraIcons: {
 				siteMedia: siteMediaIcon,
@@ -253,6 +255,7 @@ export default {
 			event.stopPropagation()
 			document.querySelector('.ctrl-s:not(:disabled)')?.click()
 		})
+		editor.e.on('afterGenerateColorPicker', form => this.decorateColorPicker(form))
 	},
 
 	watch: {
@@ -268,24 +271,91 @@ export default {
 	},
 
 	methods: {
-		buildTemplateColorPopup(editor, close, property) {
-			const popup = document.createElement('div')
-			popup.className = 'tycms-template-colors'
-			for (const entry of this.templateColors) {
-				const button = document.createElement('button')
-				button.type = 'button'
-				button.className = 'tycms-template-color'
-				button.title = entry.label
-				button.setAttribute('aria-label', entry.label)
-				button.style.backgroundColor = entry.preview
-				button.addEventListener('click', () => {
-					editor.s.commitStyle({ attributes: { style: { [property]: entry.value } } })
-					editor.synchronizeValues()
-					close()
-				})
-				popup.appendChild(button)
+		isTemplateColor(value) {
+			return this.templateColors.some(entry => entry.value === value)
+		},
+		setColorStyle(element, property, value) {
+			element.style[property] = value
+			if (!element.getAttribute('style')) element.removeAttribute('style')
+		},
+		applyTemplateColor(editor, property, value) {
+			editor.s.commitStyle({ attributes: { style: { [property]: value } } })
+			editor.synchronizeValues()
+		},
+		buildColorPopup(editor, current, close, button) {
+			let colorHEX = ''
+			let background = ''
+			let currentElement = null
+
+			// Reprend la détection de Jodit pour préremplir les onglets avec la
+			// couleur du texte ou du fond sous le curseur.
+			if (current && current !== editor.editor && Dom.isNode(current)) {
+				if (Dom.isElement(current) && editor.s.isCollapsed() && !Dom.isTag(current, new Set(['br', 'hr']))) {
+					currentElement = current
+				}
+				Dom.up(current, node => {
+					if (Dom.isHTMLElement(node)) {
+						const color = css(node, 'color', true)
+						const backgroundColor = css(node, 'background-color', true)
+						if (color) {
+							colorHEX = color.toString()
+							return true
+						}
+						if (backgroundColor) {
+							background = backgroundColor.toString()
+							return true
+						}
+					}
+					return false
+				}, editor.editor)
 			}
-			return popup
+
+			const makePicker = (mode, initialColor) => ColorPickerWidget(editor, value => {
+				const property = mode === 'background' ? 'backgroundColor' : 'color'
+				if (this.isTemplateColor(value)) {
+					this.applyTemplateColor(editor, property, value)
+				} else if (!currentElement) {
+					editor.execCommand(mode === 'background' ? 'background' : 'forecolor', false, value)
+				} else {
+					this.setColorStyle(currentElement, property, value)
+				}
+				if (button) {
+					dataBind(button, 'color', value)
+					dataBind(button, 'color-mode', mode)
+				}
+				close()
+			}, initialColor)
+
+			let tabs = [
+				{ name: 'Background', content: makePicker('background', background) },
+				{ name: 'Text', content: makePicker('color', colorHEX) },
+			]
+			if (editor.o.colorPickerDefaultTab !== 'background') tabs = tabs.reverse()
+			return TabsWidget(editor, tabs, currentElement)
+		},
+		execColor(editor, current, button) {
+			const mode = dataBind(button, 'color-mode')
+			const color = dataBind(button, 'color')
+			if (!mode) return false
+			if (!this.isTemplateColor(color)) {
+				return Jodit.defaultOptions.controls.brush.exec(editor, current, { button })
+			}
+			this.applyTemplateColor(editor, mode === 'background' ? 'backgroundColor' : 'color', color)
+			return false
+		},
+		decorateColorPicker(form) {
+			if (!form || !this.templateColors.length) return
+
+			// Les pastilles de template reçoivent leur libellé et l’aperçu résolu :
+			// la valeur transmise au clic reste la référence var(--nom).
+			const entries = new Map(this.templateColors.map(entry => [entry.value, entry]))
+			for (const item of form.querySelectorAll('.jodit-color-picker__color-item')) {
+				const entry = entries.get(item.dataset.color)
+				if (!entry) continue
+				item.style.backgroundColor = entry.preview
+				item.title = entry.label
+				item.setAttribute('aria-label', entry.label)
+			}
 		},
 		replaceAll(html) {
 			const editor = this.editor
@@ -451,22 +521,6 @@ export default {
 .tycms-rich-text-content img.float-end { float: right !important; margin: 0 0 1rem 1rem; }
 .tycms-rich-text-content img.mx-auto { margin-left: auto !important; margin-right: auto !important; }
 .tycms-rich-text-content img.d-block { display: block !important; }
-
-.tycms-template-colors {
-	display: grid;
-	grid-template-columns: repeat(5, 1.75rem);
-	gap: .35rem;
-	max-width: 12rem;
-	padding: .35rem;
-}
-.tycms-template-color {
-	border: 1px solid var(--bs-border-color);
-	border-radius: var(--bs-border-radius-sm);
-	cursor: pointer;
-	height: 1.75rem;
-	width: 1.75rem;
-}
-.tycms-template-color:hover { outline: 2px solid var(--bs-primary); }
 
 .rich-text-editor .jodit-toolbar-button .jodit-icon,
 .rich-text-editor .jodit-toolbar-select .jodit-icon {

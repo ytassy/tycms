@@ -29,6 +29,18 @@ export const useMfaStore = {
                 reauthSend(factorId) {
                     return application.api.post('/account/api/reauth/send', { factorId })
                 },
+                mfaTelegramPoll() {
+                    return application.api.post('/account/api/mfa/telegram/poll')
+                },
+                reauthTelegramStart(factorId) {
+                    return application.api.post('/account/api/reauth/telegram/start', { factorId })
+                },
+                reauthTelegramPoll() {
+                    return application.api.post('/account/api/reauth/telegram/poll')
+                },
+                reauthTelegramComplete() {
+                    return application.api.post('/account/api/reauth/telegram/complete')
+                },
                 reauthSso(providerId, returnPath) {
                     return application.api.post('/account/api/reauth/sso', { providerId, returnPath })
                 },
@@ -53,6 +65,15 @@ export const useMfaChallengeStore = {
                 },
                 send(method, factorId) {
                     return application.api.post('/auth/api/mfa/send', { method, factorId })
+                },
+                telegramStart(factorId) {
+                    return application.api.post('/auth/api/mfa/telegram/start', { factorId })
+                },
+                telegramPoll() {
+                    return application.api.post('/auth/api/mfa/telegram/poll')
+                },
+                telegramComplete() {
+                    return application.api.post('/auth/api/mfa/telegram/complete')
                 },
                 enrollStart(method, phone = '', label = '') {
                     return application.api.post('/auth/api/mfa/enroll/start', { method, phone, label })

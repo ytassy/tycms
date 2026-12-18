@@ -23,13 +23,43 @@
                     autocomplete="current-password" :disabled="busy">
             </div>
 
+            <div v-if="isTelegramFactor" class="mb-3">
+                <p v-if="telegramStatus === 'pending'" class="mb-2">
+                    Choisissez ce numéro dans Telegram :
+                    <strong class="fs-4 d-inline-block ms-2">{{ telegramTarget }}</strong>
+                </p>
+                <p v-else-if="telegramStatus === 'approved'" class="small text-body-secondary mb-2" role="status">
+                    Validation reçue. Finalisation de la confirmation…
+                </p>
+                <p v-else-if="telegramStatus === 'rejected'" class="alert alert-warning py-2 small mb-2" role="alert">
+                    Demande refusée ou annulée.
+                </p>
+                <p v-else-if="telegramStatus === 'expired'" class="alert alert-warning py-2 small mb-2" role="alert">
+                    Demande expirée.
+                </p>
+                <p v-else-if="telegramStatus === 'loading'" class="small text-body-secondary mb-2" role="status">
+                    Vérification de la demande Telegram…
+                </p>
+                <p v-else class="small text-body-secondary mb-2">
+                    Aucune demande Telegram active.
+                </p>
+
+                <button v-if="canStartTelegram" type="button" class="btn btn-outline-secondary btn-sm" :disabled="busy"
+                    @click="startTelegramReauth">
+                    {{ telegramStatus === 'idle' ? 'Recevoir la demande' : 'Recevoir une nouvelle demande' }}
+                </button>
+                <p v-if="telegramStatus === 'pending'" class="small text-body-secondary mt-2 mb-0" role="status">
+                    En attente de validation dans Telegram…
+                </p>
+            </div>
+
             <div v-if="methods.includes('backup') && !backup" class="mb-2">
                 <button type="button" class="btn btn-link px-0" :disabled="busy" @click="useBackup">
                     Utiliser un code de secours
                 </button>
             </div>
 
-            <div v-if="methods.includes('mfa') || methods.includes('backup')" class="mb-3">
+            <div v-if="!isTelegramFactor && (methods.includes('mfa') || methods.includes('backup'))" class="mb-3">
                 <div v-if="needsSend" class="d-flex flex-wrap gap-2 align-items-center mb-2">
                     <button type="button" class="btn btn-outline-secondary btn-sm" :disabled="busy || sent"
                         @click="sendCode">
@@ -63,7 +93,7 @@
         </template>
         <template #footer>
             <button type="button" class="btn btn-outline-secondary esc" :disabled="busy" @click="close">Annuler</button>
-            <button v-if="methods.includes('mfa') || methods.includes('password') || methods.includes('backup')"
+            <button v-if="(methods.includes('mfa') || methods.includes('password') || methods.includes('backup')) && !isTelegramFactor"
                 type="button" class="btn btn-primary ctrl-s ms-2" :disabled="busy || (!password && !code)" @click="submit">
                 Confirmer
             </button>
@@ -93,22 +123,68 @@ export default {
             backup: false,
             busy: false,
             localError: '',
+            telegramStatus: 'idle', telegramTarget: '', telegramTimer: null, telegramEpoch: 0,
+            destroyed: false,
         }
     },
     computed: {
         factor() { return (this.status?.factors ?? []).find(item => item.id === this.factorId) ?? null },
-        factorType() { return this.factor?.type ?? (this.backup ? 'backup' : '') },
+        factorType() { return this.backup ? 'backup' : (this.factor?.type ?? '') },
         needsSend() { return ['sms', 'email'].includes(this.factorType) },
+        isTelegramFactor() {
+            return this.methods.includes('mfa') && !this.backup && this.factorType === 'telegram'
+        },
+        canStartTelegram() {
+            return ['idle', 'rejected', 'expired'].includes(this.telegramStatus)
+        },
+    },
+    watch: {
+        status: {
+            immediate: true,
+            handler(value) {
+                const status = value ?? {}
+                this.methods = status.methods ?? []
+                const factors = status.factors ?? []
+                if (!factors.some(factor => factor.id === this.factorId)) {
+                    this.factorId = factors[0]?.id ?? null
+                    this.resetFactor()
+                }
+            },
+        },
+        visible(value) {
+            if (!value) {
+                this.stopTelegramPolling()
+                return
+            }
+            this.localError = ''
+            this.password = ''
+            this.code = ''
+            this.resetFactor()
+        },
+    },
+    beforeUnmount() {
+        this.destroyed = true
+        this.stopTelegramPolling()
     },
     methods: {
-        close() { if (!this.busy) this.$emit('close') },
+        close() {
+            if (this.busy) return
+            this.stopTelegramPolling()
+            this.$emit('close')
+        },
         resetFactor() {
+            this.stopTelegramPolling()
+            this.telegramStatus = 'idle'
+            this.telegramTarget = ''
             this.sent = false
             this.destination = ''
             this.code = ''
             this.backup = false
         },
         useBackup() {
+            this.stopTelegramPolling()
+            this.telegramStatus = 'idle'
+            this.telegramTarget = ''
             this.backup = true
             this.code = ''
             this.sent = true
@@ -127,8 +203,135 @@ export default {
                 this.busy = false
             }
         },
-        async submit() {
+        async initTelegram() {
+            if (!this.isTelegramFactor) return
+            this.stopTelegramPolling()
+            this.telegramStatus = 'loading'
+            this.telegramTarget = ''
+            const epoch = this.telegramEpoch
+            try {
+                const result = await this.stores.useMfaStore().reauthTelegramPoll()
+                if (this.destroyed || epoch !== this.telegramEpoch) return
+                await this.applyTelegram(result)
+            } catch (error) {
+                if (this.destroyed || epoch !== this.telegramEpoch) return
+                this.telegramStatus = 'idle'
+                this.localError = error?.message ?? 'La demande Telegram est indisponible.'
+            }
+        },
+        async startTelegramReauth() {
+            if (this.busy || !this.factor || !this.isTelegramFactor) return
+            this.busy = true
+            this.localError = ''
+            this.stopTelegramPolling()
+            this.telegramStatus = 'loading'
+            try {
+                const result = await this.stores.useMfaStore().reauthTelegramStart(this.factor.id)
+                if (this.destroyed) return
+                this.telegramTarget = String(result.target ?? '')
+                this.telegramStatus = this.telegramTarget !== '' ? 'pending' : 'expired'
+                if (this.telegramStatus === 'pending') this.scheduleTelegramPoll()
+            } catch (error) {
+                if (this.destroyed) return
+                this.localError = error?.message ?? 'La demande Telegram a échoué.'
+                this.telegramStatus = 'idle'
+                if (String(this.localError).includes('déjà été validée')) {
+                    this.busy = false
+                    await this.initTelegram()
+                    return
+                }
+            } finally {
+                this.busy = false
+            }
+        },
+        async pollTelegram() {
+            if (this.destroyed || !this.visible || !this.isTelegramFactor) return
+            const epoch = this.telegramEpoch
+            try {
+                const result = await this.stores.useMfaStore().reauthTelegramPoll()
+                if (this.destroyed || epoch !== this.telegramEpoch) return
+                await this.applyTelegram(result)
+            } catch (error) {
+                if (this.destroyed || epoch !== this.telegramEpoch) return
+                this.localError = error?.message ?? 'La relève Telegram a échoué.'
+                this.scheduleTelegramPoll(5000)
+            }
+        },
+        scheduleTelegramPoll(delay = 2000) {
+            this.clearTelegramTimer()
+            if (this.destroyed || !this.visible || !this.isTelegramFactor
+                || this.telegramStatus !== 'pending') return
+            this.telegramTimer = setTimeout(() => {
+                this.telegramTimer = null
+                this.pollTelegram()
+            }, delay)
+        },
+        clearTelegramTimer() {
+            if (this.telegramTimer) {
+                clearTimeout(this.telegramTimer)
+                this.telegramTimer = null
+            }
+        },
+        stopTelegramPolling() {
+            this.clearTelegramTimer()
+            this.telegramEpoch += 1
+        },
+        async applyTelegram(result) {
+            const status = String(result?.status ?? 'idle')
+            if (status === 'pending') {
+                const target = String(result.target ?? '')
+                if (target === '') {
+                    this.telegramStatus = 'expired'
+                    this.telegramTarget = ''
+                    return
+                }
+                this.telegramStatus = 'pending'
+                this.telegramTarget = target
+                this.localError = ''
+                this.scheduleTelegramPoll()
+                return
+            }
+            if (status === 'approved') {
+                this.telegramStatus = 'approved'
+                this.telegramTarget = ''
+                this.localError = ''
+                await this.completeTelegram()
+                return
+            }
+            if (status === 'rejected') {
+                this.telegramStatus = 'rejected'
+                this.telegramTarget = ''
+                return
+            }
+            if (status === 'expired' || status === 'consumed') {
+                this.telegramStatus = 'expired'
+                this.telegramTarget = ''
+                return
+            }
+            this.telegramStatus = 'idle'
+            this.telegramTarget = ''
+        },
+        async completeTelegram() {
             if (this.busy) return
+            this.busy = true
+            this.localError = ''
+            this.stopTelegramPolling()
+            try {
+                await this.stores.useMfaStore().reauthTelegramComplete()
+                if (this.destroyed) return
+                this.password = ''
+                this.code = ''
+                this.$emit('done')
+            } catch (error) {
+                if (this.destroyed) return
+                this.localError = error?.message ?? 'La confirmation Telegram a échoué.'
+                this.telegramStatus = 'expired'
+            } finally {
+                this.busy = false
+            }
+        },
+        async submit() {
+            if (this.busy || this.isTelegramFactor) return
             this.busy = true
             this.localError = ''
             try {

@@ -54,7 +54,9 @@ class Configuration extends ConfigurationBase
     // public int $mfa_sms_send_window_max = 5;
     // Nombre maximal d'envois e-mail sur cette fenêtre.
     // public int $mfa_email_send_window_max = 20;
-    // Plafond des envois SMS et e-mail confondus sur 24 heures.
+    // Nombre maximal de demandes Telegram sur cette fenêtre.
+    // public int $mfa_telegram_send_window_max = 5;
+    // Plafond des envois SMS, e-mail et Telegram confondus sur 24 heures.
     // public int $mfa_daily_send_max = 50;
     // Délai minimal entre deux envois du même challenge.
     // public int $mfa_send_cooldown_seconds = 20;

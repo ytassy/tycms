@@ -12,7 +12,7 @@
             {{ section.label }}
         </label>
         <p class="small text-muted mb-0">
-            Les moyens réellement proposés dépendent des réglages de l’espace principal et de la configuration ROOT des transports SMS et e-mail.
+            Les moyens réellement proposés dépendent des réglages de l’espace principal et de la configuration ROOT des transports SMS, e-mail et Telegram.
         </p>
     </div>
 </template>
@@ -29,6 +29,7 @@ export default {
             { key: 'show_totp', label: 'Applications d’authentification (TOTP)' },
             { key: 'show_sms', label: 'Numéros SMS' },
             { key: 'show_email', label: 'Code par e-mail' },
+            { key: 'show_telegram', label: 'Telegram' },
             { key: 'show_backup_codes', label: 'Codes de secours' },
         ],
     }),

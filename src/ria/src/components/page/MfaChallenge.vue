@@ -5,12 +5,14 @@
 
         <template v-if="mode === 'verify'">
             <p class="text-body-secondary mb-3">
-                Compte : <strong>{{ email }}</strong>. Saisissez un code pour terminer la connexion.
+                Compte : <strong>{{ email }}</strong>.
+                <template v-if="isVerifyTelegram">Validez la demande dans Telegram pour terminer la connexion.</template>
+                <template v-else>Saisissez un code pour terminer la connexion.</template>
             </p>
 
             <div v-if="methods.length > 1 && !backup" class="mb-3">
                 <label class="form-label" for="mfa-factor">Moyen de vérification</label>
-                <select id="mfa-factor" v-model="selectedFactorId" class="form-select" :disabled="busy" @change="resetCode">
+                <select id="mfa-factor" v-model="selectedFactorId" class="form-select" :disabled="busy" @change="onFactorChange">
                     <option v-for="factor in methods" :key="factor.factor_id" :value="factor.factor_id">
                         {{ factor.label }}{{ factor.destination ? ` — ${factor.destination}` : '' }}
                     </option>
@@ -32,6 +34,36 @@
                 Saisissez l’un de vos codes de secours au format XXXXX-XXXXX.
             </p>
 
+            <div v-if="isVerifyTelegram" class="mb-3">
+                <p v-if="telegramStatus === 'pending'" class="mb-2">
+                    Choisissez ce numéro dans Telegram :
+                    <strong class="fs-2 d-inline-block ms-2">{{ telegramTarget }}</strong>
+                </p>
+                <p v-else-if="telegramStatus === 'approved'" class="small text-body-secondary mb-2" role="status">
+                    Validation reçue. Finalisation de la connexion…
+                </p>
+                <p v-else-if="telegramStatus === 'rejected'" class="alert alert-warning py-2 small mb-2" role="alert">
+                    Demande refusée ou annulée. Vous pouvez demander une nouvelle demande.
+                </p>
+                <p v-else-if="telegramStatus === 'expired'" class="alert alert-warning py-2 small mb-2" role="alert">
+                    Demande expirée. Demandez une nouvelle demande.
+                </p>
+                <p v-else-if="telegramStatus === 'loading'" class="small text-body-secondary mb-2" role="status">
+                    Vérification de la demande Telegram…
+                </p>
+                <p v-else class="small text-body-secondary mb-2">
+                    Aucune demande Telegram active.
+                </p>
+
+                <button v-if="canStartTelegram" type="button"
+                    class="btn btn-outline-secondary" :disabled="busy" @click="startTelegram">
+                    {{ telegramStatus === 'idle' ? 'Recevoir la demande' : 'Recevoir une nouvelle demande' }}
+                </button>
+                <p v-if="telegramStatus === 'pending'" class="small text-body-secondary mt-2 mb-0" role="status">
+                    En attente de validation dans Telegram…
+                </p>
+            </div>
+
             <div v-if="needsSend" class="mb-3">
                 <button type="button" class="btn btn-outline-secondary" :disabled="busy || countdown > 0" @click="sendCode">
                     {{ countdown > 0 ? `Nouveau code dans ${countdown} s` : 'Recevoir un code' }}
@@ -39,14 +71,14 @@
                 <span v-if="sent" class="small text-body-secondary ms-2">Code envoyé.</span>
             </div>
 
-            <div class="mb-3">
+            <div v-if="!isVerifyTelegram" class="mb-3">
                 <label class="form-label" for="mfa-code">{{ backup ? 'Code de secours' : 'Code' }}</label>
                 <input id="mfa-code" ref="codeInput" v-model="code" class="form-control form-control-lg" inputmode="numeric"
                     autocomplete="one-time-code" maxlength="12" autofocus :disabled="busy || (needsSend && !sent)"
                     @keyup.enter="verify">
             </div>
 
-            <button type="button" class="btn btn-primary" :disabled="busy || !code" @click="verify">
+            <button v-if="!isVerifyTelegram" type="button" class="btn btn-primary" :disabled="busy || !code" @click="verify">
                 Valider
             </button>
 
@@ -87,37 +119,73 @@
                     <input id="mfa-label" v-model="label" class="form-control" maxlength="100" :disabled="busy"
                         :placeholder="defaultLabel">
                 </div>
+                <p v-if="enrollMethod === 'telegram'" class="small text-body-secondary">
+                    Le lien direct et la commande manuelle seront affichés à l’étape suivante.
+                </p>
 
                 <button type="button" class="btn btn-primary" :disabled="busy || (enrollMethod === 'sms' && !phone)"
                     @click="startEnrollment">
-                    {{ needsEnrollmentSend ? 'Envoyer le code' : 'Continuer' }}
+                    {{ enrollStartText }}
                 </button>
             </div>
 
             <div v-else-if="step === 'confirm'">
                 <h2 class="h5">{{ methodLabel(enrollMethod) }}</h2>
 
-                <div v-if="enrollMethod === 'totp'" class="my-3">
-                    <MfaAppLinks />
-                    <div class="text-center">
-                        <QrCode v-if="setup.uri" :value="setup.uri" />
-                        <p class="small text-body-secondary mt-2 mb-1">Scannez ce QR code avec votre application, puis saisissez le code généré.</p>
-                        <p class="small mb-0">Ou saisissez le secret : <code>{{ setup.secret }}</code></p>
+                <template v-if="isEnrollmentTelegram">
+                    <TelegramLink v-if="setup.link && setup.command" :link="setup.link" :command="setup.command"
+                        :bot-username="setup.bot_username ?? ''" />
+                    <div class="mt-3">
+                        <p v-if="telegramStatus === 'waiting' || telegramStatus === 'idle'" class="small text-body-secondary mb-2" role="status">
+                            En attente de l’ouverture du lien dans Telegram…
+                        </p>
+                        <template v-else-if="telegramStatus === 'proposed' && telegramChat">
+                            <p class="mb-1">
+                                Chat proposé :
+                                <strong>{{ telegramChat.name }}</strong>
+                                <span v-if="telegramChat.username"> (@{{ telegramChat.username }})</span>
+                            </p>
+                            <p class="small text-body-secondary">
+                                Vérifiez qu’il s’agit bien de votre compte Telegram, puis confirmez l’association.
+                            </p>
+                            <button type="button" class="btn btn-primary" :disabled="busy" @click="confirmEnrollment">
+                                Confirmer l’association
+                            </button>
+                        </template>
+                        <template v-else-if="telegramStatus === 'expired'">
+                            <p class="alert alert-warning py-2 small" role="alert">
+                                Ce lien d’association a expiré.
+                            </p>
+                            <button type="button" class="btn btn-outline-secondary" :disabled="busy" @click="startEnrollment">
+                                Recevoir un nouveau lien
+                            </button>
+                        </template>
                     </div>
-                </div>
-                <p v-if="setup.destination" class="small text-body-secondary">
-                    Code envoyé à {{ setup.destination }}.
-                </p>
+                </template>
 
-                <div class="mb-3">
-                    <label class="form-label" for="mfa-enroll-code">Code de vérification</label>
-                    <input id="mfa-enroll-code" v-model="code" class="form-control form-control-lg" inputmode="numeric"
-                        autocomplete="one-time-code" maxlength="6" autofocus :disabled="busy" @keyup.enter="confirmEnrollment">
-                </div>
+                <template v-else>
+                    <div v-if="enrollMethod === 'totp'" class="my-3">
+                        <MfaAppLinks />
+                        <div class="text-center">
+                            <QrCode v-if="setup.uri" :value="setup.uri" />
+                            <p class="small text-body-secondary mt-2 mb-1">Scannez ce QR code avec votre application, puis saisissez le code généré.</p>
+                            <p class="small mb-0">Ou saisissez le secret : <code>{{ setup.secret }}</code></p>
+                        </div>
+                    </div>
+                    <p v-if="setup.destination" class="small text-body-secondary">
+                        Code envoyé à {{ setup.destination }}.
+                    </p>
 
-                <button type="button" class="btn btn-primary" :disabled="busy || code.length < 6" @click="confirmEnrollment">
-                    Activer ce moyen
-                </button>
+                    <div class="mb-3">
+                        <label class="form-label" for="mfa-enroll-code">Code de vérification</label>
+                        <input id="mfa-enroll-code" v-model="code" class="form-control form-control-lg" inputmode="numeric"
+                            autocomplete="one-time-code" maxlength="6" autofocus :disabled="busy" @keyup.enter="confirmEnrollment">
+                    </div>
+
+                    <button type="button" class="btn btn-primary" :disabled="busy || code.length < 6" @click="confirmEnrollment">
+                        Activer ce moyen
+                    </button>
+                </template>
             </div>
 
             <div v-else-if="step === 'backup'">
@@ -154,9 +222,10 @@
 <script>
 import QrCode from '../features/mfa/QrCode.vue'
 import MfaAppLinks from '../features/mfa/MfaAppLinks.vue'
+import TelegramLink from '../features/mfa/TelegramLink.vue'
 
 export default {
-    components: { QrCode, MfaAppLinks },
+    components: { QrCode, MfaAppLinks, TelegramLink },
     props: {
         mode: { type: String, required: true },
         email: { type: String, default: '' },
@@ -179,6 +248,8 @@ export default {
             step: 'choose', enrollMethod: this.enroll_methods[0] ?? 'totp',
             setup: {}, phone: '', label: '', backupCodes: [], backupAck: false,
             timer: null,
+            telegramStatus: 'idle', telegramTarget: '', telegramChat: null,
+            telegramTimer: null, telegramEpoch: 0, destroyed: false,
         }
     },
     computed: {
@@ -188,19 +259,40 @@ export default {
         selectedType() { return this.backup ? 'backup' : (this.currentFactor?.type ?? 'totp') },
         needsSend() { return ['sms', 'email'].includes(this.selectedType) },
         needsEnrollmentSend() { return ['sms', 'email'].includes(this.enrollMethod) },
+        isVerifyTelegram() {
+            return this.mode === 'verify' && !this.backup && this.selectedType === 'telegram'
+        },
+        isEnrollmentTelegram() {
+            return this.mode === 'enroll' && this.step === 'confirm' && this.enrollMethod === 'telegram'
+        },
+        canStartTelegram() {
+            return ['idle', 'rejected', 'expired'].includes(this.telegramStatus)
+        },
+        enrollStartText() {
+            if (this.enrollMethod === 'telegram') return 'Afficher le lien Telegram'
+
+            return this.needsEnrollmentSend ? 'Envoyer le code' : 'Continuer'
+        },
         defaultLabel() {
             return this.enrollMethod === 'totp' ? 'Application d’authentification'
-                : this.enrollMethod === 'sms' ? 'SMS' : 'E-mail'
+                : this.enrollMethod === 'sms' ? 'SMS'
+                    : this.enrollMethod === 'telegram' ? 'Telegram' : 'E-mail'
         },
     },
     mounted() {
+        this.destroyed = false
         if (this.mode === 'verify' && this.methods.length === 0 && this.backup_codes_remaining > 0) {
             this.backup = true
             this.sent = true
         }
+        if (this.mode === 'verify' && !this.backup && this.selectedType === 'telegram') {
+            this.initVerifyTelegram()
+        }
     },
     beforeUnmount() {
         if (this.timer) clearInterval(this.timer)
+        this.destroyed = true
+        this.stopTelegramPolling()
         this.code = ''
         this.setup = {}
         this.backupCodes = []
@@ -208,7 +300,8 @@ export default {
     methods: {
         methodLabel(method) {
             return method === 'totp' ? 'Application d’authentification (TOTP)'
-                : method === 'sms' ? 'Code par SMS' : 'Code par e-mail'
+                : method === 'sms' ? 'Code par SMS'
+                    : method === 'telegram' ? 'Telegram' : 'Code par e-mail'
         },
         resetCode() {
             this.code = ''
@@ -216,7 +309,22 @@ export default {
             this.countdown = 0
             if (this.timer) clearInterval(this.timer)
         },
+        onFactorChange() {
+            this.resetCode()
+            this.stopTelegramPolling()
+            this.telegramStatus = 'idle'
+            this.telegramTarget = ''
+            this.telegramChat = null
+            this.error = ''
+            if (this.mode === 'verify' && !this.backup && this.selectedType === 'telegram') {
+                this.initVerifyTelegram()
+            }
+        },
         useBackup() {
+            this.stopTelegramPolling()
+            this.telegramStatus = 'idle'
+            this.telegramTarget = ''
+            this.telegramChat = null
             this.backup = true
             this.sent = true
             this.code = ''
@@ -228,6 +336,9 @@ export default {
             this.sent = false
             this.code = ''
             this.notice = ''
+            if (this.mode === 'verify' && this.selectedType === 'telegram') {
+                this.initVerifyTelegram()
+            }
             this.$nextTick(() => this.$refs.codeInput?.focus())
         },
         async sendCode() {
@@ -263,7 +374,167 @@ export default {
                 this.busy = false
             }
         },
+        async initVerifyTelegram() {
+            this.stopTelegramPolling()
+            this.telegramStatus = 'loading'
+            this.telegramTarget = ''
+            this.telegramChat = null
+            const epoch = this.telegramEpoch
+            try {
+                const result = await this.stores.useMfaChallengeStore().telegramPoll()
+                if (this.destroyed || epoch !== this.telegramEpoch) return
+                const autoStart = this.methods.length === 1 && this.backupCodesRemaining === 0
+                await this.applyVerifyTelegram(result, autoStart)
+            } catch (error) {
+                if (this.destroyed || epoch !== this.telegramEpoch) return
+                this.telegramStatus = 'idle'
+                this.error = error?.message ?? 'La demande Telegram est indisponible.'
+            }
+        },
+        async startTelegram() {
+            if (this.busy || !this.currentFactor) return
+            this.busy = true
+            this.error = ''
+            this.stopTelegramPolling()
+            this.telegramStatus = 'loading'
+            try {
+                const result = await this.stores.useMfaChallengeStore()
+                    .telegramStart(this.currentFactor.factor_id)
+                if (this.destroyed) return
+                this.telegramTarget = String(result.target ?? '')
+                this.telegramStatus = this.telegramTarget !== '' ? 'pending' : 'expired'
+                if (this.telegramStatus === 'pending') this.scheduleTelegramPoll()
+            } catch (error) {
+                if (this.destroyed) return
+                this.error = error?.message ?? 'La demande Telegram a échoué.'
+                this.telegramStatus = 'idle'
+                if (String(this.error).includes('déjà été validée')) {
+                    this.busy = false
+                    await this.initVerifyTelegram()
+                    return
+                }
+            } finally {
+                this.busy = false
+            }
+        },
+        async pollTelegram() {
+            if (this.destroyed) return
+            const verify = this.isVerifyTelegram
+            const enroll = this.isEnrollmentTelegram
+            if (!verify && !enroll) return
+            const epoch = this.telegramEpoch
+            try {
+                const result = await this.stores.useMfaChallengeStore().telegramPoll()
+                if (this.destroyed || epoch !== this.telegramEpoch) return
+                if (verify && this.isVerifyTelegram) {
+                    await this.applyVerifyTelegram(result, false)
+                } else if (enroll && this.isEnrollmentTelegram) {
+                    this.applyEnrollmentTelegram(result)
+                }
+            } catch (error) {
+                if (this.destroyed || epoch !== this.telegramEpoch) return
+                this.error = error?.message ?? 'La relève Telegram a échoué.'
+                this.scheduleTelegramPoll(5000)
+            }
+        },
+        scheduleTelegramPoll(delay = 2000) {
+            this.clearTelegramTimer()
+            if (this.destroyed) return
+            if (this.isVerifyTelegram && this.telegramStatus !== 'pending') return
+            if (this.isEnrollmentTelegram && this.telegramStatus !== 'waiting') return
+            if (!this.isVerifyTelegram && !this.isEnrollmentTelegram) return
+            this.telegramTimer = setTimeout(() => {
+                this.telegramTimer = null
+                this.pollTelegram()
+            }, delay)
+        },
+        clearTelegramTimer() {
+            if (this.telegramTimer) {
+                clearTimeout(this.telegramTimer)
+                this.telegramTimer = null
+            }
+        },
+        stopTelegramPolling() {
+            this.clearTelegramTimer()
+            this.telegramEpoch += 1
+        },
+        async applyVerifyTelegram(result, autoStart = false) {
+            this.error = ''
+            const status = String(result?.status ?? 'idle')
+            if (status === 'pending') {
+                const target = String(result.target ?? '')
+                if (target === '') {
+                    this.telegramStatus = 'expired'
+                    this.telegramTarget = ''
+                    return
+                }
+                this.telegramStatus = 'pending'
+                this.telegramTarget = target
+                this.telegramChat = null
+                this.error = ''
+                this.scheduleTelegramPoll()
+                return
+            }
+            if (status === 'approved') {
+                this.telegramStatus = 'approved'
+                this.telegramTarget = ''
+                this.error = ''
+                await this.completeTelegramVerify()
+                return
+            }
+            if (status === 'rejected') {
+                this.telegramStatus = 'rejected'
+                this.telegramTarget = ''
+                return
+            }
+            if (status === 'expired' || status === 'consumed') {
+                this.telegramStatus = 'expired'
+                this.telegramTarget = ''
+                return
+            }
+            this.telegramStatus = 'idle'
+            this.telegramTarget = ''
+            if (autoStart) await this.startTelegram()
+        },
+        async completeTelegramVerify() {
+            if (this.busy) return
+            this.busy = true
+            this.error = ''
+            this.stopTelegramPolling()
+            try {
+                const result = await this.stores.useMfaChallengeStore().telegramComplete()
+                if (this.destroyed) return
+                window.location.assign(result.url)
+            } catch (error) {
+                if (this.destroyed) return
+                this.error = error?.message ?? 'La connexion n’a pas pu être finalisée.'
+                this.telegramStatus = 'expired'
+            } finally {
+                this.busy = false
+            }
+        },
+        applyEnrollmentTelegram(result) {
+            this.error = ''
+            const status = String(result?.status ?? 'expired')
+            if (status === 'waiting') {
+                this.telegramStatus = 'waiting'
+                this.telegramChat = null
+                this.scheduleTelegramPoll()
+                return
+            }
+            if (status === 'proposed') {
+                this.telegramStatus = 'proposed'
+                this.telegramChat = result.chat ?? null
+                return
+            }
+            this.telegramStatus = 'expired'
+            this.telegramChat = null
+        },
         chooseMethod(method) {
+            this.stopTelegramPolling()
+            this.telegramStatus = 'idle'
+            this.telegramTarget = ''
+            this.telegramChat = null
             this.enrollMethod = method
             this.step = 'configure'
             this.setup = {}
@@ -274,6 +545,10 @@ export default {
             if (this.busy) return
             this.busy = true
             this.error = ''
+            this.stopTelegramPolling()
+            this.telegramStatus = 'idle'
+            this.telegramTarget = ''
+            this.telegramChat = null
             try {
                 const result = await this.stores.useMfaChallengeStore().enrollStart(
                     this.enrollMethod, this.phone, this.label,
@@ -281,6 +556,10 @@ export default {
                 this.setup = result
                 this.step = 'confirm'
                 this.notice = result.destination ? `Code envoyé à ${result.destination}.` : ''
+                if (this.isEnrollmentTelegram) {
+                    this.telegramStatus = 'waiting'
+                    this.scheduleTelegramPoll(500)
+                }
             } catch (error) {
                 this.error = error?.message ?? 'La configuration a échoué.'
             } finally {
@@ -288,23 +567,30 @@ export default {
             }
         },
         async confirmEnrollment() {
-            if (this.busy || this.code.length < 6) return
+            if (this.busy) return
+            const telegram = this.isEnrollmentTelegram
+            if (!telegram && this.code.length < 6) return
             this.busy = true
             this.error = ''
+            this.stopTelegramPolling()
             try {
                 const result = await this.stores.useMfaChallengeStore().enrollConfirm(
-                    this.enrollMethod, this.code, this.label,
+                    this.enrollMethod, telegram ? '' : this.code, this.label,
                 )
                 this.code = ''
                 if (Array.isArray(result.backup_codes) && result.backup_codes.length > 0) {
                     this.backupCodes = result.backup_codes
                     this.step = 'backup'
+                    this.telegramStatus = 'idle'
                     this.setup = { url: result.url }
                 } else {
                     window.location.assign(result.url)
                 }
             } catch (error) {
                 this.error = error?.message ?? 'Le code est invalide ou expiré.'
+                if (telegram && /expiré|utilisée/.test(String(this.error))) {
+                    this.telegramStatus = 'expired'
+                }
             } finally {
                 this.busy = false
             }
@@ -328,6 +614,7 @@ export default {
             if (this.busy) return
             this.busy = true
             this.error = ''
+            this.stopTelegramPolling()
             try {
                 const result = await this.stores.useMfaChallengeStore().cancel()
                 window.location.assign(result.url ?? this.login_url)

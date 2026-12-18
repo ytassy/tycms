@@ -10,10 +10,14 @@ use YTassy\Tycms\Application;
 use YTassy\Tycms\CoreExts\Core\Helper\Mail\MfaMailHelper;
 use YTassy\Tycms\CoreExts\Core\Helper\Crypt\CryptHelper;
 use YTassy\Tycms\CoreExts\Core\Helper\MfaHelper;
+use YTassy\Tycms\CoreExts\Core\Helper\MfaTelegramSettingsHelper;
+use YTassy\Tycms\CoreExts\Core\Helper\UserHelper;
 use YTassy\Tycms\CoreExts\Core\Mfa\Sms\SmsSender;
 use YTassy\Tycms\CoreExts\Core\Mfa\Totp;
 use YTassy\Tycms\CoreExts\Core\Helper\Space\SpaceHelper;
 use YTassy\Tycms\CoreExts\Core\WF\WFMfa;
+use YTassy\Tycms\CoreExts\Core\Mfa\Telegram\HttpTelegramBotClient;
+use YTassy\Tycms\CoreExts\Core\Mfa\Telegram\TelegramBotClient;
 use YTassy\Tycms\Request\Request;
 use YTassy\Tycms\Request\RequestMethod;
 use YTassy\Tycms\Response\Response;
@@ -24,6 +28,8 @@ use YTassy\Tycms\Tests\Support\Integration\TestFixtures;
 
 final class MfaIntegrationTest extends TestCase
 {
+    private const TELEGRAM_TEST_TOKEN = '123456789:AAbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb';
+
     private TestEnvironment $environment;
     private TestDatabase $database;
     private AuthenticationPages $pages;
@@ -35,6 +41,9 @@ final class MfaIntegrationTest extends TestCase
     private array $backupCodes = [];
     private \ArrayObject $smsMessages;
     private \ArrayObject $mailCodes;
+    private \ArrayObject $telegramUpdates;
+    private \ArrayObject $telegramCalls;
+    private ?string $originalRootParams = null;
 
     protected function setUp(): void
     {
@@ -47,6 +56,8 @@ final class MfaIntegrationTest extends TestCase
             . "'$.mfa_methods', JSON_ARRAY('totp'), '$.mfa_sso_exempt', false) WHERE id = 2");
         $this->smsMessages = new \ArrayObject();
         $this->mailCodes = new \ArrayObject();
+        $this->telegramUpdates = new \ArrayObject();
+        $this->telegramCalls = new \ArrayObject();
         $this->pages = new AuthenticationPages($this->database);
         $this->pages->install(2, 'login');
 
@@ -62,6 +73,11 @@ final class MfaIntegrationTest extends TestCase
     {
         $this->pages->restore();
         $db = $this->database->connection();
+        if ($this->originalRootParams !== null) {
+            $statement = $db->prepare("UPDATE config SET params = ? WHERE extension = 'plg_core' AND space_id = 1");
+            $statement->bind_param('s', $this->originalRootParams);
+            $statement->execute();
+        }
         $statement = $db->prepare('UPDATE spaces SET params = ? WHERE id = 2');
         $statement->bind_param('s', $this->originalParams);
         $statement->execute();
@@ -128,6 +144,319 @@ final class MfaIntegrationTest extends TestCase
         self::assertFalse($verified['mfa']);
         self::assertStringStartsWith('/fr/', (string) $verified['url']);
         self::assertSame($this->userId, $this->sessionUser($second[0]));
+    }
+
+    #[Test]
+    public function blockedAccountCannotFinishAPendingMfaLogin(): void
+    {
+        $enrolled = $this->session();
+        $token = $this->loginToken($enrolled);
+        $this->request($enrolled, RequestMethod::POST, '/auth/api/login', [
+            'token' => $token, 'email' => $this->email, 'password' => 'MotDePasseLong123',
+        ]);
+        $factorId = $this->enrollFirstFactor($enrolled);
+        self::assertSame($this->userId, $this->sessionUser($enrolled[0]));
+
+        $pending = $this->session();
+        $pendingToken = $this->loginToken($pending);
+        $login = $this->json($this->request($pending, RequestMethod::POST, '/auth/api/login', [
+            'token' => $pendingToken, 'email' => $this->email, 'password' => 'MotDePasseLong123',
+        ]));
+        self::assertTrue($login['mfa']);
+        self::assertNull($this->sessionUser($pending[0]));
+
+        $this->database->connection()->query('UPDATE users SET blocked = 1 WHERE id = ' . $this->userId);
+
+        $refused = $this->json($this->request($pending, RequestMethod::POST, '/auth/api/mfa/verify', [
+            'method' => 'totp', 'factorId' => $factorId,
+            'code' => Totp::code($this->secret, intdiv(time(), 30)),
+        ]));
+        self::assertTrue((bool) ($refused['is_message'] ?? false), json_encode($refused));
+        self::assertStringContainsString('expiré', (string) ($refused['message'] ?? ''));
+        self::assertNull($this->sessionUser($pending[0]));
+    }
+
+    #[Test]
+    public function passwordChangeInvalidatesAPendingMfaLogin(): void
+    {
+        $enrolled = $this->session();
+        $token = $this->loginToken($enrolled);
+        $this->request($enrolled, RequestMethod::POST, '/auth/api/login', [
+            'token' => $token, 'email' => $this->email, 'password' => 'MotDePasseLong123',
+        ]);
+        $factorId = $this->enrollFirstFactor($enrolled);
+
+        $pending = $this->session();
+        $pendingToken = $this->loginToken($pending);
+        $login = $this->json($this->request($pending, RequestMethod::POST, '/auth/api/login', [
+            'token' => $pendingToken, 'email' => $this->email, 'password' => 'MotDePasseLong123',
+        ]));
+        self::assertTrue($login['mfa']);
+
+        $before = (int) $this->database->connection()->query(
+            'SELECT auth_version FROM users WHERE id = ' . $this->userId,
+        )->fetch_assoc()['auth_version'];
+
+        $account = $this->application($enrolled, RequestMethod::GET, '/');
+        $account->getOrAddSharedExtensionsClass(UserHelper::class)
+            ->updatePassword($this->userId, 'NouveauMotDePasseLong123');
+
+        $after = (int) $this->database->connection()->query(
+            'SELECT auth_version FROM users WHERE id = ' . $this->userId,
+        )->fetch_assoc()['auth_version'];
+        self::assertSame($before + 1, $after);
+
+        $refused = $this->json($this->request($pending, RequestMethod::POST, '/auth/api/mfa/verify', [
+            'method' => 'totp', 'factorId' => $factorId,
+            'code' => Totp::code($this->secret, intdiv(time(), 30)),
+        ]));
+        self::assertTrue((bool) ($refused['is_message'] ?? false), json_encode($refused));
+        self::assertStringContainsString('expiré', (string) ($refused['message'] ?? ''));
+        self::assertNull($this->sessionUser($pending[0]));
+    }
+
+    #[Test]
+    public function telegramEnrollmentCreatesTheFactorAndCompletesTheLogin(): void
+    {
+        $factorId = $this->prepareTelegramFactor();
+        $row = $this->database->connection()->query(
+            'SELECT type, label, secret_data FROM user_mfa_factors WHERE id = ' . $factorId,
+        )->fetch_assoc();
+
+        self::assertSame('telegram', $row['type']);
+        self::assertSame('Telegram test', $row['label']);
+        self::assertNotEmpty($row['secret_data']);
+        self::assertSame(1, $this->factorCount());
+    }
+
+    #[Test]
+    public function telegramLoginApprovesTheNumberThenReauthenticates(): void
+    {
+        $factorId = $this->prepareTelegramFactor();
+        $session = $this->session();
+        $token = $this->loginToken($session);
+        $login = $this->json($this->request($session, RequestMethod::POST, '/auth/api/login', [
+            'token' => $token, 'email' => $this->email, 'password' => 'MotDePasseLong123',
+        ]));
+        self::assertTrue($login['mfa']);
+
+        $start = $this->json($this->request($session, RequestMethod::POST, '/auth/api/mfa/telegram/start', [
+            'factorId' => $factorId,
+        ]));
+        self::assertArrayHasKey('target', $start);
+        $this->telegramUpdates[] = $this->telegramCallbackUpdate(
+            2,
+            555001,
+            $this->telegramButtonData((string) $start['target']),
+        );
+        $this->allowTelegramPoll();
+        $poll = $this->json($this->request($session, RequestMethod::POST, '/auth/api/mfa/telegram/poll'));
+        self::assertSame('approved', $poll['status'] ?? null, json_encode($poll));
+        $complete = $this->json($this->request($session, RequestMethod::POST, '/auth/api/mfa/telegram/complete'));
+        self::assertFalse($complete['mfa']);
+        self::assertSame($this->userId, $this->sessionUser($session[0]));
+
+        $this->refreshCsrf($session);
+        $reauthStart = $this->json($this->request($session, RequestMethod::POST, '/account/api/reauth/telegram/start', [
+            'factorId' => $factorId,
+        ]));
+        self::assertArrayHasKey('target', $reauthStart);
+        $this->telegramUpdates[] = $this->telegramCallbackUpdate(
+            3,
+            555001,
+            $this->telegramButtonData((string) $reauthStart['target']),
+        );
+        $this->allowTelegramPoll();
+        $reauthPoll = $this->json($this->request($session, RequestMethod::POST, '/account/api/reauth/telegram/poll'));
+        self::assertSame('approved', $reauthPoll['status'] ?? null, json_encode($reauthPoll));
+        $reauthComplete = $this->json($this->request($session, RequestMethod::POST, '/account/api/reauth/telegram/complete'));
+        self::assertTrue((bool) ($reauthComplete['reauth']['recent'] ?? false), json_encode($reauthComplete));
+    }
+
+    #[Test]
+    public function telegramCallbackFromAnotherChatIsRejectedWithoutClosingTheRequest(): void
+    {
+        $factorId = $this->prepareTelegramFactor();
+        $session = $this->session();
+        $token = $this->loginToken($session);
+        $this->json($this->request($session, RequestMethod::POST, '/auth/api/login', [
+            'token' => $token, 'email' => $this->email, 'password' => 'MotDePasseLong123',
+        ]));
+        $start = $this->json($this->request($session, RequestMethod::POST, '/auth/api/mfa/telegram/start', [
+            'factorId' => $factorId,
+        ]));
+        $data = $this->telegramButtonData((string) $start['target']);
+
+        $this->telegramUpdates[] = $this->telegramCallbackUpdate(2, 999001, $data);
+        $this->allowTelegramPoll();
+        $poll = $this->json($this->request($session, RequestMethod::POST, '/auth/api/mfa/telegram/poll'));
+        self::assertSame('pending', $poll['status'] ?? null, json_encode($poll));
+        $answers = [];
+        foreach ($this->telegramCalls as $call) {
+            if (($call['method'] ?? '') === 'answerCallbackQuery') {
+                $answers[] = (string) ($call['payload']['text'] ?? '');
+            }
+        }
+        self::assertContains('Cette demande ne vous appartient pas.', $answers);
+
+        $this->telegramUpdates[] = $this->telegramCallbackUpdate(3, 555001, $data);
+        $this->allowTelegramPoll();
+        $poll = $this->json($this->request($session, RequestMethod::POST, '/auth/api/mfa/telegram/poll'));
+        self::assertSame('approved', $poll['status'] ?? null, json_encode($poll));
+        $this->json($this->request($session, RequestMethod::POST, '/auth/api/mfa/telegram/complete'));
+        self::assertSame($this->userId, $this->sessionUser($session[0]));
+    }
+
+    #[Test]
+    public function telegramWrongNumberAndRefusalCloseTheChallenge(): void
+    {
+        $factorId = $this->prepareTelegramFactor();
+        $session = $this->session();
+        $token = $this->loginToken($session);
+        $this->json($this->request($session, RequestMethod::POST, '/auth/api/login', [
+            'token' => $token, 'email' => $this->email, 'password' => 'MotDePasseLong123',
+        ]));
+        $start = $this->json($this->request($session, RequestMethod::POST, '/auth/api/mfa/telegram/start', [
+            'factorId' => $factorId,
+        ]));
+        $wrong = $this->telegramWrongButtonData((string) $start['target']);
+
+        $this->telegramUpdates[] = $this->telegramCallbackUpdate(2, 555001, $wrong);
+        $this->allowTelegramPoll();
+        $poll = $this->json($this->request($session, RequestMethod::POST, '/auth/api/mfa/telegram/poll'));
+        self::assertSame('rejected', $poll['status'] ?? null, json_encode($poll));
+        $complete = $this->json($this->request($session, RequestMethod::POST, '/auth/api/mfa/telegram/complete'));
+        self::assertTrue((bool) ($complete['is_message'] ?? false), json_encode($complete));
+        self::assertNull($this->sessionUser($session[0]));
+
+        $second = $this->session();
+        $secondToken = $this->loginToken($second);
+        $this->json($this->request($second, RequestMethod::POST, '/auth/api/login', [
+            'token' => $secondToken, 'email' => $this->email, 'password' => 'MotDePasseLong123',
+        ]));
+        $start = $this->json($this->request($second, RequestMethod::POST, '/auth/api/mfa/telegram/start', [
+            'factorId' => $factorId,
+        ]));
+        $this->telegramUpdates[] = $this->telegramCallbackUpdate(
+            3,
+            555001,
+            $this->telegramButtonData((string) $start['target'], true),
+        );
+        $this->allowTelegramPoll();
+        $poll = $this->json($this->request($second, RequestMethod::POST, '/auth/api/mfa/telegram/poll'));
+        self::assertSame('rejected', $poll['status'] ?? null, json_encode($poll));
+        $complete = $this->json($this->request($second, RequestMethod::POST, '/auth/api/mfa/telegram/complete'));
+        self::assertTrue((bool) ($complete['is_message'] ?? false), json_encode($complete));
+        self::assertNull($this->sessionUser($second[0]));
+    }
+
+    #[Test]
+    public function telegramGroupStartIsIgnored(): void
+    {
+        $this->setMfaMethods(['telegram']);
+        $this->configureTelegram();
+        $session = $this->session();
+        $token = $this->loginToken($session);
+        $this->json($this->request($session, RequestMethod::POST, '/auth/api/login', [
+            'token' => $token, 'email' => $this->email, 'password' => 'MotDePasseLong123',
+        ]));
+        $start = $this->json($this->request($session, RequestMethod::POST, '/auth/api/mfa/enroll/start', [
+            'method' => 'telegram',
+        ]));
+        $payload = substr((string) $start['command'], strlen('/start '));
+        $this->telegramUpdates[] = [
+            'update_id' => 1,
+            'message' => [
+                'message_id' => 10,
+                'from' => ['id' => 555001, 'is_bot' => false, 'first_name' => 'Test'],
+                'chat' => ['id' => -100123, 'type' => 'group'],
+                'text' => '/start ' . $payload,
+            ],
+        ];
+        $this->allowTelegramPoll();
+        $poll = $this->json($this->request($session, RequestMethod::POST, '/auth/api/mfa/telegram/poll'));
+
+        self::assertSame('waiting', $poll['status'] ?? null, json_encode($poll));
+        self::assertSame(0, $this->factorCount());
+    }
+
+    #[Test]
+    public function telegramBotTokenMustBeDedicatedAndIsHiddenInEditor(): void
+    {
+        $this->configureTelegram();
+        $db = $this->database->connection();
+        $guest = $this->session();
+        $app = $this->application($guest, RequestMethod::GET, '/');
+        $encrypted = $app->getOrAddSharedExtensionsClass(CryptHelper::class)
+            ->encrypt(self::TELEGRAM_TEST_TOKEN, 'notification:telegram:site:v1');
+        $statement = $db->prepare("UPDATE config SET params = JSON_SET(COALESCE(params, '{}'), "
+            . "'$.notification_telegram_bot_token', ?, '$.notification_telegram_bot_token_key_version', 1) "
+            . "WHERE extension = 'plg_core' AND space_id = 1");
+        $statement->bind_param('s', $encrypted);
+        $statement->execute();
+
+        $helper = $app->getOrAddSharedExtensionsClass(MfaTelegramSettingsHelper::class);
+        try {
+            $helper->prepareForStorage([
+                'mfa_telegram_enabled' => false,
+                'mfa_telegram_bot_token' => self::TELEGRAM_TEST_TOKEN,
+            ]);
+            self::fail('Le bot de notifications ne doit pas pouvoir servir à la MFA.');
+        } catch (\RuntimeException $error) {
+            self::assertStringContainsString('notifications', $error->getMessage());
+        }
+
+        $editor = $helper->forEditor([
+            'mfa_telegram_enabled' => true,
+            'mfa_telegram_bot_token' => $encrypted,
+            'mfa_telegram_bot_token_key_version' => 1,
+        ]);
+        self::assertArrayNotHasKey('mfa_telegram_bot_token', $editor);
+        self::assertArrayNotHasKey('mfa_telegram_bot_token_key_version', $editor);
+    }
+
+    #[Test]
+    public function telegramBotTokenIsValidatedAndEncryptedOnSave(): void
+    {
+        $this->configureTelegram();
+        $guest = $this->session();
+        $app = $this->application($guest, RequestMethod::GET, '/');
+        $helper = $app->getOrAddSharedExtensionsClass(MfaTelegramSettingsHelper::class);
+
+        $params = $helper->prepareForStorage([
+            'mfa_telegram_enabled' => true,
+            'mfa_telegram_bot_token' => self::TELEGRAM_TEST_TOKEN,
+        ]);
+
+        self::assertTrue((bool) ($params['mfa_telegram_enabled'] ?? false));
+        self::assertSame('test_mfa_bot', $params['mfa_telegram_bot_username'] ?? null);
+        self::assertSame(900001, (int) ($params['mfa_telegram_bot_id'] ?? 0));
+        self::assertNotSame(self::TELEGRAM_TEST_TOKEN, $params['mfa_telegram_bot_token'] ?? '');
+        self::assertStringContainsString('tycmscrypt:v1:', (string) ($params['mfa_telegram_bot_token'] ?? ''));
+
+        $methods = array_column($this->telegramCalls->getArrayCopy(), 'method');
+        self::assertContains('getMe', $methods);
+        self::assertContains('deleteWebhook', $methods);
+
+        $editor = $helper->forEditor($params);
+        self::assertArrayNotHasKey('mfa_telegram_bot_token', $editor);
+        self::assertArrayNotHasKey('mfa_telegram_bot_token_key_version', $editor);
+    }
+
+    #[Test]
+    public function telegramClientRejectsMalformedTokenAndMethodBeforeAnyRequest(): void
+    {
+        $guest = $this->session();
+        $app = $this->application($guest, RequestMethod::GET, '/');
+        $client = new HttpTelegramBotClient($app);
+
+        $badToken = $client->call('not-a-token', 'getMe');
+        self::assertFalse($badToken['ok']);
+        self::assertSame('invalid_request', $badToken['description']);
+
+        $badMethod = $client->call(self::TELEGRAM_TEST_TOKEN, 'Not-A-Method');
+        self::assertFalse($badMethod['ok']);
+        self::assertSame('invalid_request', $badMethod['description']);
     }
 
     #[Test]
@@ -975,6 +1304,178 @@ final class MfaIntegrationTest extends TestCase
         )->fetch_assoc()['id'];
     }
 
+    private function configureTelegram(): void
+    {
+        if ($this->originalRootParams !== null) {
+            return;
+        }
+
+        $db = $this->database->connection();
+        $row = $db->query("SELECT params FROM config WHERE extension = 'plg_core' AND space_id = 1")->fetch_assoc();
+        if ($row === null) {
+            self::fail('Configuration racine introuvable.');
+        }
+        $this->originalRootParams = (string) ($row['params'] ?? '');
+
+        $guest = $this->session();
+        $app = $this->application($guest, RequestMethod::GET, '/');
+        $token = self::TELEGRAM_TEST_TOKEN;
+        $encrypted = $app->getOrAddSharedExtensionsClass(CryptHelper::class)
+            ->encrypt($token, 'mfa:telegram:bot:v1');
+
+        $statement = $db->prepare("UPDATE config SET params = JSON_SET(COALESCE(params, '{}'), "
+            . "'$.mfa_telegram_enabled', true, '$.mfa_telegram_bot_token', ?, "
+            . "'$.mfa_telegram_bot_token_key_version', 1, "
+            . "'$.mfa_telegram_bot_username', 'test_mfa_bot', "
+            . "'$.mfa_telegram_bot_id', 900001) "
+            . "WHERE extension = 'plg_core' AND space_id = 1");
+        $statement->bind_param('s', $encrypted);
+        $statement->execute();
+    }
+
+    private function prepareTelegramFactor(): int
+    {
+        $this->setMfaMethods(['telegram']);
+        $this->configureTelegram();
+
+        $session = $this->session();
+        $token = $this->loginToken($session);
+        $login = $this->json($this->request($session, RequestMethod::POST, '/auth/api/login', [
+            'token' => $token, 'email' => $this->email, 'password' => 'MotDePasseLong123',
+        ]));
+        self::assertTrue($login['mfa']);
+
+        $start = $this->json($this->request($session, RequestMethod::POST, '/auth/api/mfa/enroll/start', [
+            'method' => 'telegram',
+        ]));
+        self::assertSame('telegram', $start['method'] ?? null, json_encode($start));
+        self::assertArrayHasKey('link', $start);
+        self::assertArrayHasKey('command', $start);
+        $payload = substr((string) $start['command'], strlen('/start '));
+        $this->telegramUpdates[] = $this->telegramStartUpdate(1, 555001, $payload);
+
+        $this->allowTelegramPoll();
+        $poll = $this->json($this->request($session, RequestMethod::POST, '/auth/api/mfa/telegram/poll'));
+        self::assertSame('proposed', $poll['status'] ?? null, json_encode($poll));
+
+        $confirmed = $this->json($this->request($session, RequestMethod::POST, '/auth/api/mfa/enroll/confirm', [
+            'method' => 'telegram', 'label' => 'Telegram test',
+        ]));
+        self::assertArrayHasKey('url', $confirmed, json_encode($confirmed));
+        self::assertCount(10, $confirmed['backup_codes'] ?? []);
+        self::assertSame($this->userId, $this->sessionUser($session[0]));
+
+        $factorId = (int) $this->database->connection()->query(
+            'SELECT id FROM user_mfa_factors WHERE user_id = ' . $this->userId . " AND type = 'telegram' LIMIT 1",
+        )->fetch_assoc()['id'];
+        self::assertGreaterThan(0, $factorId);
+
+        $this->telegramUpdates->exchangeArray([]);
+        $this->telegramCalls->exchangeArray([]);
+
+        return $factorId;
+    }
+
+    private function allowTelegramPoll(): void
+    {
+        $this->database->connection()->query(
+            "UPDATE mfa_provider_state SET state = JSON_SET(state, '$.last_poll_at', 0) WHERE provider = 'telegram'",
+        );
+    }
+
+    /** @return array<string,mixed> */
+    private function telegramStartUpdate(int $updateId, int $chatId, string $payload): array
+    {
+        return [
+            'update_id' => $updateId,
+            'message' => [
+                'message_id' => 100 + $updateId,
+                'from' => [
+                    'id' => $chatId,
+                    'is_bot' => false,
+                    'first_name' => 'Test',
+                    'username' => 'testuser',
+                ],
+                'chat' => ['id' => $chatId, 'type' => 'private'],
+                'text' => '/start ' . $payload,
+            ],
+        ];
+    }
+
+    /** @return array<string,mixed> */
+    private function telegramCallbackUpdate(int $updateId, int $chatId, string $data): array
+    {
+        return [
+            'update_id' => $updateId,
+            'callback_query' => [
+                'id' => 'callback-' . $updateId,
+                'from' => [
+                    'id' => $chatId,
+                    'is_bot' => false,
+                    'first_name' => 'Test',
+                    'username' => 'testuser',
+                ],
+                'message' => [
+                    'message_id' => 200 + $updateId,
+                    'chat' => ['id' => $chatId, 'type' => 'private'],
+                ],
+                'data' => $data,
+            ],
+        ];
+    }
+
+    /** @return array<string,mixed> */
+    private function lastTelegramSendPayload(): array
+    {
+        $calls = $this->telegramCalls->getArrayCopy();
+        for ($i = count($calls) - 1; $i >= 0; $i--) {
+            if (($calls[$i]['method'] ?? '') === 'sendMessage') {
+                return is_array($calls[$i]['payload'] ?? null) ? $calls[$i]['payload'] : [];
+            }
+        }
+
+        self::fail('Aucun message Telegram envoyé.');
+
+        return [];
+    }
+
+    private function telegramButtonData(string $target, bool $refuse = false): string
+    {
+        $rows = $this->lastTelegramSendPayload()['reply_markup']['inline_keyboard'] ?? [];
+        foreach ($rows as $row) {
+            foreach ($row as $button) {
+                $text = (string) ($button['text'] ?? '');
+                if ($refuse && $text === 'Ce n\'est pas moi') {
+                    return (string) ($button['callback_data'] ?? '');
+                }
+                if (!$refuse && $text === $target) {
+                    return (string) ($button['callback_data'] ?? '');
+                }
+            }
+        }
+
+        self::fail('Bouton Telegram introuvable.');
+
+        return '';
+    }
+
+    private function telegramWrongButtonData(string $target): string
+    {
+        $rows = $this->lastTelegramSendPayload()['reply_markup']['inline_keyboard'] ?? [];
+        foreach ($rows as $row) {
+            foreach ($row as $button) {
+                $text = (string) ($button['text'] ?? '');
+                if ($text !== $target && preg_match('/\A\d{2}\z/', $text) === 1) {
+                    return (string) ($button['callback_data'] ?? '');
+                }
+            }
+        }
+
+        self::fail('Bouton Telegram erroné introuvable.');
+
+        return '';
+    }
+
     /** @param array{0:string,1:string} $session */
     private function refreshCsrf(array &$session): void
     {
@@ -1058,6 +1559,33 @@ final class MfaIntegrationTest extends TestCase
         $shared = $property->getValue($app);
         $shared[SmsSender::class] = $sms;
         $shared[MfaMailHelper::class] = $mail;
+        $telegramUpdates = $this->telegramUpdates;
+        $telegramCalls = $this->telegramCalls;
+        $telegram = new class($app, $telegramUpdates, $telegramCalls) extends TelegramBotClient {
+            public function __construct(Application $app, private \ArrayObject $updates, private \ArrayObject $calls)
+            {
+                parent::__construct($app);
+            }
+
+            public function call(string $token, string $method, array $payload = [], int $timeout = 5): array
+            {
+                $this->calls[] = ['method' => $method, 'payload' => $payload];
+
+                if ($method === 'getUpdates') {
+                    $updates = $this->updates->getArrayCopy();
+                    $this->updates->exchangeArray([]);
+
+                    return ['ok' => true, 'result' => $updates, 'error_code' => 0, 'description' => ''];
+                }
+                if ($method === 'getMe') {
+                    return ['ok' => true, 'result' => ['id' => 900001, 'username' => 'test_mfa_bot'],
+                        'error_code' => 0, 'description' => ''];
+                }
+
+                return ['ok' => true, 'result' => ['message_id' => 1], 'error_code' => 0, 'description' => ''];
+            }
+        };
+        $shared[HttpTelegramBotClient::class] = $telegram;
         $property->setValue($app, $shared);
     }
 

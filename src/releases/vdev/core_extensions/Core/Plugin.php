@@ -95,6 +95,8 @@ use YTassy\Tycms\CoreExts\Core\Migration\Mig_1_1_21;
 use YTassy\Tycms\CoreExts\Core\Migration\Mig_1_1_22;
 use YTassy\Tycms\CoreExts\Core\Migration\Mig_1_2_1;
 use YTassy\Tycms\CoreExts\Core\Migration\Mig_1_2_2;
+use YTassy\Tycms\CoreExts\Core\Migration\Mig_1_2_3;
+use YTassy\Tycms\CoreExts\Core\Migration\Mig_1_2_3_Telegram;
 use YTassy\Tycms\CoreExts\Core\Notification\NotificationFanoutJobHandler;
 use YTassy\Tycms\CoreExts\Core\Notification\NotificationFanoutListener;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Job\IJobProvider;
@@ -280,6 +282,7 @@ class Plugin extends BasePlugin implements IExtensionEvents, IEmailTemplateProvi
             '1.1.22' => [Mig_1_1_22::class],
             '1.2.1' => [Mig_1_2_1::class],
             '1.2.2' => [Mig_1_2_2::class],
+            '1.2.3' => [Mig_1_2_3::class, Mig_1_2_3_Telegram::class],
         ];
 	}
 

@@ -32,6 +32,7 @@ final class Mfa extends CorePageComponent
             'show_totp' => true,
             'show_sms' => true,
             'show_email' => true,
+            'show_telegram' => true,
             'show_backup_codes' => true,
         ];
     }
@@ -65,11 +66,12 @@ final class Mfa extends CorePageComponent
         // Aperçu de l'éditeur : aucun compte réel, aucun secret.
         return '<div class="mfa-preview">'
             . '<h3 class="h5">Double authentification</h3>'
-            . '<p class="text-body-secondary">Applications TOTP, numéros SMS, code par e-mail et codes de secours.</p>'
+            . '<p class="text-body-secondary">Applications TOTP, numéros SMS, code par e-mail, Telegram et codes de secours.</p>'
             . '<ul class="list-unstyled mb-0">'
             . '<li>Application d’authentification — active</li>'
             . '<li>Numéro SMS — non configuré</li>'
             . '<li>Code par e-mail — actif</li>'
+            . '<li>Telegram — non configuré</li>'
             . '<li>8 codes de secours restants</li>'
             . '</ul></div>';
     }

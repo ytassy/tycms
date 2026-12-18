@@ -138,7 +138,7 @@ class ConfigurationBase
 	/**
 	 * Limites MFA par compte.
 	 *
-	 * Les envois SMS et e-mail ont chacun leur plafond sur la même fenêtre
+	 * Les envois SMS, e-mail et Telegram ont chacun leur plafond sur la même fenêtre
 	 * `mfa_send_window_seconds` ; `mfa_daily_send_max` plafonne tous les canaux
 	 * sur 24 heures. `mfa_send_cooldown_seconds` sépare deux envois d'un même
 	 * challenge. Les autres valeurs règlent les tentatives, le blocage et les
@@ -150,7 +150,9 @@ class ConfigurationBase
 	public int $mfa_sms_send_window_max = 5;
 	/** Nombre maximal d’envois e-mail par compte sur cette fenêtre. */
 	public int $mfa_email_send_window_max = 20;
-	/** Nombre maximal d’envois SMS et e-mail confondus par compte sur 24 heures. */
+	/** Nombre maximal de demandes Telegram par compte sur cette fenêtre. */
+	public int $mfa_telegram_send_window_max = 5;
+	/** Nombre maximal d’envois SMS, e-mail et Telegram confondus par compte sur 24 heures. */
 	public int $mfa_daily_send_max = 50;
 	/** Délai minimal, en secondes, entre deux envois du même challenge. */
 	public int $mfa_send_cooldown_seconds = 20;

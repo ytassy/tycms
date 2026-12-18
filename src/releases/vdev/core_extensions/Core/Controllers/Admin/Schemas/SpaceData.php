@@ -33,7 +33,7 @@ return [
         'mfa_sso_exempt' => ['type' => 'boolean'],
         'mfa_methods' => [
             'type' => 'array',
-            'items' => ['type' => 'string', 'enum' => ['totp', 'sms', 'email']],
+            'items' => ['type' => 'string', 'enum' => ['totp', 'sms', 'email', 'telegram']],
             'uniqueItems' => true,
         ],
         'email_validation_enabled' => ['type' => 'boolean'],

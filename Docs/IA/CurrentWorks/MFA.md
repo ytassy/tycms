@@ -6,6 +6,9 @@ par Space, de la page de vérification après connexion et du composant de page
 parcours, le schéma et les limites. Il inclut le traitement des constats
 d'audit SEC-019 et SEC-022.
 
+Le lot Telegram, non implémenté à ce jour, est décrit séparément dans
+[MFA_TELEGRAM.md](MFA_TELEGRAM.md).
+
 ## Objectif
 
 - Quatre moyens : application TOTP, SMS (SMS Factor ou OVH SMS), code par
@@ -748,7 +751,7 @@ ferme.
 - **Rotation** : à la connexion initiale, puis à la réussite MFA.
 - **Plafonds** :
   - 20 tentatives par challenge ;
-  - 20 échecs par compte sur 15 minutes, puis blocage du MFA pendant 15 minutes ;
+  - 30 échecs par compte sur 15 minutes, puis blocage du MFA pendant 15 minutes ;
   - 5 envois SMS et 20 envois e-mail par 15 minutes, 50 envois tous canaux par
     24 heures ;
   - renvoi espacé de 20 secondes ;
@@ -861,7 +864,7 @@ classes métier.
 | Lot | Contenu | Vérifications principales |
 | --- | --- | --- |
 | A — Socle | Migration, TOTP, codes de secours, helper, politique, config espace, config ROOT, modèles, adaptateurs SMS | Unités TOTP (vecteurs RFC), base32, HMAC, téléphone, signature OVH, validation de config |
-| B — Connexion | `WFMfa::completePrimaryLogin`, page `/mfa`, API de vérification/envoi/annulation, enrôlement obligatoire, journal et plafonds | Intégration locale/SSO/inscription, session nulle avant MFA, expiration, 20 échecs et blocage, rejeu, en-têtes |
+| B — Connexion | `WFMfa::completePrimaryLogin`, page `/mfa`, API de vérification/envoi/annulation, enrôlement obligatoire, journal et plafonds | Intégration locale/SSO/inscription, session nulle avant MFA, expiration, 30 échecs et blocage, rejeu, en-têtes |
 | C — Gestion | API compte, composant `core.mfa`, formulaire d'édition, reset admin, UI de sécurité | Intégration de plusieurs TOTP/SMS, retrait du dernier moyen, codes de secours, build Vue, aperçu |
 | D — Audit | Réauthentification, confirmation d'e-mail, SEC-022, avis, flux SSO `reauth`, tests de groupe | Groupes `SEC-019` et `SEC-022`, refus sans preuve, preuve acceptée, jeton unique, notification |
 | E — Clôture | Guides `MFA.md`, `USERS.md`, `MY_ACCOUNT.md`, `SSO.md`, `PASSWORD_RESET.md`, `MAIL.md`, `version.md`, état du projet | Relecture des contrats, `version.json`, audit privé |
@@ -881,7 +884,7 @@ classes métier.
 - Intégration MFA : enrôlement obligatoire, refus en mode `verify`, connexion
   TOTP, SMS et e-mail avec transports simulés, code de secours à usage unique,
   rejeu TOTP, réservation atomique du pas, conservation des compteurs après
-  annulation, exemption SSO, plafond d'envoi, blocage après 20 échecs.
+  annulation, exemption SSO, plafond d'envoi, blocage après 30 échecs.
 - Intégration validation d'adresse : login refusé, lien consommé, login accepté.
 - Intégration SEC-019 : refus sans preuve, demande après réauthentification,
   confirmation, ancienne adresse conservée puis remplacée, jeton effacé.

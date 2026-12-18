@@ -59,6 +59,7 @@ class PasswordResetHelper extends BaseHelper
             "UPDATE users SET params = JSON_SET(COALESCE(params, '{}'), '$.local_password_enabled', 1), "
                 . 'password = %, reset_password_token = %, '
                 . 'reset_password_last_reset_date = CURRENT_TIMESTAMP, reset_count = reset_count + 1, '
+                . 'auth_version = auth_version + 1, '
                 . 'updated = CURRENT_TIMESTAMP WHERE id = % AND reset_password_token = % AND blocked = 0 '
                 . 'AND reset_password_request_date > DATE_SUB(CURRENT_TIMESTAMP, INTERVAL % SECOND) '
                 . 'AND reset_password_request_date <= CURRENT_TIMESTAMP',

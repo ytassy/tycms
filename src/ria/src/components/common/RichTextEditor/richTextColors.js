@@ -16,7 +16,9 @@ const nativeColors = [
  * native : elles sont donc exposées séparément pour un sélecteur dédié.
  */
 export function richTextColorPalette(catalogue, resolvedColors = []) {
-	if (!Array.isArray(catalogue)) return { templateEntries: [], nativeColors, variables: [] }
+	if (!Array.isArray(catalogue)) {
+		return { templateEntries: [], nativeColors, variables: [], pickerColors: nativeColors }
+	}
 
 	const seen = new Set()
 	const entries = catalogue.filter(entry => {
@@ -25,7 +27,9 @@ export function richTextColorPalette(catalogue, resolvedColors = []) {
 		seen.add(entry.variable)
 		return true
 	})
-	if (!entries.length) return { templateEntries: [], nativeColors, variables: [] }
+	if (!entries.length) {
+		return { templateEntries: [], nativeColors, variables: [], pickerColors: nativeColors }
+	}
 
 	const variables = (Array.isArray(resolvedColors) ? resolvedColors : [])
 		.filter(entry => entry && seen.has(entry.variable) && typeof entry.color === 'string'
@@ -33,15 +37,22 @@ export function richTextColorPalette(catalogue, resolvedColors = []) {
 		.map(entry => ({ name: entry.variable, value: entry.color }))
 	const previews = new Map(variables.map(entry => [entry.name, entry.value]))
 
+	const templateEntries = entries.map(entry => ({
+		value: `var(${entry.variable})`,
+		label: `${entry.label} (template)`,
+		// Le popup Jodit est monté hors du conteneur de l’éditeur : il ne peut pas
+		// résoudre var(--nom) pour la pastille, mais la valeur appliquée reste la référence.
+		preview: previews.get(entry.variable) ?? '#CED4D9',
+	}))
+
 	return {
-		templateEntries: entries.map(entry => ({
-			value: `var(${entry.variable})`,
-			label: `${entry.label} (template)`,
-			// Le popup Jodit est monté hors du conteneur de l’éditeur : il ne peut pas
-			// résoudre var(--nom) pour la pastille, mais la valeur appliquée reste la référence.
-			preview: previews.get(entry.variable) ?? '#CED4D9',
-		})),
+		templateEntries,
 		nativeColors,
 		variables,
+		// Le sélecteur natif Jodit affiche les groupes dans leur ordre de déclaration.
+		pickerColors: {
+			template: templateEntries.map(entry => entry.value),
+			palette: nativeColors,
+		},
 	}
 }

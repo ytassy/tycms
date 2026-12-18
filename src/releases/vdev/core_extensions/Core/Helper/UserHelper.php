@@ -27,9 +27,15 @@ class UserHelper extends BaseHelper
     public function updatePassword(int $id, string $clearPassword): void
     {
         // Un changement par un autre parcours invalide les liens encore en circulation.
-        $this->db->execute("UPDATE users SET password = %, reset_password_token = '', params = JSON_SET(COALESCE(params, '{}'), '$.local_password_enabled', 1) WHERE id = %", [
+        $this->db->execute("UPDATE users SET password = %, reset_password_token = '', params = JSON_SET(COALESCE(params, '{}'), '$.local_password_enabled', 1), auth_version = auth_version + 1 WHERE id = %", [
             password_hash($clearPassword, PASSWORD_DEFAULT), $id
         ]);
+    }
+
+    /** Invalide les sessions MFA en attente et les preuves liées à l'ancienne version. */
+    public function bumpAuthVersion(int $id): void
+    {
+        $this->db->execute('UPDATE users SET auth_version = auth_version + 1 WHERE id = %', [$id]);
     }
 
     public function getLoginUrl(): string

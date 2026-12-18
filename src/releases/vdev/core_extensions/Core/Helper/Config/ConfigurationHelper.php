@@ -5,6 +5,7 @@ namespace YTassy\Tycms\CoreExts\Core\Helper\Config;
 use RuntimeException;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\Permissions;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\Helper\MfaTelegramSettingsHelper;
 use YTassy\Tycms\CoreExts\Core\Helper\Notification\NotificationSiteSettingsHelper;
 use YTassy\Tycms\CoreExts\Core\Helper\TraitCoreAdditionalHelpers;
 use YTassy\Tycms\Exceptions\AccessDeniedException;
@@ -34,6 +35,7 @@ final class ConfigurationHelper extends BaseHelper
         if (!$this->canManageHls($spaceId)) $hidden[] = 'hls';
         if (!$this->canManageCaptcha($spaceId)) $hidden[] = 'captcha';
         if (!$this->canManageSiteNotifications($spaceId)) $hidden[] = 'notifications_telegram';
+        if (!$this->canManageMfaTelegram($spaceId)) $hidden[] = 'mfa_telegram';
 
         return $hidden;
     }
@@ -49,6 +51,12 @@ final class ConfigurationHelper extends BaseHelper
 
         if (!$this->canManageSiteNotifications($spaceId)) {
             foreach (self::TELEGRAM_FIELDS as $field) {
+                if (property_exists($params, $field)) throw new AccessDeniedException();
+            }
+        }
+
+        if (!$this->canManageMfaTelegram($spaceId)) {
+            foreach (MfaTelegramSettingsHelper::FIELDS as $field) {
                 if (property_exists($params, $field)) throw new AccessDeniedException();
             }
         }
@@ -92,13 +100,19 @@ final class ConfigurationHelper extends BaseHelper
         }
 
         if ($this->canManageSiteNotifications($spaceId)) {
-            return $this->coreNotificationSiteSettingsHelper->prepareTelegramBotToken($params);
+            $params = $this->coreNotificationSiteSettingsHelper->prepareTelegramBotToken($params);
+        } else {
+            // Aucun Space descendant ne stocke le jeton d'installation.
+            foreach (self::TELEGRAM_FIELDS as $field) unset($params[$field]);
         }
 
-        // Aucun Space descendant ne stocke le jeton d'installation.
-        foreach (self::TELEGRAM_FIELDS as $field) unset($params[$field]);
+        if ($this->canManageMfaTelegram($spaceId)) {
+            $params = $this->coreMfaTelegramSettingsHelper->prepareForStorage($params);
+        } else {
+            foreach (MfaTelegramSettingsHelper::FIELDS as $field) unset($params[$field]);
+        }
 
-        return $params;
+        return $this->assertTelegramBotsDistinct($params);
     }
 
     public function prepareForEditor(int $spaceId, array $params): array
@@ -118,10 +132,16 @@ final class ConfigurationHelper extends BaseHelper
         }
 
         if ($this->canManageSiteNotifications($spaceId)) {
-            return $this->coreNotificationSiteSettingsHelper->telegramBotTokenForEditor($params);
+            $params = $this->coreNotificationSiteSettingsHelper->telegramBotTokenForEditor($params);
+        } else {
+            foreach (self::TELEGRAM_FIELDS as $field) unset($params[$field]);
         }
 
-        foreach (self::TELEGRAM_FIELDS as $field) unset($params[$field]);
+        if ($this->canManageMfaTelegram($spaceId)) {
+            $params = $this->coreMfaTelegramSettingsHelper->forEditor($params);
+        } else {
+            foreach (MfaTelegramSettingsHelper::FIELDS as $field) unset($params[$field]);
+        }
 
         return $params;
     }
@@ -140,5 +160,43 @@ final class ConfigurationHelper extends BaseHelper
     private function canManageSiteNotifications(int $spaceId): bool
     {
         return $spaceId === NotificationSiteSettingsHelper::ROOT_SPACE_ID;
+    }
+
+    /** Seul le Space racine porte le bot Telegram dédié à la MFA. */
+    private function canManageMfaTelegram(int $spaceId): bool
+    {
+        return $spaceId === MfaTelegramSettingsHelper::ROOT_SPACE_ID;
+    }
+
+    /**
+     * Quel que soit le champ enregistré en dernier, les deux bots Telegram de
+     * l'installation doivent rester distincts.
+     *
+     * @param array<string,mixed> $params
+     * @return array<string,mixed>
+     */
+    private function assertTelegramBotsDistinct(array $params): array
+    {
+        $notification = (string) ($params[NotificationSiteSettingsHelper::TELEGRAM_FIELD] ?? '');
+        $mfa = (string) ($params[MfaTelegramSettingsHelper::TOKEN_FIELD] ?? '');
+        if ($notification === '' || $mfa === '') {
+            return $params;
+        }
+
+        try {
+            $notificationToken = $this->coreCryptHelper->decrypt(
+                $notification,
+                NotificationSiteSettingsHelper::TELEGRAM_PURPOSE,
+            );
+            $mfaToken = $this->coreCryptHelper->decrypt($mfa, MfaTelegramSettingsHelper::PURPOSE);
+        } catch (\Throwable) {
+            return $params;
+        }
+
+        if ($notificationToken !== '' && hash_equals($notificationToken, $mfaToken)) {
+            throw new RuntimeException('Le bot Telegram de la MFA doit être distinct du bot de notifications.');
+        }
+
+        return $params;
     }
 }

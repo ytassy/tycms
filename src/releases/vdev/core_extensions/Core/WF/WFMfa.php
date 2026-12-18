@@ -27,6 +27,7 @@ class WFMfa extends BaseWF
 {
     use TraitAllHelpers;
     use TraitWF;
+    use TraitMfaTelegram;
 
     public const SESSION_PENDING = 'mfa_pending';
     public const SESSION_ENROLLMENT = 'mfa_enrollment';
@@ -35,16 +36,17 @@ class WFMfa extends BaseWF
 
     public const PENDING_TTL = 900;
     public const OTP_TTL = 600;
+    public const TELEGRAM_TTL = 300;
     public const CHALLENGE_MAX_ATTEMPTS = 20;
     public const FAILURE_WINDOW = 900;
-    public const MAX_FAILURES = 20;
+    public const MAX_FAILURES = 30;
     public const SEND_WINDOW = 900;
     public const MAX_SENDS = 3;
     public const DAILY_MAX_SENDS = 10;
-    public const SEND_COOLDOWN = 60;
+    public const SEND_COOLDOWN = 20;
     public const REAUTH_TTL = 600;
     public const ENROLLMENT_TTL = 600;
-    public const METHODS = ['totp', 'sms', 'email'];
+    public const METHODS = ['totp', 'sms', 'email', 'telegram'];
 
     // ---------------------------------------------------------------------
     // Connexion primaire
@@ -141,7 +143,7 @@ class WFMfa extends BaseWF
         }
 
         $user = is_int($pending['user_id'] ?? null) ? $this->coreMfaHelper->findUser($pending['user_id']) : null;
-        if ($user === null || (int) $user->blocked !== 0 || (string) ($user->type ?? 'user') === 'service') {
+        if ($user === null || !$this->pendingAccountMatches($pending, $user)) {
             $this->clearPending();
 
             return false;
@@ -154,9 +156,12 @@ class WFMfa extends BaseWF
     public function pendingState(): array
     {
         $pending = $this->pending();
-        $user = $this->coreMfaHelper->findUser((int) $pending['user_id']);
+        // Le verrou sérialise la vérification avec un changement de mot de passe
+        // ou un blocage concurrent ; la session en attente doit porter la même
+        // version d'autorisation que le compte courant.
+        $user = $this->coreMfaHelper->findUser((int) $pending['user_id'], true);
         $space = $this->coreSpaceHelper->getSpace((int) $pending['principal_space_id']);
-        if ($user === null || $space === null) {
+        if ($user === null || $space === null || !$this->pendingAccountMatches($pending, $user)) {
             $this->clearPending();
             ExceptionResponse::throwWarning('Votre vérification a expiré. Reconnectez-vous.');
         }
@@ -217,7 +222,7 @@ class WFMfa extends BaseWF
 
         $user = $this->coreMfaHelper->findUser((int) $pending['user_id']);
         $space = $this->coreSpaceHelper->getSpace((int) $pending['principal_space_id']);
-        if ($user === null || $space === null) {
+        if ($user === null || $space === null || !$this->pendingAccountMatches($pending, $user)) {
             $this->clearPending();
             ExceptionResponse::throwWarning('Votre vérification a expiré. Reconnectez-vous.');
         }
@@ -234,6 +239,9 @@ class WFMfa extends BaseWF
         $method = strtolower($method);
         if (!in_array($method, [...self::METHODS, 'backup'], true)) {
             ExceptionResponse::throwWarning('Moyen de vérification invalide.');
+        }
+        if ($method === 'telegram') {
+            ExceptionResponse::throwWarning('Utilisez la demande Telegram pour ce moyen.');
         }
 
         $factor = null;
@@ -408,7 +416,26 @@ class WFMfa extends BaseWF
                 ExceptionResponse::throwWarning('L’envoi du SMS a échoué.');
             }
             $response['destination'] = PhoneNumber::mask($phone);
-        } else {
+        } elseif ($method === 'telegram') {
+            if ($this->coreMfaHelper->findTelegramFactor((int) $user->id) !== null) {
+                ExceptionResponse::throwWarning('Un chat Telegram est déjà associé à ce compte. Retirez-le d’abord.');
+            }
+
+            $prepared = $this->coreMfaTelegramService->prepareEnrollmentChallenge(
+                $this->coreMfaTelegramSettingsHelper->botId(),
+                (int) ($user->auth_version ?? 0),
+            );
+            $challenge = $this->createEnrollmentChallenge($user, 'telegram', $prepared['secret'], null);
+            $start = $this->coreMfaTelegramService->buildStartLink((int) $challenge->id, $prepared['token']);
+            if ($start === null) {
+                $this->clearEnrollment();
+                ExceptionResponse::throwWarning('Le lien d’association Telegram n’a pas pu être préparé.');
+            }
+
+            $response['link'] = $start['link'];
+            $response['command'] = $start['command'];
+            $response['bot_username'] = $start['bot_username'];
+        } elseif ($method === 'email') {
             if (!$this->coreMfaMailHelper->emailMfaAvailable((int) $space->id)) {
                 ExceptionResponse::throwWarning('Le code par e-mail n’est pas configuré pour cet espace.');
             }
@@ -423,6 +450,8 @@ class WFMfa extends BaseWF
                 ExceptionResponse::throwWarning('L’envoi du code par e-mail a échoué.');
             }
             $response['destination'] = $this->maskEmail((string) $user->email);
+        } else {
+            ExceptionResponse::throwWarning('Ce moyen de double authentification est invalide.');
         }
 
         return $response;
@@ -459,42 +488,53 @@ class WFMfa extends BaseWF
         if (!in_array($method, $policy['methods'], true) || !$this->isMethodUsable($space, $method)) {
             ExceptionResponse::throwWarning('Ce moyen n’est pas autorisé pour votre compte.');
         }
-        $success = match ($method) {
-            'totp' => $this->verifyEnrollmentTotp($challenge, $code),
-            'sms' => $this->verifyOtp($user, $challenge, $code),
-            'email' => $this->verifyOtp($user, $challenge, $code),
-            default => false,
-        };
-        if (!$success) {
-            $this->registerFailure($challenge, $user, $method);
-            ExceptionResponse::throwWarning('Code invalide ou expiré.');
-        }
 
         $label = $this->normalizeLabel($label !== '' ? $label : (string) $enrollment['label'], $method, null);
-        if ($method === 'totp') {
-            $secret = $this->coreCryptHelper->decrypt((string) $challenge->secret_data, 'mfa-enroll:v1');
-            $factorId = $this->coreMfaHelper->insertFactor(
-                (int) $user->id,
-                'totp',
-                $label,
-                $this->coreCryptHelper->encrypt($secret, 'mfa-totp:v1'),
-            );
-        } elseif ($method === 'sms') {
-            $phone = $this->coreCryptHelper->decrypt((string) $challenge->secret_data, 'mfa-enroll:v1');
-            $factorId = $this->coreMfaHelper->insertFactor(
-                (int) $user->id,
-                'sms',
-                $label,
-                $this->coreCryptHelper->encrypt($phone, 'mfa-sms:v1'),
-            );
+
+        if ($method === 'telegram') {
+            $factorId = $this->confirmTelegramEnrollment($user, $challenge, $label);
         } else {
-            $this->coreMfaHelper->deleteFactorsByType((int) $user->id, 'email');
-            $factorId = $this->coreMfaHelper->insertFactor((int) $user->id, 'email', $label, null);
-            $this->coreMfaHelper->setEmailVerified((int) $user->id, true);
-            $this->coreEmailVerificationHelper->deleteEmailVerification((int) $user->id);
+            $success = match ($method) {
+                'totp' => $this->verifyEnrollmentTotp($challenge, $code),
+                'sms' => $this->verifyOtp($user, $challenge, $code),
+                'email' => $this->verifyOtp($user, $challenge, $code),
+                default => false,
+            };
+            if (!$success) {
+                $this->registerFailure($challenge, $user, $method);
+                ExceptionResponse::throwWarning('Code invalide ou expiré.');
+            }
+
+            if ($method === 'totp') {
+                $secret = $this->coreCryptHelper->decrypt((string) $challenge->secret_data, 'mfa-enroll:v1');
+                $factorId = $this->coreMfaHelper->insertFactor(
+                    (int) $user->id,
+                    'totp',
+                    $label,
+                    $this->coreCryptHelper->encrypt($secret, 'mfa-totp:v1'),
+                );
+            } elseif ($method === 'sms') {
+                $phone = $this->coreCryptHelper->decrypt((string) $challenge->secret_data, 'mfa-enroll:v1');
+                $factorId = $this->coreMfaHelper->insertFactor(
+                    (int) $user->id,
+                    'sms',
+                    $label,
+                    $this->coreCryptHelper->encrypt($phone, 'mfa-sms:v1'),
+                );
+            } elseif ($method === 'email') {
+                $this->coreMfaHelper->deleteFactorsByType((int) $user->id, 'email');
+                $factorId = $this->coreMfaHelper->insertFactor((int) $user->id, 'email', $label, null);
+                $this->coreMfaHelper->setEmailVerified((int) $user->id, true);
+                $this->coreEmailVerificationHelper->deleteEmailVerification((int) $user->id);
+            } else {
+                ExceptionResponse::throwWarning('Ce moyen de double authentification est invalide.');
+            }
         }
 
-        $this->coreMfaHelper->consumeChallenge((int) $challenge->id);
+        if (!$this->coreMfaHelper->consumeChallenge((int) $challenge->id)) {
+            $this->coreMfaHelper->deleteFactor((int) $factorId, (int) $user->id);
+            ExceptionResponse::throwWarning('Cette configuration a déjà été utilisée. Recommencez.');
+        }
         $this->coreMfaHelper->closeChallenge((int) $challenge->id);
         $this->logger->setContext(['user_id' => (int) $user->id, 'method' => $method, 'factor_id' => $factorId]);
         $this->logInfo('Moyen de double authentification activé.', [
@@ -584,7 +624,6 @@ class WFMfa extends BaseWF
         return [
             'required' => $policy['required'],
             'sso_exempt' => $policy['sso_exempt'],
-            'reauth' => (bool) ($pending['reauth'] ?? false),
             'methods' => $policy['methods'],
             'available_methods' => $this->usableMethods($space, $policy['methods']),
             'email_verified' => (bool) $user->email_verified,
@@ -676,6 +715,7 @@ class WFMfa extends BaseWF
         $this->db->execute('DELETE FROM user_mfa_challenges WHERE user_id = %', [$userId]);
         $this->coreMfaHelper->deleteRateEvents($userId);
         $this->coreMfaHelper->deleteEmailChange($userId);
+        $this->coreUserHelper->bumpAuthVersion($userId);
         $this->sessionManager->deleteUserSessions($userId);
         $this->logInfo('Double authentification réinitialisée par un administrateur.', [
             'user_id' => $userId,
@@ -837,6 +877,9 @@ class WFMfa extends BaseWF
 
         $factor = $this->ownedUsableFactor($user, $space, $policy, $factorId, null);
         $type = (string) $factor->type;
+        if ($type === 'telegram') {
+            ExceptionResponse::throwWarning('Utilisez la confirmation Telegram pour ce moyen.');
+        }
         if ($type === 'totp') {
             $challenge = $this->ensureStepupChallenge($user, 'totp', (int) $factor->id);
             $this->assertChallengeUsable($challenge, $userId);
@@ -949,7 +992,26 @@ class WFMfa extends BaseWF
             ExceptionResponse::throwWarning('Votre vérification a expiré. Reconnectez-vous.');
         }
 
+        $user = $this->coreMfaHelper->findUser((int) $pending['user_id']);
+        if ($user === null || !$this->pendingAccountMatches($pending, $user)) {
+            $this->clearPending();
+            $this->clearEnrollment();
+            ExceptionResponse::throwWarning('Votre vérification a expiré. Reconnectez-vous.');
+        }
+
         return $pending;
+    }
+
+    /**
+     * Le compte de la session intermédiaire doit être toujours actif et à la
+     * même version d'autorisation que lors de l'ouverture du parcours.
+     */
+    private function pendingAccountMatches(array $pending, object $user): bool
+    {
+        return (int) ($user->blocked ?? 0) === 0
+            && (string) ($user->type ?? 'user') !== 'service'
+            && array_key_exists('auth_version', $pending)
+            && (int) ($user->auth_version ?? 0) === (int) $pending['auth_version'];
     }
 
     private function beginPending(
@@ -972,6 +1034,7 @@ class WFMfa extends BaseWF
         $this->session->setUser(null);
         $this->session->set(self::SESSION_PENDING, [
             'user_id' => (int) $user->id,
+            'auth_version' => (int) ($user->auth_version ?? 0),
             'login_space_id' => (int) $loginSpace->id,
             'principal_space_id' => (int) $principalSpace->id,
             'method' => $method,
@@ -990,6 +1053,16 @@ class WFMfa extends BaseWF
     /** @return array{mfa:bool,url:string} */
     private function completeLogin(int $userId, Space $loginSpace, ?string $destination, bool $recentAuth = false): array
     {
+        // Dernier rempart : un compte bloqué ne doit jamais obtenir de session,
+        // même si une opération concurrente a passé ses contrôles plus tôt.
+        $user = $this->coreMfaHelper->findUser($userId, true);
+        if ($user === null || (int) $user->blocked !== 0 || (string) ($user->type ?? 'user') === 'service') {
+            $this->clearPending();
+            $this->clearEnrollment();
+            $this->clearStepup();
+            ExceptionResponse::throwWarning('Ce compte ne peut pas se connecter.');
+        }
+
         if ($this->isLocked($userId)) {
             $this->clearPending();
             $this->clearEnrollment();
@@ -1052,6 +1125,7 @@ class WFMfa extends BaseWF
         ?int $factorId,
         int $ttl,
         ?string $codeHash = null,
+        ?string $secretData = null,
     ): array {
         $token = $this->newToken();
         $challengeId = $this->coreMfaHelper->insertChallenge(
@@ -1060,7 +1134,7 @@ class WFMfa extends BaseWF
             $method,
             $factorId,
             $this->hashToken($token),
-            null,
+            $secretData,
             $codeHash,
             $ttl,
         );
@@ -1088,15 +1162,16 @@ class WFMfa extends BaseWF
     /** @return array<string,mixed> */
     private function enrollmentContext(bool $pending): array
     {
+        $pendingState = null;
         if ($pending) {
-            $state = $this->pending();
+            $pendingState = $this->pending();
             // L'enrôlement n'est ouvert que si le serveur a créé la session
             // intermédiaire en mode enroll ; verify ne peut pas ajouter un moyen.
-            if (($state['mode'] ?? '') !== 'enroll') {
+            if (($pendingState['mode'] ?? '') !== 'enroll') {
                 ExceptionResponse::throwWarning('L’enrôlement n’est pas disponible dans cette session.');
             }
-            $user = $this->coreMfaHelper->findUser((int) $state['user_id']);
-            $space = $this->coreSpaceHelper->getSpace((int) $state['principal_space_id']);
+            $user = $this->coreMfaHelper->findUser((int) $pendingState['user_id'], true);
+            $space = $this->coreSpaceHelper->getSpace((int) $pendingState['principal_space_id']);
         } else {
             $userId = $this->session->getUserId();
             $user = $userId === null ? null : $this->coreMfaHelper->findUser($userId);
@@ -1104,7 +1179,8 @@ class WFMfa extends BaseWF
         }
 
         if ($user === null || $space === null || (int) $user->blocked !== 0
-            || (string) ($user->type ?? 'user') === 'service') {
+            || (string) ($user->type ?? 'user') === 'service'
+            || ($pendingState !== null && !$this->pendingAccountMatches($pendingState, $user))) {
             ExceptionResponse::throwWarning('Connectez-vous pour configurer la double authentification.');
         }
 
@@ -1168,8 +1244,16 @@ class WFMfa extends BaseWF
         $this->session->remove(self::SESSION_ENROLLMENT);
     }
 
-    private function createStepupChallenge(object $user, string $method, ?int $factorId, string $codeHash): object
+    private function createStepupChallenge(
+        object $user,
+        string $method,
+        ?int $factorId,
+        string $codeHash,
+        ?string $secretData = null,
+        ?int $ttl = null,
+    ): object
     {
+        $ttl ??= self::OTP_TTL;
         $token = $this->newToken();
         $challengeId = $this->coreMfaHelper->insertChallenge(
             (int) $user->id,
@@ -1177,9 +1261,9 @@ class WFMfa extends BaseWF
             $method,
             $factorId,
             $this->hashToken($token),
-            null,
+            $secretData,
             $codeHash,
-            self::OTP_TTL,
+            $ttl,
         );
         $this->session->set(self::SESSION_STEPUP, [
             'user_id' => (int) $user->id,
@@ -1187,7 +1271,7 @@ class WFMfa extends BaseWF
             'challenge_token' => $token,
             'method' => $method,
             'factor_id' => $factorId,
-            'expires' => time() + self::OTP_TTL,
+            'expires' => time() + $ttl,
         ]);
 
         return $this->coreMfaHelper->findChallenge($challengeId);
@@ -1303,9 +1387,11 @@ class WFMfa extends BaseWF
     {
         $this->coreMfaHelper->lockRateLimit($userId);
         $window = $this->mfaConfig('mfa_send_window_seconds', self::SEND_WINDOW, 60, 86400);
-        $channelMax = $method === 'sms'
-            ? $this->mfaConfig('mfa_sms_send_window_max', 5, 1, 1000)
-            : $this->mfaConfig('mfa_email_send_window_max', 20, 1, 1000);
+        $channelMax = match ($method) {
+            'sms' => $this->mfaConfig('mfa_sms_send_window_max', 5, 1, 1000),
+            'telegram' => $this->mfaConfig('mfa_telegram_send_window_max', 5, 1, 1000),
+            default => $this->mfaConfig('mfa_email_send_window_max', 20, 1, 1000),
+        };
         $dailyMax = $this->mfaConfig('mfa_daily_send_max', 50, 1, 10000);
 
         if ($this->coreMfaHelper->sumRecentSends($userId, $window, $method, true) >= $channelMax
@@ -1371,6 +1457,7 @@ class WFMfa extends BaseWF
         $factor = $this->coreMfaHelper->findFactor($factorId, (int) $user->id);
         if ($factor === null || !in_array((string) $factor->type, $policy['methods'], true)
             || !$this->isMethodUsable($space, (string) $factor->type)
+            || !$this->factorUsable($factor)
             || ($expectedType !== null && (string) $factor->type !== $expectedType)) {
             ExceptionResponse::throwWarning('Ce moyen de vérification est indisponible.');
         }
@@ -1482,6 +1569,21 @@ class WFMfa extends BaseWF
         if ((string) $factor->type === 'email') {
             return $this->maskEmail((string) $user->email);
         }
+        if ((string) $factor->type === 'telegram') {
+            $identity = $this->coreMfaTelegramService->factorIdentity($factor);
+            if ($identity === null) {
+                return 'Telegram indisponible';
+            }
+
+            $username = trim((string) ($identity['username'] ?? ''));
+            if ($username !== '') {
+                return '@' . $username;
+            }
+
+            $name = trim((string) ($identity['name'] ?? ''));
+
+            return $name !== '' ? $name : 'Telegram';
+        }
 
         return null;
     }
@@ -1496,6 +1598,7 @@ class WFMfa extends BaseWF
         return match ((string) $factor->type) {
             'totp' => 'Application d’authentification',
             'sms' => 'SMS',
+            'telegram' => 'Telegram',
             default => 'E-mail',
         };
     }
@@ -1507,6 +1610,7 @@ class WFMfa extends BaseWF
             $label = match ($method) {
                 'totp' => 'Application d’authentification',
                 'sms' => $phone === null ? 'SMS' : 'SMS ' . PhoneNumber::mask($phone),
+                'telegram' => 'Telegram',
                 default => 'E-mail',
             };
         }
@@ -1567,19 +1671,34 @@ class WFMfa extends BaseWF
         $factors = [];
         foreach ($this->coreMfaHelper->findFactors((int) $user->id) as $factor) {
             if (!in_array((string) $factor->type, $methods, true)
-                || !$this->isMethodUsable($space, (string) $factor->type)) {
+                || !$this->isMethodUsable($space, (string) $factor->type)
+                || !$this->factorUsable($factor)) {
                 continue;
             }
             $factors[] = $factor;
         }
 
-        $order = ['totp' => 0, 'sms' => 1, 'email' => 2];
+        $order = ['totp' => 0, 'sms' => 1, 'email' => 2, 'telegram' => 3];
         usort($factors, static function (object $left, object $right) use ($order): int {
             return [$order[(string) $left->type] ?? 9, (int) $left->id]
                 <=> [$order[(string) $right->type] ?? 9, (int) $right->id];
         });
 
         return $factors;
+    }
+
+    /** Un facteur Telegram n'est utilisable qu'avec le bot qui l'a associé. */
+    private function factorUsable(object $factor): bool
+    {
+        if ((string) $factor->type !== 'telegram') {
+            return true;
+        }
+
+        $identity = $this->coreMfaTelegramService->factorIdentity($factor);
+        $botId = (int) ($identity['bot_id'] ?? 0);
+
+        return $identity !== null && $botId > 0
+            && $botId === $this->coreMfaTelegramSettingsHelper->botId();
     }
 
     /** @return list<string> */
@@ -1594,6 +1713,7 @@ class WFMfa extends BaseWF
             'totp' => true,
             'sms' => $this->coreSmsSender->available((int) $space->id),
             'email' => $this->coreMfaMailHelper->emailMfaAvailable((int) $space->id),
+            'telegram' => $this->coreMfaTelegramSettingsHelper->available(),
             default => false,
         };
     }

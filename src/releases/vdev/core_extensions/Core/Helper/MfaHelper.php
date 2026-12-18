@@ -19,7 +19,7 @@ class MfaHelper extends BaseHelper
     public function findUser(int $userId, bool $lock = false): ?object
     {
         return $this->db->selectOneOrNull(
-            'SELECT id, space_id, type, first_name, last_name, email, email_verified, blocked, password, params '
+            'SELECT id, space_id, type, first_name, last_name, email, email_verified, auth_version, blocked, password, params '
                 . 'FROM users WHERE id = %' . ($lock ? ' FOR UPDATE' : ''),
             [$userId],
         );
@@ -86,6 +86,15 @@ class MfaHelper extends BaseHelper
             'SELECT * FROM user_mfa_factors WHERE user_id = % AND type = % LIMIT 1'
                 . ($lock ? ' FOR UPDATE' : ''),
             [$userId, 'email'],
+        );
+    }
+
+    public function findTelegramFactor(int $userId, bool $lock = false): ?object
+    {
+        return $this->db->selectOneOrNull(
+            'SELECT * FROM user_mfa_factors WHERE user_id = % AND type = % LIMIT 1'
+                . ($lock ? ' FOR UPDATE' : ''),
+            [$userId, 'telegram'],
         );
     }
 
@@ -232,7 +241,7 @@ class MfaHelper extends BaseHelper
 
     public function findChallenge(int $challengeId, bool $lock = false): ?object
     {
-        $cooldown = max(1, min(3600, (int) ($this->app->getConf()->mfa_send_cooldown_seconds ?? 60)));
+        $cooldown = max(1, min(3600, (int) ($this->app->getConf()->mfa_send_cooldown_seconds ?? 20)));
 
         return $this->db->selectOneOrNull(
             'SELECT *, (expires_at > current_timestamp()) AS is_fresh, '
@@ -240,6 +249,26 @@ class MfaHelper extends BaseHelper
                 . 'FROM user_mfa_challenges WHERE id = %' . ($lock ? ' FOR UPDATE' : ''),
             [$challengeId],
         );
+    }
+
+    public function updateChallengeSecretData(int $challengeId, ?string $secretData, int $secretKeyVersion = 1): void
+    {
+        $this->db->execute(
+            'UPDATE user_mfa_challenges SET secret_data = %, secret_key_version = % '
+                . 'WHERE id = % AND consumed_at IS NULL',
+            [$secretData, $secretKeyVersion, $challengeId],
+        );
+    }
+
+    public function approveChallenge(int $challengeId): bool
+    {
+        return $this->db->execute(
+            'UPDATE user_mfa_challenges SET approved_at = current_timestamp() '
+                . 'WHERE id = % AND method = % AND context IN (%, %) '
+                . 'AND approved_at IS NULL AND consumed_at IS NULL AND failed = 0 '
+                . 'AND expires_at > current_timestamp()',
+            [$challengeId, 'telegram', 'login', 'stepup'],
+        ) > 0;
     }
 
     public function updateChallengeCode(int $challengeId, string $codeHash, int $ttlSeconds): void
