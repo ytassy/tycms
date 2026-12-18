@@ -26,7 +26,7 @@ class DatabaseOrm
     }
 
     /**
-	 * @template T of object
+	 * @template T of BaseOrmObject
 	 * @param class-string<T> $className
 	 * @param string $query
 	 * @param array $valuesToQuote
@@ -40,7 +40,7 @@ class DatabaseOrm
 	}
 
     /**
-	 * @template T of object
+	 * @template T of BaseOrmObject
 	 * @param class-string<T> $className
 	 * @param string $query
 	 * @param array $valuesToQuote
@@ -54,7 +54,7 @@ class DatabaseOrm
 	}
 
     /**
-	 * @template T of object
+	 * @template T of BaseOrmObject
 	 * @param class-string<T> $className
 	 * @param string $query
 	 * @param array $valuesToQuote
@@ -240,5 +240,4 @@ class DatabaseOrm
 
     
 }
-
 

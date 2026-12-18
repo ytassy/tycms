@@ -46,7 +46,7 @@ class MenuHelper extends BaseHelper
     }
 
     /**
-     * @var ?int $spaceId. If null get the current space
+     * @param ?int $spaceId Si null, utiliser le Space courant.
      * @return array<Menu>
      */
     public function getMenusAnItemsOfSpace(?int $spaceId = null): array
@@ -256,4 +256,3 @@ class MenuHelper extends BaseHelper
         return $this->getMenuItemAndMenu($id);
     }
 }
-

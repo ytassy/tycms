@@ -719,7 +719,7 @@ final class FormVersionContentValidator
         }
     }
 
-    /** @param array<string, mixed> $definition @param array<string, mixed> $ui */
+    /** @param array<string, mixed> $ui */
     private function validateUi(mixed $ui, FormQuestionTypeDefinition $definition, string $path, FormValidationResult $result): void
     {
         if (!$this->isMap($ui)) {

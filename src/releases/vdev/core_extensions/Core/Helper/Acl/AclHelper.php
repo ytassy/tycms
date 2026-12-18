@@ -163,9 +163,7 @@ class AclHelper extends BaseHelper
         return false;
     }
 
-    /**
-     * @var array<PermDef> $permDefs
-     */
+    /** @param array<PermDef> $permDefs */
     public function definePermissionsDefinition(string $extensionName, array $permDefs){
         foreach($permDefs as $permDef) $this->allPermissionsDefs[$extensionName][$permDef->name] = $permDef;
         $this->permissionRequirements = null;

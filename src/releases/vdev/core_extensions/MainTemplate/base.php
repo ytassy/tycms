@@ -6,16 +6,18 @@ use YTassy\Tycms\CoreExts\Core\Models\Space;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Template\ContentTemplate;
 use YTassy\Tycms\CoreExts\MainTemplate\Template;
 
-/** @var string|ContentTemplate $content */
+/** @var string|ContentTemplate|null $content */
 /** @var object $params */
 /** @var array $messages */
 /** @var Template $this */
 /** @var ?Menu $currentMenu */
 /** @var ?MenuItem $currentMenuItem */
 /** @var Space $space */
+/** @var string $publicLocale */
+/** @var string $homeUrl */
 /** @var Configuration $global_conf */
 /** @var array $vueGlobalConf */
-/** @var (string $code) $_ */
+/** @var callable(string): string $_ */
 
 
 

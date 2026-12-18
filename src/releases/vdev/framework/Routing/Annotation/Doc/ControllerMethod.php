@@ -15,7 +15,7 @@ class ControllerMethod
 		string $path,
 		?string $description = null,
 		?array $where = null,
-		?array $methods = ['GET'])
+		?array $methods = [RequestMethod::GET])
 	{
 		$this->name = $name;
 		$this->path = $path;

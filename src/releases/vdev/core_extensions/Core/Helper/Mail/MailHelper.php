@@ -5,6 +5,7 @@ namespace YTassy\Tycms\CoreExts\Core\Helper\Mail;
 use InvalidArgumentException;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 use Symfony\Component\Mailer\Transport\Smtp\EsmtpTransport;
+use Symfony\Component\Mailer\Transport\Smtp\Stream\SocketStream;
 use Symfony\Component\Mailer\Transport\TransportInterface;
 use Symfony\Component\Mime\Address;
 use Symfony\Component\Mime\Email;
@@ -638,7 +639,10 @@ class MailHelper extends BaseHelper
         $transport = new EsmtpTransport($host, $port, $secure === 'ssl');
         $transport->setAutoTls($secure === 'tls');
         $transport->setRequireTls($secure === 'tls');
-        $transport->getStream()->setTimeout(4);
+        $stream = $transport->getStream();
+        if ($stream instanceof SocketStream) {
+            $stream->setTimeout(4);
+        }
 
         if ((bool) ($params['mail_smtp_auth'] ?? true)) {
             $transport->setUsername((string) ($params['mail_smtp_user'] ?? ''));
@@ -699,4 +703,3 @@ class MailHelper extends BaseHelper
         return $result;
     }
 }
-

@@ -4,6 +4,7 @@ use YTassy\Tycms\CoreExts\Core\Models\Space;
 use YTassy\Tycms\Tools\HtmlTools;
 
 /** @var array<Space> $spaces */
+/** @var string $csrfToken */
 
 
 ?>

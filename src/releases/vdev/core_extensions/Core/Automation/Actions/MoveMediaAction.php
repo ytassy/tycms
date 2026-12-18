@@ -22,7 +22,9 @@ final class MoveMediaAction extends BaseAutomationAction
             /** @var WFMedia $workflow */
             $workflow = $this->getSharedExtensionsClass(WFMedia::class);
 
-            return ['moved' => $workflow->move($spaceId, $path, $destination)];
+            $workflow->move($spaceId, $path, $destination);
+
+            return ['moved' => true];
         } catch (\Throwable $exception) {
             throw $this->actionException($exception, $context);
         }

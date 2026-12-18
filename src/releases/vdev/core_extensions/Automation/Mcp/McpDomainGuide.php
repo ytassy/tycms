@@ -145,6 +145,7 @@ final class McpDomainGuide
      *
      * @return array<string, mixed>
      */
+    /** @return list<array{title: string, steps: list<string>}> */
     public static function workflows(): array
     {
         return [

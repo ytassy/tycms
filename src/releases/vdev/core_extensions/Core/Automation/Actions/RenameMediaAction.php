@@ -22,7 +22,9 @@ final class RenameMediaAction extends BaseAutomationAction
             /** @var WFMedia $workflow */
             $workflow = $this->getSharedExtensionsClass(WFMedia::class);
 
-            return ['renamed' => $workflow->rename($spaceId, $path, $name)];
+            $workflow->rename($spaceId, $path, $name);
+
+            return ['renamed' => true];
         } catch (\Throwable $exception) {
             throw $this->actionException($exception, $context);
         }

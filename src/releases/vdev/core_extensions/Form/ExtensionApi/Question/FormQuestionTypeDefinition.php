@@ -15,7 +15,7 @@ namespace YTassy\Tycms\CoreExts\Form\ExtensionApi\Question;
 final readonly class FormQuestionTypeDefinition
 {
     /**
-     * @param string $nodeKind Kind du nœud portant ce type.
+     * @param FormNodeKind $nodeKind Kind du nœud portant ce type.
      * @param 'label'|'content'|null $contentKey Champ localisé portant le texte principal.
      * @param list<string> $localizedConfigPaths Chemins localisés de `config`, séparés par des points.
      * @param list<string> $localizedUiPaths Chemins localisés de `ui`, séparés par des points.

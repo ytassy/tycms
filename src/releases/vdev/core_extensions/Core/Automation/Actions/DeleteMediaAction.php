@@ -21,7 +21,9 @@ final class DeleteMediaAction extends BaseAutomationAction
             /** @var WFMedia $workflow */
             $workflow = $this->getSharedExtensionsClass(WFMedia::class);
 
-            return ['deleted' => $workflow->delete($spaceId, $path)];
+            $workflow->delete($spaceId, $path);
+
+            return ['deleted' => true];
         } catch (\Throwable $exception) {
             throw $this->actionException($exception, $context);
         }

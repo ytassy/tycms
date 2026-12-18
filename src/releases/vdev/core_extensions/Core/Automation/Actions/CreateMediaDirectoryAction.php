@@ -27,7 +27,9 @@ final class CreateMediaDirectoryAction extends BaseAutomationAction
             /** @var WFMedia $workflow */
             $workflow = $this->getSharedExtensionsClass(WFMedia::class);
 
-            return ['created' => $workflow->createDirectory($spaceId, $path, $name)];
+            $workflow->createDirectory($spaceId, $path, $name);
+
+            return ['created' => true];
         } catch (\Throwable $exception) {
             throw $this->actionException($exception, $context);
         }

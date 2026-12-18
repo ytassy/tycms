@@ -471,6 +471,11 @@ class Application
         }
     }
     
+    /**
+     * @template T of BaseApplicationItem
+     * @param class-string<T> $classeName
+     * @return T
+     */
     public function getOrAddSharedExtensionsClass(string $classeName) : BaseApplicationItem {
         
         $obj = $this->sharedExtensionsClasses[$classeName] ?? null;

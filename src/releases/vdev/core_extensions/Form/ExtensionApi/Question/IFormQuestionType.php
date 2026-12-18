@@ -31,17 +31,12 @@ interface IFormQuestionType
      */
     public function normalizeConfig(array $config): array;
 
-    /**
-     * Normalise une valeur reçue avant validation et persistance.
-     *
-     * @param array<string, mixed> $question
-     */
+    /** Normalise une valeur reçue avant validation et persistance. */
     public function normalizeAnswer(mixed $answer, FormQuestionContext $context): mixed;
 
     /**
      * Codes de refus stables, vide si la valeur normalisée est acceptable.
      *
-     * @param array<string, mixed> $question
      * @return list<string>
      */
     public function validateAnswer(mixed $answer, FormQuestionContext $context): array;

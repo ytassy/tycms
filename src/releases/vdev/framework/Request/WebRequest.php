@@ -7,7 +7,7 @@ class WebRequest extends Request
 {
     public function __construct()
     {
-        $server = $_SERVER ?? [];
+        $server = $_SERVER;
         $method = RequestMethod::tryFrom(strtoupper((string) ($server['REQUEST_METHOD'] ?? 'GET')))
             ?? RequestMethod::GET;
         $uri = (string) ($server['REQUEST_URI'] ?? '/');
@@ -25,10 +25,10 @@ class WebRequest extends Request
         parent::__construct(
             method: $method,
             uri: $uri,
-            query: $_GET ?? [],
+            query: $_GET,
             headers: $headers,
-            cookies: $_COOKIE ?? [],
-            files: $_FILES ?? [],
+            cookies: $_COOKIE,
+            files: $_FILES,
             body: self::bodyFromRequest($headers, $rawBody),
             server: $server,
             host: $host,
@@ -183,7 +183,7 @@ class WebRequest extends Request
             return json_last_error() === JSON_ERROR_NONE && is_array($decoded) ? $decoded : [];
         }
 
-        $post = $_POST ?? [];
+        $post = $_POST;
         if ($post !== []) {
             return $post;
         }

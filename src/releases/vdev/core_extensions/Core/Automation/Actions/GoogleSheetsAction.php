@@ -82,7 +82,6 @@ abstract class GoogleSheetsAction extends GoogleApiAction
         return $integer;
     }
 
-    /** @param array<string, mixed> $params */
     protected function rowValues(mixed $value, ActionContext $context): array
     {
         $row = ValueTools::assertArray($value, $context->span);

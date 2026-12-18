@@ -209,7 +209,7 @@ SET FOREIGN_KEY_CHECKS = 1;");
 	}
 
 	/**
-	 * @template T of object
+	 * @template T of BaseOrmObject
 	 * @param class-string<T> $className
 	 * @param string $query
 	 * @param array $valuesToQuote
@@ -220,7 +220,7 @@ SET FOREIGN_KEY_CHECKS = 1;");
 	}
 
 	/**
-	 * @template T of object
+	 * @template T of BaseOrmObject
 	 * @param class-string<T> $className
 	 * @param string $query
 	 * @param array $valuesToQuote
@@ -231,7 +231,7 @@ SET FOREIGN_KEY_CHECKS = 1;");
 	}
 
 	/**
-	 * @template T of object
+	 * @template T of BaseOrmObject
 	 * @param class-string<T> $className
 	 * @param string $query
 	 * @param array $valuesToQuote

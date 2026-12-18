@@ -131,7 +131,7 @@ final class SendWelcomeMailJobHandler extends BaseJobHandler
             return JobResult::failure('Compte introuvable pour ce message.');
         }
 
-        $space = $this->coreSpaceHelper->getAllSpacesByIds([$spaceId])[$spaceId] ?? null;
+        $space = $this->coreSpaceHelper->getAllSpacesByIds()[$spaceId] ?? null;
 
         if ($space === null) {
             return JobResult::failure('Espace introuvable pour ce message.');

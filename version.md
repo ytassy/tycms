@@ -57,3 +57,4 @@ Ce document présente uniquement les changements utiles aux utilisateurs de Tycm
 - Double authentification : la page `/mfa` ne provoque plus d’erreur lorsqu’un utilisateur déjà connecté l’ouvre.
 - Automatisation : le diagnostic d’un bouton de page fonctionne à nouveau, y compris lorsque l’automatisation est désactivée.
 - TyCatalog : la validation d’un jeton de publication ne s’interrompt plus sur une erreur de fuseau horaire.
+- Automatisation : les actions de création, suppression, déplacement et renommage de médias renvoient désormais `true` en cas de succès.

@@ -193,7 +193,7 @@ class WFSpace extends BaseWF
                 if ($renamed && (file_exists($oldPath) || is_link($oldPath) || !@rename($newPath, $oldPath))) {
                     throw new LogEventException('SPACE_MEDIA_RESTORE_FAILED',
                         'Échec de restauration du dossier des médias ; une intervention manuelle est nécessaire.',
-                        'space', ['space_id' => $space->id], 'ERROR', $exception);
+                        'space', ['space_id' => $spaceId], 'ERROR', $exception);
                 }
             }
             throw $exception;

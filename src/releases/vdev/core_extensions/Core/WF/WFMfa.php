@@ -563,7 +563,7 @@ class WFMfa extends BaseWF
         if ((bool) $enrollment['pending']) {
             $backupCodes = [];
             if ($this->coreMfaHelper->countUnusedBackupCodes((int) $user->id) === 0) {
-                $backupCodes = $this->regenerateBackupCodes((int) $user->id, false)['codes'];
+                $backupCodes = $this->regenerateBackupCodes((int) $user->id)['codes'];
             }
             $pendingState = $this->session->get(self::SESSION_PENDING);
             $loginSpace = is_array($pendingState)
@@ -1099,7 +1099,6 @@ class WFMfa extends BaseWF
         $this->session->remove(self::SESSION_PENDING);
     }
 
-    /** @return array<string,mixed> */
     private function pendingChallenge(array $pending, string $method, ?int $factorId): ?object
     {
         $challengeId = $pending['challenge_id'] ?? null;

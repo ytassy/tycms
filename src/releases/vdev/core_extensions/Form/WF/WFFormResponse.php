@@ -478,7 +478,7 @@ final class WFFormResponse extends BaseWF
     }
 
     /**
-     * @param array<string, FormVersion> $versions
+     * @param array<int, FormVersion> $versions
      * @param array<int, string> $respondentNames
      * @return array<string, mixed>
      */

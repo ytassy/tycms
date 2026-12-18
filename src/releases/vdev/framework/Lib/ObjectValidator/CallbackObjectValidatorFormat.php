@@ -12,11 +12,11 @@ use Closure;
  */
 final class CallbackObjectValidatorFormat implements ObjectValidatorFormat
 {
-    /** @var Closure(mixed,ObjectValidatorFormatContext): bool|ObjectValidatorFormatResult */
+    /** @var Closure(mixed,ObjectValidatorFormatContext): (bool|ObjectValidatorFormatResult) */
     private readonly Closure $callback;
 
     /**
-     * @param callable(mixed,ObjectValidatorFormatContext): bool|ObjectValidatorFormatResult $callback
+     * @param callable(mixed,ObjectValidatorFormatContext): (bool|ObjectValidatorFormatResult) $callback
      */
     public function __construct(callable $callback)
     {
