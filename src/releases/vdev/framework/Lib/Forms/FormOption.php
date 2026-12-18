@@ -60,15 +60,10 @@ final class FormOption
                 continue;
             }
 
-            if (is_int($key) || is_string($key)) {
-                if (!is_string($option)) {
-                    throw new TechException("The label of form option '$key' must be a string.");
-                }
-                $normalised[] = ['value' => self::normaliseValue($key), 'label' => $option];
-                continue;
+            if (!is_string($option)) {
+                throw new TechException("The label of form option '$key' must be a string.");
             }
-
-            throw new TechException("Invalid form option at index '$key'.");
+            $normalised[] = ['value' => self::normaliseValue($key), 'label' => $option];
         }
 
         return $normalised;

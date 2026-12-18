@@ -22,12 +22,6 @@ final readonly class Breadcrumb
             throw new \InvalidArgumentException('Un fil d’Ariane ne peut pas dépasser dix éléments.');
         }
 
-        foreach ($items as $item) {
-            if (!$item instanceof BreadcrumbItem) {
-                throw new \InvalidArgumentException('Élément de fil d’Ariane invalide.');
-            }
-        }
-
         $this->items = array_values($items);
     }
 

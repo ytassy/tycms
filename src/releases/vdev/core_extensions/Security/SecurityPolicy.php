@@ -79,7 +79,7 @@ final readonly class SecurityPolicy
             return null;
         }
         $port = $parts['port'] ?? 443;
-        if ($port < 1 || $port > 65535) return null;
+        if ($port < 1) return null;
         return 'https://' . $host . ($port === 443 ? '' : ':' . $port);
     }
 
@@ -91,6 +91,7 @@ final readonly class SecurityPolicy
                 'all_https' => ['https:'],
                 'self' => [],
                 'allowlist' => self::origins($this->values['iframe_origins']),
+                default => [],
             };
         }
         return self::origins($this->values[$resource . '_origins']);
@@ -111,6 +112,7 @@ final readonly class SecurityPolicy
             'self' => 'Domaines autorisés : uniquement l’origine HTTPS du site.',
             'allowlist' => 'Origines HTTPS autorisées : l’origine du site'
                 . ($this->values['iframe_origins'] === '' ? ' uniquement.' : ' et ' . implode(', ', $this->sources('iframe')) . '.'),
+            default => 'Domaines autorisés : aucun.',
         };
     }
 

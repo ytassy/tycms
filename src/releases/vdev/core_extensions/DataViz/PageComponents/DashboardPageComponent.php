@@ -58,12 +58,12 @@ final class DashboardPageComponent extends PageComponent
         ];
     }
 
-    public static function getPublicVueComponentName(): ?string
+    public static function getPublicVueComponentName(): string
     {
         return 'dataviz/dashboard';
     }
 
-    public function getGeneralForm(PageEditContext $context): ?Form
+    public function getGeneralForm(PageEditContext $context): Form
     {
         return new Form($this, [
             'id' => 'page.component.dataviz.dashboard',

@@ -52,7 +52,7 @@ final class Plugin extends BasePlugin
         ];
     }
 
-    public function coreOnRegisterAclPermissions(): ?BasePermissions
+    public function coreOnRegisterAclPermissions(): BasePermissions
     {
         return new Permissions($this);
     }

@@ -83,7 +83,7 @@ final class Plugin extends BasePlugin implements IExtensionEvents, IPageComponen
         ];
     }
 
-    public function coreOnRegisterAclPermissions(): ?BasePermissions
+    public function coreOnRegisterAclPermissions(): BasePermissions
     {
         return new Permissions($this);
     }
@@ -113,14 +113,14 @@ final class Plugin extends BasePlugin implements IExtensionEvents, IPageComponen
         return TrackingDatasets::definitions();
     }
 
-    public function coreRegisterConfigForm(): ?Form
+    public function coreRegisterConfigForm(): Form
     {
         return ConfigurationForm::build($this);
     }
 
     /** Vue propre à l'extension : le panneau de mise à jour GeoLite2. */
     #[Override]
-    public function getConfigViewComponentName(): ?string
+    public function getConfigViewComponentName(): string
     {
         return 'tracking/config';
     }

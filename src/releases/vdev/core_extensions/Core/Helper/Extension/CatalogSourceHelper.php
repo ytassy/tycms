@@ -48,7 +48,7 @@ final class CatalogSourceHelper extends BaseHelper
 
     /**
      * @param array{name:string,base_url:string,key_id:string,public_key:string,
-     *     enabled:bool,license:?string,clear_license:bool} $data
+     *     enabled:bool,license:?string,clear_license:bool,channel:?string} $data
      */
     public function save(?int $id, array $data, ?int $userId): CatalogSource
     {
@@ -58,7 +58,7 @@ final class CatalogSourceHelper extends BaseHelper
         }
 
         // Canal : la valeur fournie prime, sinon celle déjà enregistrée, sinon release.
-        $channel = $data['channel'] ?? $existing?->channel ?? 'release';
+        $channel = $data['channel'] ?? $existing->channel ?? 'release';
         if (!in_array($channel, ['release', 'beta'], true)) {
             throw new RuntimeException('Canal de catalogue invalide.');
         }

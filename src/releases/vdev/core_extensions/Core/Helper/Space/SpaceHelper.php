@@ -99,7 +99,7 @@ class SpaceHelper extends BaseHelper
     /** @return list<Space> */
     public function getSpacesMatchingRequestHost(): array
     {
-        $host = $this->request?->host ?? '';
+        $host = $this->request->host ?? '';
         if ($host === '') return [];
 
         // WebRequest sépare le port de l'hôte ; les domaines sans port restent compatibles.

@@ -48,7 +48,7 @@ final class SmsConfigHelper extends BaseHelper
             if (!in_array($provider, ['smsfactor', 'ovh'], true)) {
                 throw new RuntimeException('Choisissez un fournisseur SMS.');
             }
-            if ($provider === 'smsfactor' && (string) ($params['mfa_sms_factor_token'] ?? '') === '') {
+            if ($provider === 'smsfactor' && (string) $params['mfa_sms_factor_token'] === '') {
                 throw new RuntimeException('Renseignez le jeton API SMS Factor.');
             }
             if ($provider === 'ovh') {

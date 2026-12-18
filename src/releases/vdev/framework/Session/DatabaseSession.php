@@ -54,7 +54,7 @@ class DatabaseSession extends Session
         setcookie(self::COOKIE_NAME, $this->sessionKey, [
             'expires' => time() + $lifetime,
             'path' => '/',
-            'secure' => $this->request?->is_https ?? false,
+            'secure' => $this->request->is_https ?? false,
             'httponly' => true,
             'samesite' => 'Lax',
         ]);
@@ -78,7 +78,7 @@ class DatabaseSession extends Session
         setcookie(self::COOKIE_NAME, '', [
             'expires' => time() - 3600,
             'path' => '/',
-            'secure' => $this->request?->is_https ?? false,
+            'secure' => $this->request->is_https ?? false,
             'httponly' => true,
             'samesite' => 'Lax',
         ]);
@@ -104,7 +104,7 @@ class DatabaseSession extends Session
         setcookie(self::COOKIE_NAME, $newKey, [
             'expires' => time() + (int) $this->app->getConf()->session_lifetime,
             'path' => '/',
-            'secure' => $this->request?->is_https ?? false,
+            'secure' => $this->request->is_https ?? false,
             'httponly' => true,
             'samesite' => 'Lax',
         ]);

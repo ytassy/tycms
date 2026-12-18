@@ -1,0 +1,27 @@
+<?php
+
+/*
+ * Le SDK Google génère des getters sans type nullable alors que l'API renvoie
+ * null pour un événement sans heure ou sans date. Ce stub rétablit les types
+ * réels pour PHPStan sans modifier le code vendor.
+ */
+
+namespace Google\Service\Calendar;
+
+class EventDateTime
+{
+    /** @return string|null */
+    public function getDate() {}
+
+    /** @return string|null */
+    public function getDateTime() {}
+}
+
+class Event
+{
+    /** @return EventDateTime|null */
+    public function getStart() {}
+
+    /** @return EventDateTime|null */
+    public function getEnd() {}
+}

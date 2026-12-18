@@ -334,7 +334,7 @@ class WFLmsPublic extends BaseWF
                 $status = $statuses[$item['id']] ?? null;
                 $validated = $status !== null && in_array($status['status'], [1, 2], true);
                 $modified = $validated && $status['completedAt'] !== null
-                    && $this->isModifiedSince($status['completedAt'], $item['modified'] ?? null);
+                    && $this->isModifiedSince($status['completedAt'], $item['modified']);
 
                 $modifiedAny = $modifiedAny || $modified;
 

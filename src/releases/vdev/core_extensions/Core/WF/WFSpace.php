@@ -38,7 +38,8 @@ class WFSpace extends BaseWF
                 'title' => $space->title,
                 'template' => $space->template,
                 'hosts' => is_array($space->hosts) ? $space->hosts : [],
-                'can_edit' => $canEdit || $canAdmin,
+                // Seuls les Spaces éditables ou administrables sont listés ci-dessus.
+                'can_edit' => true,
                 'can_admin' => $canAdmin,
             ];
         }
@@ -225,7 +226,7 @@ class WFSpace extends BaseWF
         ];
     }
 
-    /** @param list<object> $languages */
+    /** @param list<mixed> $languages */
     public function saveSpaceLanguages(int $spaceId, array $languages): array
     {
         $space = $this->getSpaceOrFail($spaceId);
@@ -644,7 +645,7 @@ class WFSpace extends BaseWF
         );
         $validation = $form->validateSubmittedValues($data);
         if (!$validation->isValid()) {
-            $message = $validation->getFirstError()?->message ?? 'valeur non autorisée.';
+            $message = $validation->getFirstError()->message ?? 'valeur non autorisée.';
             ExceptionResponse::throwWarning('Les données de l’espace sont invalides : ' . $message);
         }
 
@@ -781,7 +782,7 @@ class WFSpace extends BaseWF
             ExceptionResponse::throwWarning('Le port SMTP est invalide.');
         }
 
-        $title = trim((string) ($values->title ?? $space?->title ?? ''));
+        $title = trim((string) ($values->title ?? $space->title ?? ''));
         if ($title === '') {
             ExceptionResponse::throwWarning('Le nom de l’espace est obligatoire.');
         }
@@ -834,7 +835,7 @@ class WFSpace extends BaseWF
             }
         }
 
-        $mediaDir = $space?->medias_dir ?? '';
+        $mediaDir = $space->medias_dir ?? '';
         if ($canAdmin && property_exists($data, 'medias_dir')) {
             $mediaDir = $values->medias_dir;
             if (($space === null || $mediaDir !== $space->medias_dir) && preg_match('/\A[A-Za-z0-9_-]{1,50}\z/', $mediaDir) !== 1) {
@@ -849,8 +850,8 @@ class WFSpace extends BaseWF
             'hosts' => $hosts,
             'title' => $title,
             'params' => $params,
-            'menu_item_home_id' => $this->normalizeMenuItemId($values->menu_item_home_id ?? $space?->menu_item_home_id ?? 0, $space),
-            'menu_item_user_space_id' => $this->normalizeMenuItemId($values->menu_item_user_space_id ?? $space?->menu_item_user_space_id ?? 0, $space),
+            'menu_item_home_id' => $this->normalizeMenuItemId($values->menu_item_home_id ?? $space->menu_item_home_id ?? 0, $space),
+            'menu_item_user_space_id' => $this->normalizeMenuItemId($values->menu_item_user_space_id ?? $space->menu_item_user_space_id ?? 0, $space),
             'menu_item_login_id' => $space?->menu_item_login_id,
             'menu_item_register_id' => $space?->menu_item_register_id,
         ];

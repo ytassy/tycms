@@ -250,7 +250,7 @@ final class TrackingCollector extends BaseHelper
         ]);
 
         $acceptLanguage = $this->header('Accept-Language');
-        $browserLanguage = mb_substr(trim((string) (explode(',', $acceptLanguage)[0] ?? '')), 0, 10);
+        $browserLanguage = mb_substr(trim((string) (explode(',', $acceptLanguage)[0])), 0, 10);
         $socialIds = (bool) $config['store_social_ids'];
 
         $this->db->execute(

@@ -177,7 +177,7 @@ class FormsHelper extends BaseHelper
             ]);
 
             // Une cible déjà configurée reste affichable si les droits sur celle-ci ont changé.
-            $params = is_object($space?->params) ? (array) $space->params : ($space?->params ?? []);
+            $params = is_object($space?->params) ? (array) $space->params : ($space->params ?? []);
             $currentTargetId = $params['registration_target_space_id'] ?? null;
             $targetOptions = [['value' => null, 'label' => 'Cet espace']];
             foreach ($this->coreSpaceHelper->getAllSpacesByIds() as $candidate) {

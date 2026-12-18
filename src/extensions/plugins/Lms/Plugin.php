@@ -37,7 +37,7 @@ final class Plugin extends BasePlugin implements IPageComponentProvider, IExtens
     #[Override]
     public function getIconClass(): string { return 'fa-solid fa-graduation-cap'; }
 
-    public function getFrontendEntry(): ?string { return 'src/main.js'; }
+    public function getFrontendEntry(): string { return 'src/main.js'; }
 
     public function coreOnRegisterPageComponents(PageComponentRegistry $registry): void
     {
@@ -56,7 +56,7 @@ final class Plugin extends BasePlugin implements IPageComponentProvider, IExtens
     }
 
     #[Override]
-    public function coreOnRegisterAclPermissions(): ?BasePermissions
+    public function coreOnRegisterAclPermissions(): BasePermissions
     {
         return new Permissions($this);
     }
@@ -77,7 +77,7 @@ final class Plugin extends BasePlugin implements IPageComponentProvider, IExtens
      * valeur provisoire qui serait persistée à tort.
      */
     #[Override]
-    public function coreRegisterConfigForm(): ?Form
+    public function coreRegisterConfigForm(): Form
     {
         return new Form($this, [
             'id' => 'lms.config',
@@ -96,7 +96,7 @@ final class Plugin extends BasePlugin implements IPageComponentProvider, IExtens
 
     /** La vue est compilée et enregistrée par le bundle Vue de l’extension. */
     #[Override]
-    public function getConfigViewComponentName(): ?string
+    public function getConfigViewComponentName(): string
     {
         return 'lms/config';
     }

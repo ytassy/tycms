@@ -31,7 +31,7 @@ final class DiagramShortCode
 
     public static function getDefaultOptions(?object $params = null): array
     {
-        $get = static fn(string $name, string $fallback): string => (string) ($params?->$name ?? $fallback);
+        $get = static fn(string $name, string $fallback): string => (string) ($params->$name ?? $fallback);
 
         $width = strtolower(trim($get('mermaid_default_width', '95%')));
         $align = strtolower(trim($get('mermaid_default_align', 'center')));

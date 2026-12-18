@@ -26,7 +26,7 @@ final class SqlAccessToken extends BaseHelper
 
     public function isConfigured(): bool
     {
-        return trim((string) ($this->app->getConf()->dataviz_sql_token ?? '')) !== '';
+        return trim((string) $this->app->getConf()->dataviz_sql_token) !== '';
     }
 
     public function isValid(?string $provided): bool
@@ -95,7 +95,7 @@ final class SqlAccessToken extends BaseHelper
 
     private function expectedToken(): string
     {
-        return trim((string) ($this->app->getConf()->dataviz_sql_token ?? ''));
+        return trim((string) $this->app->getConf()->dataviz_sql_token);
     }
 
     private function tokenHash(): string

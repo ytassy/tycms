@@ -96,10 +96,6 @@ final class CaptchaController extends BaseController
     {
         $provider = $this->app->getOrAddSharedExtensionsClass(PowCaptchaProvider::class);
 
-        if (!$provider instanceof ICaptchaProvider) {
-            throw new CaptchaException('captcha_unavailable');
-        }
-
         return $provider;
     }
 

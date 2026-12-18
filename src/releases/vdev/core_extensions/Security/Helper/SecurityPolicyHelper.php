@@ -53,7 +53,6 @@ class SecurityPolicyHelper extends BaseHelper
         if ($this->app->getRoute() === null) return [];
 
         $space = $this->coreSpaceHelper->getCurrentSpace();
-        if ($space === null) return [];
 
         if (!isset($this->formActions[$space->id])) {
             $origins = [];

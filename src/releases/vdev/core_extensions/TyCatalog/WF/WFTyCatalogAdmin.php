@@ -111,7 +111,7 @@ final class WFTyCatalogAdmin extends BaseWF
 
         // Space propriétaire réel avant écriture ; il sert de garde pour la
         // mise à jour et de source pour un déplacement.
-        $sourceSpaceId = $catalog?->space_id ?? $currentSpaceId;
+        $sourceSpaceId = $catalog->space_id ?? $currentSpaceId;
         if (!$isRoot) {
             if ($sourceSpaceId !== $currentSpaceId
                 || !$this->coreAclHelper->hasGlobalPermission(Permissions::EDIT, $currentSpaceId)) {
@@ -119,7 +119,7 @@ final class WFTyCatalogAdmin extends BaseWF
             }
         }
 
-        $requestedSpaceId = isset($data->spaceId) && $data->spaceId !== null ? (int) $data->spaceId : null;
+        $requestedSpaceId = isset($data->spaceId) ? (int) $data->spaceId : null;
         $targetSpaceId = $requestedSpaceId ?? $sourceSpaceId;
         if (!$isRoot && $targetSpaceId !== $currentSpaceId) {
             throw new AccessDeniedException();

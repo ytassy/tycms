@@ -11,7 +11,7 @@ final class LanguageCatalogRegistry extends BaseHelper
     /** @var array<string,array{owner:string,source:string,translations:array<string,string>,recommended:bool,description:string}> */
     private array $entries = [];
 
-    /** @param array<string,string> $files Locale => chemin du fichier PHP. */
+    /** @param array<mixed> $files Locale => chemin du fichier PHP. */
     public function registerExtension(string $owner, array $files): void
     {
         // Le français définit les clés de référence de l'extension.

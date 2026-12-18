@@ -55,8 +55,8 @@ class WFRole extends BaseWF
                     'description' => $definition->uiDescription,
                     'required_permissions' => $this->coreAclHelper->getPermissionRequirements()->forPermission($definition->name),
                     'direct_required_permissions' => $definition->requiresPermissions,
-                    'tab' => $definition->uiGroup?->tab ?? 'Extensions',
-                    'group' => $definition->uiGroup?->group ?? $extensionName,
+                    'tab' => $definition->uiGroup->tab ?? 'Extensions',
+                    'group' => $definition->uiGroup->group ?? $extensionName,
                     'manageable_space_ids' => $allowedSpaces,
                 ];
             }

@@ -10,12 +10,12 @@ use Symfony\Component\HtmlSanitizer\Visitor\AttributeSanitizer\AttributeSanitize
  */
 final class WysiwygMediaSourceAttributeSanitizer implements AttributeSanitizerInterface
 {
-    public function getSupportedElements(): ?array
+    public function getSupportedElements(): array
     {
         return ['img', 'iframe', 'video'];
     }
 
-    public function getSupportedAttributes(): ?array
+    public function getSupportedAttributes(): array
     {
         return ['src'];
     }
@@ -26,6 +26,7 @@ final class WysiwygMediaSourceAttributeSanitizer implements AttributeSanitizerIn
             'img' => $this->isRelativeUrl($value) ? $value : null,
             'iframe' => VideoEmbedUrl::normalize($value),
             'video' => str_starts_with($value, '/medias/') ? $value : null,
+            default => null,
         };
     }
 

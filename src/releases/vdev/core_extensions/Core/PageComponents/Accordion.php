@@ -48,12 +48,12 @@ final class Accordion extends CorePageComponent
         return ['mode' => 'bootstrap', 'single_open' => true, 'open_panels' => []];
     }
 
-    public static function getFormVueComponentName(): ?string
+    public static function getFormVueComponentName(): string
     {
         return 'core/accordion';
     }
 
-    public static function getCanvasVueComponentName(): ?string
+    public static function getCanvasVueComponentName(): string
     {
         return 'core/accordion';
     }

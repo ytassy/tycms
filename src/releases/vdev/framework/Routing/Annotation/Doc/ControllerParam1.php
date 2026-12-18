@@ -11,7 +11,7 @@ class ControllerParam1
 	public function __construct(?string $name = null, ?string $description = null,
 		?string $errorUserMessage = null,
 		?bool $required = null, ?string $example = null,
-		?array $schema = null, ?string $schemaFile = null, ?VarType $varType = null)
+		array|string|null $schema = null, ?string $schemaFile = null, ?VarType $varType = null)
 	{
 		if ($schemaFile != null && $schema != null)	
 			throw new TechException('ControllerParam: $schemaFile != null && $schema != null');
@@ -67,7 +67,7 @@ class ControllerParam1
 			// Convert if String
 			if (is_string($schema)) $schema = [ '$ref' => '/' . trim($schema, '/') ];
 
-			if ($this->required == false && $schema != null)
+			if ($this->required == false)
 			{
 				$schema = [
 					"anyOf" => [

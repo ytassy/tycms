@@ -15,7 +15,7 @@ class Mig_1_0_0_p2 extends BaseMigrationVersion
 		$devDomain = $dev ? ('devdomain' . rand(10000,99999) . '.dev') : '';
 
 		return [
-			'main_host' => $dev ? ('localhost:' . $_ENV['DOCKER_HTTP_PORT'] ?? '') : '',
+			'main_host' => $dev ? ('localhost:' . ($_ENV['DOCKER_HTTP_PORT'] ?? '')) : '',
 			'short_description' => '',
 			'description' => '',
 			'timezone' => 'Europe/Paris',

@@ -129,7 +129,7 @@ class ExtensionPackage
                 }
                 $zip->getExternalAttributesIndex($i, $system, $attributes);
                 $mode = ($attributes >> 16) & 0170000;
-                if (!in_array($mode, [0, 0100000, 0040000], true) || ($stat['encryption_method'] ?? 0) !== 0) {
+                if (!in_array($mode, [0, 0100000, 0040000], true) || $stat['encryption_method'] !== 0) {
                     throw new RuntimeException('Lien, fichier spécial ou chiffrement ZIP interdit.');
                 }
                 $directory = str_ends_with($name, '/');

@@ -59,12 +59,12 @@ final class UserForm extends PageComponent
         ];
     }
 
-    public static function getPublicVueComponentName(): ?string
+    public static function getPublicVueComponentName(): string
     {
         return 'form/user-form';
     }
 
-    public function getGeneralForm(PageEditContext $context): ?Form
+    public function getGeneralForm(PageEditContext $context): Form
     {
         $choices = $this->publishedChoices($context->spaceId);
 

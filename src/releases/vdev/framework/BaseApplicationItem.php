@@ -37,8 +37,7 @@ class BaseApplicationItem  implements \JsonSerializable
     public function __construct(BaseApplicationItem|Application $app)
     {
         if ($app instanceof BaseApplicationItem) $this->_app = $app->getApp();
-        else if ($app instanceof Application) $this->_app = $app;
-        else throw new \Exception("Invalid app instance");
+        else $this->_app = $app;
 
         $this->in_dev = $this->_app->getConf()->dev;
         $this->in_debug = $this->_app->getConf()->debug;

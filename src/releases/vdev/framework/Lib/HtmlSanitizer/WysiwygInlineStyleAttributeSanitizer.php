@@ -25,7 +25,7 @@ final class WysiwygInlineStyleAttributeSanitizer implements AttributeSanitizerIn
         return null;
     }
 
-    public function getSupportedAttributes(): ?array
+    public function getSupportedAttributes(): array
     {
         return ['style'];
     }

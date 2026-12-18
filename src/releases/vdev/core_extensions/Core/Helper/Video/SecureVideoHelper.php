@@ -310,6 +310,6 @@ final class SecureVideoHelper extends BaseHelper
     {
         $conf = $this->db->selectOrmOneOrNull(Config::class,
             'SELECT * FROM config WHERE extension = % AND space_id = %', ['plg_core', $spaceId]);
-        return $conf?->params ?? (object) [];
+        return $conf->params ?? (object) [];
     }
 }

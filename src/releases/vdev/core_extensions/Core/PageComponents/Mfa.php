@@ -21,9 +21,9 @@ final class Mfa extends CorePageComponent
 
     public static function getCategory(): string { return 'Authentification'; }
 
-    public static function getFormVueComponentName(): ?string { return 'core/mfa'; }
+    public static function getFormVueComponentName(): string { return 'core/mfa'; }
 
-    public static function getPublicVueComponentName(): ?string { return 'core/mfa'; }
+    public static function getPublicVueComponentName(): string { return 'core/mfa'; }
 
     public static function getDefaultData(): array
     {

@@ -90,13 +90,7 @@ final readonly class DateValue
 
     public function modify(string $modifier): self
     {
-        $value = $this->value->modify($modifier);
-
-        if ($value === false) {
-            throw new \InvalidArgumentException('Modification de date invalide.');
-        }
-
-        return new self($value);
+        return new self($this->value->modify($modifier));
     }
 
     public function startOfDay(): self

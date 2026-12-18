@@ -288,7 +288,7 @@ class WFExtensions extends BaseWF
                 'source_id' => $installation?->source_id,
                 'source_name' => $isCore
                     ? 'Core'
-                    : ($installation?->source_name ?? 'Hors catalogue'),
+                    : ($installation->source_name ?? 'Hors catalogue'),
             ];
         }
 
@@ -604,7 +604,7 @@ class WFExtensions extends BaseWF
         ]);
         if (!$validationResult->isValid()) {
             ExceptionResponse::throwWarning(
-                'La configuration est invalide : ' . ($validationResult->getFirstError()?->message ?? 'valeur non autorisée.'),
+                'La configuration est invalide : ' . ($validationResult->getFirstError()->message ?? 'valeur non autorisée.'),
             );
         }
 

@@ -291,7 +291,7 @@ final class Form extends BaseApplicationItem
 
         $validation = $this->validatePersistedValues((object) $resolvedValues, $context);
         if (!$validation->isValid()) {
-            $message = $validation->getFirstError()?->message ?? 'invalid computed value.';
+            $message = $validation->getFirstError()->message ?? 'invalid computed value.';
             throw new TechException("Computed form values are invalid: $message");
         }
 

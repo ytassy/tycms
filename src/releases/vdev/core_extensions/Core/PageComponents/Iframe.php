@@ -16,7 +16,7 @@ final class Iframe extends CorePageComponent
     public static function getId(): string { return 'core.iframe'; }
     public static function getLabel(): string { return 'Iframe'; }
     public static function getCategory(): string { return 'Médias'; }
-    public static function getCanvasVueComponentName(): ?string { return 'core/iframe'; }
+    public static function getCanvasVueComponentName(): string { return 'core/iframe'; }
 
     public static function getDefaultData(): array
     {
@@ -38,7 +38,7 @@ final class Iframe extends CorePageComponent
         return [['name' => 'title', 'label' => 'Titre accessible', 'type' => 'text', 'localized' => true, 'maxLength' => 200]];
     }
 
-    public function getGeneralForm(PageEditContext $context): ?Form
+    public function getGeneralForm(PageEditContext $context): Form
     {
         $allowed = $this->securityPolicyHelper->forSpace($context->spaceId)->iframeDescription();
 

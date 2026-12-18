@@ -1,16 +1,24 @@
 # Analyse statique du code produit.
-# Le niveau 3 est le garde-fou actuel ; il sera relevé progressivement.
+# Le niveau 4 est le garde-fou actuel ; il sera relevé progressivement.
 parameters:
-    level: 3
+    level: 4
     phpVersion: 80400
     paths:
         - framework
         - core_extensions
         - ../../extensions
+    # Constantes de version fixées au build : ne pas figer leur valeur d'analyse.
+    dynamicConstantNames:
+        - APP_VERSION
+        - APP_VERSION_STRING
     # Fournit APP_ROOT, les constantes de version et la classe Configuration
     # d'analyse sans charger la configuration locale du site.
     bootstrapFiles:
         - ../../tests/bootstrap.php
+    # Le SDK Google Calendar déclare des getters non nullables alors que l'API
+    # renvoie null pour une date sans heure ou sans jour.
+    stubFiles:
+        - ../../tests/Support/PhpStanGoogleCalendar.stub
     ignoreErrors:
         # base.php est inclus dans la portée de la classe Template, via la
         # closure de Template::render() : les helpers protégés y sont valides.

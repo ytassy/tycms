@@ -245,7 +245,7 @@ final class PowCaptchaProvider extends BaseHelper implements ICaptchaProvider
     /**
      * Refuse un contexte non plat, trop long ou contenant une valeur sensible.
      *
-     * @param array<string, mixed> $context
+     * @param array<mixed> $context
      *
      * @throws CaptchaException
      */

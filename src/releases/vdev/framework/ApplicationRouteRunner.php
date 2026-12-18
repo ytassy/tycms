@@ -222,7 +222,6 @@ class ApplicationRouteRunner extends BaseApplicationItem
             ErrorPages::printErrorPageAndExit("Erreur dans l'application", "Une erreur innatendue est survenue. Contactez le Webmaster", 500, $conf, $ex);    
         }
 
-        return null;
     }
 
     private function runController(BaseController $classObject, string $classMethod, array $params)
@@ -230,7 +229,7 @@ class ApplicationRouteRunner extends BaseApplicationItem
        // Vérification de l'existence de la méthode
         if (!method_exists($classObject, $classMethod)) {
             throw new BadMethodCallException(
-                sprintf('La méthode %s::%s() n\'existe pas.', is_object($classObject) ? get_class($classObject) : $classObject, $classMethod)
+                sprintf('La méthode %s::%s() n\'existe pas.', get_class($classObject), $classMethod)
             );
         }
 
@@ -252,11 +251,7 @@ class ApplicationRouteRunner extends BaseApplicationItem
             }
         }
 
-        // Gestion automatique si $classObject est une classe (statique) ou une instance
-        return $reflector->invokeArgs(
-            is_object($classObject) ? $classObject : null, 
-            $argsFiltres
-        );
+        return $reflector->invokeArgs($classObject, $argsFiltres);
     }
 
     public function sendResponse(Response $response)
@@ -303,7 +298,7 @@ class ApplicationRouteRunner extends BaseApplicationItem
                 echo $content;
             }
 
-        } else if ($response instanceof Response) {
+        } else {
             foreach ($response->httpHeaders as $headerName => $headers) {
                 if (is_array($headers)) {
                     foreach ($headers as $header) {
@@ -316,9 +311,6 @@ class ApplicationRouteRunner extends BaseApplicationItem
 
             http_response_code($response->code);
             echo $response->body;
-
-        } else {
-            throw new TechException("Invalid Controller result");
         }
     }
 }

@@ -109,11 +109,11 @@ final class ChartSqlBuilder
         if ($configured === []) {
             $configured = array_map(static fn (array $column): array => [
                 'name' => (string) $column['name'],
-                'label' => (string) ($column['label'] ?? $column['name']),
-                'type' => (string) ($column['type'] ?? 'string'),
+                'label' => (string) $column['label'],
+                'type' => (string) $column['type'],
                 'visible' => true,
-                'align' => ($column['type'] ?? '') === 'number' ? 'right' : 'left',
-                'format' => ($column['type'] ?? '') === 'number' ? 'number' : 'text',
+                'align' => $column['type'] === 'number' ? 'right' : 'left',
+                'format' => $column['type'] === 'number' ? 'number' : 'text',
                 'decimals' => 2,
                 'prefix' => '',
                 'suffix' => '',

@@ -373,13 +373,13 @@ final class AutomationRunExecutor extends BaseHelper
 
         if (!$compiled->isSuccessful() || $compiled->program === null) {
             $diagnostic = $compiled->diagnostics[0] ?? null;
-            $message = $diagnostic?->message ?? 'Compilation échouée.';
+            $message = $diagnostic->message ?? 'Compilation échouée.';
             $this->automationRepository->finishRun(
                 $runId,
                 'failed',
                 null,
                 $message,
-                $diagnostic?->code ?? 'COMPILE_ERROR',
+                $diagnostic->code ?? 'COMPILE_ERROR',
                 $message,
                 0,
                 0,
@@ -392,7 +392,7 @@ final class AutomationRunExecutor extends BaseHelper
                     $runId,
                     (string) $scenario->name,
                     $request->triggerId,
-                    $diagnostic?->code ?? 'COMPILE_ERROR',
+                    $diagnostic->code ?? 'COMPILE_ERROR',
                     $message,
                 );
             }
@@ -528,10 +528,6 @@ final class AutomationRunExecutor extends BaseHelper
     private function eventBufferFor(Application $application): AutomationEventBuffer
     {
         $buffer = $application->getOrAddSharedExtensionsClass(AutomationEventBuffer::class);
-
-        if (!$buffer instanceof AutomationEventBuffer) {
-            throw new \RuntimeException('Le buffer d’événements est indisponible.');
-        }
 
         return $buffer;
     }

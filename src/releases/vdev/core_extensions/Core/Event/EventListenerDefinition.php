@@ -37,7 +37,7 @@ final class EventListenerDefinition
     public readonly bool $critical;
 
     /**
-     * @param list<string> $eventTypes
+     * @param array<mixed> $eventTypes
      * @param class-string<IEventListener> $listenerClass
      */
     public function __construct(
@@ -77,7 +77,7 @@ final class EventListenerDefinition
     }
 
     /**
-     * @param list<string> $eventTypes
+     * @param array<mixed> $eventTypes
      * @return list<string>
      */
     private static function normaliseEventTypes(string $listenerId, array $eventTypes): array

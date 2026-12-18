@@ -31,7 +31,7 @@ pas relancer toute la suite sans nouveau changement ou doute concret.
 ./docker/dev/php.sh releases/vdev/vendor/bin/phpstan analyse --configuration releases/vdev/phpstan.neon --no-progress
 ```
 
-PHPStan est en niveau 3 dans `src/releases/vdev/phpstan.neon` et doit rester vert :
+PHPStan est en niveau 4 dans `src/releases/vdev/phpstan.neon` et doit rester vert :
 son bootstrap reprend celui des tests, sans charger la configuration locale. Les
 seules exceptions sont commentées dans la configuration (accès protégé de la
 template inclus dans `Template`, utilitaire hérité `FileTools`). Élever le niveau

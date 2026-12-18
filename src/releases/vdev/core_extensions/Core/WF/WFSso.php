@@ -241,13 +241,13 @@ final class WFSso extends BaseWF
             $space,
             $this->coreAuthenticationHelper->destination(),
         );
-        $this->mfaPending = (bool) ($result['mfa'] ?? false);
+        $this->mfaPending = (bool) $result['mfa'];
         $this->emailVerificationPending = (bool) ($result['email_verification'] ?? false);
-        $this->outcomeUrl = (string) ($result['url'] ?? '');
+        $this->outcomeUrl = (string) $result['url'];
 
         // Seule une première création reçoit le bienvenue SSO, jamais une simple
         // adhésion. L'envoi passe par la file, après le commit.
-        if ($this->newRegistrationEmail !== null) {
+        if ($this->consumeNewRegistration()) {
             $this->coreJobQueue->enqueue(
                 SendWelcomeMailJobHandler::create(
                     UserWelcomeMailHelper::TEMPLATE_SSO,
@@ -259,6 +259,15 @@ final class WFSso extends BaseWF
         }
 
         return $userId;
+    }
+
+    /** Indique si une inscription SSO vient d’être créée, puis remet le marqueur à zéro. */
+    private function consumeNewRegistration(): bool
+    {
+        $newRegistration = $this->newRegistrationEmail !== null;
+        $this->newRegistrationEmail = null;
+
+        return $newRegistration;
     }
 
     /** @param array<string,mixed> $data @param array<string,mixed> $mapping */
@@ -413,7 +422,7 @@ final class WFSso extends BaseWF
     private function ensureEligible(?object $user, Space $space, bool $allowRegistration): void
     {
         $this->logger->setContext(['space_id' => (int) $space->id, 'user_id' => $user === null ? null : (int) $user->id,
-            'first_name' => $user?->first_name ?? null]);
+            'first_name' => $user->first_name ?? null]);
 
         if ($user === null || (int) $user->blocked !== 0) {
             throw new LogEventException('SSO_ACCOUNT_BLOCKED', 'Compte non autorisé dans cet espace.', 'sso');

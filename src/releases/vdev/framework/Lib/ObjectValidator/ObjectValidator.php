@@ -543,7 +543,7 @@ final class ObjectValidator extends BaseApplicationItem
             $this->validateObject($value, $schema, $references, $path, $depth, $rootData, $errors);
         }
 
-        if (array_key_exists('format', $schema) && $typeIsValid) {
+        if (array_key_exists('format', $schema)) {
             $this->validateFormat($value, $schema, $path, $rootData, $errors);
         }
     }
@@ -828,10 +828,6 @@ final class ObjectValidator extends BaseApplicationItem
                 : ObjectValidatorFormatResult::invalid();
         }
 
-        if (!$result instanceof ObjectValidatorFormatResult) {
-            throw new TechException("ObjectValidator format '$formatName' returned an invalid result.");
-        }
-
         if (!$result->isValid()) {
             $this->addError(
                 $errors,
@@ -917,9 +913,6 @@ final class ObjectValidator extends BaseApplicationItem
     {
         $references = [];
         foreach ($schemas as $name => $schema) {
-            if (!is_string($name)) {
-                $this->invalidSchema('Local schema references must have string names.');
-            }
             $references = $this->addReferences($references, [$name => $schema]);
         }
 
@@ -1031,6 +1024,7 @@ final class ObjectValidator extends BaseApplicationItem
             'number' => $this->isNumber($value),
             'integer' => is_int($value),
             'string' => is_string($value),
+            default => false,
         };
     }
 

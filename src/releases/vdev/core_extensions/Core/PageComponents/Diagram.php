@@ -15,8 +15,8 @@ final class Diagram extends CorePageComponent
     public static function getLabel(): string { return 'Diagramme diagrams.net'; }
     public static function getCategory(): string { return 'Contenu'; }
     public static function getDefaultData(): array { return ['svg' => '', 'alt' => '']; }
-    public static function getFormVueComponentName(): ?string { return 'core/diagram'; }
-    public static function getCanvasVueComponentName(): ?string { return 'core/diagram'; }
+    public static function getFormVueComponentName(): string { return 'core/diagram'; }
+    public static function getCanvasVueComponentName(): string { return 'core/diagram'; }
 
     public static function getPropsSchema(): array
     {

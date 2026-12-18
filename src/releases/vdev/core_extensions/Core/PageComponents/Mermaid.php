@@ -42,12 +42,12 @@ final class Mermaid extends CorePageComponent
         return ['diagram' => "flowchart LR\n    A[Début] --> B[Fin]", 'options' => (object) []];
     }
 
-    public static function getFormVueComponentName(): ?string
+    public static function getFormVueComponentName(): string
     {
         return 'core/mermaid';
     }
 
-    public static function getCanvasVueComponentName(): ?string
+    public static function getCanvasVueComponentName(): string
     {
         return 'core/mermaid';
     }

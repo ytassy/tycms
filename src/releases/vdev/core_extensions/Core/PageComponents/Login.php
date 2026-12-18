@@ -9,7 +9,7 @@ final class Login extends AuthenticationComponent
 {
     public static function getId(): string { return 'core.login'; }
     public static function getLabel(): string { return 'Login'; }
-    public static function getPublicVueComponentName(): ?string { return 'core/authentication'; }
+    public static function getPublicVueComponentName(): string { return 'core/authentication'; }
 
     public static function getDefaultData(): array
     {
@@ -37,7 +37,7 @@ final class Login extends AuthenticationComponent
         ];
     }
 
-    public function getGeneralForm(PageEditContext $context): ?Form
+    public function getGeneralForm(PageEditContext $context): Form
     {
         return (new Form($this))->setId('core.page.login')->setHideSingleSectionTab()
             ->addSection('general', 'Connexion')

@@ -58,7 +58,6 @@ final class WFEmailTemplate extends BaseWF
             $description = $this->coreEmailTemplateHelper->describe($key, $spaceId, $locale);
         } catch (ApplicationException $exception) {
             ExceptionResponse::throwWarning($exception->getMessage());
-            throw $exception;
         }
 
         // L'interface n'ouvre l'édition que si ce compte peut réellement l'enregistrer.
@@ -78,7 +77,6 @@ final class WFEmailTemplate extends BaseWF
             );
         } catch (ApplicationException $exception) {
             ExceptionResponse::throwWarning($exception->getMessage());
-            throw $exception;
         }
 
         $this->emitEmailTemplateEvent(
@@ -263,7 +261,6 @@ final class WFEmailTemplate extends BaseWF
             return $this->coreEmailTemplateHelper->resolveEntry($key, $spaceId);
         } catch (ApplicationException $exception) {
             ExceptionResponse::throwWarning($exception->getMessage());
-            throw $exception;
         }
     }
 

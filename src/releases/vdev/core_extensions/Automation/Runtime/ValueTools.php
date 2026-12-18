@@ -77,10 +77,6 @@ final class ValueTools
             }
 
             foreach ($value as $key => $item) {
-                if (!is_int($key) && !is_string($key)) {
-                    throw self::error(DiagnosticCode::INVALID_VALUE, 'Clé de tableau invalide.', $span);
-                }
-
                 self::assertSafe($item, $limits, $span, $depth + 1);
             }
 

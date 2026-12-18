@@ -50,12 +50,12 @@ final class Image extends CorePageComponent
         return ['src' => '', 'alt' => '', 'click_action' => 'none'];
     }
 
-    public static function getFormVueComponentName(): ?string
+    public static function getFormVueComponentName(): string
     {
         return 'core/image';
     }
 
-    public static function getCanvasVueComponentName(): ?string
+    public static function getCanvasVueComponentName(): string
     {
         return 'core/image';
     }

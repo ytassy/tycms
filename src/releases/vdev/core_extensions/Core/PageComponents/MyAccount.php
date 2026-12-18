@@ -9,8 +9,8 @@ final class MyAccount extends CorePageComponent
     public static function getId(): string { return 'core.my-account'; }
     public static function getLabel(): string { return 'Mon compte'; }
     public static function getCategory(): string { return 'Authentification'; }
-    public static function getFormVueComponentName(): ?string { return 'core/my-account'; }
-    public static function getPublicVueComponentName(): ?string { return 'core/my-account'; }
+    public static function getFormVueComponentName(): string { return 'core/my-account'; }
+    public static function getPublicVueComponentName(): string { return 'core/my-account'; }
 
     public static function getDefaultData(): array
     {

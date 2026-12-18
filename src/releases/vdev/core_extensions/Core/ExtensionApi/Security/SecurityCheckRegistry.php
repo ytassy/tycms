@@ -21,9 +21,6 @@ final class SecurityCheckRegistry extends BaseHelper
     /** @var array<string, ISecurityCheck> */
     private array $checks = [];
 
-    /** @var array<string, string> */
-    private array $owners = [];
-
     /**
      * Enregistre un contrôle sous un identifiant stable.
      *
@@ -40,7 +37,6 @@ final class SecurityCheckRegistry extends BaseHelper
         }
 
         $this->checks[$id] = $check;
-        $this->owners[$id] = $owner;
     }
 
     /** @return array<string, ISecurityCheck> */
@@ -77,12 +73,8 @@ final class SecurityCheckRegistry extends BaseHelper
                 $group = 'Autres';
             }
 
-            foreach ($findings as $finding) {
-                if (!$finding instanceof SecurityFinding) {
-                    continue;
-                }
-
-                $groups[$group][] = $finding->toArray() + ['statusRank' => $finding->rank()];
+        foreach ($findings as $finding) {
+            $groups[$group][] = $finding->toArray() + ['statusRank' => $finding->rank()];
             }
         }
 
@@ -113,7 +105,7 @@ final class SecurityCheckRegistry extends BaseHelper
             }
 
             $presented[] = [
-                'id' => strtolower((string) preg_replace('/[^a-z0-9]+/i', '-', $label) ?? $label),
+                'id' => strtolower((string) (preg_replace('/[^a-z0-9]+/i', '-', $label) ?? $label)),
                 'label' => $label,
                 // Le rang de tri sert au client ; il n'est pas un statut.
                 'findings' => array_map(

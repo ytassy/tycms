@@ -44,7 +44,7 @@ final class SqlFormOptionsProvider extends BaseApplicationItem implements FormOp
             ? ($this->parameters)($context)
             : $this->parameters;
 
-        if (!is_array($parameters) || !array_is_list($parameters)) {
+        if (!array_is_list($parameters)) {
             throw new TechException('SQL form option parameters must be a list.');
         }
 

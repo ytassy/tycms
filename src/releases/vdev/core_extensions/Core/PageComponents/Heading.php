@@ -43,7 +43,7 @@ final class Heading extends CorePageComponent
         return ['level' => 2, 'text' => ''];
     }
 
-    public static function getCanvasVueComponentName(): ?string
+    public static function getCanvasVueComponentName(): string
     {
         return 'core/heading';
     }
@@ -59,7 +59,7 @@ final class Heading extends CorePageComponent
         return clone $data;
     }
 
-    public function getGeneralForm(PageEditContext $context): ?Form
+    public function getGeneralForm(PageEditContext $context): Form
     {
         return (new Form($this))->setId('core.page.heading')->setHideSingleSectionTab()
             ->addSection('general', 'Général')

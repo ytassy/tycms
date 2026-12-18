@@ -53,7 +53,7 @@ final class LogReader
         $state = $cursor === null ? $this->snapshot($filters) : $this->decode($cursor, $filters);
         $entries = [];
         $responseBytes = 0;
-        while (count($entries) < 100 && $this->budget > 0) {
+        while (count($entries) < 100) {
             $heads = [];
             foreach ($state['positions'] as $level => &$position) {
                 if (!isset($position['head'])) $position['head'] = $this->next($level, $position, $filters);

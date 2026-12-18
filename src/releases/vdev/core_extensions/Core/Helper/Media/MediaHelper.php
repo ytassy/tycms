@@ -371,7 +371,7 @@ class MediaHelper extends BaseHelper
     /** @return list<string> */
     public function getAllowedExtensions(): array
     {
-        return $this->normalizeExtensionList($this->app->getConf()->media_allowed_extensions ?? []);
+        return $this->normalizeExtensionList($this->app->getConf()->media_allowed_extensions);
     }
 
     /**
@@ -389,7 +389,7 @@ class MediaHelper extends BaseHelper
      */
     public function getRootOnlyExtensions(): array
     {
-        $rootOnly = $this->normalizeExtensionList($this->app->getConf()->media_root_only_extensions ?? []);
+        $rootOnly = $this->normalizeExtensionList($this->app->getConf()->media_root_only_extensions);
 
         return array_values(array_intersect($rootOnly, $this->getAllowedExtensions()));
     }
@@ -429,8 +429,8 @@ class MediaHelper extends BaseHelper
 
     public function getMaxUploadSize(): int
     {
-        $size = $this->app->getConf()->media_max_upload_size ?? 0;
-        return is_int($size) && $size > 0 ? $size : 25 * 1024 * 1024;
+        $size = $this->app->getConf()->media_max_upload_size;
+        return $size > 0 ? $size : 25 * 1024 * 1024;
     }
 
     /** @return list<string> */
@@ -648,7 +648,7 @@ class MediaHelper extends BaseHelper
     private function getPublicUrl(Space $space, string $relativePath): string
     {
         $segments = array_map('rawurlencode', explode('/', $relativePath));
-        return '/medias/' . rawurlencode($space->medias_dir) . ($segments === [] ? '' : '/' . implode('/', $segments));
+        return '/medias/' . rawurlencode($space->medias_dir) . '/' . implode('/', $segments);
     }
 
     private function joinRelativePath(string $parentPath, string $name): string

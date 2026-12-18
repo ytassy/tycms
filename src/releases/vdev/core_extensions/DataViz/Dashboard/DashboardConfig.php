@@ -91,10 +91,6 @@ final class DashboardConfig
             $tabs[] = ['id' => $id, 'title' => $title];
         }
 
-        if ($tabs === []) {
-            throw new InvalidArgumentException('Un dashboard doit avoir au moins un onglet.');
-        }
-
         return $tabs;
     }
 

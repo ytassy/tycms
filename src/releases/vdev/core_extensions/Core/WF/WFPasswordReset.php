@@ -137,7 +137,7 @@ class WFPasswordReset extends BaseWF
 
         // Un autre espace ne peut pas contourner la politique du propriétaire du compte.
         $owner = $this->coreSpaceHelper->getAllSpacesByIds()[(int) $user->space_id] ?? null;
-        $params = (array) ($owner?->params ?? []);
+        $params = (array) ($owner->params ?? []);
 
         return in_array($params['sso_allow_reset_local_password'] ?? false, [true, 1], true);
     }

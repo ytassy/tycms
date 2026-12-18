@@ -49,7 +49,7 @@ final class QueueWorkerController extends BaseController
         $guard = $this->getSharedExtensionsClass(TokenGuard::class);
         $guard->assert(
             $this->request,
-            (string) ($conf->job_worker_token ?? ''),
+            (string) $conf->job_worker_token,
             'job_worker_token',
             'file de jobs',
             'JOB_WORKER',

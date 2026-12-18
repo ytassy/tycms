@@ -157,11 +157,11 @@ final class MfaTelegramSettingsHelper extends BaseHelper
         $botId = $result === null ? 0 : (int) ($result['id'] ?? 0);
         $username = $result === null ? '' : trim((string) ($result['username'] ?? ''));
 
-        if (($me['ok'] ?? false) !== true || $botId <= 0
+        if ($me['ok'] !== true || $botId <= 0
             || preg_match('/\A[A-Za-z0-9_]{5,32}\z/D', $username) !== 1) {
             $this->logWarning('Validation du bot Telegram impossible.', [
                 'method' => 'getMe',
-                'error_code' => (int) ($me['error_code'] ?? 0),
+                'error_code' => (int) $me['error_code'],
             ], 'MFA_TELEGRAM_BOT_INVALID', 'mfa');
             throw new RuntimeException('Le jeton du bot Telegram n’a pas pu être validé.');
         }
@@ -170,10 +170,10 @@ final class MfaTelegramSettingsHelper extends BaseHelper
         $dropPending = $previousBotId === 0 || $previousBotId !== $botId;
         $deleted = $this->coreTelegramBotClient->deleteWebhook($token, $dropPending);
 
-        if (($deleted['ok'] ?? false) !== true) {
+        if ($deleted['ok'] !== true) {
             $this->logWarning('Préparation du bot Telegram impossible.', [
                 'method' => 'deleteWebhook',
-                'error_code' => (int) ($deleted['error_code'] ?? 0),
+                'error_code' => (int) $deleted['error_code'],
             ], 'MFA_TELEGRAM_WEBHOOK_CLEAR_FAILED', 'mfa');
             throw new RuntimeException('Le bot Telegram n’a pas pu être préparé pour la relève périodique.');
         }

@@ -41,15 +41,18 @@ final class DatasetParameter
     private const MAX_STRING_LENGTH = 1000;
     private const MAX_LIST_ITEMS = 100;
 
+    /** @var list<array{value: string|int|float|bool, label: string}> */
+    public readonly array $choices;
+
     /**
-     * @param list<array{value: string|int|float|bool, label: string}> $choices
+     * @param array<mixed> $choices
      */
     public function __construct(
         public readonly string $name,
         public readonly string $label,
         public readonly string $type = self::TYPE_STRING,
         public readonly mixed $default = null,
-        public readonly array $choices = [],
+        array $choices = [],
     ) {
         if (preg_match(self::NAME_PATTERN, $name) !== 1) {
             throw new InvalidArgumentException('Nom de paramètre invalide : ' . $name);
@@ -67,7 +70,7 @@ final class DatasetParameter
             throw new InvalidArgumentException('Type de paramètre inconnu : ' . $type);
         }
 
-        $this->assertChoicesAreValid();
+        $this->choices = $this->validateChoices($choices);
 
         // Une valeur par défaut invalide ou vide doit être refusée au
         // chargement du dataset, pas au moment où un dashboard l’utilise.
@@ -344,27 +347,32 @@ final class DatasetParameter
         return sprintf('%.17g', $value);
     }
 
-    private function assertChoicesAreValid(): void
+    /**
+     * @param array<mixed> $choices
+     * @return list<array{value: string|int|float|bool, label: string}>
+     */
+    private function validateChoices(array $choices): array
     {
         if ($this->type !== self::TYPE_SELECT) {
-            if ($this->choices !== []) {
+            if ($choices !== []) {
                 throw new InvalidArgumentException('Seul un paramètre de type select accepte des choix.');
             }
 
-            return;
+            return [];
         }
 
-        if ($this->choices === []) {
+        if ($choices === []) {
             throw new InvalidArgumentException('Un paramètre select doit déclarer des choix.');
         }
 
-        if (count($this->choices) > 100) {
+        if (count($choices) > 100) {
             throw new InvalidArgumentException('Trop de choix pour « ' . $this->name . ' ».');
         }
 
         $seen = [];
+        $validated = [];
 
-        foreach ($this->choices as $choice) {
+        foreach ($choices as $choice) {
             if (!is_array($choice)
                 || !array_key_exists('value', $choice)
                 || !is_scalar($choice['value'])
@@ -381,6 +389,9 @@ final class DatasetParameter
             }
 
             $seen[$key] = true;
+            $validated[] = ['value' => $choice['value'], 'label' => $choice['label']];
         }
+
+        return $validated;
     }
 }

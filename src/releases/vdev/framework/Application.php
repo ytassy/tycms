@@ -122,9 +122,10 @@ class Application
 
     public function getMediasRoot(): string
     {
-        // Existing local configuration.php files may not declare this new option.
-        $root = $this->conf->medias_root ?? APP_ROOT . '/public/medias';
-        if (!is_string($root) || trim($root) === '') {
+        // Une ancienne configuration locale peut ne pas déclarer cette option.
+        $confVars = get_object_vars($this->conf);
+        $root = array_key_exists('medias_root', $confVars) ? $this->conf->medias_root : APP_ROOT . '/public/medias';
+        if (trim($root) === '') {
             throw new TechException('The configured media root must be a non-empty path.');
         }
 
@@ -484,10 +485,6 @@ class Application
             $this->sharedExtensionsClasses[$classeName] = $obj;
         }
         
-        if ($obj instanceof BaseApplicationItem == false) {
-            throw new TechException("$classeName is not a BaseApplicationItem.");
-        }
-
         return $obj;
     }
 

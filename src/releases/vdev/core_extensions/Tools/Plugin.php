@@ -4,7 +4,6 @@ namespace YTassy\Tycms\CoreExts\Tools;
 
 use Override;
 use YTassy\Tycms\Extensions\BasePlugin;
-use YTassy\Tycms\Lib\Forms\Form;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\BasePermissions;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\IExtensionEvents;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Menu\MenuItemDef;
@@ -62,19 +61,7 @@ class Plugin extends BasePlugin implements IExtensionEvents
         return [];
     }
 
-    public function coreRegisterConfigForm(): ?Form {
+    public function coreRegisterConfigForm(): null {
         return null;
-
-        return new Form($this, [
-            'id' => 'plugin.core_tools.config',
-            'version' => 1,
-            'sections' => [[
-                'id' => 'general',
-                'label' => 'Général',
-                'fields' => [
-                    //
-                ],
-            ]],
-        ]);
     }
 }

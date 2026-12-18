@@ -34,9 +34,9 @@ final class Audio extends CorePageComponent
     }
 
     public static function getDefaultData(): array { return ['src' => '', 'audio_style' => (object) []]; }
-    public static function getFormVueComponentName(): ?string { return 'core/audio'; }
-    public static function getCanvasVueComponentName(): ?string { return 'core/audio'; }
-    public static function getPublicVueComponentName(): ?string { return 'core/audio'; }
+    public static function getFormVueComponentName(): string { return 'core/audio'; }
+    public static function getCanvasVueComponentName(): string { return 'core/audio'; }
+    public static function getPublicVueComponentName(): string { return 'core/audio'; }
 
     public function normalizeData(object $data, PageNormalizationContext $context): object
     {

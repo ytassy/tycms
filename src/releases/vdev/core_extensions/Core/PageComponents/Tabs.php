@@ -44,12 +44,12 @@ final class Tabs extends CorePageComponent
         return ['mode' => 'bootstrap'];
     }
 
-    public static function getFormVueComponentName(): ?string
+    public static function getFormVueComponentName(): string
     {
         return 'core/tabs';
     }
 
-    public static function getCanvasVueComponentName(): ?string
+    public static function getCanvasVueComponentName(): string
     {
         return 'core/tabs';
     }

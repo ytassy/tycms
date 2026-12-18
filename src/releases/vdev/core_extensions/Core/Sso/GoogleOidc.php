@@ -25,7 +25,7 @@ final class GoogleOidc
         $this->clientId = $config['client_id'] ?? '';
         $redirectUris = $config['redirect_uris'] ?? [$config['redirect_uri'] ?? null];
         $this->hostedDomain = $config['hosted_domain'] ?? null;
-        if (($config['driver'] ?? null) !== 'google' || !is_string($this->clientId)
+        if (($config['driver'] ?? null) !== 'google'
             || $this->clientId === '' || !is_array($redirectUris)
             || (int) ($provider->secret_key_version ?? 0) !== 1
             || !is_string($provider->secret_data) || $provider->secret_data === '') {

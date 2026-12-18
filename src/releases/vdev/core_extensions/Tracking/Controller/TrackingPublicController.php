@@ -91,7 +91,7 @@ final class TrackingPublicController extends BaseController
 
     private function deleteVisitorCookies(): void
     {
-        foreach (array_keys((array) ($this->request?->cookies ?? [])) as $name) {
+        foreach (array_keys((array) ($this->request->cookies ?? [])) as $name) {
             if (is_string($name) && preg_match('/^ty_vid_\d+$/D', $name) === 1) {
                 $this->setCookie($name, '', time() - 3600);
             }
@@ -103,7 +103,7 @@ final class TrackingPublicController extends BaseController
         setcookie($name, $value, [
             'expires' => $expires,
             'path' => '/',
-            'secure' => (bool) ($this->request?->is_https ?? false),
+            'secure' => (bool) ($this->request->is_https ?? false),
             'httponly' => true,
             'samesite' => 'Lax',
         ]);

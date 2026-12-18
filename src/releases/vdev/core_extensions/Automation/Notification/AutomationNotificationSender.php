@@ -289,6 +289,7 @@ final class AutomationNotificationSender extends BaseHelper
             'telegram' => new TelegramChannel($profile['token'], $profile['chat_id']),
             'slack' => new SlackChannel($profile['webhook']),
             'discord' => new DiscordChannel($profile['webhook']),
+            default => throw new \InvalidArgumentException('Canal de notification inconnu : ' . $provider),
         };
     }
 

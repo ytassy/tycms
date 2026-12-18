@@ -52,12 +52,12 @@ final class FileList extends CorePageComponent
         return ['folder' => null, 'compact' => false, 'show_date' => true, 'show_size' => true, 'show_thumbnails' => false, 'show_open' => true, 'show_download' => true, 'sort_1' => 'name', 'direction_1' => 'asc', 'first_1' => '', 'sort_2' => 'name', 'direction_2' => 'asc', 'first_2' => ''];
     }
 
-    public static function getFormVueComponentName(): ?string
+    public static function getFormVueComponentName(): string
     {
         return 'core/file-list';
     }
 
-    public static function getCanvasVueComponentName(): ?string
+    public static function getCanvasVueComponentName(): string
     {
         return 'core/file-list';
     }

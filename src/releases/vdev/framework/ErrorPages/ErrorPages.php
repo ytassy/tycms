@@ -249,7 +249,7 @@ class ErrorPages
                                 <div class="exception-trace-head">
                                     <span class="exception-trace-call">
                                         #<?= $total - $index ?> 
-                                        <?= HtmlTools::escape(($step['class'] ?? '') . ($step['type'] ?? '') . ($step['function'] ?? '')) ?>()
+                                        <?= HtmlTools::escape(($step['class'] ?? '') . ($step['type'] ?? '') . $step['function']) ?>()
                                     </span>
                                 </div>
                                 <?php if (isset($step['file'])): ?>

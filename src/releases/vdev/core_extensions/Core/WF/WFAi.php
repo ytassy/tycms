@@ -90,7 +90,7 @@ class WFAi extends BaseWF
         $provider = $this->adminProvider($providerId);
         $space = $this->adminSpace($provider->space_id);
         foreach ($this->models($space) as $selection) {
-            if (($selection['provider_id'] ?? null) === $providerId) {
+            if ($selection['provider_id'] === $providerId) {
                 ExceptionResponse::throwWarning('Ce fournisseur est encore sélectionné dans l’espace.');
             }
         }
@@ -313,7 +313,7 @@ class WFAi extends BaseWF
     {
         $name = trim((string) ($data->name ?? ''));
         if ($name === '' || strlen($name) > 150) ExceptionResponse::throwWarning('Nom de fournisseur IA invalide.');
-        $baseUrl = trim((string) ($data->base_url ?? $existing?->base_url ?? ''));
+        $baseUrl = trim((string) ($data->base_url ?? $existing->base_url ?? ''));
         $baseUrl = $baseUrl === '' ? match ($type) {
             'openai' => 'https://api.openai.com/v1',
             'openrouter' => 'https://openrouter.ai/api/v1',
@@ -336,7 +336,7 @@ class WFAi extends BaseWF
         if ($key === '' && $existing === null) ExceptionResponse::throwWarning('La clé API est obligatoire.');
         $secret = $key === '' ? $existing->secret_data : $this->coreCryptHelper->encrypt($key, 'ai-provider-key:v1');
         return ['space_id' => $spaceId, 'name' => $name, 'type' => $type, 'base_url' => $baseUrl,
-            'enabled' => (int) ($data->enabled ?? $existing?->enabled ?? false),
+            'enabled' => (int) ($data->enabled ?? $existing->enabled ?? false),
             'config' => json_encode($config, JSON_THROW_ON_ERROR), 'secret_data' => $secret];
     }
 

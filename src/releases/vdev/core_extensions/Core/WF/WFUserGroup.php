@@ -427,7 +427,7 @@ class WFUserGroup extends BaseWF
         return [
             'id' => $group->id,
             'space_id' => $group->space_id,
-            'space_title' => $this->coreSpaceHelper->getSpace($group->space_id)?->title ?? '',
+            'space_title' => $this->coreSpaceHelper->getSpace($group->space_id)->title ?? '',
             'parent_id' => $group->parent_id,
             'name' => $group->name,
             'description' => $group->description,

@@ -38,7 +38,7 @@ final class TyCatalogPublicHelper extends BaseHelper
             'SELECT COUNT(*) AS total FROM ty_catalog_catalog_links WHERE catalog_id = %',
             [$catalog->id],
         );
-        $total = (int) ($totalRow?->total ?? 0);
+        $total = (int) ($totalRow->total ?? 0);
 
         $links = $this->db->selectOrm(
             CatalogLink::class,
@@ -67,7 +67,7 @@ final class TyCatalogPublicHelper extends BaseHelper
              WHERE extension.catalog_id = % AND ' . $distributable,
             [$catalog->id],
         );
-        $total = (int) ($totalRow?->total ?? 0);
+        $total = (int) ($totalRow->total ?? 0);
 
         $extensions = $this->db->selectOrm(
             CatalogExtension::class,

@@ -98,7 +98,7 @@ final class PublicUrlGuard
 
         $port = isset($parts['port']) ? (int) $parts['port'] : (self::DEFAULT_PORTS[$scheme] ?? 0);
 
-        if ($port < 1 || $port > 65535) {
+        if ($port < 1) {
             throw new PublicUrlException('invalid_config');
         }
 

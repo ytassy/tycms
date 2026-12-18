@@ -32,7 +32,7 @@ final class ArchiveInspector
                 $name = $stat['name'];
                 $normalized = rtrim($name, '/');
                 $parts = explode('/', $normalized);
-                if (!is_int($stat['size']) || $stat['size'] < 0 || $stat['size'] > 1073741824) {
+                if ($stat['size'] < 0 || $stat['size'] > 1073741824) {
                     throw new RuntimeException('Taille décompressée déclarée invalide dans le ZIP.');
                 }
                 $total += $stat['size'];
@@ -42,7 +42,7 @@ final class ArchiveInspector
                     || preg_match('/[\x00-\x1f\x7f:]/', $name) || in_array('', $parts, true)
                     || in_array('..', $parts, true) || in_array('.', $parts, true)
                     || array_key_exists($normalized, $files) || !in_array($mode, [0, 0100000, 0040000], true)
-                    || $total > 1073741824 || ($stat['encryption_method'] ?? 0) !== 0
+                    || $total > 1073741824 || $stat['encryption_method'] !== 0
                     || $nameBytes > 16777216 || count($parts) > 64
                     || ($mode === 0040000 && !str_ends_with($name, '/'))
                     || ($mode === 0100000 && str_ends_with($name, '/'))) {

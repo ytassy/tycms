@@ -62,15 +62,6 @@ final class WFPageButton extends BaseWF
 
         $space = $this->coreSpaceHelper->getCurrentSpace();
 
-        if ($space === null) {
-            return $this->reject(
-                'Action indisponible.',
-                'AUTOMATION_PAGE_BUTTON_SPACE',
-                [],
-                'Bouton de page #' . $pageId . ' : Space courant indisponible.',
-            );
-        }
-
         $spaceId = (int) $space->id;
         $page = $this->corePageHelper->getPage($pageId);
 
@@ -89,12 +80,12 @@ final class WFPageButton extends BaseWF
         }
 
         $node = PageDocument::findNode($page->data, $nodeId);
-        $props = is_object($node?->props ?? null) ? $node->props : null;
-        $scenarioKey = $props?->automation_scenario_key ?? null;
+        $props = is_object($node->props ?? null) ? $node->props : null;
+        $scenarioKey = $props->automation_scenario_key ?? null;
 
         if ($node === null
             || (string) ($node->type ?? '') !== 'core.button'
-            || (string) ($props?->button_action ?? '') !== 'automation'
+            || (string) ($props->button_action ?? '') !== 'automation'
             || !is_string($scenarioKey)) {
             return $this->reject(
                 'Action indisponible.',

@@ -606,7 +606,7 @@ final class ExtensionInstaller extends BaseHelper
 
             try {
                 // TOKEN_PARSE active le parseur : aucune fonction n'est appelée.
-                token_get_all($contents, TOKEN_PARSE);
+                $tokens = token_get_all($contents, TOKEN_PARSE);
             } catch (\ParseError) {
                 throw new RuntimeException('Fichier PHP invalide dans le paquet : ' . $file->getFilename());
             }

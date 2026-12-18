@@ -78,10 +78,6 @@ final class DatasetDefinition
 
         $names = [];
         foreach ($columns as $column) {
-            if (!$column instanceof DatasetColumn) {
-                throw new TechException('Colonne de dataset invalide pour « ' . $id . ' ».');
-            }
-
             if (isset($names[$column->name])) {
                 throw new TechException('Colonne de dataset en double : ' . $column->name);
             }
@@ -97,10 +93,6 @@ final class DatasetDefinition
 
         $parameterNames = [];
         foreach ($parameters as $parameter) {
-            if (!$parameter instanceof DatasetParameter) {
-                throw new TechException('Paramètre de dataset invalide pour « ' . $id . ' ».');
-            }
-
             if (isset($parameterNames[$parameter->name])) {
                 throw new TechException('Paramètre de dataset en double : ' . $parameter->name);
             }

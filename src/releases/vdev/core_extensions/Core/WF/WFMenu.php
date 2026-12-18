@@ -88,7 +88,7 @@ class WFMenu extends BaseWF
         $values = $menu === null ? [] : get_object_vars($menu);
 
         if ($menu !== null) {
-            $values['space_title'] = $this->coreSpaceHelper->getSpace($menu->space_id)?->title
+            $values['space_title'] = $this->coreSpaceHelper->getSpace($menu->space_id)->title
                 ?? ('Espace #' . $menu->space_id);
         }
 
@@ -482,7 +482,7 @@ class WFMenu extends BaseWF
         $form = $this->coreMenuFormsHelper->getMenuForm($menu);
         $validation = $form->validateSubmittedValues($data);
         if (!$validation->isValid()) {
-            $message = $validation->getFirstError()?->message ?? 'valeur non autorisée.';
+            $message = $validation->getFirstError()->message ?? 'valeur non autorisée.';
             ExceptionResponse::throwWarning('Les données du menu sont invalides : ' . $message);
         }
 
@@ -524,18 +524,18 @@ class WFMenu extends BaseWF
     {
         $data = $this->validateMenuItemFormData($data, $menu, $item);
 
-        $title = trim((string) ($data->title ?? $item?->title ?? ''));
+        $title = trim((string) ($data->title ?? $item->title ?? ''));
         if ($title === '') {
             ExceptionResponse::throwWarning('Le titre du menu est obligatoire.');
         }
 
-        $extension = trim((string) ($data->extension ?? $item?->extension ?? ''));
-        $type = trim((string) ($data->type ?? $item?->type ?? ''));
+        $extension = trim((string) ($data->extension ?? $item->extension ?? ''));
+        $type = trim((string) ($data->type ?? $item->type ?? ''));
         if (!isset($this->coreMenuRouteHelper->getAllMenusDef()[$extension . '__' . $type])) {
             ExceptionResponse::throwWarning('Type d\'élément de menu invalide.');
         }
 
-        $parentId = $this->normalizeNullableId($data->parent_id ?? $item?->parent_id ?? null);
+        $parentId = $this->normalizeNullableId($data->parent_id ?? $item->parent_id ?? null);
         if ($parentId !== null) {
             $parent = $this->coreMenuAdminHelper->getItem($parentId);
             if ($parent === null || $parent->menu_id !== $menu->id) {
@@ -547,17 +547,17 @@ class WFMenu extends BaseWF
             }
         }
 
-        $status = filter_var($data->status ?? $item?->status ?? 1, FILTER_VALIDATE_INT);
+        $status = filter_var($data->status ?? $item->status ?? 1, FILTER_VALIDATE_INT);
         if ($status === false || !in_array($status, [1, 0, -1, -2], true)) {
             ExceptionResponse::throwWarning('Statut de menu invalide.');
         }
 
-        $params = $data->params ?? $item?->params ?? [];
+        $params = $data->params ?? $item->params ?? [];
         if (!is_array($params) && !is_object($params)) {
             ExceptionResponse::throwWarning('Les paramètres de l\'élément doivent être un objet ou un tableau JSON.');
         }
 
-        $metaRobots = trim((string) ($data->meta_robots ?? $item?->meta_robots ?? 'index, follow'));
+        $metaRobots = trim((string) ($data->meta_robots ?? $item->meta_robots ?? 'index, follow'));
         if (!in_array($metaRobots, ['index, follow', 'noindex, follow', 'index, nofollow', 'noindex, nofollow'], true)) {
             ExceptionResponse::throwWarning('Valeur Meta robots invalide.');
         }
@@ -569,15 +569,15 @@ class WFMenu extends BaseWF
             'type' => $type,
             'params' => $params,
             'title' => $title,
-            'alias' => trim((string) ($data->alias ?? $item?->alias ?? '')),
-            'css' => trim((string) ($data->css ?? $item?->css ?? '')),
-            'icon' => trim((string) ($data->icon ?? $item?->icon ?? '')),
-            'display_in_menu' => (bool) ($data->display_in_menu ?? $item?->display_in_menu ?? true),
-            'browser_title' => trim((string) ($data->browser_title ?? $item?->browser_title ?? '')),
-            'meta_description' => trim((string) ($data->meta_description ?? $item?->meta_description ?? '')),
+            'alias' => trim((string) ($data->alias ?? $item->alias ?? '')),
+            'css' => trim((string) ($data->css ?? $item->css ?? '')),
+            'icon' => trim((string) ($data->icon ?? $item->icon ?? '')),
+            'display_in_menu' => (bool) ($data->display_in_menu ?? $item->display_in_menu ?? true),
+            'browser_title' => trim((string) ($data->browser_title ?? $item->browser_title ?? '')),
+            'meta_description' => trim((string) ($data->meta_description ?? $item->meta_description ?? '')),
             'meta_robots' => $metaRobots,
-            'page_title' => trim((string) ($data->page_title ?? $item?->page_title ?? '')),
-            'access_role_id' => $this->normalizeNullableId($data->access_role_id ?? $item?->access_role_id ?? null),
+            'page_title' => trim((string) ($data->page_title ?? $item->page_title ?? '')),
+            'access_role_id' => $this->normalizeNullableId($data->access_role_id ?? $item->access_role_id ?? null),
         ];
     }
 
@@ -594,7 +594,7 @@ class WFMenu extends BaseWF
         $form = $this->coreMenuFormsHelper->getMenuItemForm($menu, $item);
         $validation = $form->validateSubmittedValues((object) $baseValues);
         if (!$validation->isValid()) {
-            $message = $validation->getFirstError()?->message ?? 'valeur non autorisée.';
+            $message = $validation->getFirstError()->message ?? 'valeur non autorisée.';
             ExceptionResponse::throwWarning('Les données de l\'élément de menu sont invalides : ' . $message);
         }
 
@@ -616,7 +616,7 @@ class WFMenu extends BaseWF
 
             $paramsValidation = $paramsForm->validateSubmittedValues($params);
             if (!$paramsValidation->isValid()) {
-                $message = $paramsValidation->getFirstError()?->message ?? 'valeur non autorisée.';
+                $message = $paramsValidation->getFirstError()->message ?? 'valeur non autorisée.';
                 ExceptionResponse::throwWarning('Les paramètres de l\'élément de menu sont invalides : ' . $message);
             }
 

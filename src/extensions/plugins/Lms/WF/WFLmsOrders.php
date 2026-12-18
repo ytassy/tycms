@@ -159,12 +159,7 @@ class WFLmsOrders extends BaseWF
 
     private function currentSpace(): object
     {
-        $space = $this->coreSpaceHelper->getCurrentSpace();
-        if ($space === null) {
-            ExceptionResponse::throwDanger('Aucun espace courant.');
-        }
-
-        return $space;
+        return $this->coreSpaceHelper->getCurrentSpace();
     }
 
     private function assertCanManageOrders(int $spaceId): void

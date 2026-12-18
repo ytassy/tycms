@@ -39,12 +39,12 @@ final class RichText extends CorePageComponent
         return ['content' => ''];
     }
 
-    public static function getFormVueComponentName(): ?string
+    public static function getFormVueComponentName(): string
     {
         return 'core/rich-text';
     }
 
-    public static function getCanvasVueComponentName(): ?string
+    public static function getCanvasVueComponentName(): string
     {
         return 'core/rich-text';
     }

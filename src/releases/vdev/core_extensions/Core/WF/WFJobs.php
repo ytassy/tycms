@@ -168,14 +168,14 @@ final class WFJobs extends BaseWF
             'cron' => [
                 'path' => '/cron',
                 'field' => 'cron_token',
-                'configured' => (string) ($conf->cron_token ?? '') !== '',
+                'configured' => $conf->cron_token !== '',
             ],
             'queue' => [
                 'path' => '/queue-worker',
                 'field' => 'job_worker_token',
-                'configured' => (string) ($conf->job_worker_token ?? '') !== '',
+                'configured' => $conf->job_worker_token !== '',
             ],
-            'trafficTrigger' => ($conf->job_traffic_trigger ?? false) === true,
+            'trafficTrigger' => $conf->job_traffic_trigger,
             'worker' => $state + ['stale' => $this->isStale($state['lastRunAgeSeconds'])],
             // Les budgets affichés sont les budgets effectifs, déjà bornés par
             // la limite PHP de l'hébergement : c'est ce qui se passe vraiment.

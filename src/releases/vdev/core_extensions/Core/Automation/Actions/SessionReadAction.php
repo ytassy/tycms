@@ -24,7 +24,7 @@ final class SessionReadAction extends BaseAutomationAction
         $default = $params['default'] ?? null;
         $path = $params['path'] ?? '';
 
-        if ($path !== null && !is_string($path)) {
+        if (!is_string($path)) {
             throw ValueTools::error(
                 DiagnosticCode::INVALID_ARGUMENT,
                 'Le chemin de lecture doit être une chaîne.',
@@ -45,7 +45,7 @@ final class SessionReadAction extends BaseAutomationAction
 
         // Un chemin vide lit la donnée entière ; un chemin absent retombe sur
         // la valeur par défaut fournie par le scénario.
-        if (is_string($path) && $path !== '') {
+        if ($path !== '') {
             return $this->coreBrowserSessionPropertyHelper->path($value, $path) ?? $default;
         }
 

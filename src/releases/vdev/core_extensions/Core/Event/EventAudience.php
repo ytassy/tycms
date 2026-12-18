@@ -148,6 +148,7 @@ final readonly class EventAudience
                 $this->spaceId,
                 $limit,
             ),
+            default => throw new \InvalidArgumentException('Source d’audience inconnue.'),
         };
     }
 }

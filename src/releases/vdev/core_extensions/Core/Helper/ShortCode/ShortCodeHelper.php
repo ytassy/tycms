@@ -65,6 +65,7 @@ class ShortCodeHelper extends BaseHelper
                         'name' => trim(trim($user->first_name) . ' ' . trim($user->last_name)),
                         'email' => $user->email,
                         'id' => (string) $user->id,
+                        default => '',
                     };
                     return HtmlTools::escape($value);
                 }
@@ -93,7 +94,7 @@ class ShortCodeHelper extends BaseHelper
         if (!isset($this->configurations[$spaceId])) {
             $conf = $this->db->selectOrmOneOrNull(Config::class,
                 'SELECT * FROM config WHERE extension = % AND space_id = %', ['plg_core', $spaceId]);
-            $this->configurations[$spaceId] = $conf?->params ?? (object) [];
+            $this->configurations[$spaceId] = $conf->params ?? (object) [];
         }
         return $this->configurations[$spaceId];
     }

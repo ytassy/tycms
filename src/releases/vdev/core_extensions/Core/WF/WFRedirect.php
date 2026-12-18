@@ -86,9 +86,6 @@ final class WFRedirect extends BaseWF
     private function currentSpaceId(): int
     {
         $space = $this->coreSpaceHelper->getCurrentSpace();
-        if ($space === null) {
-            ExceptionResponse::throwDanger('Aucun espace courant.');
-        }
 
         return $space->id;
     }

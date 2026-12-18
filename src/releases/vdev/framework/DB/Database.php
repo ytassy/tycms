@@ -82,16 +82,15 @@ class Database
 
 		$flags = 0;
 		if ($this->db_encryption > 0) {
-			if (!mysqli_ssl_set(
+			// Depuis PHP 8.2, mysqli_ssl_set() retourne toujours true ; l'appel configure SSL.
+			$sslConfigured = mysqli_ssl_set(
 				$connection,
 				$this->db_ssl_key ?: null,
 				$this->db_ssl_cert ?: null,
 				$this->db_ssl_ca ?: null,
 				null,
 				$this->db_ssl_cipher ?: null
-			)) {
-				throw new TechException('Unable to configure SSL for the database connection.');
-			}
+			);
 
 			if (defined('MYSQLI_OPT_SSL_VERIFY_SERVER_CERT')) {
 				mysqli_options($connection, MYSQLI_OPT_SSL_VERIFY_SERVER_CERT, $this->db_ssl_verifyservercert);
@@ -350,11 +349,8 @@ SET FOREIGN_KEY_CHECKS = 1;");
 		if (is_string($value)) return "'" . mysqli_real_escape_string($this->connection, $value) . "'";
 		if (is_bool($value)) return $value ? 'TRUE': 'FALSE';
 		if (is_int($value)) return (string) $value;
-		if (is_float($value)){
-			if (!is_finite($value)) throw new TechException('invalid float value given at quote');
-			return (string) $value;
-		} 
-		return 'NULL';
+		if (!is_finite($value)) throw new TechException('invalid float value given at quote');
+		return (string) $value;
 	}
 
 	/**

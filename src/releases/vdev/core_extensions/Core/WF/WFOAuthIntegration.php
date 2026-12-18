@@ -111,7 +111,7 @@ final class WFOAuthIntegration extends BaseWF
                 'user' => ['id' => $userId],
                 'provider' => [
                     'id' => $providerId,
-                    'name' => (string) ($provider?->name ?? ''),
+                    'name' => (string) ($provider->name ?? ''),
                 ],
             ],
             audience: null,

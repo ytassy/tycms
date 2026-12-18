@@ -67,7 +67,7 @@ final class GoogleSheetsClient extends BaseHelper
     {
         $this->assertSpreadsheetId($spreadsheetId);
 
-        if (is_int($sheetId) || (is_string($sheetId) && ctype_digit($sheetId))) {
+        if (is_int($sheetId) || ctype_digit($sheetId)) {
             return (int) $sheetId;
         }
 

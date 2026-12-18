@@ -198,7 +198,7 @@ final class EventDefinition
     }
 
     /**
-     * @param list<string> $channels
+     * @param array<mixed> $channels
      * @return list<string>
      */
     private static function normaliseChannels(string $eventId, array $channels): array

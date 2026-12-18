@@ -30,8 +30,8 @@ final class JobWorkerCheck extends BaseHelper implements ISecurityCheck
     public function check(): array
     {
         $conf = $this->app->getConf();
-        $token = trim((string) ($conf->job_worker_token ?? ''));
-        $traffic = ($conf->job_traffic_trigger ?? false) === true;
+        $token = trim((string) $conf->job_worker_token);
+        $traffic = $conf->job_traffic_trigger;
 
         /** @var JobAdminHelper $helper */
         $helper = $this->getSharedExtensionsClass(JobAdminHelper::class);

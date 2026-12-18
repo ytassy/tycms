@@ -89,8 +89,8 @@ final class Logger
                 || ($current instanceof ExceptionResponse && $current->exception !== null && !in_array($current->exception, $causes, true));
         }
 
-        $this->log($known?->level ?? 'ERROR', $known?->channel ?? 'application', $known?->eventCode ?? 'UNEXPECTED_EXCEPTION',
-            $known?->getMessage() ?? 'Une exception technique a interrompu le traitement.', $known?->context ?? [],
+        $this->log($known->level ?? 'ERROR', $known->channel ?? 'application', $known->eventCode ?? 'UNEXPECTED_EXCEPTION',
+            $known?->getMessage() ?? 'Une exception technique a interrompu le traitement.', $known->context ?? [],
             LogRecord::exception($error, $this->codeRoot), $truncated);
     }
 

@@ -521,13 +521,11 @@ class WFMfa extends BaseWF
                     $label,
                     $this->coreCryptHelper->encrypt($phone, 'mfa-sms:v1'),
                 );
-            } elseif ($method === 'email') {
+            } else {
                 $this->coreMfaHelper->deleteFactorsByType((int) $user->id, 'email');
                 $factorId = $this->coreMfaHelper->insertFactor((int) $user->id, 'email', $label, null);
                 $this->coreMfaHelper->setEmailVerified((int) $user->id, true);
                 $this->coreEmailVerificationHelper->deleteEmailVerification((int) $user->id);
-            } else {
-                ExceptionResponse::throwWarning('Ce moyen de double authentification est invalide.');
             }
         }
 

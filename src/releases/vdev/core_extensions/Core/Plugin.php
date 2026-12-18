@@ -760,7 +760,7 @@ class Plugin extends BasePlugin implements IExtensionEvents, IEmailTemplateProvi
                     if ($this->request->path != '/')
                     {
                         // Check if simple page like Mention Legales
-                        $routeData = $this->router->resolve($this->request)?->routeData
+                        $routeData = $this->router->resolve($this->request)->routeData
                             ?? $this->coreMenuRouteHelper->getLegacyPublicRouteData($this->request->path);
 
                         if ($routeData != null && isset($routeData['menu']) && isset($routeData['menu_item'])){

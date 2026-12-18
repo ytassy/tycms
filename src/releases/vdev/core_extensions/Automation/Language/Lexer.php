@@ -386,14 +386,6 @@ final class Lexer
         }
 
         $character = mb_chr($codepoint, 'UTF-8');
-        if ($character === false) {
-            throw $this->error(
-                DiagnosticCode::INVALID_ESCAPE,
-                'Point de code Unicode non représentable.',
-                $start,
-                $this->position(),
-            );
-        }
 
         return $character;
     }

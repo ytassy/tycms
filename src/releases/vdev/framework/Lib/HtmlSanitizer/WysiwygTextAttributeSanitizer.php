@@ -13,7 +13,7 @@ final class WysiwygTextAttributeSanitizer implements AttributeSanitizerInterface
         return null;
     }
 
-    public function getSupportedAttributes(): ?array
+    public function getSupportedAttributes(): array
     {
         return ['dir', 'id'];
     }

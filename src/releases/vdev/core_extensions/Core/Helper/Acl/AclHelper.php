@@ -56,7 +56,7 @@ class AclHelper extends BaseHelper
     /** @return array<string, array<string, PermDef>> */
     public function getAllPermissionsDefinitions(): array
     {
-        return $this->allPermissionsDefs ?? [];
+        return $this->allPermissionsDefs;
     }
 
     public function getPermissionRequirements(): PermissionRequirements
@@ -260,7 +260,7 @@ class AclHelper extends BaseHelper
     /**
      * Vérifier la délégation sur une ressource déjà relue par le WF.
      * Les noms de permissions sont complets ; le WF borne aussi les rôles au métier.
-     * @param list<string> $permissions Permissions des rôles ajoutés ou retirés.
+     * @param array<mixed> $permissions Permissions des rôles ajoutés ou retirés.
      */
     public function canDelegatePermissionsOn(string $managePermission, array $permissions,
         string $extension, string $object, int $objectId, int|Space $space): bool
@@ -268,17 +268,23 @@ class AclHelper extends BaseHelper
         $spaceId = $space instanceof Space ? $space->id : $space;
         if ($objectId <= 0 || $spaceId <= 0 || $this->getObjectTypeId($extension, $object) === null) return false;
 
+        $candidates = [$managePermission];
+        foreach ($permissions as $permission) {
+            if (!is_string($permission)) return false;
+            $candidates[] = $permission;
+        }
+
         // Une permission d'une autre extension ne peut pas être déléguée par ce contrôle.
         $prefix = $extension . '__';
-        foreach ([$managePermission, ...$permissions] as $permission) {
-            if (!is_string($permission) || !str_starts_with($permission, $prefix)
+        foreach ($candidates as $permission) {
+            if (!str_starts_with($permission, $prefix)
                 || strlen($permission) <= strlen($prefix)) return false;
         }
 
         if ($this->isRoot()) return true;
 
         // Gérer les accès ne donne pas implicitement les droits à transmettre.
-        foreach ([$managePermission, ...$permissions] as $permission) {
+        foreach ($candidates as $permission) {
             if (!$this->hasPermissionOn(substr($permission, strlen($prefix)),
                 $extension, $object, $spaceId, $objectId)) return false;
         }
@@ -289,16 +295,22 @@ class AclHelper extends BaseHelper
     /**
      * Vérifier la délégation de permissions globales sur un Space.
      * Le WF a relu et verrouillé les rôles/groupes concernés avant l'appel.
-     * @param list<string> $permissions Permissions des rôles ajoutés ou retirés.
+     * @param array<mixed> $permissions Permissions des rôles ajoutés ou retirés.
      */
     public function canDelegateGlobalPermissions(string $managePermission, array $permissions,
         int $spaceId): bool
     {
         if ($spaceId <= 0) return false;
 
+        $candidates = [$managePermission];
+        foreach ($permissions as $permission) {
+            if (!is_string($permission)) return false;
+            $candidates[] = $permission;
+        }
+
         // Refuser une requête mal formée, même pour ROOT.
-        foreach ([$managePermission, ...$permissions] as $permission) {
-            if (!is_string($permission) || !str_contains($permission, '__')) return false;
+        foreach ($candidates as $permission) {
+            if (!str_contains($permission, '__')) return false;
             [$extension, $name] = explode('__', $permission, 2);
             if ($extension === '' || $name === '') return false;
         }
@@ -306,7 +318,7 @@ class AclHelper extends BaseHelper
         if ($this->isRoot()) return true;
 
         // Gérer les attributions ne donne pas implicitement les droits transmis.
-        foreach ([$managePermission, ...$permissions] as $permission) {
+        foreach ($candidates as $permission) {
             if (!$this->hasGlobalPermission($permission, $spaceId)) return false;
         }
 

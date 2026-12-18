@@ -76,7 +76,7 @@ class MenuAdminHelper extends BaseHelper
             [$menuId],
         );
 
-        return (int) ($row?->items_count ?? 0);
+        return (int) ($row->items_count ?? 0);
     }
 
     /**

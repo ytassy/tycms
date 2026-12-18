@@ -56,13 +56,13 @@ class MailLogHelper extends BaseHelper
     /** Le stockage peut être coupé sans perdre les boutons de purge. */
     public function isEnabled(): bool
     {
-        return (bool) ($this->app->getConf()->mail_log_enabled ?? true);
+        return (bool) $this->app->getConf()->mail_log_enabled;
     }
 
     /** Durée de rétention effective, bornée même si la configuration est erronée. */
     public function retentionDays(): int
     {
-        $days = (int) ($this->app->getConf()->mail_log_retention_days ?? 90);
+        $days = (int) $this->app->getConf()->mail_log_retention_days;
 
         return max(self::RETENTION_MIN_DAYS, min(self::RETENTION_MAX_DAYS, $days));
     }
@@ -442,7 +442,7 @@ class MailLogHelper extends BaseHelper
      * variante échappée en HTML couvre les secrets passés par
      * `htmlspecialchars()` dans un modèle.
      *
-     * @param list<string> $secrets
+     * @param list<mixed> $secrets
      */
     public static function maskSecrets(?string $value, array $secrets): ?string
     {
@@ -475,7 +475,7 @@ class MailLogHelper extends BaseHelper
     }
 
     /**
-     * @param string|array<int|string, string> $addresses
+     * @param string|array<int|string, mixed> $addresses
      * @return list<array{email:string, name:string}>
      */
     private static function normaliseAddresses(string|array $addresses): array
@@ -509,7 +509,7 @@ class MailLogHelper extends BaseHelper
     }
 
     /**
-     * @param array<int, string|array{path?:string, name?:string}> $attachments
+     * @param array<int, mixed> $attachments
      * @return list<array{name:string, size:?int}>
      */
     private static function normaliseAttachments(array $attachments): array

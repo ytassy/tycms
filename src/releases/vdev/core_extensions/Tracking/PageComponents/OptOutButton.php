@@ -64,7 +64,7 @@ final class OptOutButton extends PageComponent
         ];
     }
 
-    public function getGeneralForm(PageEditContext $context): ?Form
+    public function getGeneralForm(PageEditContext $context): Form
     {
         return (new Form($this))->setId('tracking.page.optout')->setHideSingleSectionTab()
             ->addSection('general', 'Bouton de non-suivi')
@@ -156,7 +156,7 @@ final class OptOutButton extends PageComponent
 
     private function currentPath(): string
     {
-        $path = trim((string) ($this->request?->path ?? ''));
+        $path = trim((string) ($this->request->path ?? ''));
         if ($path === '' || !str_starts_with($path, '/') || str_starts_with($path, '//')
             || str_contains($path, '\\') || str_contains($path, '..')
             || preg_match('/[\x00-\x20\x7f]/', $path) === 1) {

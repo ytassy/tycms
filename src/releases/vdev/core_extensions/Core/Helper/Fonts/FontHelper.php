@@ -106,7 +106,7 @@ class FontHelper extends BaseHelper
 
     protected function storageRoot(): string
     {
-        return $this->app->getConf()->fonts_root ?? APP_ROOT . '/public/assets/fonts';
+        return $this->app->getConf()->fonts_root;
     }
 
     protected function download(string $url, int $limit, int $timeout): string

@@ -154,7 +154,7 @@ TXT;
                     'space_id' => $spaceId,
                     'scenario_id' => $scenarioId,
                     'version_id' => (int) $version->id,
-                    'run_id' => $result['run_id'] ?? null,
+                    'run_id' => $result['run_id'],
                     'status' => $result['status'] ?? null,
                 ],
                 'AUTOMATION_RUN_DRAFT',
@@ -301,7 +301,7 @@ TXT;
         return [
             'id' => (int) $scenario->id,
             'space_id' => $spaceId,
-            'space_title' => $space?->title ?? '',
+            'space_title' => $space->title ?? '',
             'space_timezone' => $this->spaceTimezone($space),
             'key' => (string) $scenario->key,
             'name' => (string) $scenario->name,
@@ -1268,7 +1268,7 @@ TXT;
 
         foreach (BuiltinFunctionReference::all() as $builtin) {
             $signature = $catalog->find($builtin['id']);
-            $result[] = $builtin + ['effect' => $signature?->effect ?? FunctionEffect::PURE];
+            $result[] = $builtin + ['effect' => $signature->effect ?? FunctionEffect::PURE];
         }
 
         return $result;
@@ -1658,14 +1658,10 @@ TXT;
             $safe = ValueTools::assertSafe($input, new Limits(), self::neutralSpan());
         } catch (\Throwable) {
             ExceptionResponse::throwWarning('L’entrée de simulation est invalide.');
-
-            return [];
         }
 
         if (!is_array($safe)) {
             ExceptionResponse::throwWarning('L’entrée de simulation doit être une map JSON.');
-
-            return [];
         }
 
         return $safe;

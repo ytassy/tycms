@@ -104,7 +104,7 @@ final class MfaTelegramService extends BaseHelper
             return null;
         }
 
-        return is_array($data) ? $data : null;
+        return $data;
     }
 
     /**
@@ -154,7 +154,7 @@ final class MfaTelegramService extends BaseHelper
             return null;
         }
 
-        if (!is_array($data) || !is_string($data['chat_id'] ?? null) || $data['chat_id'] === '') {
+        if (!is_string($data['chat_id'] ?? null) || $data['chat_id'] === '') {
             return null;
         }
 
@@ -547,10 +547,10 @@ final class MfaTelegramService extends BaseHelper
                 );
             }
 
-            if (is_array($response) && ($response['ok'] ?? false) !== true) {
+            if (is_array($response) && $response['ok'] !== true) {
                 $this->logWarning('Réponse Telegram impossible.', [
                     'effect' => $type,
-                    'error_code' => (int) ($response['error_code'] ?? 0),
+                    'error_code' => (int) $response['error_code'],
                 ], 'MFA_TELEGRAM_REPLY_FAILED', 'mfa');
             }
         }

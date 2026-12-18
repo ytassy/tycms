@@ -179,9 +179,9 @@ final class DatasetQueryEngine extends BaseHelper
 
         $columns = array_map(static function (array $column): array {
             return [
-                'name' => (string) ($column['name'] ?? ''),
-                'label' => (string) ($column['label'] ?? $column['name'] ?? ''),
-                'type' => (string) ($column['type'] ?? 'string'),
+                'name' => (string) $column['name'],
+                'label' => (string) $column['name'],
+                'type' => (string) $column['type'],
             ];
         }, $columns);
 

@@ -28,7 +28,7 @@ class PasswordResetHelper extends BaseHelper
                 . '(u.reset_password_request_date > DATE_SUB(CURRENT_TIMESTAMP, INTERVAL % SECOND) '
                 . 'AND u.reset_password_request_date <= CURRENT_TIMESTAMP) AS token_valid '
                 . 'FROM users u WHERE u.reset_password_token = %' . ($forUpdate ? ' FOR UPDATE' : ''),
-            [max(1, (int) ($this->app->getConf()->password_reset_token_lifetime ?? 1800)), $hash],
+            [max(1, (int) $this->app->getConf()->password_reset_token_lifetime), $hash],
         );
     }
 
@@ -39,7 +39,7 @@ class PasswordResetHelper extends BaseHelper
             'UPDATE users SET reset_password_token = %, reset_password_request_date = CURRENT_TIMESTAMP '
                 . 'WHERE id = % AND (reset_password_request_date IS NULL '
                 . 'OR reset_password_request_date <= DATE_SUB(CURRENT_TIMESTAMP, INTERVAL % SECOND))',
-            [$hash, $userId, max(0, (int) ($this->app->getConf()->password_reset_request_delay ?? 60))],
+            [$hash, $userId, max(0, (int) $this->app->getConf()->password_reset_request_delay)],
         ) === 1;
     }
 
@@ -64,7 +64,7 @@ class PasswordResetHelper extends BaseHelper
                 . 'AND reset_password_request_date > DATE_SUB(CURRENT_TIMESTAMP, INTERVAL % SECOND) '
                 . 'AND reset_password_request_date <= CURRENT_TIMESTAMP',
             [$passwordHash, '', $userId, $hash,
-                max(1, (int) ($this->app->getConf()->password_reset_token_lifetime ?? 1800))],
+                max(1, (int) $this->app->getConf()->password_reset_token_lifetime)],
         ) === 1;
     }
 }

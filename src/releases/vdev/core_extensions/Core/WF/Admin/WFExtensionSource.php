@@ -38,7 +38,7 @@ final class WFExtensionSource extends BaseWF
     {
         $this->assertRoot();
 
-        $id = isset($data->id) && $data->id !== null ? (int) $data->id : null;
+        $id = isset($data->id) ? (int) $data->id : null;
         $name = is_string($data->name ?? null) ? trim($data->name) : '';
         if ($name === '' || mb_strlen($name) > 150) {
             ExceptionResponse::throwWarning('Le nom de la source est obligatoire, avec 150 caractères maximum.');

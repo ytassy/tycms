@@ -246,7 +246,7 @@ class UserGroupAdminHelper extends BaseHelper
      * Remplacer uniquement les rôles du groupe sur cette instance d'objet.
      * Le WF doit verrouiller la ressource et les rôles ajoutés/retirés avant de
      * vérifier la délégation et leur périmètre métier. Transaction du runner.
-     * @param list<int> $roleIds
+     * @param array<mixed> $roleIds
      */
     public function replaceObjectRoleAssignments(int $groupId, int $spaceId,
         int $aclObjectId, int $objectId, array $roleIds): void
@@ -255,11 +255,14 @@ class UserGroupAdminHelper extends BaseHelper
             || !array_is_list($roleIds) || count($roleIds) > 250) {
             throw new \InvalidArgumentException('Périmètre ou liste de rôles invalide.');
         }
+        $validatedRoleIds = [];
         foreach ($roleIds as $roleId) {
             if (!is_int($roleId) || $roleId <= 0) {
                 throw new \InvalidArgumentException('Identifiant de rôle invalide.');
             }
+            $validatedRoleIds[] = $roleId;
         }
+        $roleIds = $validatedRoleIds;
         if (count($roleIds) !== count(array_unique($roleIds))) {
             throw new \InvalidArgumentException('Rôle dupliqué.');
         }

@@ -1159,7 +1159,7 @@ final class FormVersionContentValidator
 
         // La source d'une copie doit elle aussi être visible et non contrôlée.
         foreach (array_keys($analysis->copySources) as $sourceId) {
-            if (!is_string($sourceId) || !$index->has($sourceId)) {
+            if (!$index->has($sourceId)) {
                 continue;
             }
 

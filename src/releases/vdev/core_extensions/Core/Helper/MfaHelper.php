@@ -241,7 +241,7 @@ class MfaHelper extends BaseHelper
 
     public function findChallenge(int $challengeId, bool $lock = false): ?object
     {
-        $cooldown = max(1, min(3600, (int) ($this->app->getConf()->mfa_send_cooldown_seconds ?? 20)));
+        $cooldown = max(1, min(3600, (int) $this->app->getConf()->mfa_send_cooldown_seconds));
 
         return $this->db->selectOneOrNull(
             'SELECT *, (expires_at > current_timestamp()) AS is_fresh, '

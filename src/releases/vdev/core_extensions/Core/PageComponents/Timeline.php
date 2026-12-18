@@ -15,8 +15,8 @@ final class Timeline extends CorePageComponent
     public static function getId(): string { return 'core.timeline'; }
     public static function getLabel(): string { return 'Timeline (chronologie)'; }
     public static function getCategory(): string { return 'Structure'; }
-    public static function getFormVueComponentName(): ?string { return 'core/timeline'; }
-    public static function getCanvasVueComponentName(): ?string { return 'core/timeline'; }
+    public static function getFormVueComponentName(): string { return 'core/timeline'; }
+    public static function getCanvasVueComponentName(): string { return 'core/timeline'; }
 
     public static function getPropsSchema(): array
     {

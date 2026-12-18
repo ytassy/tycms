@@ -333,7 +333,7 @@ final class WFFormResponse extends BaseWF
                     'form' => ['id' => $definition->id, 'title' => $definition->admin_title],
                     'version' => [
                         'id' => $response->version_id,
-                        'number' => $version?->version_number ?? 0,
+                        'number' => $version->version_number ?? 0,
                     ],
                     'response' => ['id' => $response->id, 'status' => $response->status],
                 ],
@@ -527,7 +527,7 @@ final class WFFormResponse extends BaseWF
         }
 
         $user = $this->coreUserHelper->getUser($userId);
-        $name = trim(($user?->first_name ?? '') . ' ' . ($user?->last_name ?? ''));
+        $name = trim(($user->first_name ?? '') . ' ' . ($user->last_name ?? ''));
 
         return $name !== '' ? $name : 'Compte #' . $userId;
     }

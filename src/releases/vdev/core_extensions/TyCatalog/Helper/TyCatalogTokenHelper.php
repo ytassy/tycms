@@ -120,11 +120,14 @@ final class TyCatalogTokenHelper extends BaseHelper
      */
     public function authenticate(string $authorization, int $catalogId, string $ability): array
     {
-        if (!preg_match('/\ABearer\s+(tycat_[a-f0-9]{64})\z/i', trim($authorization), $matches)) {
+        if (!preg_match('/\ABearer\s+(\S+)\z/i', trim($authorization), $matches)) {
             throw new AccessDeniedException();
         }
 
         $token = strtolower($matches[1]);
+        if (preg_match(self::TOKEN_PATTERN, $token) !== 1) {
+            throw new AccessDeniedException();
+        }
         $hash = hash('sha256', $token);
         $row = $this->db->selectOrmOneOrNull(
             CatalogToken::class,

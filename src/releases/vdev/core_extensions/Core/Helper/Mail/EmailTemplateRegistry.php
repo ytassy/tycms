@@ -26,23 +26,9 @@ final class EmailTemplateRegistry extends BaseHelper
             throw new TechException("Définition de modèle d'e-mail invalide : {$key}.");
         }
 
-        $variables = [];
-        foreach ($definition->variables as $variable) {
-            if (!$variable instanceof EmailTemplateVariable
-                || preg_match('/^[a-z][a-z0-9_]*$/D', $variable->name) !== 1
-                || isset($variables[$variable->name])
-                || !in_array($variable->type, ['text', 'url', 'https_url'], true)) {
-                throw new TechException("Variable invalide pour {$key}.");
-            }
-            $variables[$variable->name] = $variable;
-        }
+        $variables = self::validatedVariables($definition->variables, $key);
 
-        foreach ($definition->variants as $locale => $variant) {
-            if (!is_string($locale) || preg_match('/^[a-z]{2,3}(?:-[a-z0-9]{2,8})*$/D', $locale) !== 1
-                || !is_array($variant) || !isset($variant['subject'], $variant['bodyHtml'])
-                || !is_string($variant['subject']) || !is_string($variant['bodyHtml'])) {
-                throw new TechException("Variante invalide pour {$key}.");
-            }
+        foreach (self::validatedVariants($definition->variants, $key) as $variant) {
             try {
                 EmailTemplateContent::validate($variant['subject'], $variant['bodyHtml'], $variables);
             } catch (ApplicationException $exception) {
@@ -51,6 +37,50 @@ final class EmailTemplateRegistry extends BaseHelper
         }
 
         $this->entries[$key] = ['owner' => $owner, 'definition' => $definition];
+    }
+
+    /** @return array<string, EmailTemplateVariable> */
+    private static function validatedVariables(mixed $variables, string $key): array
+    {
+        if (!is_array($variables)) {
+            throw new TechException("Variable invalide pour {$key}.");
+        }
+
+        $result = [];
+        foreach ($variables as $variable) {
+            if (!$variable instanceof EmailTemplateVariable
+                || preg_match('/^[a-z][a-z0-9_]*$/D', $variable->name) !== 1
+                || isset($result[$variable->name])
+                || !in_array($variable->type, ['text', 'url', 'https_url'], true)) {
+                throw new TechException("Variable invalide pour {$key}.");
+            }
+            $result[$variable->name] = $variable;
+        }
+
+        return $result;
+    }
+
+    /** @return array<string, array{subject:string, bodyHtml:string}> */
+    private static function validatedVariants(mixed $variants, string $key): array
+    {
+        if (!is_array($variants)) {
+            throw new TechException("Variante invalide pour {$key}.");
+        }
+
+        $result = [];
+        foreach ($variants as $locale => $variant) {
+            if (!is_string($locale)
+                || preg_match('/^[a-z]{2,3}(?:-[a-z0-9]{2,8})*$/D', $locale) !== 1
+                || !is_array($variant)
+                || !isset($variant['subject'], $variant['bodyHtml'])
+                || !is_string($variant['subject'])
+                || !is_string($variant['bodyHtml'])) {
+                throw new TechException("Variante invalide pour {$key}.");
+            }
+            $result[$locale] = ['subject' => $variant['subject'], 'bodyHtml' => $variant['bodyHtml']];
+        }
+
+        return $result;
     }
 
     /** @return array<string, array{owner:string, definition:EmailTemplateDefinition}> */

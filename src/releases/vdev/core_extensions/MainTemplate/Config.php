@@ -640,8 +640,6 @@ class Config extends BaseApplicationItem
                                         }
 
                                         ExceptionResponse::throwWarning($errorMessage);
-
-                                        return '';
                                     }
 
                                     return $compiledCss;

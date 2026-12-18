@@ -9,7 +9,7 @@ final class Register extends AuthenticationComponent
 {
     public static function getId(): string { return 'core.register'; }
     public static function getLabel(): string { return 'Register'; }
-    public static function getPublicVueComponentName(): ?string { return 'core/authentication'; }
+    public static function getPublicVueComponentName(): string { return 'core/authentication'; }
 
     public static function getDefaultData(): array
     {
@@ -30,7 +30,7 @@ final class Register extends AuthenticationComponent
         return [['name' => 'terms_text', 'type' => 'rich', 'localized' => true, 'maxLength' => 20000]];
     }
 
-    public function getGeneralForm(PageEditContext $context): ?Form
+    public function getGeneralForm(PageEditContext $context): Form
     {
         return (new Form($this))->setId('core.page.register')->setHideSingleSectionTab()
             ->addSection('general', 'Inscription')

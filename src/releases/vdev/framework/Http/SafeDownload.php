@@ -74,7 +74,7 @@ class SafeDownload extends BaseApplicationItem
     private function request(string $url, int $timeout, callable $write, array $headers): void
     {
         foreach ($headers as $header) {
-            if (!is_string($header) || str_contains($header, "\r") || str_contains($header, "\n")) {
+            if (str_contains($header, "\r") || str_contains($header, "\n")) {
                 throw new RuntimeException('En-tête de téléchargement invalide.');
             }
         }

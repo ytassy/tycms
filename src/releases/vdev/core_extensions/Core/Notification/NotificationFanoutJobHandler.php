@@ -532,10 +532,6 @@ final class NotificationFanoutJobHandler extends BaseJobHandler
         if ($this->definitions === null) {
             $registry = $this->app->getOrAddSharedExtensionsClass(EventDefinitionRegistry::class);
 
-            if (!$registry instanceof EventDefinitionRegistry) {
-                throw new TechException('Le registre des définitions d’événements est introuvable.');
-            }
-
             $this->definitions = $registry;
         }
 

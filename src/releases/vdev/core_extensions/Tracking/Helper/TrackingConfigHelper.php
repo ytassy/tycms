@@ -49,7 +49,7 @@ final class TrackingConfigHelper extends BaseHelper
     {
         $configs = $this->coreExtensionsHelper->getExtensionsConfForSpaces([$spaceId]);
         $config = $configs['plg_tracking'][$spaceId] ?? null;
-        $params = $config?->params ?? [];
+        $params = $config->params ?? [];
 
         if (is_string($params)) {
             $decoded = json_decode($params, true);

@@ -259,7 +259,7 @@ class WFMyAccount extends BaseWF
         if ($links === []) return true;
         $owner = $this->coreSpaceHelper->getSpace((int) $user->space_id);
 
-        return in_array(((array) ($owner?->params ?? []))['sso_allow_reset_local_password'] ?? false, [true, 1], true);
+        return in_array(((array) ($owner->params ?? []))['sso_allow_reset_local_password'] ?? false, [true, 1], true);
     }
 
     /** Libellé court d'un compte pour les événements métier. */

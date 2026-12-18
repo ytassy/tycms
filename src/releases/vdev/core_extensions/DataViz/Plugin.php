@@ -16,7 +16,6 @@ use YTassy\Tycms\CoreExts\DataViz\Migration\Mig_1_0_0;
 use YTassy\Tycms\CoreExts\DataViz\Migration\Mig_1_0_1;
 use YTassy\Tycms\CoreExts\DataViz\PageComponents\DashboardPageComponent;
 use YTassy\Tycms\Extensions\BasePlugin;
-use YTassy\Tycms\Lib\Forms\Form;
 
 /**
  * Extension Core de visualisation de données.
@@ -59,7 +58,7 @@ final class Plugin extends BasePlugin implements IPageComponentProvider
         ];
     }
 
-    public function coreOnRegisterAclPermissions(): ?BasePermissions
+    public function coreOnRegisterAclPermissions(): BasePermissions
     {
         return new Permissions($this);
     }
@@ -72,7 +71,7 @@ final class Plugin extends BasePlugin implements IPageComponentProvider
         ];
     }
 
-    public function coreRegisterConfigForm(): ?Form
+    public function coreRegisterConfigForm(): null
     {
         return null;
     }

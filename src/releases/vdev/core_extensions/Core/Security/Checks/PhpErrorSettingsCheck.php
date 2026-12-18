@@ -34,9 +34,9 @@ final class PhpErrorSettingsCheck extends BaseHelper implements ISecurityCheck
     {
         $configuration = $this->app->getConf();
 
-        $configuredDisplay = (bool) ($configuration->display_errors ?? true);
-        $configuredLog = (bool) ($configuration->log_errors ?? false);
-        $configuredLevel = (int) ($configuration->error_reporting_level ?? 0);
+        $configuredDisplay = (bool) $configuration->display_errors;
+        $configuredLog = (bool) $configuration->log_errors;
+        $configuredLevel = (int) $configuration->error_reporting_level;
 
         // Lire l'état réellement appliqué : c'est lui que voit le visiteur.
         $displayErrors = $this->effectiveFlag('display_errors', $configuredDisplay);

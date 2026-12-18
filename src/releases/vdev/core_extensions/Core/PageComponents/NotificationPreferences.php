@@ -32,7 +32,7 @@ final class NotificationPreferences extends CorePageComponent
         return 'Compte';
     }
 
-    public static function getPublicVueComponentName(): ?string
+    public static function getPublicVueComponentName(): string
     {
         return 'core/notification-preferences';
     }

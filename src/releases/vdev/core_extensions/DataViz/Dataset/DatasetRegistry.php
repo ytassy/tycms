@@ -31,10 +31,6 @@ final class DatasetRegistry extends BaseApplicationItem
         }
 
         foreach ($provider->datavizDatasets() as $definition) {
-            if (!$definition instanceof DatasetDefinition) {
-                throw new TechException('Le fournisseur ' . $ownerExtension . ' a déclaré un dataset invalide.');
-            }
-
             $id = $ownerExtension . '.' . $definition->id;
 
             if (isset($this->definitions[$id])) {

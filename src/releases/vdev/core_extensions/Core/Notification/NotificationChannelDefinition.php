@@ -159,13 +159,6 @@ final class NotificationChannelDefinition
 
         $fields = [];
         foreach ($configFields as $field) {
-            if (!$field instanceof NotificationChannelField) {
-                throw new InvalidArgumentException(sprintf(
-                    'Champ de configuration invalide pour le canal "%s".',
-                    $id,
-                ));
-            }
-
             if (isset($fields[$field->name])) {
                 throw new InvalidArgumentException(sprintf(
                     'Le champ "%s" est déclaré deux fois pour le canal "%s".',

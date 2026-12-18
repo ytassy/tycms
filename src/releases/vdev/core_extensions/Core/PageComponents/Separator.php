@@ -27,7 +27,7 @@ final class Separator extends CorePageComponent
         return [];
     }
 
-    public static function getCanvasVueComponentName(): ?string
+    public static function getCanvasVueComponentName(): string
     {
         return 'core/hr';
     }

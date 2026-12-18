@@ -51,7 +51,7 @@ final readonly class NotificationChannelField
     public string $description;
 
     /**
-     * @param array<string, string> $options
+     * @param array<mixed> $options
      */
     public function __construct(
         string $name,
@@ -94,6 +94,8 @@ final readonly class NotificationChannelField
             ));
         }
 
+        $validatedOptions = [];
+
         if ($type === 'select') {
             if ($options === []) {
                 throw new InvalidArgumentException(sprintf(
@@ -111,6 +113,7 @@ final readonly class NotificationChannelField
                         $name,
                     ));
                 }
+                $validatedOptions[$value] = $optionLabel;
             }
         } elseif ($options !== []) {
             throw new InvalidArgumentException(sprintf(
@@ -143,7 +146,7 @@ final readonly class NotificationChannelField
         $this->type = $type;
         $this->required = $required;
         $this->maxLength = $maxLength;
-        $this->options = $options;
+        $this->options = $validatedOptions;
         $this->pattern = $pattern;
         $this->placeholder = $placeholder;
         $this->description = $description;

@@ -31,16 +31,10 @@ final class EventEmitter extends BaseHelper
         parent::__construct($app);
 
         $definitions = $this->app->getOrAddSharedExtensionsClass(EventDefinitionRegistry::class);
-        if (!$definitions instanceof EventDefinitionRegistry) {
-            throw new TechException('Le registre des définitions d’événements est introuvable.');
-        }
 
         $this->definitions = $definitions;
 
         $dispatcher = $this->app->getOrAddSharedExtensionsClass(EventDispatcher::class);
-        if (!$dispatcher instanceof EventDispatcher) {
-            throw new TechException('Le dispatcher d’événements est introuvable.');
-        }
 
         $this->dispatcher = $dispatcher;
     }

@@ -155,7 +155,7 @@ final class Event
      */
     private static function assertData(array $data): void
     {
-        if ($data !== [] && (array_is_list($data) || !self::hasOnlyStringKeys($data))) {
+        if (!self::hasOnlyStringKeys($data)) {
             throw new InvalidArgumentException('La charge utile d’un événement doit être une map à clés textuelles.');
         }
 

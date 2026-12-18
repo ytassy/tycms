@@ -44,8 +44,8 @@ final class WafConfigurationForm
             $fields[] = self::plainNote($group['label']);
             foreach ($group['fields'] as $field) {
                 // Les explications WAF forment un texte continu, sans encadré bleu répété.
-                $fields[] = ($field['type'] ?? null) === 'core.note'
-                    ? [...$field, 'ui' => [...($field['ui'] ?? []), 'variant' => 'plain']] : $field;
+                $fields[] = $field['type'] === 'core.note'
+                    ? [...$field, 'ui' => ['variant' => 'plain']] : $field;
             }
         }
         return [['id' => 'waf', 'label' => 'WAF', 'fields' => $fields]];

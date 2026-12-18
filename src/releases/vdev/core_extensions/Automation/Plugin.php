@@ -78,7 +78,7 @@ final class Plugin extends BasePlugin implements IAutomationProvider, ICronProvi
         ];
     }
 
-    public function coreOnRegisterAclPermissions(): ?BasePermissions
+    public function coreOnRegisterAclPermissions(): BasePermissions
     {
         return new Permissions($this);
     }
@@ -203,7 +203,7 @@ final class Plugin extends BasePlugin implements IAutomationProvider, ICronProvi
         return [Permissions::ADMIN];
     }
 
-    public function coreRegisterConfigForm(): ?Form
+    public function coreRegisterConfigForm(): Form
     {
         $enabled = static fn (string $name, string $label, string $default = '0'): array => [
             'name' => $name,

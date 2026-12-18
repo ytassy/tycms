@@ -9,7 +9,6 @@ use YTassy\Tycms\Tools\CriticalSection;
 
 class Migration
 {
-    private Application $app;
     private Database $db;
     private array $runnedMigrationByExtension = [];
 
@@ -57,7 +56,6 @@ class Migration
 
 	public function __construct(Application $app)
 	{
-        $this->app = $app;
         $this->db = $app->getDatabase();
 
         $migrations = $this->db->executeMultiple('CREATE TABLE IF NOT EXISTS `migrations` (

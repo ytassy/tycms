@@ -97,7 +97,7 @@ final class ClientIpResolver
         }
 
         foreach ($proxies as $entry) {
-            if (!is_string($entry) || $entry === '') {
+            if ($entry === '') {
                 continue;
             }
 

@@ -29,7 +29,7 @@ final class PageButtonHelper extends BaseHelper
     /** Mode de confirmation retenu par le bouton, avec repli sûr. */
     public function successMessageMode(?object $props): string
     {
-        $mode = is_string($props?->success_message_mode ?? null)
+        $mode = is_string($props->success_message_mode ?? null)
             ? $props->success_message_mode
             : 'default';
 

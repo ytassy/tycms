@@ -69,7 +69,7 @@ abstract class AbstractOptionsQuestionType extends AbstractQuestionType
         return array_map(
             static fn (array $option): array => [
                 'value' => (string) $option['value'],
-                'label' => (string) ($option['label'] ?? ''),
+                'label' => (string) $option['label'],
                 'disabled' => ($option['disabled'] ?? false) === true,
             ],
             $context->options,

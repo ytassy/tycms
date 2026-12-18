@@ -79,14 +79,10 @@ final class ChartConfig
 
         $byName = [];
         foreach ($columns as $column) {
-            if (!isset($column['name'])) {
-                continue;
-            }
-
             $byName[(string) $column['name']] = [
                 'name' => (string) $column['name'],
-                'label' => (string) ($column['label'] ?? $column['name']),
-                'type' => (string) ($column['type'] ?? 'string'),
+                'label' => (string) $column['label'],
+                'type' => (string) $column['type'],
             ];
         }
 
@@ -270,7 +266,7 @@ final class ChartConfig
             }
 
             if (($aggregation === self::AGGREGATION_SUM || $aggregation === self::AGGREGATION_AVG)
-                && ($columns[$column]['type'] ?? '') !== 'number') {
+                && $columns[$column]['type'] !== 'number') {
                 throw new InvalidArgumentException('Somme et moyenne exigent une colonne numérique.');
             }
 
@@ -279,7 +275,7 @@ final class ChartConfig
             if ($label === '') {
                 $label = $aggregation === self::AGGREGATION_COUNT
                     ? 'Total'
-                    : ($columns[$column]['label'] ?? $column);
+                    : $columns[$column]['label'];
             }
 
             if (mb_strlen($label) > 100) {

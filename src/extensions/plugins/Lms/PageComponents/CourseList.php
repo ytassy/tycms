@@ -328,7 +328,7 @@ class CourseList extends PageComponent
             return '';
         }
 
-        $path = trim((string) ($this->request?->path ?? '/'));
+        $path = trim((string) ($this->request->path ?? '/'));
 
         $link = function (int $page, string $label) use ($path): string {
             return '<a class="page-link" href="' . HtmlTools::escape($path . '?lms_page=' . $page) . '">'

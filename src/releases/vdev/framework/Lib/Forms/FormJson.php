@@ -22,10 +22,6 @@ final class FormJson
         }
 
         foreach ($value as $key => $child) {
-            if (!is_string($key) && !is_int($key)) {
-                throw new TechException("The RIA form definition contains an invalid key at '$path'.");
-            }
-
             self::assertValue($child, $path . '/' . $key);
         }
     }

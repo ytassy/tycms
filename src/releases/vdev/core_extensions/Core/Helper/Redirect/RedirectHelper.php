@@ -87,9 +87,6 @@ final class RedirectHelper extends BaseHelper
         }
 
         $space = $this->coreSpaceHelper->getCurrentSpace();
-        if ($space === null) {
-            return null;
-        }
 
         try {
             $redirect = $this->findActive($space->id, $this->sourceFromRequest($request));

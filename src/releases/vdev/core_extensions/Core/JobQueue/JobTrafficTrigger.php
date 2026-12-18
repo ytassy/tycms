@@ -40,7 +40,7 @@ final class JobTrafficTrigger extends BaseHelper
     public function tag(): string
     {
         // Un site peut s'en remettre au seul CRON de la file.
-        if (($this->app->getConf()->job_traffic_trigger ?? false) !== true) {
+        if ($this->app->getConf()->job_traffic_trigger !== true) {
             return '';
         }
 

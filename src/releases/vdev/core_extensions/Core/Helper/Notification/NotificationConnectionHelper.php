@@ -449,12 +449,10 @@ final class NotificationConnectionHelper extends BaseHelper
         }
 
         if ($secretChanged) {
-            $secret = $secrets === []
-                ? ''
-                : $this->coreCryptHelper->encrypt(
-                    json_encode($secrets, JSON_THROW_ON_ERROR),
-                    self::SECRET_PURPOSE,
-                );
+            $secret = $this->coreCryptHelper->encrypt(
+                json_encode($secrets, JSON_THROW_ON_ERROR),
+                self::SECRET_PURPOSE,
+            );
         } elseif ($existing !== null && (string) $existing->secret !== '') {
             // Aucun secret nouveau : conserver le chiffré existant, sans
             // exposer ni réécrire la valeur.

@@ -51,7 +51,7 @@ final class SsoProviderHelper extends BaseHelper
             [$providerId],
         );
 
-        return (int) ($row?->total ?? 0);
+        return (int) ($row->total ?? 0);
     }
 
     /** Les jetons d'intégration n'ont plus de sens une fois le fournisseur supprimé. */

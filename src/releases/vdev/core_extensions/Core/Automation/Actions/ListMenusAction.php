@@ -32,7 +32,7 @@ final class ListMenusAction extends BaseAutomationAction
                 foreach ($menus as $menu) {
                     $items = [];
 
-                    foreach ($menu->items ?? [] as $item) {
+                    foreach ($menu->items as $item) {
                         $items[] = self::item($item);
                     }
 

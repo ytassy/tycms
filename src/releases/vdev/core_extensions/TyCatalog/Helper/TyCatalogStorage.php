@@ -24,7 +24,7 @@ final class TyCatalogStorage extends BaseHelper
     /** Racine privée existante, sans création ni écriture (lectures publiques). */
     public function existingRoot(): ?string
     {
-        $configured = trim((string) ($this->app->getConf()->ty_catalog_storage_root ?? ''));
+        $configured = trim((string) $this->app->getConf()->ty_catalog_storage_root);
         if ($configured === '' || !str_starts_with($configured, '/') || is_link($configured)) {
             return null;
         }
@@ -42,7 +42,7 @@ final class TyCatalogStorage extends BaseHelper
     /** Racine réelle, créée si nécessaire et vérifiée hors de public/. */
     public function root(): string
     {
-        $configured = trim((string) ($this->app->getConf()->ty_catalog_storage_root ?? ''));
+        $configured = trim((string) $this->app->getConf()->ty_catalog_storage_root);
         if ($configured === '' || !str_starts_with($configured, '/')) {
             throw new RuntimeException('La racine privée TyCatalog doit être un chemin absolu.');
         }

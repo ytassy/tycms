@@ -171,6 +171,6 @@ class MfaMailHelper extends PasswordResetMailHelper
 
     private function spaceTitle(int $spaceId): string
     {
-        return (string) ($this->coreSpaceHelper->getSpace($spaceId)?->title ?? '');
+        return (string) ($this->coreSpaceHelper->getSpace($spaceId)->title ?? '');
     }
 }

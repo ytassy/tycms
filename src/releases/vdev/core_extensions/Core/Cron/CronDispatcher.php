@@ -46,7 +46,7 @@ final class CronDispatcher extends BaseHelper
         $guard = $this->getSharedExtensionsClass(TokenGuard::class);
         $guard->assert(
             $request,
-            (string) ($this->app->getConf()->cron_token ?? ''),
+            (string) $this->app->getConf()->cron_token,
             self::TOKEN_FIELD,
             'cron',
             'CRON',

@@ -242,7 +242,7 @@ final class WFFormSubmission extends BaseWF
         $message = $this->successMessage($content, $locale, $definition->space_id);
 
         $showAutomation = ($content['settings']['show_scenario_result'] ?? false) === true
-            || ($automation['status'] ?? 'success') !== 'success';
+            || $automation['status'] !== 'success';
         $automation['show'] = $showAutomation;
 
         if ($showAutomation
@@ -461,10 +461,6 @@ final class WFFormSubmission extends BaseWF
         }
 
         $provider = $this->app->getOrAddSharedExtensionsClass(PowCaptchaProvider::class);
-
-        if (!$provider instanceof ICaptchaProvider) {
-            throw new FormRuntimeException('captcha_unavailable');
-        }
 
         try {
             $verification = $provider->verifyAndConsume(

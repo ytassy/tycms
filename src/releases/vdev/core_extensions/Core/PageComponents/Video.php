@@ -47,12 +47,12 @@ final class Video extends CorePageComponent
         return ['source' => 'media', 'src' => '', 'library_id' => '', 'video_id' => ''];
     }
 
-    public static function getFormVueComponentName(): ?string
+    public static function getFormVueComponentName(): string
     {
         return 'core/video';
     }
 
-    public static function getCanvasVueComponentName(): ?string
+    public static function getCanvasVueComponentName(): string
     {
         return 'core/video';
     }

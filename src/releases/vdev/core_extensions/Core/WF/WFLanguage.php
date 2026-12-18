@@ -246,7 +246,7 @@ final class WFLanguage extends BaseWF
             type: 'core.translation.changed',
             spaceId: $spaceId,
             data: [
-                'space' => ['id' => $spaceId, 'name' => (string) ($space?->title ?? '')],
+                'space' => ['id' => $spaceId, 'name' => (string) ($space->title ?? '')],
                 'translation' => ['key' => $key, 'action' => $action],
                 ...$data,
             ],

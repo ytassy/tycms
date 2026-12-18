@@ -645,10 +645,6 @@ final class NotificationPreferenceHelper extends BaseHelper
     {
         $registry = $this->app->getOrAddSharedExtensionsClass(EventDefinitionRegistry::class);
 
-        if (!$registry instanceof EventDefinitionRegistry) {
-            ExceptionResponse::throwWarning('Le catalogue des événements est indisponible.');
-        }
-
         return $registry;
     }
 }

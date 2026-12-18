@@ -92,7 +92,7 @@ final class TrackingRetention extends BaseHelper
                     [$spaceId, $config['score_purge_below'], $config['score_purge_after_days']],
                 );
                 $spaceDeleted += $count;
-                $spaceBacklog = $spaceBacklog || $full;
+                $spaceBacklog = $full;
             }
 
             // Les robots peuvent avoir une rétention plus courte que les visites.

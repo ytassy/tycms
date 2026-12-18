@@ -93,7 +93,7 @@ final class ConfigurationHelper extends BaseHelper
             // Une modification des autres réglages conserve les champs HLS existants.
             foreach (self::HLS_FIELDS as $field) unset($params[$field]);
             $existing = $this->coreExtensionsHelper->getExtensionsConfForSpaces([$spaceId])['plg_core'][$spaceId] ?? null;
-            $stored = (array) ($existing?->params ?? []);
+            $stored = (array) ($existing->params ?? []);
             foreach (self::HLS_FIELDS as $field) {
                 if (array_key_exists($field, $stored)) $params[$field] = $stored[$field];
             }

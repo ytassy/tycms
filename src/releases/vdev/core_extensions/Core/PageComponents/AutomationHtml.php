@@ -82,7 +82,7 @@ final class AutomationHtml extends CorePageComponent
         ];
     }
 
-    public function getGeneralForm(PageEditContext $context): ?Form
+    public function getGeneralForm(PageEditContext $context): Form
     {
         $available = $context->get('plg_core_page_scenarios', []);
 

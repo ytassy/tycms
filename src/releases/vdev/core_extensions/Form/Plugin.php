@@ -121,7 +121,7 @@ final class Plugin extends BasePlugin implements IPageComponentProvider, IEventP
         return $this->url('AdministratorHome') . $suffix;
     }
 
-    public function coreOnRegisterAclPermissions(): ?BasePermissions
+    public function coreOnRegisterAclPermissions(): BasePermissions
     {
         return new Permissions($this);
     }

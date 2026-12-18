@@ -21,8 +21,9 @@ class SystemUpdateHelper extends BaseHelper
             throw new RuntimeException('Les extensions PHP curl et sodium sont nécessaires pour vérifier les mises à jour.');
         }
         $configuration = $this->app->getConf();
-        $servers = $configuration->update_servers ?? null;
-        $keys = $configuration->update_trusted_public_keys ?? null;
+        $configurationVars = get_object_vars($configuration);
+        $servers = array_key_exists('update_servers', $configurationVars) ? $configuration->update_servers : null;
+        $keys = array_key_exists('update_trusted_public_keys', $configurationVars) ? $configuration->update_trusted_public_keys : null;
         if (!is_array($servers) || !array_is_list($servers) || $servers === [] || count($servers) > 8
             || !is_array($keys) || $keys === []) {
             throw new RuntimeException('Configurer update_servers (1 à 8 serveurs) et update_trusted_public_keys dans configuration.php.');
@@ -38,7 +39,7 @@ class SystemUpdateHelper extends BaseHelper
             }
         }
         foreach ($keys as $id => $key) {
-            if (!is_string($id) || preg_match('/\A[A-Za-z0-9_-]{1,64}\z/', $id) !== 1) {
+            if (preg_match('/\A[A-Za-z0-9_-]{1,64}\z/', $id) !== 1) {
                 throw new RuntimeException('Identifiant de clé de mise à jour invalide.');
             }
             ManifestVerifier::publicKey($key);
@@ -46,7 +47,7 @@ class SystemUpdateHelper extends BaseHelper
 
         // Le canal est un réglage local, jamais un paramètre du navigateur : une
         // installation ne doit pas pouvoir être basculée en bêta par une URL.
-        $channel = $configuration->update_channel ?? ManifestVerifier::CHANNEL_PROD;
+        $channel = $configuration->update_channel;
         if (!in_array($channel, [ManifestVerifier::CHANNEL_PROD, ManifestVerifier::CHANNEL_BETA], true)) {
             throw new RuntimeException('update_channel accepte uniquement « prod » ou « beta ».');
         }

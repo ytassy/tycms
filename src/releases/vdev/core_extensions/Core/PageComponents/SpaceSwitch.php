@@ -13,8 +13,8 @@ final class SpaceSwitch extends CorePageComponent
     public static function getId(): string { return 'core.space-switch'; }
     public static function getLabel(): string { return 'Changer de Space'; }
     public static function getCategory(): string { return 'Navigation'; }
-    public static function getFormVueComponentName(): ?string { return 'core/space-switch'; }
-    public static function getPublicVueComponentName(): ?string { return 'core/space-switch'; }
+    public static function getFormVueComponentName(): string { return 'core/space-switch'; }
+    public static function getPublicVueComponentName(): string { return 'core/space-switch'; }
 
     public static function getDefaultData(): array
     {

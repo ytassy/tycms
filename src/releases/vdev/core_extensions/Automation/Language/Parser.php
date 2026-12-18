@@ -718,10 +718,11 @@ final class Parser
         $this->consume(TokenType::LPAREN, '« ( » attendu après le nom de fonction.');
         $arguments = [];
 
-        if (!$this->check(TokenType::RPAREN)) {
-            do {
-                $arguments[] = $this->parseExpression();
-            } while ($this->consumeIf(TokenType::COMMA) && !$this->check(TokenType::RPAREN));
+        while (!$this->check(TokenType::RPAREN)) {
+            $arguments[] = $this->parseExpression();
+            if (!$this->consumeIf(TokenType::COMMA)) {
+                break;
+            }
         }
 
         $close = $this->consume(TokenType::RPAREN, '« ) » attendu après les arguments.');
@@ -736,24 +737,26 @@ final class Parser
         $hasKeyed = false;
         $hasPositional = false;
 
-        if (!$this->check(TokenType::RBRACKET)) {
-            do {
-                $itemStart = $this->peek()->span->start;
-                $first = $this->parseExpression();
+        while (!$this->check(TokenType::RBRACKET)) {
+            $itemStart = $this->peek()->span->start;
+            $first = $this->parseExpression();
 
-                if ($this->consumeIf(TokenType::FAT_ARROW)) {
-                    $hasKeyed = true;
-                    $value = $this->parseExpression();
-                    $items[] = new ArrayItem(
-                        $first,
-                        $value,
-                        new SourceSpan($itemStart, $value->span->end),
-                    );
-                } else {
-                    $hasPositional = true;
-                    $items[] = new ArrayItem(null, $first, $first->span);
-                }
-            } while ($this->consumeIf(TokenType::COMMA) && !$this->check(TokenType::RBRACKET));
+            if ($this->consumeIf(TokenType::FAT_ARROW)) {
+                $hasKeyed = true;
+                $value = $this->parseExpression();
+                $items[] = new ArrayItem(
+                    $first,
+                    $value,
+                    new SourceSpan($itemStart, $value->span->end),
+                );
+            } else {
+                $hasPositional = true;
+                $items[] = new ArrayItem(null, $first, $first->span);
+            }
+
+            if (!$this->consumeIf(TokenType::COMMA)) {
+                break;
+            }
         }
 
         $close = $this->consume(TokenType::RBRACKET, '« ] » attendu après le tableau.');

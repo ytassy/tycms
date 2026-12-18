@@ -45,9 +45,6 @@ final class EventDispatcher extends BaseHelper
         parent::__construct($app);
 
         $registry = $this->app->getOrAddSharedExtensionsClass(EventListenerRegistry::class);
-        if (!$registry instanceof EventListenerRegistry) {
-            throw new TechException('Le registre des écouteurs d’événements est introuvable.');
-        }
 
         $this->registry = $registry;
     }

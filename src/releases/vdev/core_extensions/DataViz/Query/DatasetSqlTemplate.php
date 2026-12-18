@@ -51,10 +51,6 @@ final class DatasetSqlTemplate
         $this->template = $template;
 
         foreach ($parameters as $parameter) {
-            if (!$parameter instanceof DatasetParameter) {
-                throw new InvalidArgumentException('Paramètre de dataset invalide.');
-            }
-
             if (isset($this->parameters[$parameter->name])) {
                 throw new InvalidArgumentException('Paramètre en double : ' . $parameter->name);
             }

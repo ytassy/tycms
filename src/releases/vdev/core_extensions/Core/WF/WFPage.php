@@ -87,7 +87,7 @@ class WFPage extends BaseWF
     public function save(?int $pageId, object $input): array
     {
         $page = $pageId === null ? null : $this->getPageForEdit($pageId);
-        $spaceId = $page?->space_id ?? (int) ($input->space_id ?? 0);
+        $spaceId = $page->space_id ?? (int) ($input->space_id ?? 0);
         if (!$this->canEdit($spaceId)) ExceptionResponse::throwDanger('Vous ne pouvez pas modifier cette page.');
         if ($page !== null && !hash_equals($this->revision($page), (string) ($input->revision ?? ''))) {
             ExceptionResponse::throwWarning('Cette page a été modifiée. Rechargez-la avant de sauvegarder.');
@@ -317,7 +317,7 @@ class WFPage extends BaseWF
         if (!is_int($submittedSpaceId) || $submittedSpaceId < 1) {
             ExceptionResponse::throwWarning('Espace de page invalide.');
         }
-        $spaceId = $page?->space_id ?? $submittedSpaceId;
+        $spaceId = $page->space_id ?? $submittedSpaceId;
         if ($spaceId < 1 || !$this->canEdit($spaceId)
             || !$this->coreAclHelper->hasGlobalPermission(Permissions::AI_USE, $spaceId)) {
             ExceptionResponse::throwDanger('Vous ne pouvez pas utiliser l’IA pour modifier cette page.');

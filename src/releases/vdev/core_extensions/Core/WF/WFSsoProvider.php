@@ -206,7 +206,7 @@ final class WFSsoProvider extends BaseWF
         $form = $this->coreSsoProviderFormsHelper->getSsoProviderForm($provider, $options);
         $result = $form->validateSubmittedValues($data);
         if (!$result->isValid()) {
-            ExceptionResponse::throwWarning('Données du fournisseur invalides : ' . ($result->getFirstError()?->message ?? 'valeur non autorisée.'));
+            ExceptionResponse::throwWarning('Données du fournisseur invalides : ' . ($result->getFirstError()->message ?? 'valeur non autorisée.'));
         }
         return (object) $form->getInitialValues(get_object_vars($result->value));
     }

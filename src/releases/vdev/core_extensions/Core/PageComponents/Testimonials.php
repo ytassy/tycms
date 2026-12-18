@@ -18,8 +18,8 @@ final class Testimonials extends CorePageComponent
     public static function getId(): string { return 'core.testimonials'; }
     public static function getLabel(): string { return 'Testimonials (témoignages)'; }
     public static function getCategory(): string { return 'Contenu'; }
-    public static function getFormVueComponentName(): ?string { return 'core/testimonials'; }
-    public static function getCanvasVueComponentName(): ?string { return 'core/testimonials'; }
+    public static function getFormVueComponentName(): string { return 'core/testimonials'; }
+    public static function getCanvasVueComponentName(): string { return 'core/testimonials'; }
 
     public static function getDefaultData(): array
     {

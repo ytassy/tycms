@@ -72,7 +72,7 @@ $contentTitle = $content instanceof ContentTemplate && is_string($content->title
     : '';
 $contentBreadcrumb = $content instanceof ContentTemplate ? $content->breadcrumb : null;
 $breadcrumbHtml = $this->renderBreadcrumb($contentBreadcrumb);
-$pageTitle = $contentTitle !== '' ? $contentTitle : (string) ($currentMenuItem?->page_title ?? '');
+$pageTitle = $contentTitle !== '' ? $contentTitle : (string) ($currentMenuItem->page_title ?? '');
 
 // Une page qui affiche déjà son titre dans son contenu ne le répète pas ici ;
 // le titre du navigateur garde sa valeur.
@@ -86,14 +86,12 @@ $metaDescription = $currentMenuItem?->meta_description ?: ($spaceParams->page_br
 $metaRobots = $currentMenuItem?->meta_robots ?: ($spaceParams->page_meta_robots ?? '');
 
 $vueMode = VueMode::FULL_BODY;
-$vueComponent = null;
+$vueComponent = '';
 $vueProps = null;
 
 if ($content instanceof ContentTemplate){
     $vueMode = $content->vueMode;
 }
-
-if ($vueComponent == null) $vueComponent = '';
 
 $bodyVueAttributes = '';
 $headerVueAttributes = '';

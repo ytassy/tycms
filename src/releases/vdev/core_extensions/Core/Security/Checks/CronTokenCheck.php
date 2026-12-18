@@ -24,7 +24,7 @@ final class CronTokenCheck extends BaseHelper implements ISecurityCheck
 
     public function check(): array
     {
-        $token = (string) ($this->app->getConf()->cron_token ?? '');
+        $token = (string) $this->app->getConf()->cron_token;
 
         if (trim($token) !== '') {
             return [new SecurityFinding(

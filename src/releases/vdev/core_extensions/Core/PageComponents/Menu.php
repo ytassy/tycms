@@ -53,7 +53,7 @@ final class Menu extends CorePageComponent
         return ['plg_core_page_menus' => $menus];
     }
 
-    public function getGeneralForm(PageEditContext $context): ?Form
+    public function getGeneralForm(PageEditContext $context): Form
     {
         return (new Form($this))->setId('core.page.menu')->setHideSingleSectionTab()
             ->addSection('general', 'Général')

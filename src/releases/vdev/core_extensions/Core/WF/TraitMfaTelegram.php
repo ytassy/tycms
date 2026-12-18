@@ -78,12 +78,12 @@ trait TraitMfaTelegram
             $prepared['options'],
             $this->telegramNumberText($user, $space, 'login', self::TELEGRAM_TTL),
         );
-        if (($response['ok'] ?? false) !== true) {
+        if ($response['ok'] !== true) {
             $this->coreMfaHelper->closeChallenge((int) $pending['challenge_id']);
             $this->forgetPendingChallenge($pending);
             $this->logWarning('Envoi de la demande Telegram impossible.', [
                 'user_id' => (int) $user->id,
-                'error_code' => (int) ($response['error_code'] ?? 0),
+                'error_code' => (int) $response['error_code'],
             ], 'MFA_TELEGRAM_SEND_FAILED', 'mfa');
             ExceptionResponse::throwWarning('L’envoi de la demande Telegram a échoué. Réessayez avec un autre moyen.');
         }
@@ -278,11 +278,11 @@ trait TraitMfaTelegram
             $prepared['options'],
             $this->telegramNumberText($user, $space, 'stepup', self::TELEGRAM_TTL),
         );
-        if (($response['ok'] ?? false) !== true) {
+        if ($response['ok'] !== true) {
             $this->clearStepup();
             $this->logWarning('Envoi de la confirmation Telegram impossible.', [
                 'user_id' => $userId,
-                'error_code' => (int) ($response['error_code'] ?? 0),
+                'error_code' => (int) $response['error_code'],
             ], 'MFA_TELEGRAM_SEND_FAILED', 'mfa');
             ExceptionResponse::throwWarning('L’envoi de la confirmation Telegram a échoué.');
         }
@@ -581,7 +581,7 @@ trait TraitMfaTelegram
 
             $offset = (int) ($state['update_offset'] ?? 0);
             $response = $this->coreMfaTelegramService->fetchUpdates($token, $offset);
-            if (($response['ok'] ?? false) !== true) {
+            if ($response['ok'] !== true) {
                 $this->recordTelegramPollError($provider, $state, $response, $token);
 
                 return;
@@ -633,7 +633,7 @@ trait TraitMfaTelegram
 
         if ($errorCode === 409) {
             $cleared = $this->coreTelegramBotClient->deleteWebhook($token, false);
-            if (($cleared['ok'] ?? false) === true) {
+            if ($cleared['ok'] === true) {
                 $state['last_error'] = null;
                 $this->logWarning('Webhook Telegram détecté et supprimé pour reprendre la relève.', [],
                     'MFA_TELEGRAM_WEBHOOK_CLEARED', 'mfa');
@@ -641,7 +641,7 @@ trait TraitMfaTelegram
                 $state['last_error'] = 'webhook_active';
                 if ($previous !== 'webhook_active') {
                     $this->logWarning('Webhook Telegram actif : relève impossible.', [
-                        'error_code' => (int) ($cleared['error_code'] ?? 0),
+                        'error_code' => (int) $cleared['error_code'],
                     ], 'MFA_TELEGRAM_POLL_FAILED', 'mfa');
                 }
             }
