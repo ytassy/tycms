@@ -129,7 +129,15 @@ class LmsCatalogueHelper extends BaseHelper
     public function deleteCategory(LmsCategory $category): void
     {
         $this->db->execute(
-            'DELETE FROM lms_categories WHERE id = % AND space_id = %',
+            'UPDATE lms_categories SET deleted_at = UTC_TIMESTAMP(), published = 0 WHERE id = % AND space_id = %',
+            [$category->id, $category->space_id],
+        );
+    }
+
+    public function purgeCategory(LmsCategory $category): void
+    {
+        $this->db->execute(
+            'DELETE FROM lms_categories WHERE id = % AND space_id = % AND deleted_at IS NOT NULL',
             [$category->id, $category->space_id],
         );
     }
@@ -250,7 +258,15 @@ class LmsCatalogueHelper extends BaseHelper
     public function deleteCourse(LmsCourse $course): void
     {
         $this->db->execute(
-            'DELETE FROM lms_courses WHERE id = % AND space_id = %',
+            'UPDATE lms_courses SET deleted_at = UTC_TIMESTAMP(), published = 0 WHERE id = % AND space_id = %',
+            [$course->id, $course->space_id],
+        );
+    }
+
+    public function purgeCourse(LmsCourse $course): void
+    {
+        $this->db->execute(
+            'DELETE FROM lms_courses WHERE id = % AND space_id = % AND deleted_at IS NOT NULL',
             [$course->id, $course->space_id],
         );
     }
@@ -356,7 +372,12 @@ class LmsCatalogueHelper extends BaseHelper
 
     public function deleteTopic(LmsTopic $topic): void
     {
-        $this->db->execute('DELETE FROM lms_topics WHERE id = %', [$topic->id]);
+        $this->db->execute('UPDATE lms_topics SET deleted_at = UTC_TIMESTAMP(), published = 0 WHERE id = %', [$topic->id]);
+    }
+
+    public function purgeTopic(LmsTopic $topic): void
+    {
+        $this->db->execute('DELETE FROM lms_topics WHERE id = % AND deleted_at IS NOT NULL', [$topic->id]);
     }
 
     /** @return list<LmsLesson> */
@@ -413,12 +434,13 @@ class LmsCatalogueHelper extends BaseHelper
     {
         $this->db->execute(
             'INSERT INTO lms_lessons
-                (course_id, topic_id, title, slug, content_type, content, page_id, video_url,
+                (course_id, topic_id, title, slug, content_type, content, keep_note, page_id, video_url,
                  lesson_type, access_role_id, required_lesson_ids, in_all_lessons, published, ordering,
                  created_by, modified_by)
-             VALUES (%, %, %, %, %, %, %, %, %, %, %, %, %, %, %, %)',
+             VALUES (%, %, %, %, %, %, %, %, %, %, %, %, %, %, %, %, %)',
             [$data['course_id'], $data['topic_id'], $this->json($data['title']), $data['slug'],
                 $data['content_type'], $data['content'] === null ? null : $this->json($data['content']),
+                $data['keep_note'],
                 $data['page_id'], $data['video_url'], $data['lesson_type'], $data['access_role_id'],
                 $data['required_lesson_ids'] === null ? null : $this->json($data['required_lesson_ids']),
                 $data['in_all_lessons'] ? 1 : 0, $data['published'] ? 1 : 0, $data['ordering'],
@@ -434,13 +456,14 @@ class LmsCatalogueHelper extends BaseHelper
     {
         $this->db->execute(
             'UPDATE lms_lessons
-                SET course_id = %, topic_id = %, title = %, slug = %, content_type = %, content = %,
+                SET course_id = %, topic_id = %, title = %, slug = %, content_type = %, content = %, keep_note = %,
                     page_id = %, video_url = %, lesson_type = %, access_role_id = %,
                     required_lesson_ids = %, in_all_lessons = %, published = %, ordering = %,
                     modified_by = %
               WHERE id = %',
             [$data['course_id'], $data['topic_id'], $this->json($data['title']), $data['slug'],
                 $data['content_type'], $data['content'] === null ? null : $this->json($data['content']),
+                $data['keep_note'],
                 $data['page_id'], $data['video_url'], $data['lesson_type'], $data['access_role_id'],
                 $data['required_lesson_ids'] === null ? null : $this->json($data['required_lesson_ids']),
                 $data['in_all_lessons'] ? 1 : 0, $data['published'] ? 1 : 0, $data['ordering'],
@@ -454,7 +477,12 @@ class LmsCatalogueHelper extends BaseHelper
 
     public function deleteLesson(LmsLesson $lesson): void
     {
-        $this->db->execute('DELETE FROM lms_lessons WHERE id = %', [$lesson->id]);
+        $this->db->execute('UPDATE lms_lessons SET deleted_at = UTC_TIMESTAMP(), published = 0 WHERE id = %', [$lesson->id]);
+    }
+
+    public function purgeLesson(LmsLesson $lesson): void
+    {
+        $this->db->execute('DELETE FROM lms_lessons WHERE id = % AND deleted_at IS NOT NULL', [$lesson->id]);
     }
 
     /** @return list<object> */

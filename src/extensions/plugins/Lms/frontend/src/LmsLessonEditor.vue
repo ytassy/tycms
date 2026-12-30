@@ -1,15 +1,15 @@
 <template>
 	<section class="lms-lesson-editor">
-		<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-			<div>
-				<p class="text-body-secondary mb-0">{{ courseLabel }}<template v-if="topicLabel"> — {{ topicLabel }}</template></p>
-			</div>
+		<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
 			<div class="d-flex flex-wrap gap-2">
 				<button type="button" class="btn btn-primary btn-sm ctrl-s" :disabled="saving || !store.canEdit" @click="save(false)">
 					<span v-if="saving" class="spinner-border spinner-border-sm me-1" aria-hidden="true" />Enregistrer
 				</button>
 				<button type="button" class="btn btn-outline-primary btn-sm" :disabled="saving || !store.canEdit" @click="save(true)">Enregistrer et fermer</button>
 				<button type="button" class="btn btn-outline-secondary btn-sm" :disabled="saving" @click="$emit('close')">Fermer</button>
+			</div>
+			<div>
+				<p class="text-body-secondary mb-0">{{ courseHeading }}<template v-if="topicHeading"> — {{ topicHeading }}</template></p>
 			</div>
 		</div>
 
@@ -27,14 +27,14 @@
 									<label class="form-label" for="lms-lesson-course">Cours</label>
 									<select id="lms-lesson-course" v-model.number="form.courseId" class="form-select" required @change="changeCourse">
 										<option :value="null">Choisir un cours</option>
-										<option v-for="course in store.courses" :key="course.id" :value="course.id">{{ localized(course.title) }}</option>
+										<option v-for="course in courseOptions" :key="course.value" :value="course.value">{{ course.label }}</option>
 									</select>
 								</div>
 								<div class="col-12 col-md-6">
 									<label class="form-label" for="lms-lesson-topic">Topic</label>
 									<select id="lms-lesson-topic" v-model.number="form.topicId" class="form-select" required>
 										<option :value="null">Choisir un topic</option>
-										<option v-for="topic in topicsForCourse" :key="topic.id" :value="topic.id">{{ localized(topic.title) }}</option>
+										<option v-for="topic in topicOptions" :key="topic.value" :value="topic.value">{{ topic.label }}</option>
 									</select>
 								</div>
 								<div class="col-12">
@@ -88,9 +88,7 @@
 							</div>
 							<div class="mb-3">
 								<label class="form-label" for="lms-lesson-required">Leçons d’acceptation requises</label>
-								<select id="lms-lesson-required" v-model="form.requiredLessonIds" class="form-select" multiple size="6">
-									<option v-for="lesson in requiredCandidates" :key="lesson.id" :value="lesson.id">{{ localized(lesson.title) }}</option>
-								</select>
+								<lms_multi_picker v-model="form.requiredLessonIds" :options="requiredOptions" add-label="Ajouter une leçon requise" empty-text="Aucune leçon disponible." />
 								<small class="form-text">Sélectionnez les leçons dont l’acceptation est requise avant celle-ci.</small>
 							</div>
 							<div class="row g-3">
@@ -110,15 +108,29 @@
 					</section>
 				</div>
 			</div>
+
+			<div class="mt-3">
+				<lms_syntax_help />
+				<section class="card mb-3">
+					<div class="card-body">
+						<h3 class="h6 mb-1">Note interne, non visible par l’utilisateur</h3>
+						<p class="form-text">Une seule valeur commune à toutes les langues. Elle n’est jamais affichée sur les pages publiques.</p>
+						<rich_text_editor v-model="form.keepNote" :media-space-id="store.spaceId" expandable />
+					</div>
+				</section>
+			</div>
 		</form>
 	</section>
 </template>
 
 <script>
 import LmsLocalizedField from './LmsLocalizedField.vue'
+import LmsSyntaxHelp from './LmsSyntaxHelp.vue'
+import LmsMultiPicker from './LmsMultiPicker.vue'
+import { courseLabel as labelCourse, lessonLabel, statusIcon } from './lmsLabels.js'
 
 export default {
-	components: { lms_localized_field: LmsLocalizedField },
+	components: { lms_localized_field: LmsLocalizedField, lms_syntax_help: LmsSyntaxHelp, lms_multi_picker: LmsMultiPicker },
 	props: {
 		lessonId: { type: Number, default: null },
 		initialCourseId: { type: Number, default: null },
@@ -136,14 +148,34 @@ export default {
 		topicsForCourse() {
 			return this.store.topics.filter(topic => topic.courseId === this.form.courseId)
 		},
+		courseOptions() {
+			return this.store.courses.map(course => ({
+				value: course.id,
+				label: labelCourse(course, this.store.categories, this.store.spaceId, value => this.localized(value)),
+			}))
+		},
+		topicOptions() {
+			return this.topicsForCourse.map(topic => ({
+				value: topic.id,
+				label: `${statusIcon(topic.published)} ${this.localized(topic.title)}`,
+			}))
+		},
 		requiredCandidates() {
 			return this.store.lessons.filter(lesson => lesson.id !== this.form.id && lesson.published !== false)
 		},
-		courseLabel() {
-			const course = this.store.courses.find(candidate => candidate.id === this.form.courseId)
-			return course ? this.localized(course.title) : 'Aucun cours sélectionné'
+		requiredOptions() {
+			return this.requiredCandidates.map(lesson => ({
+				value: lesson.id,
+				label: lessonLabel(lesson, this.store.topics, this.store.courses, this.store.categories, this.store.spaceId, value => this.localized(value)),
+			}))
 		},
-		topicLabel() {
+		courseHeading() {
+			const course = this.store.courses.find(candidate => candidate.id === this.form.courseId)
+			return course
+				? labelCourse(course, this.store.categories, this.store.spaceId, value => this.localized(value))
+				: 'Aucun cours sélectionné'
+		},
+		topicHeading() {
 			const topic = this.store.topics.find(candidate => candidate.id === this.form.topicId)
 			return topic ? this.localized(topic.title) : ''
 		},
@@ -163,6 +195,7 @@ export default {
 					slug: lesson.slug ?? '',
 					videoUrl: lesson.videoUrl ?? '',
 					content: lesson.content ?? {},
+					keepNote: lesson.keepNote ?? '',
 					lessonType: lesson.lessonType ?? 'free',
 					accessRoleId: lesson.accessRoleId ?? null,
 					requiredLessonIds: lesson.requiredLessonIds ?? [],
@@ -175,7 +208,7 @@ export default {
 	},
 	methods: {
 		newForm() {
-			return { id: null, courseId: this.initialCourseId ?? null, topicId: null, title: {}, slug: '', videoUrl: '', content: {}, lessonType: 'free', accessRoleId: null, requiredLessonIds: [], inAllLessons: true, published: true, ordering: 0 }
+			return { id: null, courseId: this.initialCourseId ?? null, topicId: null, title: {}, slug: '', videoUrl: '', content: {}, keepNote: '', lessonType: 'free', accessRoleId: null, requiredLessonIds: [], inAllLessons: true, published: true, ordering: 0 }
 		},
 		localized(value) {
 			if (typeof value === 'string') return value
@@ -199,6 +232,7 @@ export default {
 				slug: this.form.slug,
 				videoUrl: this.form.videoUrl,
 				content: this.form.content,
+				keepNote: this.form.keepNote,
 				contentType: 'rich_text',
 				lessonType: this.form.lessonType,
 				accessRoleId: this.form.accessRoleId,

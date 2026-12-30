@@ -9,6 +9,9 @@ import LmsCatalogue from './LmsCatalogue.vue';
 import LmsTopicsPage from './LmsTopicsPage.vue';
 import LmsLessonsPage from './LmsLessonsPage.vue';
 import LmsLessonEditorPage from './LmsLessonEditorPage.vue';
+import LmsCategoryEditorPage from './LmsCategoryEditorPage.vue';
+import LmsCourseEditorPage from './LmsCourseEditorPage.vue';
+import LmsTopicEditorPage from './LmsTopicEditorPage.vue';
 import LmsOrdersPage from './LmsOrdersPage.vue';
 import LmsAcceptancesPage from './LmsAcceptancesPage.vue';
 import LmsSettingsPage from './LmsSettingsPage.vue';
@@ -74,6 +77,54 @@ export function registerFrontend() {
     });
 
     registerAdminPage({
+        id: 'lms.category.new',
+        label: 'Nouvelle catégorie',
+        order: 1,
+        route: '/lms/categories/new',
+        component: LmsCategoryEditorPage,
+        section: LMS_SECTION,
+        permission: 'plg_lms__VIEW',
+        extension: 'plg_lms',
+        hidden: true,
+    });
+
+    registerAdminPage({
+        id: 'lms.category.edit',
+        label: 'Modifier la catégorie',
+        order: 2,
+        route: '/lms/categories/:categoryId(\\d+)',
+        component: LmsCategoryEditorPage,
+        section: LMS_SECTION,
+        permission: 'plg_lms__VIEW',
+        extension: 'plg_lms',
+        hidden: true,
+    });
+
+    registerAdminPage({
+        id: 'lms.course.new',
+        label: 'Nouveau cours',
+        order: 1,
+        route: '/lms/courses/new',
+        component: LmsCourseEditorPage,
+        section: LMS_SECTION,
+        permission: 'plg_lms__VIEW',
+        extension: 'plg_lms',
+        hidden: true,
+    });
+
+    registerAdminPage({
+        id: 'lms.course.edit',
+        label: 'Modifier le cours',
+        order: 2,
+        route: '/lms/courses/:courseId(\\d+)',
+        component: LmsCourseEditorPage,
+        section: LMS_SECTION,
+        permission: 'plg_lms__VIEW',
+        extension: 'plg_lms',
+        hidden: true,
+    });
+
+    registerAdminPage({
         id: 'lms.topics',
         label: 'Topics',
         icon: 'fa-solid fa-list-ol',
@@ -83,6 +134,30 @@ export function registerFrontend() {
         section: LMS_SECTION,
         permission: 'plg_lms__VIEW',
         extension: 'plg_lms',
+    });
+
+    registerAdminPage({
+        id: 'lms.topic.new',
+        label: 'Nouveau topic',
+        order: 1,
+        route: '/lms/topics/new',
+        component: LmsTopicEditorPage,
+        section: LMS_SECTION,
+        permission: 'plg_lms__VIEW',
+        extension: 'plg_lms',
+        hidden: true,
+    });
+
+    registerAdminPage({
+        id: 'lms.topic.edit',
+        label: 'Modifier le topic',
+        order: 2,
+        route: '/lms/topics/:topicId(\\d+)',
+        component: LmsTopicEditorPage,
+        section: LMS_SECTION,
+        permission: 'plg_lms__VIEW',
+        extension: 'plg_lms',
+        hidden: true,
     });
 
     registerAdminPage({

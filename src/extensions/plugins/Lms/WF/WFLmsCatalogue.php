@@ -8,6 +8,7 @@ use stdClass;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\Permissions as CorePermissions;
 use YTassy\Tycms\CoreExts\Core\Helper\Page\PageLocalizedText;
 use YTassy\Tycms\CoreExts\Core\Helper\TraitAllHelpers;
+use YTassy\Tycms\Lib\HtmlSanitizer\HtmlSanitizer;
 use YTassy\Tycms\Plugins\Lms\Helpers\TraitLmsHelpers;
 use YTassy\Tycms\Plugins\Lms\Models\LmsCategory;
 use YTassy\Tycms\Plugins\Lms\Models\LmsCourse;
@@ -187,6 +188,23 @@ class WFLmsCatalogue extends BaseWF
         $this->lmsCatalogueHelper->deleteCategory($category);
     }
 
+    public function purgeCategory(int $id): void
+    {
+        $space = $this->currentSpace();
+        $this->assertCanEdit($space->id);
+        $category = $this->lmsCatalogueHelper->findCategory($id, $space->id);
+        if ($category === null || $category->deleted_at === null) {
+            ExceptionResponse::throwWarning('Cette catégorie n’est pas dans la corbeille.');
+        }
+        if ($this->lmsCatalogueHelper->countCategoryChildren($category->id) > 0) {
+            ExceptionResponse::throwWarning('Supprimez ou déplacez d’abord les sous-catégories.');
+        }
+        if ($this->lmsCatalogueHelper->countCategoryPublications($category->id) > 0) {
+            ExceptionResponse::throwWarning('Cette catégorie contient encore des publications.');
+        }
+        $this->lmsCatalogueHelper->purgeCategory($category);
+    }
+
     public function saveCourse(object $data): array
     {
         $space = $this->currentSpace();
@@ -269,6 +287,20 @@ class WFLmsCatalogue extends BaseWF
         $this->lmsCatalogueHelper->deleteCourse($course);
     }
 
+    public function purgeCourse(int $id): void
+    {
+        $space = $this->currentSpace();
+        $this->assertCanEdit($space->id);
+        $course = $this->lmsCatalogueHelper->findCourse($id, $space->id);
+        if ($course === null || $course->deleted_at === null) {
+            ExceptionResponse::throwWarning('Ce cours n’est pas dans la corbeille.');
+        }
+        if ($this->lmsCatalogueHelper->countCourseOrders($course->id) > 0) {
+            ExceptionResponse::throwWarning('Ce cours possède des commandes et ne peut pas être supprimé.');
+        }
+        $this->lmsCatalogueHelper->purgeCourse($course);
+    }
+
     public function saveTopic(object $data): array
     {
         $space = $this->currentSpace();
@@ -327,6 +359,20 @@ class WFLmsCatalogue extends BaseWF
         $this->lmsCatalogueHelper->deleteTopic($topic);
     }
 
+    public function purgeTopic(int $id): void
+    {
+        $space = $this->currentSpace();
+        $this->assertCanEdit($space->id);
+        $topic = $this->lmsCatalogueHelper->findTopic($id, $space->id);
+        if ($topic === null || $topic->deleted_at === null) {
+            ExceptionResponse::throwWarning('Ce topic n’est pas dans la corbeille.');
+        }
+        if ($this->lmsCatalogueHelper->countTopicLessons($topic->id) > 0) {
+            ExceptionResponse::throwWarning('Ce topic contient encore des leçons.');
+        }
+        $this->lmsCatalogueHelper->purgeTopic($topic);
+    }
+
     public function readLesson(int $id): array
     {
         $space = $this->currentSpace();
@@ -373,6 +419,13 @@ class WFLmsCatalogue extends BaseWF
 
         $title = $this->normalizeLocalized($data->title ?? null, 200, false, 'Le titre');
         $content = $this->normalizeLocalized($data->content ?? null, 200000, true, 'Le contenu', false);
+        $keepNote = $this->nullableString($data->keepNote ?? null, 200000);
+        if ($keepNote !== null) {
+            $keepNote = HtmlSanitizer::sanitize($keepNote);
+            if ($keepNote === '') {
+                $keepNote = null;
+            }
+        }
         $slug = $this->uniqueLessonSlug(
             $course->id,
             (string) ($data->slug ?? ''),
@@ -394,6 +447,7 @@ class WFLmsCatalogue extends BaseWF
             'slug' => $slug,
             'content_type' => 'rich_text',
             'content' => $content,
+            'keep_note' => $keepNote,
             'page_id' => null,
             'video_url' => $this->nullableString($data->videoUrl ?? null, 500),
             'lesson_type' => $lessonType,
@@ -423,6 +477,17 @@ class WFLmsCatalogue extends BaseWF
         }
 
         $this->lmsCatalogueHelper->deleteLesson($lesson);
+    }
+
+    public function purgeLesson(int $id): void
+    {
+        $space = $this->currentSpace();
+        $this->assertCanEdit($space->id);
+        $lesson = $this->lmsCatalogueHelper->findLesson($id, $space->id);
+        if ($lesson === null || $lesson->deleted_at === null) {
+            ExceptionResponse::throwWarning('Cette leçon n’est pas dans la corbeille.');
+        }
+        $this->lmsCatalogueHelper->purgeLesson($lesson);
     }
 
     public function acceptances(): array
@@ -486,6 +551,7 @@ class WFLmsCatalogue extends BaseWF
             'description' => $topic->description,
             'accessRoleId' => $topic->access_role_id,
             'published' => $topic->published,
+            'trashed' => $topic->deleted_at !== null,
             'ordering' => $topic->ordering,
         ];
     }
@@ -518,10 +584,14 @@ class WFLmsCatalogue extends BaseWF
             'requiredLessonIds' => array_values(array_map('intval', $required)),
             'inAllLessons' => $lesson->in_all_lessons,
             'published' => $lesson->published,
+            'trashed' => $lesson->deleted_at !== null,
             'ordering' => $lesson->ordering,
         ];
 
-        if ($withContent) $data['content'] = $lesson->content;
+        if ($withContent) {
+            $data['content'] = $lesson->content;
+            $data['keepNote'] = $lesson->keep_note;
+        }
         return $data;
     }
 
@@ -535,6 +605,7 @@ class WFLmsCatalogue extends BaseWF
             'description' => $category->description,
             'slug' => $category->slug,
             'published' => $category->published,
+            'trashed' => $category->deleted_at !== null,
             'ordering' => $category->ordering,
             'breadcrumbMenuId' => $category->breadcrumb_menu_item_id,
             'showCourse' => $category->breadcrumb_show_course,
@@ -561,6 +632,7 @@ class WFLmsCatalogue extends BaseWF
             'currency' => $course->currency,
             'featured' => $course->featured,
             'published' => $course->published,
+            'trashed' => $course->deleted_at !== null,
             'ordering' => $course->ordering,
             'requiredLessonIds' => $this->decodeJson($course->required_lesson_ids),
             'publications' => array_map(function (object $publication): array {

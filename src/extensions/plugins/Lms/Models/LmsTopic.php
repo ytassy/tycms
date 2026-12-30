@@ -30,6 +30,9 @@ class LmsTopic extends BaseOrmObject
     #[Field('published', FieldType::BOOL)]
     public bool $published;
 
+    #[Field('deleted_at', FieldType::DATETIME, nullable: true)]
+    public ?\DateTimeImmutable $deleted_at = null;
+
     #[Field('ordering', FieldType::INT)]
     public int $ordering;
 

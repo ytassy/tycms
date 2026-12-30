@@ -536,6 +536,21 @@ final class LmsCatalogueWorkflowTest extends FrameworkTestCase
         $this->workflow($helper)->saveLesson($payload);
     }
 
+    public function testLessonInternalNoteIsSanitizedAndSaved(): void
+    {
+        $saved = $this->lesson(['id' => 31, 'title' => 'Note interne']);
+
+        $helper = $this->lessonScope();
+        $helper->method('lessonSlugExists')->willReturn(false);
+        $helper->expects(self::once())->method('createLesson')->with(self::callback(
+            static fn (array $data): bool => $data['keep_note'] === '<p>Note interne</p>',
+        ), self::anything())->willReturn($saved);
+
+        $this->workflow($helper)->saveLesson($this->lessonPayload([
+            'keepNote' => '<p>Note interne</p><script>alert(1)</script>',
+        ]));
+    }
+
     public function testRichTextLessonIsSavedWithNormalizedValues(): void
     {
         $saved = $this->lesson([

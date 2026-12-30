@@ -74,17 +74,26 @@ export const useAdminLmsStore = {
 				async deleteCategory(id) {
 					return this.mutate('/administrator/api/lms/categories/delete', { id }, 'La catégorie n’a pas pu être supprimée.')
 				},
+				async purgeCategory(id) {
+					return this.mutate('/administrator/api/lms/categories/purge', { id }, 'La catégorie n’a pas pu être supprimée définitivement.')
+				},
 				async saveCourse(payload) {
 					return this.mutate('/administrator/api/lms/courses/save', { data: payload }, 'Le cours n’a pas pu être enregistré.')
 				},
 				async deleteCourse(id) {
 					return this.mutate('/administrator/api/lms/courses/delete', { id }, 'Le cours n’a pas pu être supprimé.')
 				},
+				async purgeCourse(id) {
+					return this.mutate('/administrator/api/lms/courses/purge', { id }, 'Le cours n’a pas pu être supprimé définitivement.')
+				},
 				async saveTopic(payload) {
 					return this.mutate('/administrator/api/lms/topics/save', { data: payload }, 'Le topic n’a pas pu être enregistré.')
 				},
 				async deleteTopic(id) {
 					return this.mutate('/administrator/api/lms/topics/delete', { id }, 'Le topic n’a pas pu être supprimé.')
+				},
+				async purgeTopic(id) {
+					return this.mutate('/administrator/api/lms/topics/purge', { id }, 'Le topic n’a pas pu être supprimé définitivement.')
 				},
 				async readLesson(id) {
 					try {
@@ -101,6 +110,9 @@ export const useAdminLmsStore = {
 				},
 				async deleteLesson(id) {
 					return this.mutate('/administrator/api/lms/lessons/delete', { id }, 'La leçon n’a pas pu être supprimée.')
+				},
+				async purgeLesson(id) {
+					return this.mutate('/administrator/api/lms/lessons/purge', { id }, 'La leçon n’a pas pu être supprimée définitivement.')
 				},
 				async mutate(url, payload, fallback) {
 					if (this.busy) return false

@@ -19,6 +19,8 @@ use YTassy\Tycms\Plugins\Lms\Migration\Mig_1_0_0;
 use YTassy\Tycms\Plugins\Lms\Migration\Mig_1_0_1;
 use YTassy\Tycms\Plugins\Lms\Migration\Mig_1_0_2;
 use YTassy\Tycms\Plugins\Lms\Migration\Mig_1_0_3;
+use YTassy\Tycms\Plugins\Lms\Migration\Mig_1_0_4;
+use YTassy\Tycms\Plugins\Lms\Migration\Mig_1_0_5;
 use YTassy\Tycms\Plugins\Lms\PageComponents\CourseList;
 use YTassy\Tycms\Plugins\Lms\PageComponents\LmsLink;
 
@@ -128,6 +130,8 @@ final class Plugin extends BasePlugin implements IPageComponentProvider, IExtens
             '1.0.1' => [Mig_1_0_1::class],
             '1.0.2' => [Mig_1_0_2::class],
             '1.0.3' => [Mig_1_0_3::class],
+            '1.0.4' => [Mig_1_0_4::class],
+            '1.0.5' => [Mig_1_0_5::class],
         ];
     }
 

@@ -53,6 +53,15 @@ class LmsAdminApiController extends BaseController
         return new ApiResponse(['deleted' => true]);
     }
 
+    #[ControllerMethod(name: 'purge_category', path: 'categories/purge', methods: [RequestMethod::POST])]
+    #[Acl(globalPermission: Permissions::EDIT)]
+    #[ControllerParam1(name: 'id', required: true, varType: VarType::INT)]
+    public function purgeCategory(int $id): ApiResponse
+    {
+        $this->wfLmsCatalogue->purgeCategory($id);
+        return new ApiResponse(['deleted' => true, 'purged' => true]);
+    }
+
     #[ControllerMethod(name: 'save_course', path: 'courses/save', methods: [RequestMethod::POST])]
     #[Acl(globalPermission: Permissions::EDIT)]
     #[ControllerParam1(name: 'data', required: true, varType: VarType::JSON)]
@@ -70,6 +79,15 @@ class LmsAdminApiController extends BaseController
         return new ApiResponse(['deleted' => true]);
     }
 
+    #[ControllerMethod(name: 'purge_course', path: 'courses/purge', methods: [RequestMethod::POST])]
+    #[Acl(globalPermission: Permissions::EDIT)]
+    #[ControllerParam1(name: 'id', required: true, varType: VarType::INT)]
+    public function purgeCourse(int $id): ApiResponse
+    {
+        $this->wfLmsCatalogue->purgeCourse($id);
+        return new ApiResponse(['deleted' => true, 'purged' => true]);
+    }
+
     #[ControllerMethod(name: 'save_topic', path: 'topics/save', methods: [RequestMethod::POST])]
     #[Acl(globalPermission: Permissions::EDIT)]
     #[ControllerParam1(name: 'data', required: true, varType: VarType::JSON)]
@@ -85,6 +103,15 @@ class LmsAdminApiController extends BaseController
     {
         $this->wfLmsCatalogue->deleteTopic($id);
         return new ApiResponse(['deleted' => true]);
+    }
+
+    #[ControllerMethod(name: 'purge_topic', path: 'topics/purge', methods: [RequestMethod::POST])]
+    #[Acl(globalPermission: Permissions::EDIT)]
+    #[ControllerParam1(name: 'id', required: true, varType: VarType::INT)]
+    public function purgeTopic(int $id): ApiResponse
+    {
+        $this->wfLmsCatalogue->purgeTopic($id);
+        return new ApiResponse(['deleted' => true, 'purged' => true]);
     }
 
     #[ControllerMethod(name: 'read_lesson', path: 'lessons/read')]
@@ -110,6 +137,15 @@ class LmsAdminApiController extends BaseController
     {
         $this->wfLmsCatalogue->deleteLesson($id);
         return new ApiResponse(['deleted' => true]);
+    }
+
+    #[ControllerMethod(name: 'purge_lesson', path: 'lessons/purge', methods: [RequestMethod::POST])]
+    #[Acl(globalPermission: Permissions::EDIT)]
+    #[ControllerParam1(name: 'id', required: true, varType: VarType::INT)]
+    public function purgeLesson(int $id): ApiResponse
+    {
+        $this->wfLmsCatalogue->purgeLesson($id);
+        return new ApiResponse(['deleted' => true, 'purged' => true]);
     }
 
     #[ControllerMethod(name: 'acceptances', path: 'acceptances')]
