@@ -100,6 +100,36 @@ final class WysiwygPresentationTest extends TestCase
     }
 
     #[Test]
+    public function itKeepsSafeMarginsOnImages(): void
+    {
+        self::assertSame(
+            '<img src="/medias/site/photo.jpg" alt="Photo" style="margin:20px" />',
+            HtmlSanitizer::sanitize('<img src="/medias/site/photo.jpg" alt="Photo" style="margin: 20px;">'),
+        );
+        self::assertSame(
+            '<img src="/medias/site/photo.jpg" style="margin:0 auto" />',
+            HtmlSanitizer::sanitize('<img src="/medias/site/photo.jpg" style="margin: 0 auto;">'),
+        );
+        self::assertSame(
+            '<img src="/medias/site/photo.jpg" />',
+            HtmlSanitizer::sanitize('<img src="/medias/site/photo.jpg" style="margin: -20px; position: absolute">'),
+        );
+    }
+
+    #[Test]
+    public function itKeepsTheImagePropertiesOfferedByTheRichTextEditor(): void
+    {
+        self::assertSame(
+            '<img src="/medias/site/photo.jpg" id="photo-1" class="float-end" style="border-radius:10px;display:block;margin-left:auto;margin-right:auto;margin-top:20px" />',
+            HtmlSanitizer::sanitize('<img src="/medias/site/photo.jpg" id="photo-1" class="float-end" style="border-radius: 10px; display: block; margin-left: auto; margin-right: auto; margin-top: 20px;">'),
+        );
+        self::assertSame(
+            '<img src="/medias/site/photo.jpg" />',
+            HtmlSanitizer::sanitize('<img src="/medias/site/photo.jpg" id="1 mauvais id" style="border-radius:expression(alert(1));display:flex;margin-top:-2px">'),
+        );
+    }
+
+    #[Test]
     public function itKeepsSemanticContainersDirectionAndNamedAnchors(): void
     {
         self::assertSame(

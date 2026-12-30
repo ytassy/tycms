@@ -24,6 +24,6 @@ final class WysiwygTextAttributeSanitizer implements AttributeSanitizerInterface
             $direction = strtolower(trim($value));
             return in_array($direction, ['ltr', 'rtl'], true) ? $direction : null;
         }
-        return $element === 'a' && preg_match('/^[A-Za-z][A-Za-z0-9_.:-]{0,99}$/', $value) ? $value : null;
+        return in_array($element, ['a', 'img'], true) && preg_match('/^[A-Za-z][A-Za-z0-9_.:-]{0,99}$/', $value) ? $value : null;
     }
 }

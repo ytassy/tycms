@@ -54,6 +54,18 @@ final class WysiwygInlineStyleAttributeSanitizer implements AttributeSanitizerIn
             } elseif ($element === 'img' && $property === 'float'
                 && in_array($candidate, ['left', 'right', 'none'], true)) {
                 $styles[$property] = $candidate;
+            } elseif ($element === 'img' && $property === 'margin') {
+                $margin = $this->normalizeBoxLengths($rawCandidate, true);
+                if ($margin !== null) $styles[$property] = $margin;
+            } elseif ($element === 'img' && in_array($property, ['margin-top', 'margin-right', 'margin-bottom', 'margin-left'], true)) {
+                $margin = $this->normalizeLength($rawCandidate);
+                if ($margin !== null) $styles[$property] = $margin;
+            } elseif ($element === 'img' && $property === 'border-radius') {
+                $radius = $this->normalizeBoxLengths($rawCandidate);
+                if ($radius !== null) $styles[$property] = $radius;
+            } elseif ($element === 'img' && $property === 'display'
+                && in_array($candidate, ['block', 'inline', 'inline-block'], true)) {
+                $styles[$property] = $candidate;
             } elseif (in_array($element, self::TABLE_ELEMENTS, true)) {
                 if (in_array($property, self::TABLE_LENGTH_PROPERTIES, true)) {
                     $length = $this->normalizeLength($rawCandidate);
@@ -88,14 +100,18 @@ final class WysiwygInlineStyleAttributeSanitizer implements AttributeSanitizerIn
     }
 
     /** Padding CSS à 1 à 4 longueurs sûres, sans marge négative ni calcul. */
-    private function normalizeBoxLengths(string $value): ?string
+    private function normalizeBoxLengths(string $value, bool $allowAuto = false): ?string
     {
         $parts = preg_split('/\s+/', trim($value));
         if ($parts === false || count($parts) < 1 || count($parts) > 4) return null;
 
         $normalized = [];
         foreach ($parts as $part) {
-            if ($part === 'auto') return null;
+            if ($part === 'auto') {
+                if (!$allowAuto) return null;
+                $normalized[] = 'auto';
+                continue;
+            }
             $length = $this->normalizeLength($part);
             if ($length === null) return null;
             $normalized[] = $length;

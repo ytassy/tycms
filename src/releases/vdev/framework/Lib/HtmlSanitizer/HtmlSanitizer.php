@@ -98,7 +98,7 @@ final class HtmlSanitizer
             ->allowRelativeMedias()
             ->allowAttribute('style', ['span', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p', 'li', 'td', 'th', 'div', 'figure', 'tr', 'ul', 'ol', 'pre', 'img', 'table', 'caption', 'colgroup', 'col', 'thead', 'tbody', 'tfoot'])
             ->allowAttribute('dir', ['p', 'div', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'blockquote', 'ul', 'ol', 'li', 'td', 'th', 'article', 'aside', 'section'])
-            ->allowAttribute('id', ['a'])
+            ->allowAttribute('id', ['a', 'img'])
             ->allowAttribute('title', ['a', 'img'])
             ->withAttributeSanitizer(new WysiwygMediaSourceAttributeSanitizer())
             ->withAttributeSanitizer(new WysiwygInlineStyleAttributeSanitizer())
