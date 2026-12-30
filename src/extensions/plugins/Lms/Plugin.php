@@ -18,6 +18,7 @@ use YTassy\Tycms\Plugins\Lms\Controllers\LmsPublicController;
 use YTassy\Tycms\Plugins\Lms\Migration\Mig_1_0_0;
 use YTassy\Tycms\Plugins\Lms\Migration\Mig_1_0_1;
 use YTassy\Tycms\Plugins\Lms\Migration\Mig_1_0_2;
+use YTassy\Tycms\Plugins\Lms\Migration\Mig_1_0_3;
 use YTassy\Tycms\Plugins\Lms\PageComponents\CourseList;
 use YTassy\Tycms\Plugins\Lms\PageComponents\LmsLink;
 
@@ -71,25 +72,37 @@ final class Plugin extends BasePlugin implements IPageComponentProvider, IExtens
         return [];
     }
 
-    /**
-     * Les réglages réels seront ajoutés avec leurs composants consommateurs
-     * (liste des cours, page leçon). Ce formulaire ne contient donc aucune
-     * valeur provisoire qui serait persistée à tort.
-     */
     #[Override]
     public function coreRegisterConfigForm(): Form
     {
         return new Form($this, [
             'id' => 'lms.config',
-            'version' => 2,
+            'version' => 3,
             'sections' => [[
                 'id' => 'settings',
                 'label' => 'Réglages LMS',
-                'fields' => [[
-                    'type' => 'core.note',
-                    'label' => 'Réglages à venir',
-                    'description' => 'Les réglages du catalogue et des leçons seront ajoutés avec les composants qui les utilisent.',
-                ]],
+                'fields' => [
+                    [
+                        'type' => 'core.note',
+                        'description' => 'Modèles par défaut du portail d’acceptation des prérequis. Ils sont hérités par les catégories qui ne définissent pas leur propre message.',
+                    ],
+                    [
+                        'name' => 'acceptance_message',
+                        'type' => 'core.rich_text',
+                        'label' => 'Message d’acceptation des prérequis',
+                        'default' => '',
+                        'description' => 'Utilisez %user_name%, %user_email%, %user_id% et %acceptance_lessons%.',
+                        'validation' => ['maxLength' => 50000],
+                    ],
+                    [
+                        'name' => 'acceptance_lesson_template',
+                        'type' => 'core.rich_text',
+                        'label' => 'Texte de chaque leçon à accepter',
+                        'default' => '',
+                        'description' => 'Utilisez %title%, %url% et %course_title%.',
+                        'validation' => ['maxLength' => 20000],
+                    ],
+                ],
             ]],
         ]);
     }
@@ -114,6 +127,7 @@ final class Plugin extends BasePlugin implements IPageComponentProvider, IExtens
             '1.0.0' => [Mig_1_0_0::class],
             '1.0.1' => [Mig_1_0_1::class],
             '1.0.2' => [Mig_1_0_2::class],
+            '1.0.3' => [Mig_1_0_3::class],
         ];
     }
 

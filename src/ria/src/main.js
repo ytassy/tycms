@@ -183,5 +183,11 @@ registerPublicPageComponent('form/user-form', defineAsyncComponent(() => import(
 registerPublicPageComponent('dataviz/dashboard', defineAsyncComponent(() => import('./components/page/DatavizDashboard.vue')))
 mountPublicPageComponents()
 mountMermaidComponents()
+document.addEventListener('click', (event) => {
+	const trigger = event.target instanceof Element ? event.target.closest('[data-tycms-print]') : null
+	if (!trigger) return
+	event.preventDefault()
+	window.print()
+})
 installPageImageLightbox()
 mountTestimonials()

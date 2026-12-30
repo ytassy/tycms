@@ -34,6 +34,72 @@ ne pas le placer dans un cache partagé entre visiteurs. Les réponses HTML avec
 template et les réponses d’aperçu des pages portent `Cache-Control: private, no-store`.
 Les futures extensions doivent appliquer cette règle à leurs propres réponses.
 
+## Contenu conditionnel par rôle
+
+```text
+[[IF_ROLE, Membre]]
+Contenu réservé aux membres.
+[[/IF_ROLE]]
+```
+
+Le rôle peut être son identifiant TyCMS ou son nom résolu dans le Space de
+l'appel et ses ancêtres. Le contenu est conservé si le visiteur détient le rôle,
+sinon il est retiré avant les autres shortcodes : un bloc masqué ne produit
+aucun rendu (note, lien, média, impression) et son contenu n'est pas conservé.
+Les sources Mermaid restent opaques ; un diagramme dans un bloc masqué ne
+figure pas dans la sortie. Les conditions peuvent être imbriquées. Un rôle
+inconnu masque le contenu.
+
+## Notes de bas de page
+
+```text
+Le texte principal[[NOTE,Une précision en bas de page.]]
+```
+
+Chaque note est remplacée par un appel numéroté et regroupée dans une liste en
+fin de champ. Les notes sont collectées après les autres shortcodes ; leur
+contenu HTML déjà nettoyé est conservé. Elles sont propres à un appel de
+`ShortCodeHelper` : deux champs distincts ont chacun leur numérotation.
+
+## Impression
+
+| Syntaxe | Effet |
+| --- | --- |
+| `[[PRINT_ONLY]]...[[/PRINT_ONLY]]` | Contenu visible uniquement à l'impression. |
+| `[[NO_PRINT_ONLY]]...[[/NO_PRINT_ONLY]]` | Contenu masqué à l'impression. |
+| `[[PRINT_BTN]]` | Bouton d'impression standard. |
+| `[[PRINT_BTN, classes, libellé]]` | Bouton avec classes et libellé personnalisés. |
+
+Les classes `print-only` et `d-print-none` sont fournies par les styles Core. Le
+bouton porte `data-tycms-print` et le gestionnaire global appelle
+`window.print()` : aucun `onclick` inline n'est nécessaire, ce qui respecte la
+CSP. Le bouton est masqué à l'impression.
+
+## Cartes de lien
+
+```text
+[[LINK,https://example.test/page,Mon lien]]
+```
+
+Le titre est facultatif ; sans titre, l'URL est affichée. Les seules URL
+acceptées sont `http(s)://` et les chemins internes commençant par `/`. Les
+schémas dangereux sont remplacés par du texte. Les cartes externes s'ouvrent
+dans un nouvel onglet avec `rel="noopener noreferrer"`.
+
+## Onglets
+
+```text
+[[TABS]]
+[[TAB, Premier onglet]]Contenu A[[/TAB]]
+[[TAB, Second onglet]]Contenu B[[/TAB]]
+[[/TABS]]
+```
+
+La version écran utilise les onglets Bootstrap ; la version imprimable
+reprend les contenus à la suite. Les libellés sont échappés et le contenu déjà
+rendu par les autres shortcodes n'est pas reparcouru. Les onglets peuvent être
+imbriqués.
+
 ## Informations utilisateur
 
 | Syntaxe | Résultat |
@@ -163,6 +229,13 @@ Conserver `Configuration.secret` tant que des valeurs anciennes chiffrées
 restent en base.
 La CSP autorise uniquement le lecteur `https://player.mediadelivery.net` en plus
 des fournisseurs déjà autorisés ; aucun domaine de script externe n’est ajouté.
+
+Le même shortcode accepte une page YouTube (`watch`, `youtu.be`, `embed` ou
+`shorts`) et produit une iframe d’intégration. Une URL directe de fichier
+vidéo (`mp4`, `webm`, `ogv`, `mov`) produit un lecteur HTML natif ; une autre
+URL HTTP est présentée comme une carte de lien. `[[AUDIO,url]]` produit un
+lecteur audio natif. Les sources `sec_*` de l’ancien composant ne sont pas
+interprétées.
 
 ## Composants dédiés de l’éditeur
 

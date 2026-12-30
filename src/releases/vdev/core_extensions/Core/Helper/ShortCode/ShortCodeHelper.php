@@ -51,9 +51,11 @@ class ShortCodeHelper extends BaseHelper
         $html = DiagramShortCode::replace($html, $params, static function (string $diagram) use ($protect, &$count): string {
             return ++$count <= 50 ? $protect($diagram) : $protect('<p>Nombre maximal de diagrammes dépassé.</p>');
         });
+        $html = $this->applyRoleConditions($html, $spaceId);
+        $html = $this->applyPrintVisibility($html);
         $user = null;
         $loadedUser = false;
-        $html = preg_replace_callback('~\[\[(USER_(?:name|email|id)|VIDEO\s*,\s*bunny:[^\[\]]+)\]\]~i',
+        $html = preg_replace_callback('~\[\[(USER_(?:name|email|id)|(?:VIDEO|AUDIO)\s*,\s*[^\[\]]+)\]\]~i',
             function (array $match) use ($params, $spaceId, &$user, &$loadedUser): string {
                 if (str_starts_with(strtoupper($match[1]), 'USER_')) {
                     if (!$loadedUser) {
@@ -71,8 +73,168 @@ class ShortCodeHelper extends BaseHelper
                 }
                 return $this->video($match[0], $params, $spaceId);
             }, $html);
+        $html = $this->applyLinks($html);
+        $html = $this->applyPrintButtons($html);
+        $html = $this->applyNotes($html);
+        $html = TabsShortCode::replace($html);
 
         return str_replace($literal, '[[', strtr($html, $protected));
+    }
+
+    /**
+     * Contenu conditionnel par rôle TyCMS.
+     *
+     * Le nom ou l'identifiant est résolu dans le Space de l'appelant et ses
+     * ancêtres. Le contenu est retiré avant les autres shortcodes : un bloc
+     * masqué ne doit pas déclencher de diagramme, de note ou d'écriture.
+     */
+    private function applyRoleConditions(string $html, int $spaceId): string
+    {
+        for ($pass = 0; $pass < 10; $pass++) {
+            $changed = false;
+            $result = preg_replace_callback(
+                '~\[\[IF_ROLE,([^\[\]]+)\]\](?<content>(?:(?!\[\[IF_ROLE).)*?)\[\[/IF_ROLE\]\]~is',
+                function (array $match) use ($spaceId, &$changed): string {
+                    $changed = true;
+                    $role = trim(html_entity_decode($match[1], ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+                    $roleId = $this->resolveRoleId($role, $spaceId);
+
+                    if ($roleId === null) {
+                        return '';
+                    }
+
+                    return $this->coreAclHelper->hasGlobalRole($roleId, $spaceId) ? $match['content'] : '';
+                },
+                $html,
+            );
+            if ($result === null) {
+                break;
+            }
+            $html = $result;
+            if (!$changed) {
+                break;
+            }
+        }
+
+        return $html;
+    }
+
+    protected function resolveRoleId(string $role, int $spaceId): ?int
+    {
+        $role = trim($role);
+        if ($role === '') {
+            return null;
+        }
+        if (ctype_digit($role)) {
+            return (int) $role;
+        }
+
+        $spaceIds = $this->coreSpaceHelper->getSpaceIdsWithParents($spaceId);
+        if ($spaceIds === []) {
+            return null;
+        }
+
+        $placeholders = implode(',', array_fill(0, count($spaceIds), '%'));
+        $row = $this->db->selectOneOrNull(
+            'SELECT id FROM acl_roles WHERE name = % AND space_id IN (' . $placeholders
+            . ') ORDER BY space_id DESC LIMIT 1',
+            [$role, ...$spaceIds],
+        );
+
+        return $row === null ? null : (int) $row->id;
+    }
+
+    private function applyPrintVisibility(string $html): string
+    {
+        $html = preg_replace_callback(
+            '~\[\[PRINT_ONLY\]\](?<content>.*?)\[\[/PRINT_ONLY\]\]~is',
+            static fn(array $match): string => '<span class="print-only">' . $match['content'] . '</span>',
+            $html,
+        ) ?? $html;
+
+        return preg_replace_callback(
+            '~\[\[NO_PRINT_ONLY\]\](?<content>.*?)\[\[/NO_PRINT_ONLY\]\]~is',
+            static fn(array $match): string => '<span class="d-print-none">' . $match['content'] . '</span>',
+            $html,
+        ) ?? $html;
+    }
+
+    private function applyLinks(string $html): string
+    {
+        return preg_replace_callback(
+            '~\[\[LINK,([^,\]]+)(?:,(.*?))?\]\]~is',
+            function (array $match): string {
+                $url = trim(html_entity_decode($match[1], ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+                $title = trim(html_entity_decode($match[2] ?? '', ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+                $external = preg_match('~^https?://~i', $url) === 1;
+
+                if (!$external && preg_match('~^/(?!/)~', $url) !== 1) {
+                    return HtmlTools::escape($title !== '' ? $title : $url);
+                }
+                if ($title === '') {
+                    $title = $url;
+                }
+
+                $host = strtolower((string) (parse_url($url, PHP_URL_HOST) ?? ''));
+                $icon = 'fa-solid fa-paperclip';
+                if (str_contains($host, 'youtube.com') || $host === 'youtu.be') {
+                    $icon = 'fa-brands fa-youtube';
+                } elseif (str_contains($host, 'facebook.com')) {
+                    $icon = 'fa-brands fa-facebook';
+                } elseif (str_contains($host, 'whatsapp.com')) {
+                    $icon = 'fa-brands fa-whatsapp';
+                }
+
+                $target = $external ? ' target="_blank" rel="noopener noreferrer"' : '';
+                return '<a class="tycms-link-card" href="' . HtmlTools::escape($url) . '"' . $target . '>'
+                    . '<span class="tycms-link-card-icon" aria-hidden="true"><i class="' . $icon . '"></i></span>'
+                    . '<span class="tycms-link-card-body">'
+                    . '<span class="tycms-link-card-title">' . HtmlTools::escape($title) . '</span>'
+                    . '<span class="tycms-link-card-url">' . HtmlTools::escape($url) . '</span>'
+                    . '</span></a>';
+            },
+            $html,
+        ) ?? $html;
+    }
+
+    private function applyPrintButtons(string $html): string
+    {
+        return preg_replace_callback(
+            '~\[\[PRINT_BTN(?:,([^,\]]*))?(?:,(.*?))?\]\]~is',
+            function (array $match): string {
+                $class = trim(preg_replace('/[^a-zA-Z0-9 _-]/', '', $match[1] ?? '') ?? '');
+                $label = trim(html_entity_decode($match[2] ?? '', ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+                if ($label === '') {
+                    $label = 'Imprimer';
+                }
+
+                return '<button type="button" class="tycms-print-button btn btn-sm btn-outline-secondary d-print-none'
+                    . ($class !== '' ? ' ' . $class : '') . '" data-tycms-print>'
+                    . HtmlTools::escape($label) . '</button>';
+            },
+            $html,
+        ) ?? $html;
+    }
+
+    private function applyNotes(string $html): string
+    {
+        $notes = [];
+        $html = preg_replace_callback(
+            '~\[\[NOTE,(.*?)\]\]~is',
+            function (array $match) use (&$notes): string {
+                $notes[] = $match[1];
+                return '<sup class="tycms-note-ref">' . count($notes) . '</sup>';
+            },
+            $html,
+        ) ?? $html;
+
+        if ($notes === []) {
+            return $html;
+        }
+
+        return $html . '<div class="tycms-notes"><hr><ol>'
+            . implode('', array_map(static fn(string $note): string => '<li>' . $note . '</li>', $notes))
+            . '</ol></div>';
     }
 
     private function protectLiterals(DOMNode $node, string $literal, bool $skip = false): void
@@ -81,7 +243,10 @@ class ShortCodeHelper extends BaseHelper
             $skip = $skip || in_array(strtolower($node->tagName),
                 ['script', 'style', 'pre', 'code', 'textarea', 'template', 'svg', 'math', 'iframe'], true);
             foreach ($node->attributes as $attribute) {
-                $attribute->value = str_replace('[[', $literal, $attribute->value);
+                // Certains anciens contenus portent un & nu dans un href. La
+                // lecture DOM émet alors un avertissement libxml ; le navigateur
+                // tolère cette URL, on garde donc la valeur sans bruit.
+                @$attribute->value = str_replace('[[', $literal, @$attribute->value);
             }
         } elseif ($skip || $node->nodeType === XML_COMMENT_NODE) {
             $node->nodeValue = str_replace('[[', $literal, $node->nodeValue ?? '');
@@ -154,13 +319,82 @@ class ShortCodeHelper extends BaseHelper
 
     private function video(string $shortcode, object $params, int $spaceId): string
     {
-        if (!preg_match('~^\[\[VIDEO\s*,\s*bunny:([1-9][0-9]{0,14})/([a-z0-9-]{1,100})\s*\]\]$~iD', $shortcode, $match)) return $shortcode;
+        if (!preg_match('~^\[\[(VIDEO|AUDIO)\s*,\s*(.*?)\s*\]\]$~isD', $shortcode, $match)) {
+            return $shortcode;
+        }
+
+        $type = strtoupper($match[1]);
+        $source = trim(html_entity_decode($match[2], ENT_QUOTES | ENT_HTML5, 'UTF-8'));
         $height = (string) ($params->video_bunny_height ?? '500px');
         if (!preg_match('/^[1-9][0-9]{0,3}(?:px|vh|%)$/D', $height)) $height = '500px';
-        $url = $this->bunnyUrl($match[1], $match[2], $spaceId);
-        return '<iframe title="Lecteur vidéo Bunny" src="' . HtmlTools::escape($url)
+
+        if (str_starts_with($source, 'bunny:')) {
+            if (!preg_match('~^bunny:([1-9][0-9]{0,14})/([a-z0-9-]{1,100})$~iD', $source, $bunny)) {
+                return $shortcode;
+            }
+
+            return $this->videoIframe($this->bunnyUrl($bunny[1], $bunny[2], $spaceId), $height, 'Lecteur vidéo Bunny');
+        }
+
+        $youtube = $this->youtubeEmbedUrl($source);
+        if ($youtube !== null) {
+            return $this->videoIframe($youtube, $height, 'Lecteur vidéo');
+        }
+
+        if (preg_match('~^https?://~i', $source) !== 1) {
+            return $shortcode;
+        }
+
+        if ($type === 'AUDIO') {
+            return '<audio controls src="' . HtmlTools::escape($source) . '"></audio>';
+        }
+
+        if (preg_match('~\.(mp4|webm|ogv|mov)(?:[?#].*)?$~i', $source) === 1) {
+            return '<video controls src="' . HtmlTools::escape($source) . '" style="width:100%;max-width:100%"></video>';
+        }
+
+        return '<a class="tycms-link-card" href="' . HtmlTools::escape($source)
+            . '" target="_blank" rel="noopener noreferrer">'
+            . '<span class="tycms-link-card-icon" aria-hidden="true"><i class="fa-solid fa-video"></i></span>'
+            . '<span class="tycms-link-card-body"><span class="tycms-link-card-title">Vidéo</span>'
+            . '<span class="tycms-link-card-url">' . HtmlTools::escape($source) . '</span></span></a>';
+    }
+
+    private function videoIframe(string $url, string $height, string $title): string
+    {
+        return '<iframe title="' . HtmlTools::escape($title) . '" src="' . HtmlTools::escape($url)
             . '" style="width:100%;height:' . $height . '" loading="lazy" allowfullscreen'
             . ' allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture; fullscreen"></iframe>';
+    }
+
+    private function youtubeEmbedUrl(string $url): ?string
+    {
+        $parts = parse_url($url);
+        if ($parts === false || !isset($parts['host'])) {
+            return null;
+        }
+
+        $host = strtolower($parts['host']);
+        $videoId = null;
+
+        if ($host === 'youtu.be') {
+            $videoId = trim($parts['path'] ?? '', '/');
+        } elseif (in_array($host, ['youtube.com', 'www.youtube.com', 'm.youtube.com'], true)) {
+            if (isset($parts['query'])) {
+                parse_str($parts['query'], $query);
+                $videoId = isset($query['v']) && is_string($query['v']) ? $query['v'] : null;
+            }
+
+            if ($videoId === null && preg_match('~/(?:embed|shorts)/([A-Za-z0-9_-]{6,})~', $parts['path'] ?? '', $matches) === 1) {
+                $videoId = $matches[1];
+            }
+        }
+
+        if (!is_string($videoId) || preg_match('/^[A-Za-z0-9_-]{6,}$/', $videoId) !== 1) {
+            return null;
+        }
+
+        return 'https://www.youtube.com/embed/' . rawurlencode($videoId) . '?rel=0';
     }
     /** Générer un lien lecteur sans transmettre la clé de bibliothèque au navigateur. */
     public function bunnyUrl(string $libraryId, string $videoId, int $spaceId): string

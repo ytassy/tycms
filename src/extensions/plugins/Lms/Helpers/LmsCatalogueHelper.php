@@ -59,15 +59,17 @@ class LmsCatalogueHelper extends BaseHelper
     {
         $this->db->execute(
             'INSERT INTO lms_categories
-                (space_id, parent_id, title, description, slug, published, ordering,
+                (space_id, parent_id, title, description, acceptance_message, acceptance_lesson_template, slug, published, ordering,
                  breadcrumb_menu_item_id, breadcrumb_show_course, breadcrumb_show_topic,
                  breadcrumb_show_lesson, created_by, modified_by)
-             VALUES (%, %, %, %, %, %, %, %, %, %, %, %, %)',
+             VALUES (%, %, %, %, %, %, %, %, %, %, %, %, %, %, %)',
             [
                 $spaceId,
                 $data['parent_id'],
                 $this->json($data['title']),
                 $data['description'] === null ? null : $this->json($data['description']),
+                $data['acceptance_message'] === null ? null : $this->json($data['acceptance_message']),
+                $data['acceptance_lesson_template'] === null ? null : $this->json($data['acceptance_lesson_template']),
                 $data['slug'],
                 $data['published'] ? 1 : 0,
                 $data['ordering'],
@@ -92,7 +94,8 @@ class LmsCatalogueHelper extends BaseHelper
     {
         $this->db->execute(
             'UPDATE lms_categories
-                SET parent_id = %, title = %, description = %, slug = %, published = %, ordering = %,
+                SET parent_id = %, title = %, description = %, acceptance_message = %,
+                    acceptance_lesson_template = %, slug = %, published = %, ordering = %,
                     breadcrumb_menu_item_id = %, breadcrumb_show_course = %, breadcrumb_show_topic = %,
                     breadcrumb_show_lesson = %, modified_by = %
               WHERE id = % AND space_id = %',
@@ -100,6 +103,8 @@ class LmsCatalogueHelper extends BaseHelper
                 $data['parent_id'],
                 $this->json($data['title']),
                 $data['description'] === null ? null : $this->json($data['description']),
+                $data['acceptance_message'] === null ? null : $this->json($data['acceptance_message']),
+                $data['acceptance_lesson_template'] === null ? null : $this->json($data['acceptance_lesson_template']),
                 $data['slug'],
                 $data['published'] ? 1 : 0,
                 $data['ordering'],
@@ -174,8 +179,9 @@ class LmsCatalogueHelper extends BaseHelper
         $this->db->execute(
             'INSERT INTO lms_courses
                 (space_id, title, slug, short_description, description, image, video_url,
-                 price, sale_price, currency, featured, published, ordering, created_by, modified_by)
-             VALUES (%, %, %, %, %, %, %, %, %, %, %, %, %, %, %)',
+                 price, sale_price, currency, featured, published, ordering, required_lesson_ids,
+                 created_by, modified_by)
+             VALUES (%, %, %, %, %, %, %, %, %, %, %, %, %, %, %, %)',
             [
                 $spaceId,
                 $this->json($data['title']),
@@ -190,6 +196,7 @@ class LmsCatalogueHelper extends BaseHelper
                 $data['featured'] ? 1 : 0,
                 $data['published'] ? 1 : 0,
                 $data['ordering'],
+                $data['required_lesson_ids'] === null ? null : $this->json($data['required_lesson_ids']),
                 $userId,
                 $userId,
             ],
@@ -209,6 +216,7 @@ class LmsCatalogueHelper extends BaseHelper
             'UPDATE lms_courses
                 SET title = %, slug = %, short_description = %, description = %, image = %, video_url = %,
                     price = %, sale_price = %, currency = %, featured = %, published = %, ordering = %,
+                    required_lesson_ids = %,
                     modified_by = %
               WHERE id = % AND space_id = %',
             [
@@ -224,6 +232,7 @@ class LmsCatalogueHelper extends BaseHelper
                 $data['featured'] ? 1 : 0,
                 $data['published'] ? 1 : 0,
                 $data['ordering'],
+                $data['required_lesson_ids'] === null ? null : $this->json($data['required_lesson_ids']),
                 $userId,
                 $course->id,
                 $course->space_id,

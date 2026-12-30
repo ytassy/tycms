@@ -85,6 +85,31 @@ final class LmsLessonProgressWorkflowTest extends FrameworkTestCase
         $this->workflow($progress, userId: 0, required: [11])->accept(9);
     }
 
+    public function testAcceptingTheCurrentLessonHashesItsOwnContent(): void
+    {
+        $progress = $this->createMock(LmsProgressHelper::class);
+        $progress->expects(self::once())->method('acceptLessons')->with(5, self::callback(
+            static fn (array $hashes): bool => array_keys($hashes) === [9]
+                && $hashes[9] === hash('sha256', '{"fr":"<p>Prérequis</p>"}'),
+        ))->willReturn([9]);
+
+        $result = $this->workflow($progress)->acceptSelf(9);
+
+        self::assertSame(9, $result['lessonId']);
+        self::assertSame([9], $result['accepted']);
+        self::assertSame([], $result['pending']);
+    }
+
+    public function testAVisitorCannotAcceptTheCurrentLesson(): void
+    {
+        $progress = $this->createMock(LmsProgressHelper::class);
+        $progress->expects(self::never())->method('acceptLessons');
+
+        $this->expectException(ExceptionResponse::class);
+
+        $this->workflow($progress, userId: 0)->acceptSelf(9);
+    }
+
     /** @param list<int> $required */
     private function workflow(LmsProgressHelper $progress, int $userId = 5, array $required = []): WFLmsLessonProgressStub
     {

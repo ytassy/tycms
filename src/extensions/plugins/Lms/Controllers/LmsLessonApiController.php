@@ -41,4 +41,11 @@ final class LmsLessonApiController extends BaseController
     {
         return new ApiResponse($this->wfLmsLessonProgress->accept($lesson_id));
     }
+
+    #[ControllerMethod(name: 'accept_self', path: 'accept-self', methods: [RequestMethod::POST])]
+    #[ControllerParam1(name: 'lesson_id', required: true, varType: VarType::INT)]
+    public function acceptSelf(int $lesson_id): ApiResponse
+    {
+        return new ApiResponse($this->wfLmsLessonProgress->acceptSelf($lesson_id));
+    }
 }

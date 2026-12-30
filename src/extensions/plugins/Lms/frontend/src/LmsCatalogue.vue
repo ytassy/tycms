@@ -92,6 +92,14 @@
 						<div class="col-12">
 							<lms_localized_field v-model="form.description" label="Description" :locales="store.locales" mode="textarea" :space-id="store.spaceId" :max-length="50000" />
 						</div>
+						<div class="col-12">
+							<lms_localized_field v-model="form.acceptanceMessage" label="Message d’acceptation des prérequis" :locales="store.locales" mode="rich" :space-id="store.spaceId" :max-length="50000" />
+							<small class="form-text">Utilisez <code>%user_name%</code> et <code>%acceptance_lessons%</code>. Vide : hérite de la catégorie parente puis du réglage LMS du Space.</small>
+						</div>
+						<div class="col-12">
+							<lms_localized_field v-model="form.acceptanceLessonTemplate" label="Texte de chaque leçon à accepter" :locales="store.locales" mode="rich" :space-id="store.spaceId" :max-length="20000" />
+							<small class="form-text">Ligne répétée pour chaque prérequis : <code>%title%</code>, <code>%url%</code>, <code>%course_title%</code>.</small>
+						</div>
 						<div class="col-6 col-lg-2">
 							<label class="form-label" for="lms-category-order">Ordre</label>
 							<input id="lms-category-order" v-model.number="form.ordering" class="form-control" type="number" min="0" step="1">
@@ -139,6 +147,13 @@
 						<div class="col-12 col-lg-4 d-flex align-items-end gap-3">
 							<div class="form-check form-switch mb-2"><input id="lms-course-featured" v-model="form.featured" class="form-check-input" type="checkbox"><label class="form-check-label" for="lms-course-featured">En vedette</label></div>
 							<div class="form-check form-switch mb-2"><input id="lms-course-published" v-model="form.published" class="form-check-input" type="checkbox"><label class="form-check-label" for="lms-course-published">Publié</label></div>
+						</div>
+						<div class="col-12">
+							<label class="form-label" for="lms-course-required">Leçons d’acceptation requises pour ce cours</label>
+							<select id="lms-course-required" v-model="form.requiredLessonIds" class="form-select" multiple size="6">
+								<option v-for="lesson in requiredLessonCandidates" :key="lesson.id" :value="lesson.id">{{ localized(lesson.title) }}</option>
+							</select>
+							<small class="form-text">Ces leçons sont ajoutées aux prérequis de chaque leçon du cours. Elles peuvent appartenir à un autre cours.</small>
 						</div>
 					</div>
 
@@ -209,6 +224,7 @@ export default {
 	computed: {
 		store() { return this.stores.useAdminLmsStore() },
 		fields() { return this.section === 'categories' ? this.categoryFields : this.courseFields },
+		requiredLessonCandidates() { return this.store.lessons.filter(lesson => lesson.published !== false) },
 		rootCategories() { return this.store.categories.filter(category => category.parentId === null) },
 		categoryRows() {
 			return this.store.categories.map(category => ({
@@ -264,10 +280,10 @@ export default {
 	},
 	methods: {
 		newCategoryForm() {
-			return { id: null, title: {}, description: {}, parentId: null, published: true, ordering: 0, breadcrumbMenuId: null, showCourse: true, showTopic: false, showLesson: true, publications: [] }
+			return { id: null, title: {}, description: {}, acceptanceMessage: {}, acceptanceLessonTemplate: {}, parentId: null, published: true, ordering: 0, breadcrumbMenuId: null, showCourse: true, showTopic: false, showLesson: true, publications: [] }
 		},
 		newCourseForm() {
-			return { id: null, title: {}, slug: '', shortDescription: {}, description: {}, image: '', videoUrl: '', price: 0, salePrice: '', currency: 'EUR', featured: false, published: true, ordering: 0, publications: [] }
+			return { id: null, title: {}, slug: '', shortDescription: {}, description: {}, image: '', videoUrl: '', price: 0, salePrice: '', currency: 'EUR', featured: false, published: true, ordering: 0, requiredLessonIds: [], publications: [] }
 		},
 		localized(value) {
 			if (typeof value === 'string') return value
@@ -298,15 +314,15 @@ export default {
 		edit(item) {
 			this.success = ''
 			this.form = this.section === 'categories'
-				? { id: item.id, title: item.title, description: item.description ?? {}, parentId: item.parentId, published: item.published, ordering: item.ordering, breadcrumbMenuId: item.breadcrumbMenuId, showCourse: item.showCourse, showTopic: item.showTopic, showLesson: item.showLesson, publications: [] }
-				: { id: item.id, title: item.title, slug: item.slug, shortDescription: item.shortDescription ?? {}, description: item.description ?? {}, image: item.image ?? '', videoUrl: item.videoUrl ?? '', price: Number(item.price), salePrice: item.salePrice ?? '', currency: item.currency || 'EUR', featured: item.featured, published: item.published, ordering: item.ordering, publications: item.publications.map(publication => ({ spaceId: publication.spaceId, categoryId: publication.categoryId, accessRoleId: publication.accessRoleId, ordering: publication.ordering })) }
+				? { id: item.id, title: item.title, description: item.description ?? {}, acceptanceMessage: item.acceptanceMessage ?? {}, acceptanceLessonTemplate: item.acceptanceLessonTemplate ?? {}, parentId: item.parentId, published: item.published, ordering: item.ordering, breadcrumbMenuId: item.breadcrumbMenuId, showCourse: item.showCourse, showTopic: item.showTopic, showLesson: item.showLesson, publications: [] }
+				: { id: item.id, title: item.title, slug: item.slug, shortDescription: item.shortDescription ?? {}, description: item.description ?? {}, image: item.image ?? '', videoUrl: item.videoUrl ?? '', price: Number(item.price), salePrice: item.salePrice ?? '', currency: item.currency || 'EUR', featured: item.featured, published: item.published, ordering: item.ordering, requiredLessonIds: item.requiredLessonIds ?? [], publications: item.publications.map(publication => ({ spaceId: publication.spaceId, categoryId: publication.categoryId, accessRoleId: publication.accessRoleId, ordering: publication.ordering })) }
 			this.editorOpen = true
 		},
 		async save() {
 			this.success = ''
 			const saved = this.section === 'categories'
-				? await this.store.saveCategory({ id: this.form.id, title: this.form.title, description: this.form.description, parentId: this.form.parentId, published: this.form.published, ordering: this.form.ordering, breadcrumbMenuId: this.form.breadcrumbMenuId, showCourse: this.form.showCourse, showTopic: this.form.showTopic, showLesson: this.form.showLesson })
-				: await this.store.saveCourse({ id: this.form.id, title: this.form.title, slug: this.form.slug, shortDescription: this.form.shortDescription, description: this.form.description, image: this.form.image, videoUrl: this.form.videoUrl, price: this.form.price === '' ? 0 : this.form.price, salePrice: this.form.salePrice === '' ? null : this.form.salePrice, currency: this.form.currency, featured: this.form.featured, published: this.form.published, ordering: this.form.ordering, publications: this.form.publications })
+				? await this.store.saveCategory({ id: this.form.id, title: this.form.title, description: this.form.description, acceptanceMessage: this.form.acceptanceMessage, acceptanceLessonTemplate: this.form.acceptanceLessonTemplate, parentId: this.form.parentId, published: this.form.published, ordering: this.form.ordering, breadcrumbMenuId: this.form.breadcrumbMenuId, showCourse: this.form.showCourse, showTopic: this.form.showTopic, showLesson: this.form.showLesson })
+				: await this.store.saveCourse({ id: this.form.id, title: this.form.title, slug: this.form.slug, shortDescription: this.form.shortDescription, description: this.form.description, image: this.form.image, videoUrl: this.form.videoUrl, price: this.form.price === '' ? 0 : this.form.price, salePrice: this.form.salePrice === '' ? null : this.form.salePrice, currency: this.form.currency, featured: this.form.featured, published: this.form.published, ordering: this.form.ordering, requiredLessonIds: this.form.requiredLessonIds, publications: this.form.publications })
 			if (!saved) return
 			this.success = this.section === 'categories' ? 'Catégorie enregistrée.' : 'Cours enregistré.'
 			this.closeEditor()

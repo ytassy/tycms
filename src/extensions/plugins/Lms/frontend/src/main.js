@@ -16,7 +16,7 @@ import CourseListCanvas from './CourseListCanvas.vue';
 import LmsConfig from './LmsConfig.vue';
 import './public/lms.css';
 import CourseProgress from './public/CourseProgress.vue';
-import LessonAcceptance from './public/LessonAcceptance.vue';
+import LessonAcceptSelf from './public/LessonAcceptSelf.vue';
 import LessonCheck from './public/LessonCheck.vue';
 import LessonPrintButton from './public/LessonPrintButton.vue';
 import VoiceButton from './public/VoiceButton.vue';
@@ -43,7 +43,7 @@ export function registerFrontend() {
     // Racines Vue des pages cours et leçon : coches, progression, lecture, impression.
     registerPublicPageComponent('lms/lesson-check', LessonCheck);
     registerPublicPageComponent('lms/course-progress', CourseProgress);
-    registerPublicPageComponent('lms/lesson-acceptance', LessonAcceptance);
+    registerPublicPageComponent('lms/lesson-accept-self', LessonAcceptSelf);
     registerPublicPageComponent('lms/voice-button', VoiceButton);
     registerPublicPageComponent('lms/print-button', LessonPrintButton);
 

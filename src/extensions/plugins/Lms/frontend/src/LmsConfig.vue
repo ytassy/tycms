@@ -3,7 +3,7 @@
 		<div class="alert alert-info" role="status">
 			<strong>Configuration LMS.</strong>
 			<p class="mb-0">
-				Les réglages réels seront ajoutés avec les composants du catalogue et des leçons.
+				Les modèles d’acceptation ci-dessous servent de secours aux catégories de cours.
 				Cette page porte aussi l’aide d’accès à l’interface LMS.
 			</p>
 		</div>
@@ -29,14 +29,12 @@
 			:errors="errors"
 		/>
 
-		<div class="card mt-3">
-			<div class="card-body">
-				<h3 class="h5">Réglages à venir</h3>
-				<p class="mb-0 text-body-secondary">
-					Les réglages du catalogue et des leçons seront ajoutés avec les composants qui les utilisent.
-					Aucun paramètre provisoire n’est enregistré pour l’instant.
-				</p>
-			</div>
+		<div class="alert alert-info mt-3 mb-0" role="status">
+			<p class="mb-0">
+				Ces deux modèles sont les valeurs de secours du Space. Chaque catégorie peut définir
+				ses propres messages dans sa fiche ; une catégorie vide hérite de sa catégorie
+				parente, puis de ce réglage.
+			</p>
 		</div>
 
 		<div class="d-flex align-items-center gap-3 mt-4">

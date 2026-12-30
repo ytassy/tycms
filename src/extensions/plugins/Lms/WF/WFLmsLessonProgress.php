@@ -88,6 +88,31 @@ class WFLmsLessonProgress extends BaseWF
         ];
     }
 
+    /**
+     * Accepte la leçon courante elle-même.
+     *
+     * L'ancien formulaire des leçons acceptait la charte directement depuis
+     * son contenu. Le portail d'une leçon accepte ses prérequis ; cette action
+     * conserve le second usage avec la même empreinte de contenu.
+     *
+     * @throws NotFoundException
+     * @return array{lessonId:int,accepted:list<int>,pending:list<int>}
+     */
+    public function acceptSelf(int $lessonId): array
+    {
+        $userId = $this->requireUser();
+        $lesson = $this->wfLmsPublic->accessibleLesson($lessonId);
+
+        $hashes = [];
+        foreach ($this->lmsPublicHelper->lessonContents([(int) $lesson->id]) as $contentLessonId => $content) {
+            $hashes[(int) $contentLessonId] = hash('sha256', $content);
+        }
+
+        $accepted = $hashes === [] ? [] : $this->lmsProgressHelper->acceptLessons($userId, $hashes);
+
+        return ['lessonId' => (int) $lesson->id, 'accepted' => $accepted, 'pending' => []];
+    }
+
     private function requireUser(): int
     {
         $userId = (int) ($this->session->getUserId() ?? 0);

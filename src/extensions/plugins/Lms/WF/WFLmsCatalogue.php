@@ -126,6 +126,20 @@ class WFLmsCatalogue extends BaseWF
 
         $title = $this->normalizeLocalized($data->title ?? null, 200, false, 'Le titre');
         $description = $this->normalizeLocalized($data->description ?? null, 50000, true, 'La description', false);
+        $acceptanceMessage = $this->normalizeLocalized(
+            $data->acceptanceMessage ?? null,
+            50000,
+            true,
+            'Le message d’acceptation',
+            false,
+        );
+        $acceptanceLessonTemplate = $this->normalizeLocalized(
+            $data->acceptanceLessonTemplate ?? null,
+            20000,
+            true,
+            'Le texte de chaque leçon à accepter',
+            false,
+        );
         $published = $this->boolValue($data->published ?? true);
         $ordering = $this->intValue($data->ordering ?? 0, 0, 1000000);
 
@@ -133,6 +147,8 @@ class WFLmsCatalogue extends BaseWF
             'parent_id' => $parentId,
             'title' => $title,
             'description' => $description,
+            'acceptance_message' => $acceptanceMessage,
+            'acceptance_lesson_template' => $acceptanceLessonTemplate,
             'slug' => $this->slugify($this->firstLocalizedValue($title)),
             'published' => $published,
             'ordering' => $ordering,
@@ -216,6 +232,7 @@ class WFLmsCatalogue extends BaseWF
             'featured' => $this->boolValue($data->featured ?? false),
             'published' => $this->boolValue($data->published ?? true),
             'ordering' => $this->intValue($data->ordering ?? 0, 0, 1000000),
+            'required_lesson_ids' => $this->normalizeRequiredLessons($data->requiredLessonIds ?? []),
         ];
 
         $publicationsInput = $data->publications ?? [];
@@ -368,7 +385,7 @@ class WFLmsCatalogue extends BaseWF
             ExceptionResponse::throwWarning('Le type de leçon doit être gratuit ou payant.');
         }
 
-        $requiredIds = $this->normalizeRequiredLessons($data->requiredLessonIds ?? [], $course->id, $lesson?->id);
+        $requiredIds = $this->normalizeRequiredLessons($data->requiredLessonIds ?? [], $lesson?->id);
 
         $values = [
             'course_id' => $course->id,
@@ -438,7 +455,7 @@ class WFLmsCatalogue extends BaseWF
     }
 
     /** @return list<int> */
-    private function normalizeRequiredLessons(mixed $value, int $courseId, ?int $selfId): array
+    private function normalizeRequiredLessons(mixed $value, ?int $selfId = null): array
     {
         if ($value === null || $value === '') return [];
         if (!is_array($value)) ExceptionResponse::throwWarning('La liste des leçons requises est invalide.');
@@ -448,8 +465,8 @@ class WFLmsCatalogue extends BaseWF
             $id = $this->nullableId($raw);
             if ($id === null || $id === $selfId || isset($ids[$id])) continue;
             $lesson = $this->lmsCatalogueHelper->findLesson($id, $this->currentSpace()->id);
-            if ($lesson === null || $lesson->course_id !== $courseId) {
-                ExceptionResponse::throwWarning('Une leçon requise doit appartenir au même cours.');
+            if ($lesson === null) {
+                ExceptionResponse::throwWarning('Une leçon requise est introuvable dans cet espace.');
             }
             $ids[$id] = $id;
             if (count($ids) > 50) ExceptionResponse::throwWarning('Trop de leçons requises.');
@@ -523,6 +540,8 @@ class WFLmsCatalogue extends BaseWF
             'showCourse' => $category->breadcrumb_show_course,
             'showTopic' => $category->breadcrumb_show_topic,
             'showLesson' => $category->breadcrumb_show_lesson,
+            'acceptanceMessage' => $category->acceptance_message,
+            'acceptanceLessonTemplate' => $category->acceptance_lesson_template,
         ];
     }
 
@@ -543,6 +562,7 @@ class WFLmsCatalogue extends BaseWF
             'featured' => $course->featured,
             'published' => $course->published,
             'ordering' => $course->ordering,
+            'requiredLessonIds' => $this->decodeJson($course->required_lesson_ids),
             'publications' => array_map(function (object $publication): array {
                 return [
                     'spaceId' => (int) $publication->space_id,

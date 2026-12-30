@@ -3,23 +3,35 @@
 namespace YTassy\Tycms\Tests\Unit\Plugins\Core;
 
 use YTassy\Tycms\BaseApplicationItem;
+use YTassy\Tycms\CoreExts\Core\Helper\Acl\AclHelper;
 use YTassy\Tycms\CoreExts\Core\Helper\ShortCode\DiagramShortCode;
 use YTassy\Tycms\CoreExts\Core\Helper\ShortCode\ShortCodeHelper;
 use YTassy\Tycms\CoreExts\Core\Helper\Config\FormsHelper;
 use YTassy\Tycms\CoreExts\Core\Helper\Crypt\CryptHelper;
 use YTassy\Tycms\CoreExts\Core\Helper\UserHelper;
 use YTassy\Tycms\CoreExts\Core\Models\User;
+use YTassy\Tycms\Lib\HtmlSanitizer\HtmlSanitizer;
 use YTassy\Tycms\Tests\Support\FrameworkTestCase;
 
 final class ShortCodeTest extends FrameworkTestCase
 {
-    private function helper(?User $user = null): ShortCodeTestHelper
+    /** @param list<int> $roles */
+    private function helper(?User $user = null, array $roles = []): ShortCodeTestHelper
     {
         $app = $this->createApplication();
         $helper = new ShortCodeTestHelper($app);
         $users = $this->createStub(UserHelper::class);
         $users->method('getUser')->willReturn($user);
-        $helper->services = [UserHelper::class => $users, CryptHelper::class => new CryptHelper($app)];
+        $acl = $this->createStub(AclHelper::class);
+        $acl->method('hasGlobalRole')->willReturnCallback(
+            static fn(int $roleId, int|\YTassy\Tycms\CoreExts\Core\Models\Space|null $space = null): bool
+                => in_array($roleId, $roles, true),
+        );
+        $helper->services = [
+            UserHelper::class => $users,
+            CryptHelper::class => new CryptHelper($app),
+            AclHelper::class => $acl,
+        ];
         return $helper;
     }
 
@@ -102,6 +114,18 @@ final class ShortCodeTest extends FrameworkTestCase
         }
     }
 
+    public function testDiagramOptionsSurviveTheRichTextSanitizer(): void
+    {
+        $html = HtmlSanitizer::sanitize(
+            '<p>[[DIAGRAM,width=70%]]</p><p>flowchart LR</p><p>A--&gt;B</p><p>[[/DIAGRAM]]</p>',
+        );
+        $html = $this->helper()->applyShortCodes($html, 7);
+
+        self::assertStringContainsString('data-shortcode-diagram="1"', $html);
+        self::assertStringContainsString('width:70%', $html);
+        self::assertStringNotContainsString('Impossible de préparer', $html);
+    }
+
     public function testEachDiagramHasADistinctIdAndEscapedSource(): void
     {
         $html = $this->helper()->applyShortCodes('[[DIAGRAM]]flowchart LR A[&lt;img src=x onerror=alert(1)&gt;]--&gt;B[[/DIAGRAM]]'
@@ -110,6 +134,110 @@ final class ShortCodeTest extends FrameworkTestCase
         self::assertCount(2, array_unique($matches[1]));
         self::assertStringContainsString('&lt;img', $html);
         self::assertStringNotContainsString('<img', $html);
+    }
+
+    public function testRoleConditionsHideContentAccordingToTheUsersRoles(): void
+    {
+        $helper = $this->helper(null, [5]);
+        $html = $helper->applyShortCodes(
+            '[[IF_ROLE,5]]Visible [[IF_ROLE,6]]caché[[/IF_ROLE]]encore[[/IF_ROLE]] [[IF_ROLE,6]]Masqué[[/IF_ROLE]]',
+            7,
+        );
+
+        self::assertStringContainsString('Visible', $html);
+        self::assertStringContainsString('encore', $html);
+        self::assertStringNotContainsString('caché', $html);
+        self::assertStringNotContainsString('Masqué', $html);
+    }
+
+    public function testRoleNamesAreResolvedThroughTheExtension(): void
+    {
+        $helper = $this->helper(null, [5]);
+        $helper->roleMap = ['Membre' => 5];
+
+        self::assertStringContainsString(
+            'Visible',
+            $helper->applyShortCodes('[[IF_ROLE,Membre]]Visible[[/IF_ROLE]]', 7),
+        );
+        self::assertStringNotContainsString(
+            'Masqué',
+            $helper->applyShortCodes('[[IF_ROLE,Inconnu]]Masqué[[/IF_ROLE]]', 7),
+        );
+    }
+
+    public function testPrintVisibilityAndPrintButton(): void
+    {
+        $html = $this->helper()->applyShortCodes(
+            '[[PRINT_ONLY]]Papier[[/PRINT_ONLY]][[NO_PRINT_ONLY]]Écran[[/NO_PRINT_ONLY]][[PRINT_BTN,ma-classe,Imprimer la fiche]]',
+            7,
+        );
+
+        self::assertStringContainsString('<span class="print-only">Papier</span>', $html);
+        self::assertStringContainsString('<span class="d-print-none">Écran</span>', $html);
+        self::assertStringContainsString('data-tycms-print', $html);
+        self::assertStringContainsString('ma-classe', $html);
+        self::assertStringContainsString('Imprimer la fiche', $html);
+    }
+
+    public function testLinkShortcodeRendersAExternalCardAndRejectsUnsafeSchemes(): void
+    {
+        $helper = $this->helper();
+        $html = $helper->applyShortCodes('[[LINK,https://example.test/page,Mon lien]]', 7);
+
+        self::assertStringContainsString('class="tycms-link-card"', $html);
+        self::assertStringContainsString('href="https://example.test/page"', $html);
+        self::assertStringContainsString('Mon lien', $html);
+        self::assertStringContainsString('fa-paperclip', $html);
+
+        $unsafe = $helper->applyShortCodes('[[LINK,javascript:alert(1),Cliquez]]', 7);
+        self::assertStringNotContainsString('javascript:', $unsafe);
+        self::assertStringNotContainsString('href=', $unsafe);
+        self::assertStringContainsString('Cliquez', $unsafe);
+    }
+
+    public function testNotesAreCollectedInANumberedFooter(): void
+    {
+        $html = $this->helper()->applyShortCodes(
+            'Texte[[NOTE,Note <strong>importante</strong>]] suite[[NOTE,Seconde note]]',
+            7,
+        );
+
+        self::assertStringContainsString('<sup class="tycms-note-ref">1</sup>', $html);
+        self::assertStringContainsString('<sup class="tycms-note-ref">2</sup>', $html);
+        self::assertStringContainsString('class="tycms-notes"', $html);
+        self::assertStringContainsString('<li>Note <strong>importante</strong></li>', $html);
+        self::assertStringContainsString('<li>Seconde note</li>', $html);
+    }
+
+    public function testTabsRenderBootstrapMarkupAndAPrintableFlatVersion(): void
+    {
+        $html = $this->helper()->applyShortCodes(
+            '[[TABS]][[TAB, Premier]]Contenu A[[/TAB]][[TAB, Second]]Contenu B[[/TAB]][[/TABS]]',
+            7,
+        );
+
+        self::assertStringContainsString('class="tycms-tabs d-print-none"', $html);
+        self::assertStringContainsString('data-bs-toggle="tab"', $html);
+        self::assertStringContainsString('class="tab-pane fade show active"', $html);
+        self::assertStringContainsString('Premier', $html);
+        self::assertStringContainsString('Second', $html);
+        self::assertStringContainsString('Contenu A', $html);
+        self::assertStringContainsString('Contenu B', $html);
+        self::assertStringContainsString('tycms-tabs-print print-only', $html);
+    }
+
+    public function testVideoExtendsToYoutubeAndDirectMedia(): void
+    {
+        $helper = $this->helper();
+
+        $youtube = $helper->applyShortCodes('[[VIDEO,https://www.youtube.com/watch?v=abcdefghijk]]', 7);
+        self::assertStringContainsString('https://www.youtube.com/embed/abcdefghijk', $youtube);
+
+        $direct = $helper->applyShortCodes('[[VIDEO,https://example.test/video.mp4]]', 7);
+        self::assertStringContainsString('<video controls', $direct);
+
+        $audio = $helper->applyShortCodes('[[AUDIO,https://example.test/audio.mp3]]', 7);
+        self::assertStringContainsString('<audio controls', $audio);
     }
 
     public function testBunnyTokensAreStoredAsJsonAndPreservedForTheAuthorizedEditor(): void
@@ -168,7 +296,18 @@ class ShortCodeTestHelper extends ShortCodeHelper
 {
     public object $params;
     public array $services = [];
+    /** @var array<string,int> */
+    public array $roleMap = [];
 
     public function configuration(int $spaceId): object { return $this->params ?? (object) []; }
     public function getSharedExtensionsClass(string $className): BaseApplicationItem { return $this->services[$className]; }
+
+    protected function resolveRoleId(string $role, int $spaceId): ?int
+    {
+        if (ctype_digit($role)) {
+            return (int) $role;
+        }
+
+        return $this->roleMap[$role] ?? null;
+    }
 }

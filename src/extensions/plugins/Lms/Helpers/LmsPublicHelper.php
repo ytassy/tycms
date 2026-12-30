@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace YTassy\Tycms\Plugins\Lms\Helpers;
 
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Traits\TraitCoreSharedHelpers;
+use YTassy\Tycms\CoreExts\Core\Helper\TraitCoreAdditionalHelpers;
 use YTassy\Tycms\WF\BaseHelper;
 
 /**
@@ -17,9 +18,19 @@ use YTassy\Tycms\WF\BaseHelper;
 class LmsPublicHelper extends BaseHelper
 {
     use TraitCoreSharedHelpers;
+    use TraitCoreAdditionalHelpers;
 
     /** Nombre maximal de cours lus pour une liste : garde le tri en PHP borné. */
     public const MAX_COURSES = 500;
+
+    private const DEFAULT_ACCEPTANCE_MESSAGE = '<p>Bonjour %user_name%,</p>'
+        . '<p>Pour pouvoir accéder à cette leçon vous devez d’abord vous rendre sur ce(s) document(s):</p>'
+        . '%acceptance_lessons%'
+        . '<p>Veuillez cliquez sur le(s) lien(s) ci-dessus. Une fois que vous aurez accepté '
+        . 'ce(s) document(s) vous pourrez revenir ici !</p>'
+        . '<p>C’est très rapide, merci pour votre compréhension !</p>';
+
+    private const DEFAULT_ACCEPTANCE_LESSON_TEMPLATE = '%title% : <a href="%url%">cliquez ici pour accéder</a>';
 
     /**
      * Cours publié et publié dans ce Space, avec sa catégorie de publication.
@@ -49,12 +60,13 @@ class LmsPublicHelper extends BaseHelper
      */
     public function publishedLesson(int $lessonId, int $spaceId): ?object
     {
-        return $this->db->selectOneOrNull(
+        $lesson = $this->db->selectOneOrNull(
             'SELECT l.id, l.course_id, l.topic_id, l.title, l.slug, l.content_type, l.content,
                     l.video_url, l.lesson_type, l.access_role_id AS lesson_role_id,
-                    l.required_lesson_ids, l.ordering, l.modified,
+                    l.required_lesson_ids, l.ordering, l.modified, l.legacy_id, l.in_all_lessons,
                     t.title AS topic_title, t.access_role_id AS topic_role_id,
                     c.title AS course_title, c.slug AS course_slug, c.price, c.space_id AS owner_space_id,
+                    c.required_lesson_ids AS course_required_lesson_ids,
                     p.access_role_id AS publication_role_id, p.category_id
                FROM lms_lessons l
                JOIN lms_topics t ON t.id = l.topic_id AND t.published = 1
@@ -65,6 +77,25 @@ class LmsPublicHelper extends BaseHelper
               LIMIT 1',
             [$spaceId, $lessonId],
         );
+
+        if ($lesson === null) {
+            return null;
+        }
+
+        // Les prérequis du cours s'ajoutent à ceux de la leçon, comme dans
+        // l'ancien composant. La leçon courante ne se requiert jamais elle-même.
+        $required = [];
+        foreach ([$lesson->course_required_lesson_ids ?? null, $lesson->required_lesson_ids ?? null] as $value) {
+            foreach ($this->decodeIdList($value) as $requiredId) {
+                if ($requiredId !== (int) $lesson->id) {
+                    $required[$requiredId] = true;
+                }
+            }
+        }
+        $lesson->required_lesson_ids = $required === [] ? null : json_encode(array_keys($required), JSON_THROW_ON_ERROR);
+        unset($lesson->course_required_lesson_ids);
+
+        return $lesson;
     }
 
     /**
@@ -193,6 +224,100 @@ class LmsPublicHelper extends BaseHelper
     }
 
     /**
+     * Titres localisés, URL et cours des prérequis manquants.
+     *
+     * Un prérequis doit être publié dans le Space courant pour disposer d'une
+     * URL publique ; les autres restent listés par le titre fourni par
+     * `lessonTitles()`.
+     *
+     * @param list<int> $lessonIds
+     * @return array<int,array{id:int,title:string,url:string,courseTitle:string}>
+     */
+    public function acceptanceLessons(array $lessonIds, int $spaceId, string $locale): array
+    {
+        $lessonIds = array_values(array_unique(array_filter(array_map('intval', $lessonIds))));
+        if ($lessonIds === []) {
+            return [];
+        }
+
+        $rows = $this->db->select(
+            'SELECT l.id, l.title, l.slug, c.title AS course_title
+               FROM lms_lessons l
+               JOIN lms_topics t ON t.id = l.topic_id AND t.published = 1
+               JOIN lms_courses c ON c.id = l.course_id AND c.published = 1
+               JOIN lms_course_publications p ON p.course_id = c.id AND p.space_id = %
+               JOIN lms_categories cat ON cat.id = p.category_id AND cat.published = 1
+              WHERE l.id IN (' . implode(',', $lessonIds) . ') AND l.published = 1',
+            [$spaceId],
+        );
+
+        $result = [];
+        foreach ($rows as $row) {
+            $result[(int) $row->id] = [
+                'id' => (int) $row->id,
+                'title' => $this->localized($row->title, $locale),
+                'url' => $this->lessonUrl($locale, (int) $row->id, (string) $row->slug),
+                'courseTitle' => $this->localized($row->course_title, $locale),
+            ];
+        }
+
+        return $result;
+    }
+
+    /**
+     * Modèles du portail d'acceptation pour une catégorie de publication.
+     *
+     * Résolution : catégorie, catégorie parente, réglage LMS du Space, défaut
+     * intégré. Les champs de catégorie sont localisés ; le réglage du Space
+     * reste une valeur commune.
+     *
+     * @return array{message:string,lessonTemplate:string}
+     */
+    public function acceptanceTemplates(?int $categoryId, int $spaceId, string $locale): array
+    {
+        $message = '';
+        $lessonTemplate = '';
+        $visited = [];
+
+        while ($categoryId !== null && !isset($visited[$categoryId])) {
+            $visited[$categoryId] = true;
+            $category = $this->db->selectOneOrNull(
+                'SELECT id, parent_id, acceptance_message, acceptance_lesson_template
+                   FROM lms_categories
+                  WHERE id = % AND space_id = %',
+                [$categoryId, $spaceId],
+            );
+            if ($category === null) {
+                break;
+            }
+
+            if ($message === '') {
+                $message = trim($this->localized($category->acceptance_message, $locale));
+            }
+            if ($lessonTemplate === '') {
+                $lessonTemplate = trim($this->localized($category->acceptance_lesson_template, $locale));
+            }
+            $categoryId = $category->parent_id === null ? null : (int) $category->parent_id;
+        }
+
+        if ($message === '' || $lessonTemplate === '') {
+            $config = $this->coreExtensionsHelper->getExtensionsConfForSpaces([$spaceId])['plg_lms'][$spaceId] ?? null;
+            $params = is_object($config) ? (array) ($config->params ?? []) : [];
+            if ($message === '') {
+                $message = trim((string) ($params['acceptance_message'] ?? ''));
+            }
+            if ($lessonTemplate === '') {
+                $lessonTemplate = trim((string) ($params['acceptance_lesson_template'] ?? ''));
+            }
+        }
+
+        return [
+            'message' => $message !== '' ? $message : self::DEFAULT_ACCEPTANCE_MESSAGE,
+            'lessonTemplate' => $lessonTemplate !== '' ? $lessonTemplate : self::DEFAULT_ACCEPTANCE_LESSON_TEMPLATE,
+        ];
+    }
+
+    /**
      * Première leçon lisible de chaque cours.
      *
      * Sert au réglage « rediriger vers la première leçon » : la carte du cours
@@ -232,11 +357,9 @@ class LmsPublicHelper extends BaseHelper
             }
 
             // Une leçon sans contenu répond 404 : elle n'est pas une destination.
-            $content = json_decode((string) $row->content, true);
-            $empty = !is_array($content)
-                || array_filter($content, static fn ($text): bool => is_string($text) && trim($text) !== '') === [];
-
-            if ($empty) {
+            // `localized()` accepte aussi une chaîne JSON simple, utilisée pour
+            // les contenus communs à toutes les langues.
+            if (trim($this->localized($row->content, $locale)) === '') {
                 continue;
             }
 
@@ -272,7 +395,9 @@ class LmsPublicHelper extends BaseHelper
                     l.id AS lesson_id, l.title AS lesson_title, l.slug AS lesson_slug,
                     l.access_role_id AS lesson_role_id,
                     l.lesson_type, l.required_lesson_ids, l.content_type, l.video_url, l.modified,
-                    (l.content IS NOT NULL AND JSON_LENGTH(l.content) > 0) AS has_content
+                    l.legacy_id, l.in_all_lessons,
+                    (l.content IS NOT NULL AND JSON_LENGTH(l.content) > 0) AS has_content,
+                    (LOCATE(\'[ALL_LESSONS\', l.content) > 0) AS has_all_lessons
                FROM lms_topics t
                LEFT JOIN lms_lessons l ON l.topic_id = t.id AND l.published = 1
               WHERE t.course_id = % AND t.published = 1
@@ -553,9 +678,19 @@ class LmsPublicHelper extends BaseHelper
     public function localized(mixed $value, string $locale): string
     {
         // En base, un champ localisé est stocké en JSON. Une chaîne qui n'en est
-        // pas une reste une valeur commune à toutes les langues.
+        // pas une reste une valeur commune à toutes les langues. Un JSON
+        // scalaire `"texte"` est la forme normale d'un texte commun ; il doit
+        // être décodé, pas renvoyé avec ses guillemets et ses échappements.
         if (is_string($value)) {
             $decoded = json_decode($value, true);
+
+            if (json_last_error() !== JSON_ERROR_NONE) {
+                return $value;
+            }
+
+            if (is_string($decoded)) {
+                return $decoded;
+            }
 
             if (!is_array($decoded)) {
                 return $value;
@@ -718,6 +853,9 @@ class LmsPublicHelper extends BaseHelper
                     'access_role_id' => $row->lesson_role_id === null ? null : (int) $row->lesson_role_id,
                     'modified' => (string) $row->modified,
                     'has_content' => (bool) $row->has_content,
+                    'has_all_lessons' => (bool) $row->has_all_lessons,
+                    'in_all_lessons' => (bool) $row->in_all_lessons,
+                    'legacy_id' => $row->legacy_id === null ? null : (int) $row->legacy_id,
                     'content_type' => $row->content_type,
                     'video_url' => $row->video_url,
                     'required_lesson_ids' => $this->decodeIdList($row->required_lesson_ids),

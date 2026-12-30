@@ -85,6 +85,10 @@ final class DiagramShortCode
     private static function parseOptions(string $raw, ?object $params): array
     {
         $options = self::getDefaultOptions($params);
+        // Le HTML du rich text a déjà été purifié : le sanitizer encode notamment
+        // le signe = des options en &#61;. Le parseur doit travailler sur la
+        // valeur textuelle, pas sur cette sérialisation HTML.
+        $raw = html_entity_decode($raw, ENT_QUOTES | ENT_HTML5, 'UTF-8');
         if (trim($raw) === '') return $options;
 
         $seen = [];

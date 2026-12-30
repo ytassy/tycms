@@ -137,7 +137,7 @@ export default {
 			return this.store.topics.filter(topic => topic.courseId === this.form.courseId)
 		},
 		requiredCandidates() {
-			return this.store.lessons.filter(lesson => lesson.courseId === this.form.courseId && lesson.id !== this.form.id)
+			return this.store.lessons.filter(lesson => lesson.id !== this.form.id && lesson.published !== false)
 		},
 		courseLabel() {
 			const course = this.store.courses.find(candidate => candidate.id === this.form.courseId)

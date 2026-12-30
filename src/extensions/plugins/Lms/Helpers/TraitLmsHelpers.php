@@ -14,6 +14,10 @@ trait TraitLmsHelpers
         get { return $this->getSharedExtensionsClass(LmsPublicHelper::class); }
     }
 
+    protected LmsLessonFormatter $lmsLessonFormatter {
+        get { return $this->getSharedExtensionsClass(LmsLessonFormatter::class); }
+    }
+
     protected LmsOrderHelper $lmsOrderHelper {
         get { return $this->getSharedExtensionsClass(LmsOrderHelper::class); }
     }

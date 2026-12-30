@@ -217,6 +217,43 @@ final class LmsCatalogueWorkflowTest extends FrameworkTestCase
         $this->workflow($helper)->saveCourse($payload);
     }
 
+    public function testCourseAcceptancePrerequisitesAreSaved(): void
+    {
+        $saved = $this->course(['id' => 12]);
+
+        $helper = $this->createMock(LmsCatalogueHelper::class);
+        $helper->method('findCategory')->willReturn($this->category(['id' => 7]));
+        $helper->method('findLesson')->with(3, 1)->willReturn($this->lesson(['id' => 3, 'courseId' => 2]));
+        $helper->method('slugExists')->willReturn(false);
+        $helper->expects(self::once())->method('createCourse')->with(self::callback(
+            static fn (array $data): bool => $data['required_lesson_ids'] === [3],
+        ), self::anything(), self::anything())->willReturn($saved);
+        $helper->method('publicationsForCourse')->willReturn([]);
+
+        $payload = $this->coursePayload([['spaceId' => 1, 'categoryId' => 7]]);
+        $payload->requiredLessonIds = [3];
+
+        $this->workflow($helper)->saveCourse($payload);
+    }
+
+    public function testCategoryAcceptanceTemplatesAreSaved(): void
+    {
+        $helper = $this->createMock(LmsCatalogueHelper::class);
+        $helper->method('slugExists')->willReturn(false);
+        $helper->expects(self::once())->method('createCategory')->with(self::callback(
+            static fn (array $data): bool => is_object($data['acceptance_message'])
+                && ($data['acceptance_message']->fr ?? '') === 'Bonjour %user_name%,'
+                && is_object($data['acceptance_lesson_template'])
+                && ($data['acceptance_lesson_template']->fr ?? '') === '%title% : %url%',
+        ), self::anything(), self::anything())->willReturn($this->category(['id' => 12]));
+
+        $this->workflow($helper)->saveCategory((object) [
+            'title' => 'Reiki',
+            'acceptanceMessage' => (object) ['fr' => 'Bonjour %user_name%,'],
+            'acceptanceLessonTemplate' => (object) ['fr' => '%title% : %url%'],
+        ]);
+    }
+
     // ---------------------------------------------------------------------
     // Publication multi-Spaces
     // ---------------------------------------------------------------------
@@ -449,13 +486,15 @@ final class LmsCatalogueWorkflowTest extends FrameworkTestCase
         $this->workflow($helper)->saveLesson($this->lessonPayload(['lessonType' => 'gift']));
     }
 
-    public function testRequiredLessonMustBelongToTheSameCourse(): void
+    public function testRequiredLessonCanBelongToAnotherCourse(): void
     {
+        $saved = $this->lesson(['id' => 31, 'title' => 'Deuxième leçon', 'slug' => 'deuxieme-lecon']);
         $helper = $this->lessonScope();
         $helper->method('findLesson')->with(3, 1)->willReturn($this->lesson(['id' => 3, 'courseId' => 2]));
-        $helper->expects(self::never())->method('createLesson');
-
-        $this->expectException(ExceptionResponse::class);
+        $helper->method('lessonSlugExists')->willReturn(false);
+        $helper->expects(self::once())->method('createLesson')->with(self::callback(
+            static fn (array $data): bool => $data['required_lesson_ids'] === [3],
+        ), self::anything())->willReturn($saved);
 
         $this->workflow($helper)->saveLesson($this->lessonPayload(['requiredLessonIds' => [3]]));
     }
@@ -659,6 +698,8 @@ final class LmsCatalogueWorkflowTest extends FrameworkTestCase
         $category->parent_id = $values['parentId'] ?? null;
         $category->title = $values['title'] ?? 'Culture';
         $category->description = null;
+        $category->acceptance_message = null;
+        $category->acceptance_lesson_template = null;
         $category->slug = 'culture';
         $category->published = true;
         $category->ordering = 0;
@@ -688,6 +729,7 @@ final class LmsCatalogueWorkflowTest extends FrameworkTestCase
         $course->featured = false;
         $course->published = true;
         $course->ordering = 0;
+        $course->required_lesson_ids = null;
 
         return $course;
     }

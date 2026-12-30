@@ -54,6 +54,9 @@ class LmsCourse extends BaseOrmObject
     #[Field('ordering', FieldType::INT)]
     public int $ordering;
 
+    #[Field('required_lesson_ids', FieldType::JSON, nullable: true)]
+    public mixed $required_lesson_ids = null;
+
     #[Field('legacy_id', FieldType::INT, nullable: true)]
     public ?int $legacy_id;
 

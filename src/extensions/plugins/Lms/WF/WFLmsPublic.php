@@ -10,6 +10,7 @@ use YTassy\Tycms\CoreExts\Core\Helper\TraitAllHelpers;
 use YTassy\Tycms\Exceptions\NotFoundException;
 use YTassy\Tycms\Plugins\Lms\Helpers\TraitLmsHelpers;
 use YTassy\Tycms\Plugins\Lms\Permissions;
+use YTassy\Tycms\Tools\HtmlTools;
 use YTassy\Tycms\WF\BaseWF;
 
 /**
@@ -108,7 +109,10 @@ class WFLmsPublic extends BaseWF
                 'title' => $title,
                 'shortDescription' => $this->lmsPublicHelper->localized($course->short_description, $locale),
                 // Description et contenu sont purifiés à l'enregistrement par le texte riche commun.
-                'description' => $this->lmsPublicHelper->localized($course->description, $locale),
+                'description' => $this->renderShortCodes(
+                    $this->lmsPublicHelper->localized($course->description, $locale),
+                    (int) $course->space_id,
+                ),
                 'image' => $course->image,
                 'videoUrl' => $course->video_url,
                 'price' => (float) $course->price,
@@ -189,7 +193,10 @@ class WFLmsPublic extends BaseWF
                 'id' => (int) $lesson->id,
                 'url' => $canonicalUrl,
                 'title' => $title,
-                'content' => $this->lmsPublicHelper->localized($lesson->content, $locale),
+                'content' => $this->renderShortCodes(
+                    $this->renderLessonContent($lesson, (int) $space->id, $locale),
+                    (int) $lesson->owner_space_id,
+                ),
                 'videoUrl' => $this->videoUrl($lesson->video_url),
                 'state' => $this->lessonState($lesson, $userId),
             ],
@@ -201,6 +208,11 @@ class WFLmsPublic extends BaseWF
             'progress' => $this->lmsPublicHelper->progressForCourses([(int) $lesson->course_id])[(int) $lesson->course_id] ?? null,
             'canEdit' => $this->coreAclHelper->hasGlobalPermission(Permissions::EDIT, $space->id),
         ];
+    }
+
+    protected function renderLessonContent(object $lesson, int $spaceId, string $locale): string
+    {
+        return $this->lmsLessonFormatter->format($lesson, $spaceId, $locale);
     }
 
     /**
@@ -287,16 +299,55 @@ class WFLmsPublic extends BaseWF
             return null;
         }
 
+        $space = $this->coreSpaceHelper->getCurrentSpace();
+        $templates = $this->lmsPublicHelper->acceptanceTemplates(
+            isset($lesson->category_id) ? (int) $lesson->category_id : null,
+            (int) $space->id,
+            $locale,
+        );
         $titles = $this->lmsPublicHelper->lessonTitles($missing);
+        $links = $this->lmsPublicHelper->acceptanceLessons($missing, (int) $space->id, $locale);
+        $user = $this->coreUserHelper->getUser();
+        $userName = trim(trim((string) ($user->first_name ?? '')) . ' ' . trim((string) ($user->last_name ?? '')));
+        $userEmail = (string) ($user->email ?? '');
+        $userReplacements = [
+            '%user_name%' => HtmlTools::escape($userName),
+            '%user_email%' => HtmlTools::escape($userEmail),
+            '%user_id%' => (string) ($user->id ?? ''),
+            '%user_username%' => HtmlTools::escape($userEmail),
+        ];
+
         $labels = [];
+        $lessonLinks = [];
         foreach ($missing as $id) {
+            $title = $links[$id]['title'] ?? (isset($titles[$id]) ? $this->lmsPublicHelper->localized($titles[$id], $locale) : '');
+            $url = $links[$id]['url'] ?? '';
+            $courseTitle = $links[$id]['courseTitle'] ?? '';
             $labels[] = [
                 'id' => $id,
-                'title' => isset($titles[$id]) ? $this->lmsPublicHelper->localized($titles[$id], $locale) : '',
+                'title' => $title,
+                'url' => $url,
             ];
+            $line = strtr($templates['lessonTemplate'], [
+                '%title%' => HtmlTools::escape($title),
+                '%url%' => HtmlTools::escape($url),
+                '%course_title%' => HtmlTools::escape($courseTitle),
+            ]);
+            $lessonLinks[] = '<li>' . strtr($line, $userReplacements) . '</li>';
         }
 
-        return ['missing' => $labels, 'loggedIn' => $userId > 0];
+        $message = str_replace(
+            '%acceptance_lessons%',
+            $lessonLinks === [] ? '' : '<ul>' . implode('', $lessonLinks) . '</ul>',
+            $templates['message'],
+        );
+        $message = strtr($message, $userReplacements);
+
+        return [
+            'missing' => $labels,
+            'loggedIn' => $userId > 0,
+            'messageHtml' => $message,
+        ];
     }
 
     /**
@@ -430,8 +481,17 @@ class WFLmsPublic extends BaseWF
 
         if (is_string($value)) {
             $decoded = json_decode($value, true);
-            if (!is_array($decoded)) {
+
+            if (json_last_error() !== JSON_ERROR_NONE) {
                 return trim($value) !== '';
+            }
+
+            if (is_string($decoded)) {
+                return trim($decoded) !== '';
+            }
+
+            if (!is_array($decoded)) {
+                return false;
             }
 
             $value = $decoded;
@@ -446,6 +506,18 @@ class WFLmsPublic extends BaseWF
         }
 
         return false;
+    }
+
+    /**
+     * Les textes riches LMS utilisent les mêmes shortcodes que l'éditeur de
+     * page. Le contenu est déjà purifié à l'enregistrement ; le résultat du
+     * remplacement n'est jamais stocké.
+     */
+    private function renderShortCodes(string $html, int $spaceId): string
+    {
+        return str_contains($html, '[[')
+            ? $this->coreShortCodeHelper->applyShortCodes($html, $spaceId)
+            : $html;
     }
 
     /** Cours payant non acheté par le visiteur courant. */

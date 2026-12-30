@@ -74,25 +74,12 @@ $checkIcon = $state['validated'] ? 'fa-circle-check' : 'fa-circle';
         <?php endif; ?>
 
         <?php if ($blocked): ?>
-            <section class="lms-lesson-acceptance card mb-4" aria-labelledby="lms-acceptance-title">
+            <section class="lms-lesson-acceptance card mb-4">
                 <div class="card-body">
-                    <h3 class="h5" id="lms-acceptance-title">Conditions à accepter</h3>
-                    <p>Cette leçon demande d’accepter d’abord le contenu suivant :</p>
-                    <ul>
-                        <?php foreach ($acceptance['missing'] as $required): ?>
-                            <li><?= HtmlTools::escape($required['title']) ?></li>
-                        <?php endforeach; ?>
-                    </ul>
+                    <div class="lms-acceptance-message"><?= $acceptance['messageHtml'] ?? '' ?></div>
 
-                    <?php if ($acceptance['loggedIn']): ?>
-                        <div data-page-vue="lms/lesson-acceptance" data-page-props="<?= HtmlTools::escape(json_encode(
-                            ['lessonId' => (int) $lesson['id']],
-                            JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT,
-                        )) ?>">
-                            <button type="button" class="btn btn-primary" disabled>Accepter et continuer</button>
-                        </div>
-                    <?php else: ?>
-                        <p class="mb-0"><a href="/login-fb">Connectez-vous</a> pour accepter ce contenu et lire la leçon.</p>
+                    <?php if (!$acceptance['loggedIn']): ?>
+                        <p class="mb-0"><a href="/login-fb">Connectez-vous</a> pour accéder aux documents préalables et lire la leçon.</p>
                     <?php endif; ?>
                 </div>
             </section>

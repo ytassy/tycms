@@ -27,6 +27,12 @@ class LmsCategory extends BaseOrmObject
     #[Field('description', FieldType::JSON, nullable: true)]
     public mixed $description;
 
+    #[Field('acceptance_message', FieldType::JSON, nullable: true)]
+    public mixed $acceptance_message = null;
+
+    #[Field('acceptance_lesson_template', FieldType::JSON, nullable: true)]
+    public mixed $acceptance_lesson_template = null;
+
     #[Field('slug', FieldType::STRING, nullable: true)]
     public ?string $slug;
 
