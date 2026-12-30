@@ -50,7 +50,8 @@ export default {
 		syntax: { type: String, default: DEFAULT_SYNTAX },
 		readOnly: { type: Boolean, default: false },
 		maxBytes: { type: Number, default: null },
-		wrapLines: { type: Boolean, default: false },
+		// Par défaut, les lignes longues reviennent à la ligne pour éviter le défilement horizontal.
+		wrapLines: { type: Boolean, default: true },
 		inputId: { type: String, default: null },
 		ariaLabel: { type: String, default: null },
 		invalid: { type: Boolean, default: false },
@@ -83,7 +84,7 @@ export default {
 						run: view => !view.state.readOnly && insertTab(view),
 						shift: view => !view.state.readOnly && indentLess(view),
 					}])),
-					// Les traductions longues replient les lignes sans changer les autres usages.
+					// Le retour à la ligne peut être désactivé explicitement par un appelant.
 					...(this.wrapLines ? [EditorView.lineWrapping] : []),
 					this.languageCompartment.of(getLanguageExtension(this.syntax)),
 					// Le langage des scénarios déclare sa source d'autocomplétion ;

@@ -36,6 +36,7 @@
 		"dompurify": "3.5.1",
 		"echarts": "^6.1.0",
 		"jodit": "4.22.0",
+		"js-beautify": "^2.0.3",
 		"marked": "18.4.1",
 		"moment": "^2.31.0",
 		"pinia": "^4.1.0",

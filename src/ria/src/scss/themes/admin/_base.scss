@@ -150,19 +150,6 @@
         padding: var(--admin-sidebar-nav-padding);
     }
 
-    .administrator-menu-group {
-        margin-bottom: var(--admin-sidebar-section-gap);
-        padding: 0 0.15rem 0.2rem;
-        border: 1px solid var(--admin-sidebar-group-border-color);
-        border-radius: 0.45rem;
-        background-color: var(--admin-sidebar-group-bg);
-
-        // Alterner deux nuances détache deux groupes voisins sans quitter le thème.
-        &:nth-of-type(2n) {
-            background-color: var(--admin-sidebar-group-bg-alt);
-        }
-    }
-
     .administrator-menu-title {
         display: flex;
         align-items: center;
@@ -184,6 +171,7 @@
 
         &:hover,
         &:focus-visible {
+            background-color: var(--admin-sidebar-group-title-hover-bg);
             color: var(--admin-sidebar-section-title-hover-color);
         }
 
@@ -197,17 +185,14 @@
         }
     }
 
-    .administrator-menu-items {
-        padding-bottom: 0.25rem;
-    }
-
     .menu-item {
         display: flex;
         align-items: center;
         gap: var(--admin-sidebar-link-gap);
-        margin-bottom: var(--admin-sidebar-link-margin);
         padding: var(--admin-sidebar-link-padding);
-        border-radius: var(--admin-sidebar-link-radius);
+        // Lignes pleine largeur : les entrées de page sont plus claires que le
+        // survol d'un titre de groupe et se touchent sans aucun interstice.
+        background-color: var(--admin-sidebar-link-bg);
         color: var(--admin-sidebar-color);
         font-size: var(--admin-sidebar-link-size);
         text-decoration: none;
@@ -287,10 +272,6 @@
 
     .administrator-menu-nav {
         padding: 0.5rem 0.35rem;
-    }
-
-    .administrator-menu-group {
-        padding: 0.15rem;
     }
 
     // Titre de groupe réduit à une étiquette tronquée, lisible d'un coup d'œil.

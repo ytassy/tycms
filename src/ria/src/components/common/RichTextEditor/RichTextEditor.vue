@@ -1,12 +1,32 @@
 <template>
-	<div :class="['rich-text-editor', { saving, saved }]">
-		<button v-if="expandable" type="button" class="btn btn-outline-secondary btn-sm mb-2" :disabled="!editor" @click="toggleFullscreen">
+	<div :class="['rich-text-editor', { saving, saved, 'rich-text-editor--code': codeMode }]">
+		<button v-if="expandable" type="button" class="btn btn-outline-secondary btn-sm mb-2" :disabled="!editor || codeMode" @click="toggleFullscreen">
 			<i class="fa-solid fa-expand" aria-hidden="true"></i> Plein écran
 		</button>
 		<button v-if="canUseAi" type="button" class="btn btn-outline-primary btn-sm mb-2 ms-2" :disabled="!editor || disabled" @click="openAiChat">
 			<i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> Corriger avec l’IA
 		</button>
-		<div ref="editorHost" class="rich-text-editor-host" />
+		<button type="button" class="btn btn-outline-secondary btn-sm mb-2 ms-2"
+			:class="{ active: codeMode }" :aria-pressed="codeMode"
+			:title="codeMode ? 'Revenir à l’éditeur riche' : 'Code'"
+			:aria-label="codeMode ? 'Revenir à l’éditeur riche' : 'Afficher le code'"
+			:disabled="!editor || (disabled && !codeMode)" @click="toggleCodeMode">
+			<i class="fa-solid fa-code" aria-hidden="true"></i>
+		</button>
+		<button v-if="codeMode" type="button" class="btn btn-outline-secondary btn-sm mb-2 ms-2"
+			:disabled="disabled" @click="formatCode(false)">
+			<i class="fa-solid fa-indent" aria-hidden="true"></i> Formatter 2 espaces
+		</button>
+		<button v-if="codeMode" type="button" class="btn btn-outline-secondary btn-sm mb-2 ms-2"
+			:disabled="disabled" @click="formatCode(true)">
+			<i class="fa-solid fa-indent" aria-hidden="true"></i> Formatter Tab
+		</button>
+		<div v-show="!codeMode" class="rich-text-editor-switch">
+			<div ref="editorHost" class="rich-text-editor-host" />
+		</div>
+		<CodeEditor v-if="codeMode" :model-value="codeValue" syntax="html" :read-only="disabled"
+			class="rich-text-editor-code" aria-label="Code HTML"
+			@update:model-value="onCodeInput" />
 		<MediaPicker :visible="mediaPickerVisible" :space-id="mediaSpaceId" @select="insertSelectedMedia" @close="closeMediaPicker" />
 		<modal :visible="aiChatVisible" width="1000px" max-height="calc(100vh - 8rem)" :large-body="true" :closable="true" :z-index="1100" @close="closeAiChat">
 			<template #header>Correction avec l’IA</template>
@@ -60,11 +80,13 @@ import { Jodit } from 'jodit'
 import 'jodit/es2021/jodit.min.css'
 import 'jodit/esm/plugins/all.js'
 import fr from 'jodit/esm/langs/fr.js'
+import beautify from 'js-beautify'
 import { Dom } from 'jodit/esm/core/dom/dom.js'
 import { css, dataBind } from 'jodit/esm/core/helpers/index.js'
 import { ColorPickerWidget } from 'jodit/esm/modules/widget/color-picker/color-picker.js'
 import { TabsWidget } from 'jodit/esm/modules/widget/tabs/tabs.js'
 import MediaPicker from '../MediaPicker.vue'
+import CodeEditor from '../CodeEditor.vue'
 import { mediaEntryHtml } from './richTextMedia.js'
 import { richTextColorPalette } from './richTextColors.js'
 import {
@@ -84,7 +106,7 @@ const formatTablesIcon = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2
 const siteMediaIcon = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect fill="none" x="3" y="4" width="18" height="16" rx="2"/><circle fill="none" cx="8.5" cy="9" r="1.5"/><path fill="none" d="M21 15l-5-5L5 20"/></svg>'
 
 export default {
-	components: { MediaPicker },
+	components: { MediaPicker, CodeEditor },
 	props: {
 		modelValue: { type: String, default: '' },
 		saving: { type: Boolean, default: false },
@@ -101,7 +123,7 @@ export default {
 			templateColors: [], aiChatVisible: false, aiChatTools: [], aiSystemPrompt, aiInitialDraft,
 			cleanupVisible: false, cleanupRules: CONTENT_CLEANUP_RULES, cleanupUid: Math.random().toString(36).slice(2),
 			cleanupOptions: { ...DEFAULT_CLEANUP_OPTIONS }, externalImages: 0,
-			noticeVisible: false, noticeText: '' }
+			noticeVisible: false, noticeText: '', codeMode: false, codeValue: '' }
 	},
 	computed: {
 		canSelectMedia() {
@@ -187,7 +209,8 @@ export default {
 			'---',
 			{ group: 'tycms-history', buttons: ['undo', 'redo'] },
 			'---',
-			{ group: 'tycms-view', buttons: ['source', 'fullsize'] },
+			// La vue code est portée par le bouton CodeMirror placé au-dessus de l’éditeur.
+			{ group: 'tycms-view', buttons: ['fullsize'] },
 			'---',
 			{ group: 'tycms-tools', buttons: ['cleanPaste', 'eraser'] },
 		]
@@ -205,9 +228,6 @@ export default {
 			// Pas de barre flottante sur une sélection de texte : elle masque le
 			// contenu et la barre d’outils du haut fournit déjà ces commandes.
 			toolbarInlineForSelection: false,
-			// Le mode source doit rester autonome : Ace et js-beautify sont chargés
-			// depuis cdnjs par défaut, ce que la CSP du CMS bloque.
-			sourceEditor: 'area',
 			beautifyHTML: false,
 			showCharsCounter: true,
 			showWordsCounter: true,
@@ -260,6 +280,10 @@ export default {
 
 	watch: {
 		modelValue(value) {
+			if (this.codeMode) {
+				if (value !== this.codeValue) this.codeValue = value ?? ''
+				return
+			}
 			if (!this.editor || value === this.editor.value) return
 			this.syncing = true
 			this.editor.value = value ?? ''
@@ -358,6 +382,13 @@ export default {
 			}
 		},
 		replaceAll(html) {
+			// En vue code, le contenu courant vient de CodeMirror et non de Jodit.
+			if (this.codeMode) {
+				this.codeValue = html
+				this.$emit('update:modelValue', html)
+				return
+			}
+
 			const editor = this.editor
 			if (!editor) return
 			editor.focus()
@@ -369,7 +400,7 @@ export default {
 		openAiChat() {
 			if (!this.canUseAi || this.disabled || !this.editor) return
 			this.aiChatTools = createHtmlContentTools({
-				read: () => this.editor?.value ?? '',
+				read: () => this.currentHtml(),
 				write: html => this.replaceAll(html),
 				canWrite: () => Boolean(this.editor && !this.disabled),
 				mode: 'review',
@@ -380,7 +411,7 @@ export default {
 		openCleanup() {
 			if (this.disabled || !this.editor) return
 			const container = document.createElement('div')
-			container.innerHTML = this.editor.value
+			container.innerHTML = this.currentHtml()
 			this.externalImages = countExternalImages(container)
 			this.cleanupVisible = true
 		},
@@ -389,7 +420,7 @@ export default {
 		applyCleanup() {
 			if (!this.hasCleanupSelection || this.disabled || !this.editor) return
 			const container = document.createElement('div')
-			container.innerHTML = this.editor.value
+			container.innerHTML = this.currentHtml()
 			cleanRichText(container, this.cleanupOptions)
 			this.replaceAll(container.innerHTML)
 			this.closeCleanup()
@@ -397,7 +428,7 @@ export default {
 		applyTableFormat() {
 			if (this.disabled || !this.editor) return
 			const container = document.createElement('div')
-			container.innerHTML = this.editor.value
+			container.innerHTML = this.currentHtml()
 			if (countTables(container) === 0) {
 				this.noticeText = 'Ce contenu ne contient aucun tableau à uniformiser.'
 				this.noticeVisible = true
@@ -440,6 +471,48 @@ export default {
 		toggleFullscreen() {
 			this.editor?.toggleFullSize()
 		},
+		currentHtml() {
+			return this.codeMode ? (this.codeValue ?? '') : (this.editor?.value ?? '')
+		},
+		onCodeInput(value) {
+			this.codeValue = value
+			this.$emit('update:modelValue', value)
+		},
+		toggleCodeMode() {
+			if (!this.editor || (this.disabled && !this.codeMode)) return
+
+			if (this.codeMode) {
+				// Reprendre la version éditée dans le code avant de réafficher Jodit.
+				this.syncing = true
+				this.editor.value = this.codeValue ?? ''
+				this.syncing = false
+				this.codeMode = false
+				this.$nextTick(() => this.editor?.e.fire('resize'))
+				return
+			}
+
+			this.codeValue = this.editor.value
+			this.codeMode = true
+		},
+		formatCode(indentWithTabs) {
+			if (!this.codeMode || this.disabled) return
+
+			const source = this.codeValue ?? ''
+			if (!source.trim()) return
+
+			// Le formateur reste local au navigateur : aucun contenu n’est envoyé au serveur.
+			const formatted = beautify.html(source, {
+				indent_size: indentWithTabs ? 4 : 2,
+				indent_char: indentWithTabs ? '\t' : ' ',
+				indent_with_tabs: indentWithTabs,
+				wrap_line_length: 0,
+				max_preserve_newlines: 2,
+				end_with_newline: false,
+				extra_liners: [],
+			})
+
+			if (formatted !== source) this.onCodeInput(formatted)
+		},
 	},
 
 	beforeUnmount() {
@@ -455,6 +528,13 @@ export default {
 	border: 2px solid transparent;
 	border-radius: var(--bs-border-radius);
 }
+
+.rich-text-editor-code :deep(.cm-editor) { min-height: 220px; }
+
+/* En vue code, Jodit et sa barre d’outils sont masqués, même s’ils sont déplacés hors du conteneur. */
+.rich-text-editor--code .rich-text-editor-switch,
+.rich-text-editor--code :deep(.jodit-container),
+.rich-text-editor--code :deep(.jodit-toolbar__box) { display: none !important; }
 
 .rich-text-editor.saving { border-color: var(--bs-primary); }
 .rich-text-editor.saved { border-color: var(--bs-success); }

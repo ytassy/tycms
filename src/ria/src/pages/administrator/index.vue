@@ -147,11 +147,22 @@ import { ADMIN_PAGE_PATHS, adminPagePath } from '../../application/adminPagePath
 const SIDEBAR_STORAGE_KEY = 'tycms.admin.sidebar.sections.v1'
 const SIDEBAR_RAIL_STORAGE_KEY = 'tycms.admin.sidebar.rail.v1'
 
-/** Lire les préférences d'ouverture sans faire échouer le shell si le stockage est indisponible. */
+/** Lire les préférences d'ouverture sans faire échouer le shell si le stockage est indisponible.
+ * Un seul groupe peut rester ouvert : un ancien état qui en contient plusieurs est ramené
+ * au premier, les autres étant explicitement refermés. */
 function readStoredSections() {
     try {
         const stored = JSON.parse(window.localStorage.getItem(SIDEBAR_STORAGE_KEY) ?? '{}')
-        return stored !== null && typeof stored === 'object' && !Array.isArray(stored) ? stored : {}
+        if (stored === null || typeof stored !== 'object' || Array.isArray(stored)) return {}
+
+        const sections = {}
+        let keptOpen = false
+        for (const [id, open] of Object.entries(stored)) {
+            sections[id] = open === true && !keptOpen
+            if (sections[id]) keptOpen = true
+        }
+
+        return sections
     } catch {
         return {}
     }
@@ -609,15 +620,14 @@ export default {
 			return true
 		},
 		isSectionOpen(section) {
-			const stored = this.openSections[section.id]
-
-			return stored === undefined ? section.defaultOpen !== false : stored === true
+			// L'état enregistré fait foi : l'absence d'entrée signifie que le groupe est replié.
+			return this.openSections[section.id] === true
 		},
 		toggleSection(section) {
-			this.openSections = {
-				...this.openSections,
-				[section.id]: !this.isSectionOpen(section),
-			}
+			// Accordéon : ouvrir un groupe referme le précédent ; le refermer ne laisse
+			// aucun groupe ouvert. La valeur false distingue un repli volontaire d'un état
+			// jamais enregistré, afin de ne pas rouvrir un groupe par défaut au rechargement.
+			this.openSections = { [section.id]: !this.isSectionOpen(section) }
 			this.persistOpenSections()
 		},
 		persistOpenSections() {
@@ -628,12 +638,30 @@ export default {
 			}
 		},
 		ensureActiveSectionOpen() {
-			const active = this.allMenus.find(menu => menu.items.some(item =>
-				item.pageId ? item.pageId === this.adminPageId : item.page === this.page))
-			if (!active || this.isSectionOpen(active)) return
+			const active = this.activeSection()
 
-			this.openSections = { ...this.openSections, [active.id]: true }
+			// Le groupe de la page active devient le seul groupe ouvert.
+			if (active) {
+				if (this.isSectionOpen(active)) return
+
+				this.openSections = { [active.id]: true }
+				this.persistOpenSections()
+				return
+			}
+
+			// Sur le tableau de bord, sans préférence encore enregistrée, ouvrir le
+			// premier groupe déclaré ouvert par défaut.
+			if (Object.keys(this.openSections).length) return
+
+			const fallback = this.allMenus.find(menu => menu.defaultOpen !== false)
+			if (!fallback) return
+
+			this.openSections = { [fallback.id]: true }
 			this.persistOpenSections()
+		},
+		activeSection() {
+			return this.allMenus.find(menu => menu.items.some(item =>
+				item.pageId ? item.pageId === this.adminPageId : item.page === this.page))
 		},
 	},
 

@@ -11,6 +11,7 @@ Ce document présente uniquement les changements utiles aux utilisateurs de Tycm
 - Validation d'adresse par e-mail à l'inscription locale et SSO lorsque le fournisseur ne l'atteste pas, avec renvoi du lien à la connexion.
 - Éditeur de pages : URL d'édition dédiée (`#/content/pages/{id}/edit`), création par un formulaire Nom/Space/Type qui ouvre directement l'éditeur, et petit bouton public « crayon + page » en haut à droite du contenu, transparent puis visible au survol, sans décalage, pour les utilisateurs ayant les droits d'édition.
 - Éditeur de pages : interrupteurs « Structure » (activé par défaut), « Conditions » et « Marges » (désactivés par défaut) dans la barre du canevas ; ces trois choix sont mémorisés dans le navigateur. « Conditions » applique ou ignore la visibilité par langue et par taille. « Marges » affiche les marges en bleu clair et les paddings en violet clair, pour les valeurs en px/rem/em et les marges positives ; le repère est exact en rendu net, approximatif en mode Structure. Des poignées permettent de régler directement les marges et paddings en pixels sur le nœud sélectionné ; les marges forment un cadre à 6 px au-delà de leur bord extérieur, bordure comprise et même à marge zéro ; les paddings restent collés au contenu ; un clic dans la zone bleue sélectionne le nœud qui porte la marge ; la valeur est appliquée au relâchement, avec aperçu des zones de marge et de padding pendant le geste (Maj : pas de 10 px, Échap : annulation). La sélection utilise une ombre, sans bordure qui décale le rendu ; en rendu net, un survol affiche aussi une ombre bleue plus claire ; pour les colonnes, un liseré intérieur évite de chevaucher la ligne suivante.
+- Éditeur de texte riche : un bouton Code (icône seule) bascule entre l’éditeur visuel et CodeMirror pour modifier le HTML ; en vue code, deux boutons réindentent le HTML, avec 2 espaces ou une tabulation.
 
 
 ## Changements
@@ -24,10 +25,12 @@ Ce document présente uniquement les changements utiles aux utilisateurs de Tycm
 - Éditeur de pages : l'aperçu « Rendu fidèle » est retiré, le canevas interactif central devient le seul aperçu. Les pages en HTML brut ne sont plus prévisualisées dans l'atelier : enregistrez-les puis consultez le site.
 - Éditeur de pages : sous 900 px de large, le panneau d'outils occupe un écran entier, au-dessus de l'aperçu. L'éditeur défile sur deux hauteurs d'écran ; l'aperçu n'est plus comprimé dans le reste d'un seul écran.
 - Administration : sous 768 px de large, le panneau de navigation se replie sur une seule ligne « Menu administration ». Le bouton l'ouvre sur la hauteur de l'écran, avec un défilement interne, et le choix d'une page le replie.
-- Administration : les groupes dépliables du panneau de navigation ont chacun un fond alterné et une carte arrondie, pour les distinguer d'un coup d'œil.
+- Administration : les groupes du panneau de navigation sont à plat, sans séparation, sur un fond bleu plus soutenu et avec un texte blanc. Les entrées pleine largeur se suivent sans espace et forment un seul bloc par groupe ouvert, avec un survol et des pages plus clairs.
+- Administration : un seul groupe du panneau de navigation est ouvert à la fois ; ouvrir un groupe referme le précédent et le groupe de la page active s'ouvre à la navigation.
 - Administration : sur grand écran, un bouton réduit le panneau de navigation en une colonne d'icônes. Les titres de groupe restent visibles en petit, les libellés passent en infobulle et le choix est mémorisé.
 - Administration : la barre de défilement du panneau reprend les couleurs sombres du thème, avec un survol plus clair. Les navigateurs qui ne gèrent pas la personnalisation gardent leur barre habituelle.
 - Dataviz : les graphiques adoptent le thème par défaut d'ECharts 6. Les couleurs, la position de la légende et les marges des axes évoluent ; les données et les réglages existants restent inchangés.
+- Éditeurs de code : les lignes longues reviennent à la ligne par défaut au lieu de défiler horizontalement.
 - Diagrammes Mermaid : le layout ELK n'est plus embarqué. Les diagrammes ou réglages qui le demandent (par exemple `block`, `architecture`, ou `layout: elk`) retombent sur le layout `dagre` ; les autres types restent inchangés.
 
 

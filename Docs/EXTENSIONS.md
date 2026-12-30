@@ -352,9 +352,12 @@ Contrat :
   de page dans le bandeau du shell ; `section.label` devient le sous-titre.
   `order` : nombre, défaut 100 ; les sections sont triées par ordre puis par
   identifiant.
-- `defaultOpen` : `true` par défaut. L’état replié/déplié est mémorisé dans le
-  navigateur (`tycms.admin.sidebar.sections.v1`) ; une section contenant la
-  rubrique active est rouverte lors d’une navigation.
+- `defaultOpen` : `true` par défaut. Un seul groupe de la barre latérale peut
+  être ouvert à la fois ; `defaultOpen` ne choisit donc que le groupe ouvert
+  au tableau de bord lorsqu’aucune préférence n’est enregistrée. L’état
+  replié/déplié est mémorisé dans le navigateur
+  (`tycms.admin.sidebar.sections.v1`) ; une section contenant la rubrique
+  active est la seule rouverte lors d’une navigation.
 - `items` : 1 à 30 entrées. Chaque entrée a un `href` obligatoire qui commence
   par `/administrator`, sans schéma, sans `//`, sans `\` ni `..`. La query et le
   fragment internes sont acceptés.

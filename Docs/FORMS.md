@@ -322,6 +322,9 @@ encore limiter explicitement cette hauteur par son propre style.
 La touche Tab insère un caractère de tabulation (`\t`) au curseur ; une
 sélection est indentée en tabulations. Maj+Tab retire une indentation.
 Ces commandes respectent la lecture seule et les limites de taille du champ.
+Les lignes longues reviennent à la ligne par défaut, sans défilement
+horizontal ; un appelant du composant `CodeEditor` peut passer `wrapLines` à
+`false` pour rétablir le défilement.
 
 `core.code` affiche l'éditeur CodeMirror et produit une chaîne. La propriété
 statique `syntax` choisit la coloration et l'indentation : `javascript` (par

@@ -531,6 +531,16 @@ URL, expressions et définitions de variables restent interdits. Cette validatio
 est syntaxique, sans accès à un Space ni au catalogue ; les styles structurés
 des composants de page gardent leur validation supplémentaire par catalogue.
 
+Le bouton « Code » placé à côté des actions de l’éditeur bascule entre le texte
+enrichi et un éditeur CodeMirror en syntaxe HTML. Jodit reste monté et reprend
+le HTML au retour ; les actions IA et de nettoyage lisent et remplacent le
+contenu de la vue active. Le bouton source interne de Jodit est retiré, la vue
+code étant portée par ce bouton. En vue code, les boutons « Formatter 2 espaces »
+et « Formatter Tab » réindentent le HTML avec `js-beautify`, embarqué dans le
+bundle sans appel réseau ; la correction reste annulable par `Ctrl+Z`. Les
+espaces entre éléments inline peuvent changer le rendu, d’où un formatage à la
+demande.
+
 ## Contrôles importés localement
 
 Ces composants ne sont pas globaux ; les importer et les déclarer dans le
@@ -786,10 +796,11 @@ navigation défile à l'intérieur ; le choix d'une page le replie, y compris
 lorsqu'un changement de route vient d'ailleurs. Au-delà de cette largeur, le
 bouton reste masqué et le panneau est toujours déplié.
 
-Chaque groupe dépliable du panneau porte une carte arrondie et deux nuances de
-fond alternées, pour séparer les groupes voisins. Les valeurs sont réglables par
-les tokens `--admin-sidebar-group-bg`, `--admin-sidebar-group-bg-alt` et
-`--admin-sidebar-group-border-color`.
+Les groupes du panneau sont à plat, sans carte, fond alterné ni filet de
+séparation. Les titres et les entrées occupent toute la largeur et les entrées
+se suivent sans espace ni coin arrondi : le contenu d'un groupe ouvert forme un
+seul bloc continu, comme dans Joomla. Le fond du panneau est réglé par
+`--admin-sidebar-bg` (bleu foncé).
 
 Sur grand écran, le bouton de l'en-tête réduit le panneau en une colonne
 d'icônes de `--admin-sidebar-rail-width` (72 px). Les libellés restent dans le
@@ -841,9 +852,13 @@ template.
 Le shell `pages/administrator/index.vue` rend les sections du Core et celles
 déclarées par les extensions avec le même balisage : un bouton de section
 (`aria-expanded`, `aria-controls`), un chevron et une liste de liens. Chaque
-section peut être repliée. L'état est conservé dans `localStorage` sous
-`tycms.admin.sidebar.sections.v1` ; une section contenant la rubrique active
-est rouverte lors d'une navigation.
+section peut être repliée, mais un seul groupe peut être ouvert à la fois :
+ouvrir un groupe referme le précédent, et le refermer ne laisse aucun groupe
+ouvert. L'état est conservé dans `localStorage` sous
+`tycms.admin.sidebar.sections.v1` ; un ancien état comportant plusieurs
+groupes ouverts est ramené au premier. Lors d'une navigation, le groupe
+contenant la rubrique active est le seul ouvert. Sans préférence enregistrée,
+le tableau de bord ouvre le premier groupe marqué ouvert par défaut.
 
 Les extensions déclarent leurs pages avec `registerAdminPage()` et, pour une
 extension sans composant monté, une section de liens avec
