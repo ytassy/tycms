@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Core\Helper\Page;
 
-use YTassy\Tycms\CoreExts\Automation\Traits\TraitAutomationHelpers;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationScenario;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationScenarios;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\Services\AutomationServices;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
 use YTassy\Tycms\Response\ExceptionResponse;
 
@@ -17,14 +19,21 @@ use YTassy\Tycms\Response\ExceptionResponse;
  */
 final class PageScenarioHelper extends BaseHelper
 {
-    use TraitAutomationHelpers;
-
-    /** @var array<string, object|null> */
+    /** @var array<string, AutomationScenario|null> */
     private array $publishedCache = [];
 
     public function automationEnabled(): bool
     {
         return isset($this->app->getExtensions()['plg_automation']);
+    }
+
+    public function find(int $spaceId, string $key): ?AutomationScenario
+    {
+        if (!$this->automationEnabled()) {
+            return null;
+        }
+
+        return $this->scenarioService()->find($spaceId, $key);
     }
 
     /**
@@ -39,7 +48,7 @@ final class PageScenarioHelper extends BaseHelper
         string $key,
         string $triggerId,
         bool $requireAuthor = false,
-    ): ?object {
+    ): ?AutomationScenario {
         if (!$this->automationEnabled()
             || preg_match('/\A[a-z][a-z0-9_-]{0,63}\z/', $key) !== 1) {
             return null;
@@ -51,25 +60,8 @@ final class PageScenarioHelper extends BaseHelper
             return $this->publishedCache[$cacheKey];
         }
 
-        $scenario = $this->automationRepository->findScenarioByKey($spaceId, $key);
-        $published = null;
-
-        if ($scenario !== null && (string) $scenario->status === 'active') {
-            $trigger = $this->automationRepository->findTrigger((int) $scenario->id);
-            $authorReady = !$requireAuthor
-                || ((string) $scenario->principal_mode === 'author'
-                    && (int) ($scenario->execution_user_id ?? 0) > 0);
-
-            if ($trigger !== null
-                && (string) $trigger->trigger_id === $triggerId
-                && (int) $trigger->enabled === 1
-                && $authorReady
-                && $this->automationRepository->findPublishedVersion((int) $scenario->id) !== null) {
-                $published = $scenario;
-            }
-        }
-
-        return $this->publishedCache[$cacheKey] = $published;
+        return $this->publishedCache[$cacheKey] = $this->scenarioService()
+            ->findPublished($spaceId, $key, $triggerId, $requireAuthor);
     }
 
     /** Refuse une clé qui ne pourra jamais produire de contenu. */
@@ -88,17 +80,13 @@ final class PageScenarioHelper extends BaseHelper
             ExceptionResponse::throwWarning('Clé de scénario invalide.');
         }
 
-        $scenario = $this->automationRepository->findScenarioByKey($spaceId, $key);
+        $scenario = $this->scenarioService()->find($spaceId, $key);
 
-        if ($scenario === null || (string) $scenario->status !== 'active') {
+        if ($scenario === null || !$scenario->isActive()) {
             ExceptionResponse::throwWarning('Scénario introuvable ou inactif.');
         }
 
-        $trigger = $this->automationRepository->findTrigger((int) $scenario->id);
-
-        if ($trigger === null
-            || (string) $trigger->trigger_id !== $triggerId
-            || (int) $trigger->enabled !== 1) {
+        if (!$scenario->hasActiveTrigger($triggerId)) {
             ExceptionResponse::throwWarning(
                 'Le scénario doit avoir le déclencheur « ' . $triggerLabel . ' ».',
             );
@@ -108,11 +96,11 @@ final class PageScenarioHelper extends BaseHelper
             return;
         }
 
-        if ((string) $scenario->principal_mode !== 'author') {
+        if ($scenario->principalMode !== 'author') {
             ExceptionResponse::throwWarning('Le scénario doit utiliser le mode Auteur.');
         }
 
-        if ((int) ($scenario->execution_user_id ?? 0) <= 0) {
+        if (($scenario->executionUserId ?? 0) <= 0) {
             ExceptionResponse::throwWarning('Le scénario n’a pas d’auteur publié.');
         }
     }
@@ -133,19 +121,22 @@ final class PageScenarioHelper extends BaseHelper
 
         $options = [];
 
-        foreach ($this->automationRepository->findActiveScenariosForTrigger($spaceId, $triggerId) as $row) {
-            if ($requireAuthor
-                && ((string) $row->principal_mode !== 'author'
-                    || (int) ($row->execution_user_id ?? 0) <= 0)) {
+        foreach ($this->scenarioService()->findActiveForTrigger($spaceId, $triggerId) as $scenario) {
+            if ($requireAuthor && !$scenario->isAuthorReady()) {
                 continue;
             }
 
             $options[] = [
-                'value' => (string) $row->scenario_key,
-                'label' => (string) $row->scenario_name,
+                'value' => $scenario->key,
+                'label' => $scenario->name,
             ];
         }
 
         return $options;
+    }
+
+    private function scenarioService(): AutomationScenarios
+    {
+        return $this->getExtensionService(AutomationServices::class)->scenarios();
     }
 }

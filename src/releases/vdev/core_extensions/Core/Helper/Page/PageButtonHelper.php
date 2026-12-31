@@ -4,15 +4,13 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Core\Helper\Page;
 
-use YTassy\Tycms\CoreExts\Automation\Traits\TraitAutomationHelpers;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationScenario;
 use YTassy\Tycms\CoreExts\Core\Automation\CoreAutomationTriggers;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
 
 /** Résolution des scénarios liés aux boutons de page. */
 final class PageButtonHelper extends BaseHelper
 {
-    use TraitAutomationHelpers;
-
     public const DEFAULT_SUCCESS_MESSAGE = 'Votre demande a été prise en compte.';
 
     private const MAX_MESSAGE_LENGTH = 500;
@@ -179,37 +177,36 @@ final class PageButtonHelper extends BaseHelper
             return ['scenario' => 'invalid_key', 'trigger' => 'unknown', 'published' => 'unknown'];
         }
 
-        $scenario = $this->automationRepository->findScenarioByKey($spaceId, $key);
+        $scenario = $this->scenarios->find($spaceId, $key);
 
         if ($scenario === null) {
             return ['scenario' => 'not_found', 'trigger' => 'missing', 'published' => 'missing'];
         }
 
-        if ((string) $scenario->status !== 'active') {
+        if (!$scenario->isActive()) {
             return ['scenario' => 'inactive', 'trigger' => 'unknown', 'published' => 'unknown'];
         }
 
-        $trigger = $this->automationRepository->findTrigger((int) $scenario->id);
         $triggerState = 'ok';
 
-        if ($trigger === null) {
+        if ($scenario->triggerId === null) {
             $triggerState = 'missing';
-        } elseif ((string) $trigger->trigger_id !== $this->triggerId()) {
+        } elseif ($scenario->triggerId !== $this->triggerId()) {
             $triggerState = 'other_trigger';
-        } elseif ((int) $trigger->enabled !== 1) {
+        } elseif (!$scenario->triggerEnabled) {
             $triggerState = 'disabled';
         }
 
         return [
             'scenario' => 'ok',
             'trigger' => $triggerState,
-            'published' => $this->automationRepository->findPublishedVersion((int) $scenario->id) === null
+            'published' => !$scenario->hasPublishedVersion
                 ? 'missing'
                 : 'ok',
         ];
     }
 
-    public function findPublished(int $spaceId, string $key): ?object
+    public function findPublished(int $spaceId, string $key): ?AutomationScenario
     {
         return $this->scenarios->findPublished($spaceId, $key, $this->triggerId());
     }

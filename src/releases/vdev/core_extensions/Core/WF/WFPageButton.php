@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace YTassy\Tycms\CoreExts\Core\WF;
 
 use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationPrincipalType;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationScenarios;
 use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationTrigger;
 use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\Services\AutomationServices;
-use YTassy\Tycms\CoreExts\Automation\Traits\TraitAutomationHelpers;
 use YTassy\Tycms\CoreExts\Core\Automation\CoreAutomationTriggers;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Traits\TraitCoreSharedHelpers;
 use YTassy\Tycms\CoreExts\Core\Helper\Page\PageDocument;
@@ -19,7 +19,6 @@ final class WFPageButton extends BaseWF
 {
     use TraitCoreSharedHelpers;
     use TraitCoreAdditionalHelpers;
-    use TraitAutomationHelpers;
 
     private const SESSION_KEY = 'automation_button_clicks';
     private const MAX_PER_MINUTE = 10;
@@ -112,7 +111,7 @@ final class WFPageButton extends BaseWF
         }
 
         $userId = $this->session->getUserId();
-        $principalMode = (string) $scenario->principal_mode;
+        $principalMode = (string) $scenario->principalMode;
 
         if ($principalMode === 'trigger' && ($userId === null || $userId <= 0)) {
             return $this->reject(
@@ -133,7 +132,7 @@ final class WFPageButton extends BaseWF
             );
         }
 
-        if ($principalMode === 'author' && (int) ($scenario->execution_user_id ?? 0) <= 0) {
+        if ($principalMode === 'author' && ($scenario->executionUserId ?? 0) <= 0) {
             return $this->reject(
                 'Action indisponible.',
                 'AUTOMATION_PAGE_BUTTON_AUTHOR_MISSING',
@@ -277,11 +276,11 @@ final class WFPageButton extends BaseWF
     {
         // Les clics différés créent un événement, les clics synchrones un run
         // sans événement : additionner les deux garde un quota horaire commun.
-        $recent = $this->automationRepository->countRecentEvents(
+        $recent = $this->automationScenariosService()->countRecentEvents(
             $spaceId,
             CoreAutomationTriggers::PAGE_BUTTON_CLICKED,
             3600,
-        ) + $this->automationRepository->countRecentDetachedRuns(
+        ) + $this->automationScenariosService()->countRecentDetachedRuns(
             $spaceId,
             CoreAutomationTriggers::PAGE_BUTTON_CLICKED,
             3600,
@@ -343,5 +342,10 @@ final class WFPageButton extends BaseWF
     private function automationTriggerService(): AutomationTrigger
     {
         return $this->getExtensionService(AutomationServices::class)->trigger();
+    }
+
+    private function automationScenariosService(): AutomationScenarios
+    {
+        return $this->getExtensionService(AutomationServices::class)->scenarios();
     }
 }

@@ -394,8 +394,9 @@ hooks `IAutomationProvider` (déclencheurs) et `IAutomationLanguageProvider`
 `Automation/ExtensionApiAdapter/V1`, façade `AutomationServices`, SDK public
 d’action (`BaseAutomationAction`, `ActionArguments`, `AutomationActionException`)
 et migration des providers, handlers et services publics consommés par Core/Form.
-Aucun adapter n’est importé par une autre extension ; un test d’architecture le
-vérifie, et les handlers d’action Core/Form n’importent que l’API publique.
+Aucun adapter, runtime ou trait interne Automation n’est importé par une autre
+extension ; un test d’architecture le vérifie, et les handlers d’action Core/Form
+n’importent que l’API publique.
 Le langage courant est V2 ; V1 reste supportée et dépréciée, avec seulement
 `core::getUser`, `core::sendMail` et `core::listMedia`. La migration `1.0.3`
 place les scénarios existants en V2.

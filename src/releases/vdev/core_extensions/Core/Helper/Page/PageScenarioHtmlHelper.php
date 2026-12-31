@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Core\Helper\Page;
 
-use YTassy\Tycms\CoreExts\Automation\Traits\TraitAutomationHelpers;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\Services\AutomationServices;
 use YTassy\Tycms\CoreExts\Core\Automation\CoreAutomationTriggers;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageRenderContext;
@@ -20,8 +20,6 @@ use YTassy\Tycms\Lib\HtmlSanitizer\HtmlSanitizer;
  */
 final class PageScenarioHtmlHelper extends BaseHelper
 {
-    use TraitAutomationHelpers;
-
     public const TRIGGER_ID = CoreAutomationTriggers::PAGE_COMPONENT_RENDER;
 
     /** @var array<string, true> Évite de répéter le même diagnostic à chaque nœud. */
@@ -72,7 +70,7 @@ final class PageScenarioHtmlHelper extends BaseHelper
         ];
 
         try {
-            $result = $this->automationTransientRunner->execute(
+            $result = $this->getExtensionService(AutomationServices::class)->runner()->runTransient(
                 $context->spaceId,
                 self::TRIGGER_ID,
                 $scenarioKey,

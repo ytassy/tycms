@@ -28,10 +28,12 @@ use YTassy\Tycms\CoreExts\Automation\Migration\Mig_1_0_0;
 use YTassy\Tycms\CoreExts\Automation\Migration\Mig_1_0_1;
 use YTassy\Tycms\CoreExts\Automation\Migration\Mig_1_0_2;
 use YTassy\Tycms\CoreExts\Automation\Migration\Mig_1_0_3;
+use YTassy\Tycms\CoreExts\Automation\Helper\AutomationRepository;
 use YTassy\Tycms\CoreExts\Automation\Notification\AutomationNotificationSender;
 use YTassy\Tycms\CoreExts\Automation\Notification\NotificationSecrets;
 use YTassy\Tycms\CoreExts\Automation\Notification\NotificationTargets;
 use YTassy\Tycms\CoreExts\Automation\Schedule\CronWorker;
+use YTassy\Tycms\CoreExts\Automation\Runtime\AutomationTransientRunner;
 use YTassy\Tycms\CoreExts\Automation\Traits\TraitAutomationHelpers;
 use YTassy\Tycms\CoreExts\Core\Automation\Support\GoogleServiceAccountConfig;
 use YTassy\Tycms\CoreExts\Core\Cron\CronTick;
@@ -213,6 +215,16 @@ final class Plugin extends BasePlugin implements IAutomationProvider, IAutomatio
     public function getNotificationSender(): AutomationNotificationSender
     {
         return $this->automationNotificationSender;
+    }
+
+    public function getAutomationRepository(): AutomationRepository
+    {
+        return $this->automationRepository;
+    }
+
+    public function getTransientRunner(): AutomationTransientRunner
+    {
+        return $this->automationTransientRunner;
     }
 
     /**

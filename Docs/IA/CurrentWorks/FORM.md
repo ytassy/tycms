@@ -2035,7 +2035,7 @@ ultérieur.
 
 ### 17.2 Exécution sans trace
 
-La préparation est exécutée par `AutomationTransientRunner` :
+La préparation est exécutée par `AutomationServices::runner()` :
 
 - scénario publié, actif, associé au déclencheur et en mode Auteur ;
 - actions pures ou de lecture uniquement ; toute écriture ou action externe est

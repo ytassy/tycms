@@ -472,6 +472,55 @@ Le dépôt fournit actuellement l'environnement Docker de développement,
 qui monte tout `src`. L'image de production, son montage persistant et le
 pipeline de publication Docker Hub restent à réaliser et à valider.
 
+## Contrats d’extension : frontières et responsabilités
+
+Chaque extension est propriétaire de sa surface publique. Les contrats que les
+autres extensions peuvent appeler vivent sous `<Extension>/ExtensionApi/V1`
+(par exemple `core_extensions/Core/ExtensionApi/V1`) ; ils n’exposent ni modèle
+ORM, ni helper concret, ni type du runtime. Les implémentations restent dans
+`<Extension>/ExtensionApiAdapter/V1`, les mappers ORM → DTO dans
+`<Extension>/Mapper/V1` et la logique interne dans le namespace de l’extension.
+
+Une extension productrice expose ses services par une façade
+`<Propriétaire>Services`, liée au chargement. Un consommateur la résout par
+`getExtensionService()` et vérifie la présence de l’extension si la dépendance
+est facultative. `getSharedExtensionsClass()` reste réservé aux services internes
+de sa propre extension et à l’infrastructure. Un adapter ou un namespace interne
+n’est jamais importé par une autre extension ; les tests d’architecture le
+vérifient.
+
+| Sujet | Propriétaire | Règle |
+| --- | --- | --- |
+| Action métier | extension qui possède la fonctionnalité | déclare la définition et le handler, puis enregistre ses actions pour chaque version du langage qu’elle supporte |
+| Déclencheur | extension qui émet l’événement | enregistre sa définition par le hook d’API ; Automation résout les scénarios |
+| Langage Automation | Automation | parser, compilateur, builtins et versions ; les signatures d’actions appartiennent à la version du langage |
+| Runtime Automation | Automation | registres, exécution, outbox et services d’implémentation ; non exposés aux autres extensions |
+| Services hôtes Automation | Automation | façade `AutomationServices` : déclencheurs, événements, notifications, scénarios et exécution transitoire |
+| Handler d’action | extension propriétaire de l’action | implémente `IAutomationAction` et utilise le SDK public V1 ; aucun import de l’adapter |
+| Hook fournisseur | API ou langage | deux axes séparés : déclencheurs côté API (`IAutomationProvider`), actions côté langage (`IAutomationLanguageProvider`) |
+
+Conventions :
+
+- un scénario stocke la version de son langage ; cette version sélectionne le
+  parser, le compilateur et le catalogue d’actions. Une version du langage peut
+  appeler la génération d’API qu’elle veut ; aucune table de correspondance
+  n’est stockée ;
+- changer une signature d’action crée une version du langage. Le handler reste
+  mutualisé et implémente le contrat d’action de l’API ; il n’est pas dupliqué
+  par version de langage ;
+- les hooks reçoivent des interfaces de registre ; les registres concrets
+  restent internes ;
+- les services renvoient des DTO immuables ; l’ORM reste dans les services et
+  les mappers ;
+- les handlers d’action Automation peuvent étendre `BaseAutomationAction`,
+  valider avec `ActionArguments` et lever `AutomationActionException` ; ces
+  types publics ne dépendent pas des internes ;
+- `ExtensionApiBoundaryTest` contrôle les contrats et `AdapterBoundaryTest`
+  contrôle l’absence d’import cross-extension d’adapter ou d’interne.
+
+Les décisions détaillées et les points ouverts sont dans le
+[cadrage de l’API d’extension](IA/CurrentWorks/EXTENSION_API_CADRAGE.md).
+
 ## Lisibilité du code
 
 Écrire un code aéré en PHP, JavaScript et Vue. Séparer par une ligne vide les

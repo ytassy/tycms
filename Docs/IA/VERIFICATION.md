@@ -12,6 +12,7 @@ code de sortie, avec ou sans terminal.
 | --- | --- |
 | Documentation seule | Cohérence avec le code touché, existence des chemins/liens et contrôle du diff. Aucun build ni accès SQL nécessaire. |
 | PHP | Syntaxe des fichiers modifiés, analyse statique et tests unitaires du contrat concerné. |
+| API d’extension et frontières | `tests/Unit/ExtensionApi` (contrats V1, adapters, imports internes cross-extension) et tests du fournisseur concerné ; PHPStan. |
 | Routage, ACL, transaction, session ou données croisées | Tests ciblés puis intégration si le comportement demande réellement MySQL et le démarrage de l'application. |
 | JS / store / règles d'arbre | Tests Node existants du domaine, puis build si le bundle a changé. |
 | Vue / styles | Build Vite ; essai visuel ciblé avec le mainteneur si nécessaire. |

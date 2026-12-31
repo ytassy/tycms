@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Form\Runtime;
 
-use YTassy\Tycms\CoreExts\Automation\Runtime\AutomationTransientRunner;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\Services\AutomationServices;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
 use YTassy\Tycms\CoreExts\Form\Definition\FormTextLimits;
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Question\FormContentFormat;
@@ -86,8 +86,9 @@ final class FormPreparationService extends BaseHelper
         ];
 
         try {
-            $runner = $this->app->getOrAddSharedExtensionsClass(AutomationTransientRunner::class);
-            $result = $runner->execute($spaceId, 'form.display.prepare', $scenarioKey, $input);
+            $result = $this->getExtensionService(AutomationServices::class)
+                ->runner()
+                ->runTransient($spaceId, 'form.display.prepare', $scenarioKey, $input);
         } catch (\Throwable $exception) {
             $this->preparationFailure($spaceId, $context, 'FORM_PREPARATION_FAILED');
             $this->logException($exception);

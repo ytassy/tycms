@@ -1024,7 +1024,7 @@ l'utilisera avec son propre trigger, sans modification du moteur.
 
 ### Exécution transitoire sans trace
 
-`AutomationTransientRunner` exécute un scénario publié, ciblé par clé et par
+Le service public `AutomationRunner` (`AutomationServices::runner()`), implémenté par `AutomationTransientRunner`, exécute un scénario publié, ciblé par clé et par
 déclencheur, sans créer de run, de step, d’événement outbox ni de notification.
 Il est réservé aux actions pures ou de lecture : les effets d’écriture et les
 appels externes sont exclus à la compilation, puis refusés par le répartiteur
@@ -1094,7 +1094,7 @@ affiche son HTML purifié. Le déclencheur `core.page.component.render` est
 déclaré par `plg_core` avec `page.id`, `component.id`, `locale` et `actor` ; son
 mode de principal par défaut est Auteur.
 
-L'exécution passe par `AutomationTransientRunner` : aucun run, step, événement
+L'exécution passe par `AutomationServices::runner()` : aucun run, step, événement
 outbox ni notification n'est créé. Les effets d'écriture et les appels externes
 sont refusés à la compilation puis par le répartiteur de simulation, et le
 scénario s'exécute avec les droits de son auteur. Le composant vérifie à
@@ -1425,6 +1425,8 @@ YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\Services\AutomationServices
     trigger(): AutomationTrigger
     events(): AutomationEventBuffer
     notifications(): AutomationNotifications
+    scenarios(): AutomationScenarios
+    runner(): AutomationRunner
 ```
 
 `AutomationActionDefinition` et `AutomationParameterDefinition` vivent dans le
@@ -1439,17 +1441,19 @@ Les registres :
 - refusent les namespaces réservés.
 
 `ActionContext` porte le principal, le Space, le run, le scénario, la version, la
-position, l’entrée et le fuseau. La V1 expose le SDK public d’action :
+position, l’entrée et le fuseau. L’API d’extension V1 expose le SDK public d’action :
 `BaseAutomationAction`, `ActionArguments`, `AutomationActionErrorCode` et
 `AutomationActionException`. Un handler implémente `IAutomationAction` ; il peut
 étendre la base et valider ses arguments avec `ActionArguments`. Les handlers
 Core et Form n’importent ni l’adapter ni le runtime Automation : leur mapping
 des messages métier reste dans une base locale à leur extension. Les actions
 sont déclarées par leur extension ; `plg_core` déclare `core::*`. Les services
-`AutomationTrigger`, `AutomationEventBuffer` et `AutomationNotifications` sont
-exposés aux hôtes par la façade `AutomationServices`. Le registre instancie le
-handler avec l’`Application` ; un handler sans constructeur est accepté.
-`DateValue`, `SourceSpan` et `SourcePosition` sont également des types publics V1.
+`AutomationTrigger`, `AutomationEventBuffer`, `AutomationNotifications`,
+`AutomationScenarios` et `AutomationRunner` sont exposés aux hôtes par la façade
+`AutomationServices`. `AutomationScenario` est le DTO public de lecture d’un
+scénario. Le registre instancie le handler avec l’`Application` ; un handler
+sans constructeur est accepté. `DateValue`, `SourceSpan` et `SourcePosition`
+sont également des types publics V1.
 
 ## Découpage en lots
 

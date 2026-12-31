@@ -70,6 +70,45 @@ final class AdapterBoundaryTest extends TestCase
         self::assertSame([], $violations);
     }
 
+    #[Test]
+    public function otherExtensionsDoNotImportAutomationInternals(): void
+    {
+        $violations = [];
+
+        foreach ($this->extensionFiles() as $file) {
+            $owner = $this->extensionOwner($file->getPathname());
+
+            if ($owner === null || $owner === 'Automation') {
+                continue;
+            }
+
+            $contents = (string) file_get_contents($file->getPathname());
+
+            if (preg_match_all(
+                '~YTassy\\\\Tycms\\\\CoreExts\\\\Automation\\\\([A-Za-z0-9_\\\\]+)~',
+                $contents,
+                $matches,
+            ) === false) {
+                continue;
+            }
+
+            foreach (array_unique($matches[1]) as $namespace) {
+                if (str_starts_with($namespace, 'ExtensionApi\\V1\\')
+                    || str_starts_with($namespace, 'Language\\Action\\')
+                    || $namespace === 'Language\\Registry\\FunctionEffect'
+                    || $namespace === 'Language\\LanguageVersion'
+                    || $namespace === 'Permissions') {
+                    continue;
+                }
+
+                $violations[] = $this->relativePath($file->getPathname())
+                    . ' importe Automation\\' . $namespace;
+            }
+        }
+
+        self::assertSame([], array_values(array_unique($violations)));
+    }
+
     /**
      * @return list<SplFileInfo>
      */

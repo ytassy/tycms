@@ -199,7 +199,8 @@ aussi son API V1 et son langage de scénarios versionné ; sa façade
 `AutomationServices` fournit les déclencheurs et le tampon d’événements aux
 extensions hôtes, ainsi que les notifications d’automatisation. Les handlers
 d’action V1 disposent de `BaseAutomationAction`, `ActionArguments` et
-`AutomationActionException` sans importer l’implémentation interne.
+`AutomationActionException` sans importer l’implémentation interne. La façade
+expose aussi la lecture des scénarios et l’exécution transitoire.
 
 Le lot pilote expose les helpers et workflows par `BaseHelper` et `BaseWF`
 versionnés. Une classe qui étend `BaseApplicationItem` peut aussi composer
@@ -241,6 +242,58 @@ restent en place pour le code Core et les extensions non migrées ; les bases
 `BaseController`, `BaseView`, `BaseOrmObject` et `PageComponent` suivront dans
 les lots suivants. L’inventaire et la suite du découpage sont décrits dans le
 [chantier API d’extension](IA/CurrentWorks/EXTENSION_API.md).
+
+Un adapter ou un namespace interne d’une autre extension ne s’importe pas :
+passer par son API publique ou sa façade. Les tests d’architecture refusent ces
+imports.
+
+### Fournir des actions et des déclencheurs Automation
+
+Automation sépare ses hooks selon deux axes. Une extension déclare ses
+déclencheurs par `Automation\ExtensionApi\V1\IAutomationProvider` et ses actions
+par `Automation\Language\Action\IAutomationLanguageProvider`. Une même classe de
+plugin peut porter les deux interfaces, mais les registres restent distincts.
+Les définitions d’actions (`AutomationActionDefinition`,
+`AutomationParameterDefinition`) vivent dans `Automation\Language\Action`.
+
+```php
+final class MonPlugin extends BasePlugin implements IAutomationProvider, IAutomationLanguageProvider
+{
+    public function coreOnRegisterAutomationTriggers(AutomationTriggers $triggers): void
+    {
+        $triggers->register(/* ... */);
+    }
+
+    public function coreOnRegisterLanguageActions(int $languageVersion, AutomationLanguageActions $actions): void
+    {
+        if ($languageVersion !== LanguageVersion::V2) {
+            return;
+        }
+
+        foreach (mesDefinitions() as $definition) {
+            $actions->register($definition);
+        }
+    }
+}
+```
+
+Le hook d’actions est appelé pour chaque version supportée du langage. Une
+extension n’y enregistre que les définitions qu’elle sert pour cette version ;
+V2 est la version courante et V1 la version dépréciée. Le catalogue courant est
+décrit dans le [chantier Automatisation](IA/CurrentWorks/AUTOMATION.md). Les
+signatures d’action appartiennent à la version du langage ; le handler est
+mutualisé et implémente `Automation\ExtensionApi\V1\IAutomationAction`.
+
+Un handler peut étendre `BaseAutomationAction`, valider ses arguments avec
+`ActionArguments` et signaler un refus avec `AutomationActionException`. Il
+n’importe jamais `ExtensionApiAdapter`, un type de `Runtime` ou un trait interne
+Automation.
+
+Les services hôtes sont accessibles par
+`$this->getExtensionService(AutomationServices::class)` : déclencheurs,
+événements, notifications, lecture des scénarios et exécution transitoire. Si
+l’automatisation est facultative, vérifier la présence de `plg_automation`
+avant de résoudre la façade.
 
 ## Accès aux services frontend du Core
 
@@ -924,9 +977,10 @@ implémente `Form\ExtensionApi\V1\Question\IFormQuestionType` et ne lit ni la
 requête HTTP ni une ACL. Une extension qui peut fonctionner sans `plg_form`
 vérifie sa présence avant de charger la classe du fournisseur.
 
-Le moteur Automation fournit aussi `AutomationTransientRunner`, une exécution
-sans run/outbox réservée aux actions pures ou de lecture. `plg_form` l'utilise
-pour préparer l'affichage ; la logique de patchs reste dans `plg_form`.
+Le moteur Automation fournit aussi `AutomationRunner` via
+`AutomationServices::runner()`, une exécution sans run/outbox réservée aux
+actions pures ou de lecture. `plg_form` l'utilise pour préparer l'affichage ; la
+logique de patchs reste dans `plg_form`.
 
 L'API d'administration est livrée sous `/administrator/api/forms` : lecture,
 création, brouillon, brouillon depuis la version publiée, preflight, publication

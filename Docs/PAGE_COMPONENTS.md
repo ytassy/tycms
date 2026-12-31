@@ -75,7 +75,7 @@ Le composant `core.automation-html` (« HTML de scénario », catégorie Contenu
 exécute un scénario au rendu de la page et affiche son HTML purifié. Le scénario
 est publié dans le même Space, avec le déclencheur
 `core.page.component.render`, en mode Auteur. L'exécution passe par
-`AutomationTransientRunner` : aucun run, step ou événement n'est créé, et les
+`AutomationServices::runner()` : aucun run, step ou événement n'est créé, et les
 actions d'écriture ou externes sont refusées. Le payload contient `page.id`,
 `component.id`, `locale` et `actor` (type et identifiant du visiteur).
 

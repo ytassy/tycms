@@ -51,6 +51,9 @@
 - Réutiliser les accès déjà fournis par `BaseApplicationItem` et les traits
   existants avant d'en créer un nouveau. Conserver les annotations propres aux
   modèles ORM dans leur trait dédié. Voir `Docs/ARCHITECTURE.md`.
+- Ne jamais importer l'adapter ou un namespace interne d'une autre extension :
+  passer par ses contrats `ExtensionApi/V1` ou sa façade. Les tests
+  d'architecture le vérifient.
 - Un trait peut en composer un autre. Éviter toutefois d'importer le même trait
   de propriétés à la fois dans une classe parente et dans une classe enfant :
   les propriétés à hooks provoquent alors un conflit sous PHP 8.4.

@@ -31,6 +31,10 @@ pilote sont dans [le chantier API](EXTENSION_API.md).
   `ActionArguments`, `AutomationActionException`). Les handlers Core/Form
   n’importent ni l’adapter ni le runtime Automation ; leur mapping des messages
   métier reste dans une base locale à leur extension.
+- Les services hôtes Automation (déclencheurs, événements, notifications,
+  lecture des scénarios, exécution transitoire) passent par la façade
+  `AutomationServices`. Les consommateurs n’importent ni adapter, ni runtime, ni
+  trait interne Automation.
 
 ## 1. Acteurs et couches
 
@@ -320,9 +324,11 @@ Pour chaque génération :
 - les tests de découverte des hooks doivent couvrir les générations supportées ;
 - un test de build vérifie l’inclusion des contrats dans la release ou le ZIP.
 
-Le lot pilote actuel a les tests de frontière et de migration, mais pas encore le
-snapshot de signatures, la déclaration d’API des extensions, les dépendances
-inter-extensions ni le test multi-générations.
+Dans le dépôt, `ExtensionApiBoundaryTest` contrôle les contrats et
+`AdapterBoundaryTest` contrôle les imports d’adapters et d’internes entre
+extensions. Le lot pilote actuel a les tests de frontière et de migration, mais
+pas encore le snapshot de signatures, la déclaration d’API des extensions, les
+dépendances inter-extensions ni le test multi-générations.
 
 ## 15. Points ouverts
 
