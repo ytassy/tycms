@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace YTassy\Tycms\CoreExts\Form\Runtime;
+namespace YTassy\Tycms\CoreExts\Form\ExtensionApiAdapter\V1;
 
 use YTassy\Tycms\CoreExts\Form\Conditions\FormRuleActionExecutor;
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Runtime\FormRuntimeContext;

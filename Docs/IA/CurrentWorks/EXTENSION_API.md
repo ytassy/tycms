@@ -381,9 +381,10 @@ page LMS, l’attribut WAF dans `Security/ExtensionApi/V1` et l’API Form V1 :
 contrats de questions avec `FormQuestionTypes`, runtime avec les interfaces
 `FormPublicRuntime`, `FormRuntimeEngine`, `FormResponseService` et
 `FormVersions`, DTO `FormVersionView` et `FormResponseView`, façade
-`FormServices`, implémentations internes dans `Form/Runtime` et mappers
-`Form/Mapper/V1`. Les tests de résolution, de frontière et d’absence d’accès
-concrets couvrent ces paquets.
+`FormServices`, adaptateurs V1 dans `Form/ExtensionApiAdapter/V1`, logique interne
+dans `Form/Runtime` et mappers dans `Form/Mapper/V1`. Les adaptateurs Core V1
+sont dans `Core/ExtensionApiAdapter/V1`. Les tests de résolution, de frontière et
+d’absence d’accès concrets couvrent ces paquets.
 
 L’inventaire initial comptait 96 contrats ; il en reste 78 dans les namespaces
 historiques non versionnés (`62` Core, `16` Automation). Ne sont pas encore
@@ -392,6 +393,10 @@ déplacés ou fournis : `BaseController`, `BaseView`, `BaseOrmObject`, `RiaView`
 reste dans l’ancien namespace. Les classes internes de Core continuent
 d’utiliser `TraitCoreSharedHelpers`. La suite consiste à migrer l’API
 Automation, puis les bases publiques et les contrats historiques restants.
+Les 62 fichiers historiques de `Core/ExtensionApi` sont volontairement laissés
+en place : ce sont des contrats encore utilisés par le code Core et les
+extensions non migrées, pas des oublis. Ils seront déplacés ou remplacés par
+lots.
 
 ## Annexe A : contrats déclarés
 

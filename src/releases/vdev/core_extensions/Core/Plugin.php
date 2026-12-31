@@ -18,7 +18,7 @@ use YTassy\Tycms\CoreExts\Core\Notification\NotificationDeliveryJobHandler;
 use YTassy\Tycms\Extensions\BasePlugin;
 use YTassy\Tycms\Application;
 use YTassy\Tycms\BaseApplicationItem;
-use YTassy\Tycms\CoreExts\Core\Extension\Api\CoreExtensionServices;
+use YTassy\Tycms\CoreExts\Core\ExtensionApiAdapter\V1\CoreExtensionServices;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Services\CoreServices;
 use YTassy\Tycms\Lib\Forms\Form;
 use YTassy\Tycms\Lib\Forms\FormFactory;

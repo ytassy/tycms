@@ -237,19 +237,19 @@ core_extensions/Form/
       ...
   Runtime/
     FormValidationResult.php
-    FormPublicRuntime.php
-    FormRuntimeEngine.php
-    FormResponseService.php
     FormPreparationService.php
     FormSubmissionToken.php
-    FormVersionReader.php
   Mapper/
     V1/
       FormVersionMapper.php
       FormResponseMapper.php
-  Extension/
-    Api/
+  ExtensionApiAdapter/
+    V1/
       FormExtensionServices.php
+      FormPublicRuntime.php
+      FormRuntimeEngine.php
+      FormResponseService.php
+      FormVersionReader.php
   Conditions/
     FormConditionEvaluator.php
     FormConditionValidator.php
@@ -1575,8 +1575,9 @@ Il ne faut pas créer un endpoint public générique
 
 Les contrats sont dans `ExtensionApi/V1/Runtime`. La façade `FormServices`,
 liée par `plg_form`, est résolue par
-`getExtensionService(FormServices::class)`. Les implémentations restent dans
-`Runtime`, et le mapping ORM → DTO dans `Mapper/V1`.
+`getExtensionService(FormServices::class)`. Les adaptateurs V1 sont dans
+`ExtensionApiAdapter/V1`, la logique interne dans `Runtime`, et le mapping ORM → DTO
+dans `Mapper/V1`.
 
 | Contrat | Responsabilité | Ce qu’il ne fait pas |
 | --- | --- | --- |

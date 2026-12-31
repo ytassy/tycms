@@ -9,7 +9,7 @@ use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Question\FormRendererMode;
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Runtime\FormRuntimeContext;
 use YTassy\Tycms\CoreExts\Form\Question\FormQuestionCatalog;
 use YTassy\Tycms\CoreExts\Form\Question\FormQuestionTypeRegistry;
-use YTassy\Tycms\CoreExts\Form\Runtime\FormRuntimeEngine;
+use YTassy\Tycms\CoreExts\Form\ExtensionApiAdapter\V1\FormRuntimeEngine;
 use YTassy\Tycms\Tests\Support\FrameworkTestCase;
 
 final class FormRuntimeEngineTest extends FrameworkTestCase

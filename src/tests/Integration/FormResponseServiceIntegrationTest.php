@@ -10,7 +10,7 @@ use ReflectionProperty;
 use YTassy\Tycms\Application;
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Runtime\FormResponseView;
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Runtime\FormRuntimeException;
-use YTassy\Tycms\CoreExts\Form\Runtime\FormResponseService;
+use YTassy\Tycms\CoreExts\Form\ExtensionApiAdapter\V1\FormResponseService;
 use YTassy\Tycms\DB\Database;
 
 use YTassy\Tycms\Tests\Support\Integration\TestDatabase;

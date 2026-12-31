@@ -6,7 +6,7 @@ namespace YTassy\Tycms\Tests\Unit\ExtensionApi;
 
 use PHPUnit\Framework\Attributes\Test;
 use YTassy\Tycms\BaseApplicationItem;
-use YTassy\Tycms\CoreExts\Core\Extension\Api\CoreExtensionServices;
+use YTassy\Tycms\CoreExts\Core\ExtensionApiAdapter\V1\CoreExtensionServices;
 use YTassy\Tycms\CoreExts\Core\Helper\Acl\AclHelper;
 use YTassy\Tycms\CoreExts\Core\Helper\ShortCode\ShortCodeHelper;
 use YTassy\Tycms\CoreExts\Core\Plugin as CorePlugin;

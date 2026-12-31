@@ -23,7 +23,7 @@ use YTassy\Tycms\CoreExts\Form\Controller\FormSubmissionController;
 use YTassy\Tycms\CoreExts\Form\Definition\FormVersionContentDefaults;
 use YTassy\Tycms\CoreExts\Form\Definition\FormVersionContentProjector;
 use YTassy\Tycms\CoreExts\Form\Definition\FormVersionContentValidator;
-use YTassy\Tycms\CoreExts\Form\Extension\Api\FormExtensionServices;
+use YTassy\Tycms\CoreExts\Form\ExtensionApiAdapter\V1\FormExtensionServices;
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Question\IFormQuestionTypeProvider;
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Runtime\FormPublicRuntime;
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Runtime\FormResponseService;
@@ -36,10 +36,10 @@ use YTassy\Tycms\CoreExts\Form\Migration\Mig_1_0_2;
 use YTassy\Tycms\CoreExts\Form\PageComponents\UserForm;
 use YTassy\Tycms\CoreExts\Form\Question\FormQuestionCatalog;
 use YTassy\Tycms\CoreExts\Form\Question\FormQuestionTypeRegistry;
-use YTassy\Tycms\CoreExts\Form\Runtime\FormPublicRuntime as FormPublicRuntimeImplementation;
-use YTassy\Tycms\CoreExts\Form\Runtime\FormResponseService as FormResponseServiceImplementation;
-use YTassy\Tycms\CoreExts\Form\Runtime\FormRuntimeEngine as FormRuntimeEngineImplementation;
-use YTassy\Tycms\CoreExts\Form\Runtime\FormVersionReader;
+use YTassy\Tycms\CoreExts\Form\ExtensionApiAdapter\V1\FormPublicRuntime as FormPublicRuntimeImplementation;
+use YTassy\Tycms\CoreExts\Form\ExtensionApiAdapter\V1\FormResponseService as FormResponseServiceImplementation;
+use YTassy\Tycms\CoreExts\Form\ExtensionApiAdapter\V1\FormRuntimeEngine as FormRuntimeEngineImplementation;
+use YTassy\Tycms\CoreExts\Form\ExtensionApiAdapter\V1\FormVersionReader;
 use YTassy\Tycms\Extensions\BasePlugin;
 
 /**

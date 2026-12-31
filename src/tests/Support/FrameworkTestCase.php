@@ -7,7 +7,7 @@ namespace YTassy\Tycms\Tests\Support;
 use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
 use YTassy\Tycms\Application;
-use YTassy\Tycms\CoreExts\Core\Extension\Api\CoreExtensionServices;
+use YTassy\Tycms\CoreExts\Core\ExtensionApiAdapter\V1\CoreExtensionServices;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Services\CoreServices;
 
 /**

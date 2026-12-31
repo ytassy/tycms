@@ -17,6 +17,9 @@ pilote sont dans [le chantier API](EXTENSION_API.md).
 - Les API des extensions installées gardent leur propre numéro de génération.
 - Les services retournent des DTO immuables ; le passage ORM → DTO est assuré
   par des mappers internes versionnés, jamais par les contrats publics.
+- Les adaptateurs internes qui implémentent une génération sont rangés dans
+  `<Extension>/ExtensionApiAdapter/V1` ; la logique interne partagée reste hors
+  version.
 
 ## 1. Acteurs et couches
 
@@ -55,6 +58,15 @@ Le framework garde le mécanisme générique (`bindExtensionService`,
 `getExtensionService`) et les classes du noyau (`WF\BaseHelper`,
 `DB\ORM\BaseOrmObject`, etc.), pas les contrats métier de Core.
 
+Les contrats publics et leurs adaptateurs internes restent dans deux dossiers
+distincts : `<Extension>/ExtensionApi/V1` pour les contrats, et
+`<Extension>/ExtensionApiAdapter/V1` pour les implémentations qui matérialisent
+cette génération (façade et services d’adaptation). Les adapter ne sont pas
+placés sous `ExtensionApi/V1` afin que ce dossier reste exclusivement
+contractuel. Les mappers suivent la même règle dans `<Extension>/Mapper/V1`.
+Cette organisation interne évite de renommer les adaptateurs le jour où V2
+apparaît ; elle ne transforme pas les adaptateurs en contrats versionnés.
+
 ### État actuel
 
 Le lot pilote Core V1 est dans `core_extensions/Core/ExtensionApi/V1`. Form V1
@@ -87,7 +99,9 @@ racines Composer existantes : ce n’était pas une contrainte PSR-4.
 Sont des contrats publics : interfaces, DTO, énumérations, attributs,
 exceptions, classes de base destinées à être étendues et traits publics.
 Les helpers, registres concrets, adaptateurs, modèles ORM, classes de plugin
-interne et services de résolution restent hors génération.
+interne et services de résolution restent hors génération au sens des contrats
+publics. Les adaptateurs qui implémentent une génération sont seulement rangés
+dans un dossier par génération (`ExtensionApiAdapter/V1`, `Mapper/V1`).
 
 Le numéro de génération est porté par le paquet de contrats, pas par une
 interface isolée. Une interface V1 ne peut pas renvoyer un DTO V2 ni hériter

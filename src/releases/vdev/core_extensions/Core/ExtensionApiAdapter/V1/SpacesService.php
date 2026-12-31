@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace YTassy\Tycms\CoreExts\Core\Extension\Api;
+namespace YTassy\Tycms\CoreExts\Core\ExtensionApiAdapter\V1;
 
 use YTassy\Tycms\BaseApplicationItem;
 use YTassy\Tycms\CoreExts\Core\Helper\Space\SpaceHelper;

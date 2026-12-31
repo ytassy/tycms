@@ -7,7 +7,7 @@ namespace YTassy\Tycms\Tests\Unit\ExtensionApi;
 use PHPUnit\Framework\Attributes\Test;
 use ReflectionProperty;
 use YTassy\Tycms\Application;
-use YTassy\Tycms\CoreExts\Form\Extension\Api\FormExtensionServices;
+use YTassy\Tycms\CoreExts\Form\ExtensionApiAdapter\V1\FormExtensionServices;
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Runtime\FormPublicRuntime;
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Runtime\FormResponseService;
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Runtime\FormRuntimeEngine;
