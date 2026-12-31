@@ -12,6 +12,7 @@ documentée ou une piste de travail ne constitue pas une fonctionnalité livrée
 | Comprendre les dossiers, le démarrage, les couches PHP, les transactions et la sécurité | [Architecture](ARCHITECTURE.md) |
 | Réutiliser les mixins, modales, raccourcis `ctrl-s` / `esc`, stores et composants Vue | [Frontend et conventions d'interface](FRONTEND.md) |
 | Développer une extension PHP/Vue, son build ESM et son Vite Docker | [Extensions](EXTENSIONS.md) |
+| Concevoir l’API d’extension versionnée et la frontière avec ses implémentations | [Chantier API d’extension](IA/CurrentWorks/EXTENSION_API.md) |
 | Ajouter une route, des paramètres, une vue ou une réponse | [Contrôleurs](CONTROLLERS.md) |
 | Créer, résoudre ou importer une redirection d’URL interne | [Redirections](REDIRECTS.md) |
 | Planifier un traitement récurrent avec la route CRON et ses hooks | [CRON](CRON.md) |
