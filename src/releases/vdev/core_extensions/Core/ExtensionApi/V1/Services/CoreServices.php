@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Services;
 
 /** Point d’entrée versionné des services du Core accessibles aux extensions. */
-interface ExtensionServices
+interface CoreServices
 {
     public function acl(): Acl;
 

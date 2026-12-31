@@ -193,13 +193,14 @@ Chaque extension possède son API publique. Pour Core, le paquet
 contrats ne doivent dépendre ni des helpers, ni des modèles ORM, ni d’une
 classe d’implémentation de Core ; un test d’architecture du dépôt contrôle
 cette règle. Security et Form suivent le même principe : l’attribut WAF et les
-contrats de questions vivent dans leur `ExtensionApi/V1` respectif. Les
-services runtime de Form et l’API Automation restent à migrer.
+contrats de questions vivent dans leur `ExtensionApi/V1` respectif. Le runtime
+Form y est également passé, avec sa façade `FormServices`. L’API Automation
+reste à migrer.
 
 Le lot pilote expose les helpers et workflows par `BaseHelper` et `BaseWF`
 versionnés. Une classe qui étend `BaseApplicationItem` peut aussi composer
-`TraitExtensionServices`. La façade est portée par
-`$this->extensionServices` :
+`TraitCoreServices`. La façade est portée par
+`$this->coreServices` :
 
 ```php
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\BaseHelper;
@@ -208,7 +209,7 @@ class MonHelper extends BaseHelper
 {
     public function monSpace(): int
     {
-        return $this->extensionServices->spaces()->getCurrentSpace()->id;
+        return $this->coreServices->spaces()->getCurrentSpace()->id;
     }
 }
 ```
@@ -219,10 +220,14 @@ interfaces `V1` et des DTO (`Space`, `Role`, `SpaceLanguage`, `Menu`,
 `MenuItem`, `User`). Par exemple :
 
 ```php
-$params = $this->extensionServices
+$params = $this->coreServices
     ->extensionConfig()
     ->getParams('plg_exemple', $spaceId);
 ```
+
+Les services ne renvoient que des DTO immuables, jamais des modèles ORM. Chez
+le producteur, le passage modèle → DTO est centralisé dans un mapper interne
+versionné ; côté consommateur, seuls les contrats de la génération sont visibles.
 
 Les helpers concrets (`AclHelper`, `SpaceHelper`, etc.) restent internes. Ne
 pas les obtenir par `getSharedExtensionsClass()` : ce localisateur générique
@@ -982,14 +987,46 @@ la liaison `owner_extension = plg_form`, `owner_type = page-component` et
 `owner_id = page:{id};node:{uuid}`. La page hôte reste propriétaire de son
 document et de ses ACL ; elle ne reçoit aucun endpoint public générique.
 
-Un hôte qui préfère son propre WF suit la séquence du contrat : il vérifie ses
-droits, charge la version publiée autorisée, prépare le rendu avec
-`FormPublicRuntime`, normalise le POST avec `FormRuntimeEngine`, puis appelle
-`FormResponseService::createSubmitted()` avec son binding dans sa propre
-transaction. Pour relire, il vérifie d'abord l'accès à son document, puis appelle
-`FormResponseService::findById()` et `readAnswers()`. Il ne laisse jamais le
-navigateur choisir le Space, le propriétaire ou la permission. La démonstration
-ne doit pas être transformée en route générique `/form/responses/{id}`.
+Un hôte qui préfère son propre WF résout la façade
+`Form\ExtensionApi\V1\Services\FormServices` après le chargement de `plg_form`.
+Il vérifie lui-même ses droits, puis charge la version publiée :
+
+```php
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Services\FormServices;
+
+$forms = $this->getExtensionService(FormServices::class);
+$version = $forms->versions()->publishedVersion($formId);
+
+if ($version === null
+    || $version->space_id !== $spaceId
+    || $version->definition_status !== 'active'
+    || $version->version_status !== 'published') {
+    // refus de l’hôte
+}
+
+$prepared = $forms->publicRuntime()->prepare(
+    $version->content,
+    $locale,
+    $version->space_id,
+    $existingAnswers,
+);
+```
+
+`FormVersionView` porte le contenu, les identifiants de définition et de
+version, le Space et les statuts. Le service de lecture ne vérifie aucune ACL.
+Après le POST,
+l’hôte vérifie ses droits, normalise avec
+`$forms->runtimeEngine()->normalize(...)`, puis crée la réponse par
+`$forms->responses()->createSubmitted($version->form_id, $version->version_id, $answers, ...)`
+dans sa propre transaction. `FormResponseService` reçoit des identifiants, charge
+la définition et la version, et ne vérifie toujours ni ACL ni transaction. Pour
+relire, l’hôte utilise `findById($responseId)` (qui renvoie un
+`FormResponseView`), puis `readAnswers($responseId)` ; `updateAnswers($responseId, ...)`
+remplace les valeurs. Pour une modification, il charge la version exacte de la
+réponse avec `versions()->version($response->form_id, $response->version_id)`
+et non la dernière version publiée. Il ne laisse jamais le navigateur choisir le
+Space, le propriétaire ou la permission. La démonstration ne doit pas être
+transformée en route générique `/form/responses/{id}`.
 
 Le type `form.static.html` rend un HTML éditorial purifié par le sanitizer
 

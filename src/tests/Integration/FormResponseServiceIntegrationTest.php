@@ -8,10 +8,9 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
 use YTassy\Tycms\Application;
-use YTassy\Tycms\CoreExts\Form\ExtensionApi\Runtime\FormResponseService;
-use YTassy\Tycms\CoreExts\Form\ExtensionApi\Runtime\FormRuntimeException;
-use YTassy\Tycms\CoreExts\Form\Models\FormDefinition;
-use YTassy\Tycms\CoreExts\Form\Models\FormVersion;
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Runtime\FormResponseView;
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Runtime\FormRuntimeException;
+use YTassy\Tycms\CoreExts\Form\Runtime\FormResponseService;
 use YTassy\Tycms\DB\Database;
 
 use YTassy\Tycms\Tests\Support\Integration\TestDatabase;
@@ -83,8 +82,8 @@ final class FormResponseServiceIntegrationTest extends TestCase
         $service = $this->service();
 
         $responseId = $service->createSubmitted(
-            $this->definition(),
-            $this->version(),
+            $this->definitionId,
+            $this->versionId,
             ['q-text' => 'Jean', 'q-checkbox' => []],
             1,
             hash('sha256', 'jeton-unique-' . bin2hex(random_bytes(8))),
@@ -108,6 +107,16 @@ final class FormResponseServiceIntegrationTest extends TestCase
         self::assertSame('plg_form', $binding->owner_extension);
         self::assertSame('page-component', $binding->owner_type);
         self::assertSame('page:1;node:abc', $binding->owner_id);
+
+        $view = $service->findById($responseId);
+        self::assertInstanceOf(FormResponseView::class, $view);
+        self::assertSame($this->definitionId, $view->form_id);
+        self::assertSame($this->versionId, $view->version_id);
+        self::assertSame('submitted', $view->status);
+        self::assertSame(
+            ['q-text' => 'Jean', 'q-checkbox' => []],
+            $service->readAnswers($responseId),
+        );
     }
 
     #[Test]
@@ -116,20 +125,19 @@ final class FormResponseServiceIntegrationTest extends TestCase
         $service = $this->service();
         $tokenHash = hash('sha256', 'jeton-rejoue-' . bin2hex(random_bytes(8)));
 
-        $service->createSubmitted($this->definition(), $this->version(), ['q' => 1], null, $tokenHash);
+        $service->createSubmitted($this->definitionId, $this->versionId, ['q' => 1], null, $tokenHash);
 
         $this->expectException(FormRuntimeException::class);
-        $service->createSubmitted($this->definition(), $this->version(), ['q' => 1], null, $tokenHash);
+        $service->createSubmitted($this->definitionId, $this->versionId, ['q' => 1], null, $tokenHash);
     }
 
     #[Test]
     public function aNonPublishedVersionIsRefused(): void
     {
-        $version = $this->version();
-        $version->status = 'draft';
+        $this->db->execute("UPDATE form_versions SET status = 'draft' WHERE id = %", [$this->versionId]);
 
         $this->expectException(\InvalidArgumentException::class);
-        $this->service()->createSubmitted($this->definition(), $version, []);
+        $this->service()->createSubmitted($this->definitionId, $this->versionId, []);
     }
 
     #[Test]
@@ -137,8 +145,8 @@ final class FormResponseServiceIntegrationTest extends TestCase
     {
         try {
             $this->service()->createSubmitted(
-                $this->definition(),
-                $this->version(),
+                $this->definitionId,
+                $this->versionId,
                 ['q' => 1],
                 null,
                 null,
@@ -161,22 +169,4 @@ final class FormResponseServiceIntegrationTest extends TestCase
         return $service;
     }
 
-    private function definition(): FormDefinition
-    {
-        $definition = new FormDefinition($this->application);
-        $definition->id = $this->definitionId;
-        $definition->space_id = 2;
-
-        return $definition;
-    }
-
-    private function version(): FormVersion
-    {
-        $version = new FormVersion($this->application);
-        $version->id = $this->versionId;
-        $version->form_id = $this->definitionId;
-        $version->status = 'published';
-
-        return $version;
-    }
 }

@@ -8,7 +8,7 @@ use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
 use YTassy\Tycms\Application;
 use YTassy\Tycms\CoreExts\Core\Extension\Api\CoreExtensionServices;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Services\ExtensionServices;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Services\CoreServices;
 
 /**
  * Base class for tests that need an Application instance without booting it.
@@ -33,7 +33,7 @@ abstract class FrameworkTestCase extends TestCase
     /**
      * Installer les helpers mockés et lier la façade, comme le fait Core au démarrage.
      *
-     * Les extensions consomment les services par ExtensionServices ; les tests
+     * Les extensions consomment les services par CoreServices ; les tests
      * qui remplacent encore le localisateur d’un stub doivent donc rapprocher
      * leurs mocks de l’Application.
      *
@@ -43,6 +43,6 @@ abstract class FrameworkTestCase extends TestCase
     {
         $property = new ReflectionProperty(Application::class, 'sharedExtensionsClasses');
         $property->setValue($app, array_replace($property->getValue($app), $services));
-        $app->bindExtensionService(ExtensionServices::class, CoreExtensionServices::class);
+        $app->bindExtensionService(CoreServices::class, CoreExtensionServices::class);
     }
 }

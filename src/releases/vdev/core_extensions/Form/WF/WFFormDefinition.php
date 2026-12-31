@@ -9,7 +9,7 @@ use YTassy\Tycms\CoreExts\Core\Event\EventAudience;
 use YTassy\Tycms\CoreExts\Form\Definition\FormVersionContentCanonicalizer;
 use YTassy\Tycms\CoreExts\Form\Definition\FormVersionContentDefaults;
 use YTassy\Tycms\CoreExts\Form\Definition\FormVersionContentValidator;
-use YTassy\Tycms\CoreExts\Form\ExtensionApi\Runtime\FormRuntimeException;
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Runtime\FormRuntimeException;
 use YTassy\Tycms\CoreExts\Form\Models\FormDefinition;
 use YTassy\Tycms\CoreExts\Form\Models\FormVersion;
 use YTassy\Tycms\CoreExts\Form\Question\FormQuestionCatalog;

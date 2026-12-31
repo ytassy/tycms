@@ -20,7 +20,7 @@ Deux constats motivent l’inventaire :
 
 ## Méthode
 
-- Lecture des quatre namespaces `*/ExtensionApi` de
+- Lecture initiale des quatre namespaces `*/ExtensionApi` de
   `src/releases/vdev/core_extensions` : 96 types.
 - Recherche des importations et des références de chaque type dans
   `src/extensions` et `src/releases/vdev/core_extensions`.
@@ -156,15 +156,15 @@ src/releases/vdev/core_extensions/Core/ExtensionApi/V1/
   Acl/
   Page/
   Services/
-    ExtensionServices.php
+    CoreServices.php
     Acl.php
     Spaces.php
 ```
 
-Le namespace est `YTassy\Tycms\CoreExts\Core\ExtensionApi\V1`. Les futures
-API Form, Automation et Security vivront dans leur propre
-`<extension>/ExtensionApi/V1`. Le framework ne garde que le mécanisme générique
-de résolution et le noyau ; il ne porte pas les contrats métier de Core.
+Le namespace est `YTassy\Tycms\CoreExts\Core\ExtensionApi\V1`. Les API Form et
+Security vivent déjà dans leur propre `<extension>/ExtensionApi/V1` ;
+Automation V1 suivra. Le framework ne garde que le mécanisme générique de
+résolution et le noyau ; il ne porte pas les contrats métier de Core.
 
 Une génération contient tout ce qui est public : interfaces de hooks et de
 services, DTO, énumérations, attributs, exceptions, classes de base et traits
@@ -197,10 +197,10 @@ abstraits plus tard si un besoin concret le justifie.
 ### 4.3 Une façade de services
 
 Le trait `TraitCoreSharedHelpers` ne reste pas dans l’API publique. Je propose
-de le remplacer par un seul contrat `ExtensionServices` :
+de le remplacer par un seul contrat `CoreServices` :
 
 ```php
-interface ExtensionServices
+interface CoreServices
 {
     public function acl(): Acl;
     public function spaces(): Spaces;
@@ -257,13 +257,13 @@ méthode générique et Core enregistre le couple contrat → implémentation.
 
 ```php
 // À l’amorçage de Core, racine de composition
-$app->bindExtensionService(ExtensionServices::class, CoreExtensionServices::class);
+$app->bindExtensionService(CoreServices::class, CoreExtensionServices::class);
 
 // Dans une base publique V1
-trait TraitExtensionServices
+trait TraitCoreServices
 {
-    protected ExtensionServices $services {
-        get => $this->getExtensionService(ExtensionServices::class);
+    protected CoreServices $coreServices {
+        get => $this->getExtensionService(CoreServices::class);
     }
 }
 ```
@@ -277,7 +277,7 @@ et la complexité seraient disproportionnés pour ce code et cet hébergement.
 
 ### 4.5 Deux familles de classes de base
 
-Une base publique `V1` expose `$services` et ne référence que des types `V1`
+Une base publique `V1` expose `$coreServices` et ne référence que des types `V1`
 et le noyau. Une base interne Core étend la base publique ou le noyau et
 ajoute les helpers concrets. Les classes internes qui ont besoin de ces helpers
 passent sur la base interne ; les extensions restent sur la base publique.
@@ -337,7 +337,7 @@ globaux vers les exports explicites.
 
 ### 4.9 Ordre de migration proposé
 
-1. Créer `core_extensions/Core/ExtensionApi/V1`, le contrat `ExtensionServices` et le test
+1. Créer `core_extensions/Core/ExtensionApi/V1`, le contrat `CoreServices` et le test
    d’architecture ; déplacer les contrats existants.
 2. Prendre un lot pilote correspondant à ce que LMS consomme : ACL, espaces,
    menu, langues, utilisateur, shortcodes. Écrire les interfaces, les
@@ -352,16 +352,19 @@ globaux vers les exports explicites.
 
 ## 5. Décisions retenues
 
-1. **Paquet** : chaque extension possède son API. Core V1 est dans
-   `core_extensions/Core/ExtensionApi/V1` ; les futures API Form, Automation et
-   Security seront dans leur propre `ExtensionApi/V1`.
+1. **Paquet** : chaque extension possède son API. Core V1, Security V1 et Form
+   V1 sont dans `core_extensions/<Famille>/ExtensionApi/V1` ; Automation V1
+   suivra.
 2. **Versionnement** : une génération de plateforme commune pour les quatre
    familles livrées avec le CMS (Core, Form, Automation, Security). Les API des
    extensions installées ont leur propre numéro.
-3. **Accès aux services** : façade `$this->extensionServices` avec des contrats
-   par domaine. Le nom `services` est écarté car il entre en collision avec des
-   propriétés existantes des extensions et des tests.
-4. **Données** : DTO `V1` en sortie des services ; les modèles ORM restent
+3. **Accès aux services** : une façade par extension (`CoreServices`,
+   `FormServices`, etc.), avec des contrats par domaine. La base Core expose
+   `$coreServices` via `TraitCoreServices` ; le nom `services` est écarté car il
+   entre en collision avec des propriétés existantes des extensions et des
+   tests.
+4. **Données** : DTO `V1` immuables en sortie des services ; le passage ORM →
+   DTO est fait par un mapper interne versionné. Les modèles ORM restent
    internes.
 5. **Noyau** : noyau framework gelé par génération, pas converti en interfaces.
 6. **Frontend** : entrée `@tycms/api/v1` traitée après le lot PHP.
@@ -372,21 +375,23 @@ globaux vers les exports explicites.
 
 Sont en place : le paquet `core_extensions/Core/ExtensionApi/V1`, la liaison
 `Application::bindExtensionService()`, la façade `CoreExtensionServices`, les
-interfaces et DTO des sept domaines, `TraitExtensionServices`, les bases
+interfaces et DTO des sept domaines, `TraitCoreServices`, les bases
 `BaseHelper` et `BaseWF`, la migration des helpers, workflows et composants de
-page LMS, l’attribut WAF dans `Security/ExtensionApi/V1` et les contrats de
-questions Form dans `Form/ExtensionApi/V1/Question` avec l’interface de registre
-`FormQuestionTypes`. Les tests de résolution, de frontière et d’absence
-d’accès concrets couvrent ces paquets.
+page LMS, l’attribut WAF dans `Security/ExtensionApi/V1` et l’API Form V1 :
+contrats de questions avec `FormQuestionTypes`, runtime avec les interfaces
+`FormPublicRuntime`, `FormRuntimeEngine`, `FormResponseService` et
+`FormVersions`, DTO `FormVersionView` et `FormResponseView`, façade
+`FormServices`, implémentations internes dans `Form/Runtime` et mappers
+`Form/Mapper/V1`. Les tests de résolution, de frontière et d’absence d’accès
+concrets couvrent ces paquets.
 
-L’inventaire initial comptait 96 contrats ; il en reste 87 dans les namespaces
-historiques non versionnés (`62` Core, `9` Form, `16` Automation). Ne sont pas
-encore déplacés ou fournis : `BaseController`, `BaseView`, `BaseOrmObject`,
-`RiaView`, `PageComponent`, les autres bases et les contrats de page ; les
-services runtime de Form et l’API Automation restent dans l’ancien namespace.
-Les classes internes de Core continuent d’utiliser `TraitCoreSharedHelpers`. La
-suite consiste à migrer les services runtime de Form, l’API Automation, puis
-les bases publiques et les contrats historiques restants.
+L’inventaire initial comptait 96 contrats ; il en reste 78 dans les namespaces
+historiques non versionnés (`62` Core, `16` Automation). Ne sont pas encore
+déplacés ou fournis : `BaseController`, `BaseView`, `BaseOrmObject`, `RiaView`,
+`PageComponent`, les autres bases et les contrats de page ; l’API Automation
+reste dans l’ancien namespace. Les classes internes de Core continuent
+d’utiliser `TraitCoreSharedHelpers`. La suite consiste à migrer l’API
+Automation, puis les bases publiques et les contrats historiques restants.
 
 ## Annexe A : contrats déclarés
 

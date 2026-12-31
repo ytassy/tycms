@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace YTassy\Tycms\Tests\Unit\Plugins\Core\Form;
 
 use PHPUnit\Framework\Attributes\Test;
-use YTassy\Tycms\CoreExts\Form\ExtensionApi\Runtime\FormRuntimeException;
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Runtime\FormRuntimeException;
 use YTassy\Tycms\CoreExts\Form\Plugin;
 use YTassy\Tycms\Tests\Support\FrameworkTestCase;
 

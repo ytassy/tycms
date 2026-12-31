@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace YTassy\Tycms\CoreExts\Form;
 
 use Override;
+use YTassy\Tycms\Application;
+use YTassy\Tycms\BaseApplicationItem;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\BasePermissions;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\IPageComponentProvider;
 use YTassy\Tycms\CoreExts\Core\Helper\Page\PageComponentRegistry;
@@ -21,16 +23,23 @@ use YTassy\Tycms\CoreExts\Form\Controller\FormSubmissionController;
 use YTassy\Tycms\CoreExts\Form\Definition\FormVersionContentDefaults;
 use YTassy\Tycms\CoreExts\Form\Definition\FormVersionContentProjector;
 use YTassy\Tycms\CoreExts\Form\Definition\FormVersionContentValidator;
+use YTassy\Tycms\CoreExts\Form\Extension\Api\FormExtensionServices;
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Question\IFormQuestionTypeProvider;
-use YTassy\Tycms\CoreExts\Form\ExtensionApi\Runtime\FormPublicRuntime;
-use YTassy\Tycms\CoreExts\Form\ExtensionApi\Runtime\FormResponseService;
-use YTassy\Tycms\CoreExts\Form\ExtensionApi\Runtime\FormRuntimeEngine;
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Runtime\FormPublicRuntime;
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Runtime\FormResponseService;
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Runtime\FormRuntimeEngine;
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Runtime\FormVersions;
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Services\FormServices;
 use YTassy\Tycms\CoreExts\Form\Migration\Mig_1_0_0;
 use YTassy\Tycms\CoreExts\Form\Migration\Mig_1_0_1;
 use YTassy\Tycms\CoreExts\Form\Migration\Mig_1_0_2;
 use YTassy\Tycms\CoreExts\Form\PageComponents\UserForm;
 use YTassy\Tycms\CoreExts\Form\Question\FormQuestionCatalog;
 use YTassy\Tycms\CoreExts\Form\Question\FormQuestionTypeRegistry;
+use YTassy\Tycms\CoreExts\Form\Runtime\FormPublicRuntime as FormPublicRuntimeImplementation;
+use YTassy\Tycms\CoreExts\Form\Runtime\FormResponseService as FormResponseServiceImplementation;
+use YTassy\Tycms\CoreExts\Form\Runtime\FormRuntimeEngine as FormRuntimeEngineImplementation;
+use YTassy\Tycms\CoreExts\Form\Runtime\FormVersionReader;
 use YTassy\Tycms\Extensions\BasePlugin;
 
 /**
@@ -48,6 +57,14 @@ final class Plugin extends BasePlugin implements IPageComponentProvider, IEventP
     private ?FormVersionContentDefaults $contentDefaults = null;
     private ?FormRuntimeEngine $runtimeEngine = null;
     private ?FormPublicRuntime $publicRuntime = null;
+    private ?FormVersions $versionReader = null;
+
+    public function __construct(Application|BaseApplicationItem $app)
+    {
+        parent::__construct($app);
+
+        $this->app->bindExtensionService(FormServices::class, FormExtensionServices::class);
+    }
 
     public function getName(): string
     {
@@ -196,19 +213,24 @@ final class Plugin extends BasePlugin implements IPageComponentProvider, IEventP
 
     public function getRuntimeEngine(): FormRuntimeEngine
     {
-        return $this->runtimeEngine ??= new FormRuntimeEngine($this->requireQuestionTypeRegistry());
+        return $this->runtimeEngine ??= new FormRuntimeEngineImplementation($this->requireQuestionTypeRegistry());
     }
 
     public function getPublicRuntime(): FormPublicRuntime
     {
-        return $this->publicRuntime ??= new FormPublicRuntime($this);
+        return $this->publicRuntime ??= new FormPublicRuntimeImplementation($this);
     }
 
     public function getResponseService(): FormResponseService
     {
         $this->requireQuestionTypeRegistry();
 
-        return $this->app->getOrAddSharedExtensionsClass(FormResponseService::class);
+        return $this->app->getOrAddSharedExtensionsClass(FormResponseServiceImplementation::class);
+    }
+
+    public function getVersionReader(): FormVersions
+    {
+        return $this->versionReader ??= $this->app->getOrAddSharedExtensionsClass(FormVersionReader::class);
     }
 
     private function requireQuestionTypeRegistry(): FormQuestionTypeRegistry

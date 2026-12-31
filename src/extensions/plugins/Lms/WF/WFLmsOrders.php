@@ -157,12 +157,12 @@ class WFLmsOrders extends BaseWF
 
     private function currentSpace(): object
     {
-        return $this->extensionServices->spaces()->getCurrentSpace();
+        return $this->coreServices->spaces()->getCurrentSpace();
     }
 
     private function assertCanManageOrders(int $spaceId): void
     {
-        if (!$this->extensionServices->acl()->hasGlobalPermission(Permissions::ORDERS, $spaceId)) {
+        if (!$this->coreServices->acl()->hasGlobalPermission(Permissions::ORDERS, $spaceId)) {
             ExceptionResponse::throwDanger('Vous ne pouvez pas gérer les commandes de cet espace.');
         }
     }

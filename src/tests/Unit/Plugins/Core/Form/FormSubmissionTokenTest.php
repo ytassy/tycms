@@ -6,8 +6,8 @@ namespace YTassy\Tycms\Tests\Unit\Plugins\Core\Form;
 
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use YTassy\Tycms\CoreExts\Form\ExtensionApi\Runtime\FormRuntimeException;
-use YTassy\Tycms\CoreExts\Form\ExtensionApi\Runtime\FormSubmissionToken;
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Runtime\FormRuntimeException;
+use YTassy\Tycms\CoreExts\Form\Runtime\FormSubmissionToken;
 
 final class FormSubmissionTokenTest extends TestCase
 {

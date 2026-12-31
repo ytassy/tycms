@@ -34,8 +34,8 @@ class WFLmsPublic extends BaseWF
      */
     public function coursePage(string $locale, int $courseId, ?string $slug): array
     {
-        $space = $this->extensionServices->spaces()->getCurrentSpace();
-        $activeLocale = $this->extensionServices->languages()->locale();
+        $space = $this->coreServices->spaces()->getCurrentSpace();
+        $activeLocale = $this->coreServices->languages()->locale();
 
         // Une route publique d'extension n'accepte que la langue servie par ce Space.
         if ($activeLocale === null || $locale !== $activeLocale) {
@@ -117,7 +117,7 @@ class WFLmsPublic extends BaseWF
                 'salePrice' => $course->sale_price === null ? null : (float) $course->sale_price,
                 'currency' => (string) $course->currency,
                 'locked' => $locked,
-                'canEdit' => $this->extensionServices->acl()->hasGlobalPermission(Permissions::EDIT, $space->id),
+                'canEdit' => $this->coreServices->acl()->hasGlobalPermission(Permissions::EDIT, $space->id),
             ],
             'topics' => $topics,
             'progress' => $progress,
@@ -159,7 +159,7 @@ class WFLmsPublic extends BaseWF
             ];
         }
 
-        $space = $this->extensionServices->spaces()->getCurrentSpace();
+        $space = $this->coreServices->spaces()->getCurrentSpace();
         $title = $this->lmsPublicHelper->localized($lesson->title, $locale);
         $userId = (int) ($this->session->getUserId() ?? 0);
 
@@ -204,7 +204,7 @@ class WFLmsPublic extends BaseWF
             'previous' => $previous,
             'next' => $next,
             'progress' => $this->lmsPublicHelper->progressForCourses([(int) $lesson->course_id])[(int) $lesson->course_id] ?? null,
-            'canEdit' => $this->extensionServices->acl()->hasGlobalPermission(Permissions::EDIT, $space->id),
+            'canEdit' => $this->coreServices->acl()->hasGlobalPermission(Permissions::EDIT, $space->id),
         ];
     }
 
@@ -223,10 +223,10 @@ class WFLmsPublic extends BaseWF
      */
     public function accessibleLesson(int $lessonId, ?string $locale = null): object
     {
-        $space = $this->extensionServices->spaces()->getCurrentSpace();
+        $space = $this->coreServices->spaces()->getCurrentSpace();
 
         if ($locale !== null) {
-            $activeLocale = $this->extensionServices->languages()->locale();
+            $activeLocale = $this->coreServices->languages()->locale();
             if ($activeLocale === null || $locale !== $activeLocale) {
                 throw new NotFoundException();
             }
@@ -297,7 +297,7 @@ class WFLmsPublic extends BaseWF
             return null;
         }
 
-        $space = $this->extensionServices->spaces()->getCurrentSpace();
+        $space = $this->coreServices->spaces()->getCurrentSpace();
         $templates = $this->lmsPublicHelper->acceptanceTemplates(
             isset($lesson->category_id) ? (int) $lesson->category_id : null,
             (int) $space->id,
@@ -305,7 +305,7 @@ class WFLmsPublic extends BaseWF
         );
         $titles = $this->lmsPublicHelper->lessonTitles($missing);
         $links = $this->lmsPublicHelper->acceptanceLessons($missing, (int) $space->id, $locale);
-        $user = $this->extensionServices->users()->getUser();
+        $user = $this->coreServices->users()->getUser();
         $userName = trim(trim((string) ($user->first_name ?? '')) . ' ' . trim((string) ($user->last_name ?? '')));
         $userEmail = (string) ($user->email ?? '');
         $userReplacements = [
@@ -514,7 +514,7 @@ class WFLmsPublic extends BaseWF
     private function renderShortCodes(string $html, int $spaceId): string
     {
         return str_contains($html, '[[')
-            ? $this->extensionServices->shortcodes()->applyShortCodes($html, $spaceId)
+            ? $this->coreServices->shortcodes()->applyShortCodes($html, $spaceId)
             : $html;
     }
 
@@ -552,12 +552,12 @@ class WFLmsPublic extends BaseWF
             return null;
         }
 
-        $rootUrl = $this->extensionServices->menus()->getPublicUrlFromMenuItem($config['menuItemId'], $spaceId, $locale);
+        $rootUrl = $this->coreServices->menus()->getPublicUrlFromMenuItem($config['menuItemId'], $spaceId, $locale);
         if ($rootUrl === null) {
             return null;
         }
 
-        [$menu, $item] = $this->extensionServices->menus()->getMenuItemAndMenu($config['menuItemId']);
+        [$menu, $item] = $this->coreServices->menus()->getMenuItemAndMenu($config['menuItemId']);
         $rootLabel = $menu !== null && $item !== null ? (string) $item->title : '';
         if (trim($rootLabel) === '') {
             return null;
@@ -654,7 +654,7 @@ class WFLmsPublic extends BaseWF
             return true;
         }
 
-        return $this->extensionServices->acl()->hasGlobalRole((int) $roleId, $spaceId);
+        return $this->coreServices->acl()->hasGlobalRole((int) $roleId, $spaceId);
     }
 
     /**
@@ -670,12 +670,12 @@ class WFLmsPublic extends BaseWF
             return null;
         }
 
-        $rootUrl = $this->extensionServices->menus()->getPublicUrlFromMenuItem($config['menuItemId'], $spaceId, $locale);
+        $rootUrl = $this->coreServices->menus()->getPublicUrlFromMenuItem($config['menuItemId'], $spaceId, $locale);
         if ($rootUrl === null) {
             return null;
         }
 
-        [$menu, $item] = $this->extensionServices->menus()->getMenuItemAndMenu($config['menuItemId']);
+        [$menu, $item] = $this->coreServices->menus()->getMenuItemAndMenu($config['menuItemId']);
         $rootLabel = $menu !== null && $item !== null ? (string) $item->title : '';
         if (trim($rootLabel) === '') {
             return null;

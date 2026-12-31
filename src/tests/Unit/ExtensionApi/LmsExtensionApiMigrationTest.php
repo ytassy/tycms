@@ -47,7 +47,7 @@ final class LmsExtensionApiMigrationTest extends TestCase
 
             $contents = (string) file_get_contents($file->getPathname());
             $relative = str_replace(APP_ROOT . '/', '', $file->getPathname());
-            $usesFacade = $usesFacade || str_contains($contents, '$this->extensionServices');
+            $usesFacade = $usesFacade || str_contains($contents, '$this->coreServices');
 
             foreach (self::FORBIDDEN as $forbidden) {
                 if (str_contains($contents, $forbidden)) {

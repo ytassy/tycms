@@ -7,8 +7,8 @@ namespace YTassy\Tycms\CoreExts\Form\WF;
 use YTassy\Tycms\CoreExts\Core\Event\EventAudience;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Traits\TraitCoreSharedHelpers;
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Question\FormRendererMode;
-use YTassy\Tycms\CoreExts\Form\ExtensionApi\Runtime\FormRuntimeContext;
-use YTassy\Tycms\CoreExts\Form\ExtensionApi\Runtime\FormRuntimeException;
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Runtime\FormRuntimeContext;
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Runtime\FormRuntimeException;
 use YTassy\Tycms\CoreExts\Form\Models\FormDefinition;
 use YTassy\Tycms\CoreExts\Form\Models\FormResponse;
 use YTassy\Tycms\CoreExts\Form\Models\FormVersion;
@@ -284,7 +284,7 @@ final class WFFormResponse extends BaseWF
         }
 
         $actorId = $this->session->getUserId();
-        $plugin->getResponseService()->updateAnswers($response, $result->answers(), $actorId);
+        $plugin->getResponseService()->updateAnswers($response->id, $result->answers(), $actorId);
 
         $this->coreEventEmitter->emit(
             type: 'form.response.updated',

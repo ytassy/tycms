@@ -102,7 +102,7 @@ class LmsLessonFormatter extends BaseHelper
             return $html;
         }
 
-        $user = $this->extensionServices->users()->getUser();
+        $user = $this->coreServices->users()->getUser();
         $firstName = trim((string) ($user->first_name ?? ''));
         $lastName = trim((string) ($user->last_name ?? ''));
         $values = [
@@ -198,7 +198,7 @@ class LmsLessonFormatter extends BaseHelper
             return true;
         }
 
-        return $this->extensionServices->acl()->hasGlobalRole((int) $roleId, $spaceId);
+        return $this->coreServices->acl()->hasGlobalRole((int) $roleId, $spaceId);
     }
 
     protected function roleForViewlevel(int $viewlevelId, int $spaceId): ?int
@@ -210,7 +210,7 @@ class LmsLessonFormatter extends BaseHelper
             return Roles::ROLE_USER;
         }
 
-        $spaceIds = $this->extensionServices->spaces()->getSpaceIdsWithParents($spaceId);
+        $spaceIds = $this->coreServices->spaces()->getSpaceIdsWithParents($spaceId);
         if ($spaceIds === []) {
             return null;
         }
@@ -237,7 +237,7 @@ class LmsLessonFormatter extends BaseHelper
 
         $roleId = $this->roleForViewlevel($viewlevelId, $spaceId);
 
-        return $roleId !== null && $this->extensionServices->acl()->hasGlobalRole($roleId, $spaceId);
+        return $roleId !== null && $this->coreServices->acl()->hasGlobalRole($roleId, $spaceId);
     }
 
     private function applyAccessFilters(string $html, int $ownerSpaceId): string
@@ -489,7 +489,7 @@ class LmsLessonFormatter extends BaseHelper
 
     private function spaceTimezone(int $spaceId): DateTimeZone
     {
-        $user = $this->extensionServices->users()->getUser();
+        $user = $this->coreServices->users()->getUser();
         if (is_object($user) && isset($user->timezone) && (string) $user->timezone !== '') {
             try {
                 return new DateTimeZone((string) $user->timezone);
@@ -498,7 +498,7 @@ class LmsLessonFormatter extends BaseHelper
             }
         }
 
-        $space = $this->extensionServices->spaces()->getSpace($spaceId);
+        $space = $this->coreServices->spaces()->getSpace($spaceId);
         $timezone = is_object($space) && isset($space->timezone) && (string) $space->timezone !== ''
             ? (string) $space->timezone : 'UTC';
 

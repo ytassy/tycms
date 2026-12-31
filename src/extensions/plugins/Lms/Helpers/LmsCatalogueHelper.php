@@ -507,7 +507,7 @@ class LmsCatalogueHelper extends BaseHelper
     {
         $result = [];
 
-        foreach ($this->extensionServices->menus()->getMenusAnItemsOfSpace($spaceId) as $menu) {
+        foreach ($this->coreServices->menus()->getMenusAnItemsOfSpace($spaceId) as $menu) {
             foreach ($menu->items as $item) {
                 if ($item->status !== 1) continue;
                 if ($item->extension === 'plg_core' && in_array($item->type, ['text', 'separator'], true)) continue;
@@ -521,17 +521,17 @@ class LmsCatalogueHelper extends BaseHelper
     /** @return list<array{id:int,title:string,categories:list<array{id:int,title:mixed}>,roles:list<array{id:int,name:string}>}> */
     public function publicationSpaces(): array
     {
-        $spaceIds = $this->extensionServices->acl()->getSpacesHavingGlobalPermission(Permissions::EDIT);
+        $spaceIds = $this->coreServices->acl()->getSpacesHavingGlobalPermission(Permissions::EDIT);
         $result = [];
 
-        foreach ($this->extensionServices->spaces()->getSpacesByIds($spaceIds) as $space) {
+        foreach ($this->coreServices->spaces()->getSpacesByIds($spaceIds) as $space) {
             $categories = [];
             foreach ($this->categoriesForSpace($space->id) as $category) {
                 $categories[] = ['id' => $category->id, 'title' => $category->title];
             }
 
             $roles = [];
-            foreach ($this->extensionServices->spaces()->getRolesForSpace($space->id) as $role) {
+            foreach ($this->coreServices->spaces()->getRolesForSpace($space->id) as $role) {
                 /** @var AclRole $role */
                 $roles[] = ['id' => $role->id, 'name' => $role->name];
             }

@@ -453,7 +453,7 @@ maximale, la couleur de fond et la couleur du texte de la version, puis le
 comportement après soumission : message riche, champs vidés ou redirection vers
 un chemin interne. `getPublicProps()`
 relit la définition et la version publiée, vérifie le Space, prépare la
-projection localisée et les valeurs initiales via `FormPublicRuntime`, puis émet
+projection localisée et les valeurs initiales via `FormServices::publicRuntime()`, puis émet
 un jeton signé expirant à deux heures, lié à la session et au contexte de page.
 La soumission passe par `POST /form/api/submissions` avec CSRF : le serveur
 revalide le jeton, l'état du formulaire, l'authentification demandée, la

@@ -2,9 +2,13 @@
 
 declare(strict_types=1);
 
-namespace YTassy\Tycms\CoreExts\Form\ExtensionApi\Runtime;
+namespace YTassy\Tycms\CoreExts\Form\Runtime;
 
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Runtime\FormResponseService as FormResponseServiceContract;
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Runtime\FormResponseView;
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Runtime\FormRuntimeException;
+use YTassy\Tycms\CoreExts\Form\Mapper\V1\FormResponseMapper;
 use YTassy\Tycms\CoreExts\Form\Models\FormDefinition;
 use YTassy\Tycms\CoreExts\Form\Models\FormResponse;
 use YTassy\Tycms\CoreExts\Form\Models\FormResponseBinding;
@@ -14,11 +18,12 @@ use YTassy\Tycms\CoreExts\Form\Traits\TraitFormHelpers;
 /**
  * Crée et modifie les réponses après autorisation du WF appelant.
  *
- * Le service ne vérifie aucune ACL et n'ouvre aucune transaction : l'hôte ou le
- * WF de `plg_form` porte les deux. Il garantit seulement que la réponse reste
- * cohérente avec la définition et la version qu'on lui fournit.
+ * Le service ne vérifie aucune ACL, n'ouvre aucune transaction et ne pose aucun
+ * verrou : l'hôte ou le WF de `plg_form` porte ces responsabilités. Il garantit
+ * seulement que la réponse reste cohérente avec la définition et la version
+ * qu'on lui fournit.
  */
-final class FormResponseService extends BaseHelper
+final class FormResponseService extends BaseHelper implements FormResponseServiceContract
 {
     use TraitFormHelpers;
 
@@ -31,13 +36,23 @@ final class FormResponseService extends BaseHelper
      * @param array{owner_extension: string, owner_type: string, owner_id: string}|null $binding
      */
     public function createSubmitted(
-        FormDefinition $definition,
-        FormVersion $version,
+        int $formId,
+        int $versionId,
         array $answers,
         ?int $respondentUserId = null,
         ?string $submissionTokenHash = null,
         ?array $binding = null,
     ): int {
+        $definition = $this->formDefinitionHelper->findById($formId);
+        if ($definition === null) {
+            throw new FormRuntimeException('form_unavailable');
+        }
+
+        $version = $this->formVersionHelper->findById($versionId);
+        if ($version === null) {
+            throw new FormRuntimeException('version_unavailable');
+        }
+
         $this->assertUsableVersion($definition, $version);
 
         // La liaison est validée avant l'insertion : un hôte invalide ne doit
@@ -112,14 +127,21 @@ final class FormResponseService extends BaseHelper
         return $this->insertBinding($responseId, $this->normalizeBinding($binding));
     }
 
-    public function findById(int $responseId): ?FormResponse
+    public function findById(int $responseId): ?FormResponseView
     {
-        return $this->formResponseHelper->findById($responseId);
+        $response = $this->formResponseHelper->findById($responseId);
+
+        return $response === null ? null : $this->view($response);
     }
 
     /** @return array<string, mixed> */
-    public function readAnswers(FormResponse $response): array
+    public function readAnswers(int $responseId): array
     {
+        $response = $this->formResponseHelper->findById($responseId);
+        if ($response === null) {
+            throw new FormRuntimeException('response_unavailable');
+        }
+
         $decoded = json_decode($response->answers, true);
 
         return is_array($decoded) ? $decoded : [];
@@ -133,9 +155,18 @@ final class FormResponseService extends BaseHelper
      *
      * @param array<string, mixed> $answers
      */
-    public function updateAnswers(FormResponse $response, array $answers, ?int $actorId): void
+    public function updateAnswers(int $responseId, array $answers, ?int $actorId): void
     {
-        $this->formResponseHelper->updateAnswers($response->id, $this->encode($answers), $actorId);
+        if ($this->formResponseHelper->findById($responseId) === null) {
+            throw new FormRuntimeException('response_unavailable');
+        }
+
+        $this->formResponseHelper->updateAnswers($responseId, $this->encode($answers), $actorId);
+    }
+
+    private function view(FormResponse $response): FormResponseView
+    {
+        return FormResponseMapper::toView($response);
     }
 
     /**

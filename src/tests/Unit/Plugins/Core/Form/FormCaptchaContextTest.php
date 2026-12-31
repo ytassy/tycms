@@ -6,7 +6,7 @@ namespace YTassy\Tycms\Tests\Unit\Plugins\Core\Form;
 
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use YTassy\Tycms\CoreExts\Form\ExtensionApi\Runtime\FormCaptchaContext;
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Runtime\FormCaptchaContext;
 
 final class FormCaptchaContextTest extends TestCase
 {

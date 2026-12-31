@@ -9,7 +9,7 @@ use YTassy\Tycms\CoreExts\Core\Helper\Acl\AclHelper;
 use YTassy\Tycms\CoreExts\Core\Helper\ShortCode\ShortCodeHelper;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Services\Acl;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Services\ExtensionConfig;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Services\ExtensionServices;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Services\CoreServices;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Services\Languages;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Services\Menus;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Services\Shortcodes;
@@ -23,7 +23,7 @@ use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Services\Users;
  * concrets derrière les contrats V1. Les extensions ne la reçoivent jamais
  * directement.
  */
-final class CoreExtensionServices extends BaseApplicationItem implements ExtensionServices
+final class CoreExtensionServices extends BaseApplicationItem implements CoreServices
 {
     private ?Acl $aclService = null;
 

@@ -62,11 +62,11 @@ class WFLmsCatalogue extends BaseWF
         return [
             'spaceId' => $space->id,
             'spaceTitle' => $space->title,
-            'canEdit' => $this->extensionServices->acl()->hasGlobalPermission(Permissions::EDIT, $space->id),
-            'canManageOrders' => $this->extensionServices->acl()->hasGlobalPermission(Permissions::ORDERS, $space->id),
+            'canEdit' => $this->coreServices->acl()->hasGlobalPermission(Permissions::EDIT, $space->id),
+            'canManageOrders' => $this->coreServices->acl()->hasGlobalPermission(Permissions::ORDERS, $space->id),
             'locales' => array_map(
                 static fn ($language): string => $language->locale,
-                $this->extensionServices->languages()->listActiveForSpace($space->id),
+                $this->coreServices->languages()->listActiveForSpace($space->id),
             ),
             'categories' => $categories,
             'courses' => $courses,
@@ -74,7 +74,7 @@ class WFLmsCatalogue extends BaseWF
             'lessons' => $lessons,
             'roles' => array_map(
                 static fn ($role): array => ['id' => (int) $role->id, 'name' => (string) $role->name],
-                array_values($this->extensionServices->spaces()->getRolesForSpace($space->id)),
+                array_values($this->coreServices->spaces()->getRolesForSpace($space->id)),
             ),
             'publicationSpaces' => $this->lmsCatalogueHelper->publicationSpaces(),
             'menuItems' => $this->lmsCatalogueHelper->menuItemsForSpace($space->id),
@@ -650,7 +650,7 @@ class WFLmsCatalogue extends BaseWF
     /** @param array<int,mixed> $rows */
     private function normalizePublications(array $rows, int $ownerSpaceId, float $price): array
     {
-        $editableSpaceIds = $this->extensionServices->acl()->getSpacesHavingGlobalPermission(Permissions::EDIT);
+        $editableSpaceIds = $this->coreServices->acl()->getSpacesHavingGlobalPermission(Permissions::EDIT);
         $seen = [];
         $publications = [];
 
@@ -679,7 +679,7 @@ class WFLmsCatalogue extends BaseWF
             $roleId = $this->nullableId($row->accessRoleId ?? null);
             if ($price > 0) {
                 $roleId = null;
-            } elseif ($roleId !== null && !isset($this->extensionServices->spaces()->getRolesForSpace($spaceId)[$roleId])) {
+            } elseif ($roleId !== null && !isset($this->coreServices->spaces()->getRolesForSpace($spaceId)[$roleId])) {
                 ExceptionResponse::throwWarning('Le rôle gratuit est introuvable dans cet espace.');
             }
 
@@ -796,7 +796,7 @@ class WFLmsCatalogue extends BaseWF
             return null;
         }
 
-        if (!isset($this->extensionServices->spaces()->getRolesForSpace($spaceId)[$roleId])) {
+        if (!isset($this->coreServices->spaces()->getRolesForSpace($spaceId)[$roleId])) {
             ExceptionResponse::throwWarning('Le rôle d’accès doit appartenir à cet espace.');
         }
 
@@ -805,7 +805,7 @@ class WFLmsCatalogue extends BaseWF
 
     private function assertBreadcrumbMenuItem(int $menuItemId, int $spaceId): void
     {
-        [$menu, $item] = $this->extensionServices->menus()->getMenuItemAndMenu($menuItemId);
+        [$menu, $item] = $this->coreServices->menus()->getMenuItemAndMenu($menuItemId);
 
         if ($menu === null || $item === null || $menu->space_id !== $spaceId || $item->status !== 1
             || ($item->extension === 'plg_core' && in_array($item->type, ['text', 'separator'], true))) {
@@ -815,19 +815,19 @@ class WFLmsCatalogue extends BaseWF
 
     private function currentSpace(): object
     {
-        return $this->extensionServices->spaces()->getCurrentSpace();
+        return $this->coreServices->spaces()->getCurrentSpace();
     }
 
     private function assertCanView(int $spaceId): void
     {
-        if (!$this->extensionServices->acl()->hasGlobalPermission(Permissions::VIEW, $spaceId)) {
+        if (!$this->coreServices->acl()->hasGlobalPermission(Permissions::VIEW, $spaceId)) {
             ExceptionResponse::throwDanger('Vous ne pouvez pas consulter le LMS de cet espace.');
         }
     }
 
     private function assertCanEdit(int $spaceId): void
     {
-        if (!$this->extensionServices->acl()->hasGlobalPermission(Permissions::EDIT, $spaceId)) {
+        if (!$this->coreServices->acl()->hasGlobalPermission(Permissions::EDIT, $spaceId)) {
             ExceptionResponse::throwDanger('Vous ne pouvez pas modifier le LMS de cet espace.');
         }
     }
@@ -835,7 +835,7 @@ class WFLmsCatalogue extends BaseWF
     /** Les acceptations identifient les comptes : droit distinct de la simple consultation. */
     private function assertCanListAcceptances(int $spaceId): void
     {
-        if (!$this->extensionServices->acl()->hasGlobalPermission(Permissions::ACCEPTANCES, $spaceId)) {
+        if (!$this->coreServices->acl()->hasGlobalPermission(Permissions::ACCEPTANCES, $spaceId)) {
             ExceptionResponse::throwDanger('Vous ne pouvez pas consulter les acceptations du LMS de cet espace.');
         }
     }

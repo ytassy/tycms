@@ -297,7 +297,7 @@ class LmsPublicHelper extends BaseHelper
         }
 
         if ($message === '' || $lessonTemplate === '') {
-            $params = $this->extensionServices->extensionConfig()->getParams('plg_lms', $spaceId);
+            $params = $this->coreServices->extensionConfig()->getParams('plg_lms', $spaceId);
             if ($message === '') {
                 $message = trim((string) ($params['acceptance_message'] ?? ''));
             }
@@ -579,7 +579,7 @@ class LmsPublicHelper extends BaseHelper
             return ['accessible' => true, 'reason' => null];
         }
 
-        return $this->extensionServices->acl()->hasGlobalRole((int) $roleId, $spaceId)
+        return $this->coreServices->acl()->hasGlobalRole((int) $roleId, $spaceId)
             ? ['accessible' => true, 'reason' => null]
             : ['accessible' => false, 'reason' => 'role'];
     }
@@ -655,7 +655,7 @@ class LmsPublicHelper extends BaseHelper
                 continue;
             }
 
-            if (!$this->extensionServices->acl()->hasGlobalRole((int) $roleId, $spaceId)) {
+            if (!$this->coreServices->acl()->hasGlobalRole((int) $roleId, $spaceId)) {
                 return false;
             }
         }

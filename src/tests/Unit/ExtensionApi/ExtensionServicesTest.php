@@ -12,9 +12,9 @@ use YTassy\Tycms\CoreExts\Core\Helper\ShortCode\ShortCodeHelper;
 use YTassy\Tycms\CoreExts\Core\Plugin as CorePlugin;
 use YTassy\Tycms\Exceptions\TechException;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Services\Acl;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Services\ExtensionServices;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Services\CoreServices;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Services\Shortcodes;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Traits\TraitExtensionServices;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Traits\TraitCoreServices;
 use YTassy\Tycms\Tests\Support\FrameworkTestCase;
 
 final class ExtensionServicesTest extends FrameworkTestCase
@@ -73,11 +73,11 @@ final class ExtensionServicesTest extends FrameworkTestCase
     public function extensionTraitResolvesTheBoundFacade(): void
     {
         $app = $this->createApplication();
-        $app->bindExtensionService(ExtensionServices::class, CoreExtensionServices::class);
+        $app->bindExtensionService(CoreServices::class, CoreExtensionServices::class);
         $consumer = new TestConsumer($app);
 
         self::assertInstanceOf(CoreExtensionServices::class, $consumer->services());
-        self::assertSame($consumer->services(), $app->getExtensionService(ExtensionServices::class));
+        self::assertSame($consumer->services(), $app->getExtensionService(CoreServices::class));
     }
 
     #[Test]
@@ -87,7 +87,7 @@ final class ExtensionServicesTest extends FrameworkTestCase
 
         new CorePlugin($app);
 
-        self::assertInstanceOf(CoreExtensionServices::class, $app->getExtensionService(ExtensionServices::class));
+        self::assertInstanceOf(CoreExtensionServices::class, $app->getExtensionService(CoreServices::class));
     }
 
     #[Test]
@@ -116,10 +116,10 @@ final class TestUnrelatedService extends BaseApplicationItem
 
 final class TestConsumer extends BaseApplicationItem
 {
-    use TraitExtensionServices;
+    use TraitCoreServices;
 
-    public function services(): ExtensionServices
+    public function services(): CoreServices
     {
-        return $this->extensionServices;
+        return $this->coreServices;
     }
 }

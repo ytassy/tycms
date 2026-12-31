@@ -2,9 +2,12 @@
 
 declare(strict_types=1);
 
-namespace YTassy\Tycms\CoreExts\Form\ExtensionApi\Runtime;
+namespace YTassy\Tycms\CoreExts\Form\Runtime;
 
 use YTassy\Tycms\CoreExts\Form\Conditions\FormRuleActionExecutor;
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Runtime\FormRuntimeContext;
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Runtime\FormRuntimeEngine as FormRuntimeEngineContract;
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Runtime\FormRuntimeResult;
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Question\FormQuestionContext;
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Question\FormQuestionTypeException;
 use YTassy\Tycms\CoreExts\Form\Question\FormQuestionTypeRegistry;
@@ -18,7 +21,7 @@ use YTassy\Tycms\CoreExts\Form\Question\FormQuestionTypeRegistry;
  * initiales, puis les valeurs contrôlées et la visibilité sont appliquées en
  * une seule passe déterministe.
  */
-final class FormRuntimeEngine
+final class FormRuntimeEngine implements FormRuntimeEngineContract
 {
     private readonly FormRuleActionExecutor $conditions;
 

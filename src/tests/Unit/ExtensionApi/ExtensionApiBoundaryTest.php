@@ -21,6 +21,7 @@ final class ExtensionApiBoundaryTest extends TestCase
     /** Classes PHP globales autorisées dans un contrat. */
     private const PHP_IMPORTS = [
         'Attribute',
+        'DateTimeImmutable',
     ];
 
     /** Namespaces d’implémentation qui ne doivent jamais entrer dans un contrat. */

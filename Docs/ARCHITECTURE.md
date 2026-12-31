@@ -736,7 +736,7 @@ propriété ou un trait, vérifier ce que la classe parente expose.
 
 | Surface | Accès / règle |
 | --- | --- |
-| `Core/ExtensionApi/V1/Traits/TraitExtensionServices` | Façade versionnée `$this->extensionServices` pour les extensions : ACL, espaces, langues, menus, utilisateurs, shortcodes et configuration d’extension. Les helpers concrets restent internes. Voir [Extensions](EXTENSIONS.md#api-dextension-versionnée-v1). |
+| `Core/ExtensionApi/V1/Traits/TraitCoreServices` | Façade versionnée `$this->coreServices` pour les extensions : ACL, espaces, langues, menus, utilisateurs, shortcodes et configuration d’extension. Les helpers concrets restent internes. Voir [Extensions](EXTENSIONS.md#api-dextension-versionnée-v1). |
 | `TraitFrameworkSharedExtensions` | `formFactory`, `sharedObjectValidator`, `sessionManager`. |
 | `TraitCoreSharedHelpers` | Surface historique des helpers Core : ACL/Space, langues, mail, chiffrement, polices, pages, shortcodes, HLS, IA et SSO. Conservée pour le code interne et les extensions non migrées ; les nouvelles extensions passent par la façade V1. Lire les propriétés du trait avant d'en créer côté Core. |
 | `TraitCoreAdditionalHelpers` | Helpers internes Core : administration, médias, configuration, SMTP administratif, récupération et autres opérations spécialisées. |

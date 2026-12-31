@@ -12,7 +12,7 @@ use YTassy\Tycms\CoreExts\Form\Helper\FormRateLimiter;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageRenderContext;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageRenderMode;
 use YTassy\Tycms\CoreExts\Core\Models\Page;
-use YTassy\Tycms\CoreExts\Form\ExtensionApi\Runtime\FormSubmissionToken;
+use YTassy\Tycms\CoreExts\Form\Runtime\FormSubmissionToken;
 use YTassy\Tycms\CoreExts\Form\PageComponents\UserForm;
 use YTassy\Tycms\DB\Database;
 use YTassy\Tycms\Request\Request;

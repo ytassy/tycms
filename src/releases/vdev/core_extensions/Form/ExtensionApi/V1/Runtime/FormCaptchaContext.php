@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace YTassy\Tycms\CoreExts\Form\ExtensionApi\Runtime;
+namespace YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Runtime;
 
 /**
  * Liaison d'un challenge captcha à la soumission d'un formulaire.

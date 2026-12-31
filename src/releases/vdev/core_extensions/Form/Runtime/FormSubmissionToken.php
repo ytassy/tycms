@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
-namespace YTassy\Tycms\CoreExts\Form\ExtensionApi\Runtime;
+namespace YTassy\Tycms\CoreExts\Form\Runtime;
+
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Runtime\FormRuntimeException;
 
 /**
  * Jeton public de soumission, signé et expirant.

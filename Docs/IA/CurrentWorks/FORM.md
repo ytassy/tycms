@@ -237,6 +237,19 @@ core_extensions/Form/
       ...
   Runtime/
     FormValidationResult.php
+    FormPublicRuntime.php
+    FormRuntimeEngine.php
+    FormResponseService.php
+    FormPreparationService.php
+    FormSubmissionToken.php
+    FormVersionReader.php
+  Mapper/
+    V1/
+      FormVersionMapper.php
+      FormResponseMapper.php
+  Extension/
+    Api/
+      FormExtensionServices.php
   Conditions/
     FormConditionEvaluator.php
     FormConditionValidator.php
@@ -258,15 +271,19 @@ core_extensions/Form/
         FormQuestionTypes.php
         FormQuestionTypeDefinition.php
         FormQuestionContext.php
-    Runtime/
-      FormPublicRuntime.php
-      FormRuntimeEngine.php
-      FormRuntimeContext.php
-      FormRuntimeState.php
-      FormResponseService.php
-    Evaluation/
-      EvaluationCalculator.php
-      EvaluationPublicResult.php
+      Runtime/
+        FormPublicRuntime.php
+        FormRuntimeEngine.php
+        FormResponseService.php
+        FormRuntimeContext.php
+        FormRuntimeResult.php
+        FormCaptchaContext.php
+        FormRuntimeException.php
+        FormVersions.php
+        FormVersionView.php
+        FormResponseView.php
+      Services/
+        FormServices.php
 ```
 
 Les classes pures de conditions et d’évaluation ne doivent ni lire la base, ni
@@ -939,7 +956,8 @@ outbox**. Aucun chemin ne prend ces verrous dans l’ordre inverse.
 - toute soumission verrouille la définition avant de relire la version publiée ;
 - toute modification verrouille la définition puis la réponse avant de la relire ;
 - toute migration verrouille la définition puis traite les réponses dans cet ordre ;
-- `FormResponseService` applique lui-même ce contrat, y compris pour un hôte ;
+- l’hôte verrouille dans cet ordre et `FormResponseService` ne pose aucun verrou
+  lui-même ; il recharge la définition avant la version ;
 - `one_response_per_user` utilise ce même verrou de définition ;
 - l’outbox n’est écrite qu’après réponse et binding.
 
@@ -1555,14 +1573,24 @@ Il ne faut pas créer un endpoint public générique
 
 ### 11.2 Services exposés
 
-| Service | Responsabilité | Ce qu’il ne fait pas |
+Les contrats sont dans `ExtensionApi/V1/Runtime`. La façade `FormServices`,
+liée par `plg_form`, est résolue par
+`getExtensionService(FormServices::class)`. Les implémentations restent dans
+`Runtime`, et le mapping ORM → DTO dans `Mapper/V1`.
+
+| Contrat | Responsabilité | Ce qu’il ne fait pas |
 | --- | --- | --- |
+| `FormServices` | Expose le runtime public, le moteur, le service de réponses et le lecteur de versions. | Ne vérifie ni ACL ni transaction. |
+| `FormVersions` | Lit la version publiée courante et une version précise par identifiants. | Ne vérifie ni ACL ni cycle de vie. |
 | `FormPublicRuntime` | Prépare une projection de version et les valeurs initiales pour un contexte fiable. | Ne décide pas de l’ACL et ne persiste pas une réponse. |
 | `FormRuntimeEngine` | Normalise les réponses, applique les règles et valide selon une version. | Ne lit ni Request ni SQL. |
-| `FormResponseService` | Crée/lit/modifie les réponses et bindings après autorisation du WF appelant. | N’accorde aucun droit par lui-même. |
-| `EvaluationCalculator` | Produit le snapshot d’évaluation sous forme `EvaluationPublicResult`. | Ne connaît ni HTTP ni ORM. |
+| `FormResponseService` | Crée/lit/modifie les réponses et bindings par identifiants, après autorisation du WF appelant. | N’accorde aucun droit, n’ouvre aucune transaction. |
 
 `FormVersionContentProjector` reste un service interne utilisé par `FormPublicRuntime`.
+`FormVersionView` porte le contenu, les identifiants, le Space et les statuts de
+définition et de version ; `FormResponseView` porte les métadonnées de réponse,
+les valeurs étant lues par `readAnswers(int $responseId)`. L’évaluation et les
+autres services internes ne sont pas encore exposés par V1.
 Les helpers de persistence restent internes tant qu’un contrat public n’est pas
 nécessaire. Ne pas exposer les modèles ORM complets aux extensions : les services
 publics reçoivent et retournent des DTO ou tableaux validés, pas un modèle ORM.
@@ -1571,23 +1599,32 @@ Les types cités par les signatures publiques sont placés dans `ExtensionApi`.
 ### 11.3 Séquence d’intégration création par un hôte
 
 1. L’hôte charge son document et vérifie le droit de créer une réponse.
-2. Il choisit la version publiée ou une version historique explicitement autorisée.
-3. Il appelle `FormPublicRuntime` avec un contexte serveur.
+2. Il résout `FormServices` et lit la version publiée courante avec
+   `versions()->publishedVersion($formId)`. Il vérifie que le `space_id` est
+   autorisé, que la définition est active et que la version est publiée ; une
+   version historique peut être lue avec `versions()->version($formId, $versionId)`
+   si l’hôte l’autorise explicitement.
+3. Il appelle `publicRuntime()->prepare($version->content, ...)` avec un contexte
+   serveur.
 4. Son frontend monte le renderer résolu par le registre et garde son propre store.
 5. Au POST de l’hôte, son WF revérifie les droits et appelle
-   `FormRuntimeEngine`.
-6. Il appelle `FormResponseService` avec les valeurs validées et le binding.
+   `runtimeEngine()->normalize(...)`.
+6. Il appelle `responses()->createSubmitted(...)` avec `$version->form_id`,
+   `$version->version_id`, les valeurs validées et le binding.
 7. La transaction reste celle du runner de la route hôte.
 
 ### 11.4 Séquence d’intégration modification
 
 1. L’hôte retrouve le binding puis la réponse.
 2. Il vérifie ses droits sur son document et sur la réponse.
-3. Il charge la `version_id` de la réponse, pas automatiquement la dernière
-   publiée.
-4. Il valide la modification avec cette version.
-5. Il met à jour réponses et snapshot d’évaluation.
-6. Il ne change pas la version sans la migration atomique prévue.
+3. Il lit `responses()->findById($responseId)`, puis `readAnswers($responseId)`.
+4. Il charge la version exacte de la réponse avec
+   `versions()->version($response->form_id, $response->version_id)`, pas
+   automatiquement la dernière publiée.
+5. Il valide la modification avec cette version.
+6. Il met à jour réponses et snapshot d’évaluation via
+   `responses()->updateAnswers($responseId, ...)`.
+7. Il ne change pas la version sans la migration atomique prévue.
 
 ---
 

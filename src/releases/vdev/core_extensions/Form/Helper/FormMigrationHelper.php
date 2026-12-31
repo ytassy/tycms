@@ -8,8 +8,8 @@ use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Question\FormQuestionContext;
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Question\FormQuestionTypeException;
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Question\FormRendererMode;
-use YTassy\Tycms\CoreExts\Form\ExtensionApi\Runtime\FormRuntimeContext;
-use YTassy\Tycms\CoreExts\Form\ExtensionApi\Runtime\FormRuntimeException;
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Runtime\FormRuntimeContext;
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Runtime\FormRuntimeException;
 use YTassy\Tycms\CoreExts\Form\Models\FormDefinition;
 use YTassy\Tycms\CoreExts\Form\Models\FormResponse;
 use YTassy\Tycms\CoreExts\Form\Models\FormVersion;
@@ -492,7 +492,7 @@ final class FormMigrationHelper extends BaseHelper
         return $locale !== '' ? $locale : 'fr';
     }
 
-    private function engine(): \YTassy\Tycms\CoreExts\Form\ExtensionApi\Runtime\FormRuntimeEngine
+    private function engine(): \YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Runtime\FormRuntimeEngine
     {
         return $this->plugin()?->getRuntimeEngine()
             ?? throw new \RuntimeException('Le moteur de formulaire est indisponible.');

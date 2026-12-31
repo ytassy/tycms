@@ -119,7 +119,7 @@ final class FormPreparationIntegrationTest extends TestCase
         try {
             $this->prepare($content);
             self::fail('La préparation invalide aurait dû être refusée.');
-        } catch (\YTassy\Tycms\CoreExts\Form\ExtensionApi\Runtime\FormRuntimeException $exception) {
+        } catch (\YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Runtime\FormRuntimeException $exception) {
             self::assertSame('preparation_failed', $exception->errorCode);
         }
 
@@ -138,7 +138,7 @@ final class FormPreparationIntegrationTest extends TestCase
         try {
             $this->prepare($content);
             self::fail('Une écriture aurait dû être refusée.');
-        } catch (\YTassy\Tycms\CoreExts\Form\ExtensionApi\Runtime\FormRuntimeException $exception) {
+        } catch (\YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Runtime\FormRuntimeException $exception) {
             self::assertSame('preparation_failed', $exception->errorCode);
         }
 

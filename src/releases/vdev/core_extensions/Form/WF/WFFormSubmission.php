@@ -14,10 +14,10 @@ use YTassy\Tycms\CoreExts\Core\ExtensionApi\Captcha\CaptchaException;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Captcha\ICaptchaProvider;
 use YTassy\Tycms\CoreExts\Form\Definition\LocalizedText;
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Question\FormRendererMode;
-use YTassy\Tycms\CoreExts\Form\ExtensionApi\Runtime\FormCaptchaContext;
-use YTassy\Tycms\CoreExts\Form\ExtensionApi\Runtime\FormRuntimeContext;
-use YTassy\Tycms\CoreExts\Form\ExtensionApi\Runtime\FormRuntimeException;
-use YTassy\Tycms\CoreExts\Form\ExtensionApi\Runtime\FormSubmissionToken;
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Runtime\FormCaptchaContext;
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Runtime\FormRuntimeContext;
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Runtime\FormRuntimeException;
+use YTassy\Tycms\CoreExts\Form\Runtime\FormSubmissionToken;
 use YTassy\Tycms\CoreExts\Form\Permissions;
 use YTassy\Tycms\CoreExts\Form\Plugin;
 use YTassy\Tycms\CoreExts\Form\Traits\TraitFormHelpers;
@@ -173,8 +173,8 @@ final class WFFormSubmission extends BaseWF
         if ($storeResponses) {
             try {
                 $responseId = $plugin->getResponseService()->createSubmitted(
-                    $definition,
-                    $version,
+                    $definition->id,
+                    $version->id,
                     $result->answers(),
                     $userId,
                     $tokenService->hash($token),

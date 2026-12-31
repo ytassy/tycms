@@ -10,9 +10,13 @@ pilote sont dans [le chantier API](EXTENSION_API.md).
 - Chaque extension possède ses contrats publics ; Core V1 est dans
   `core_extensions/Core/ExtensionApi/V1`.
 - Le framework ne porte que le noyau et le résolveur générique des services.
+- Chaque extension expose sa propre façade `<Propriétaire>Services` ; la base
+  Core expose `$coreServices` via `TraitCoreServices`.
 - Les quatre familles livrées avec le CMS (Core, Form, Automation, Security)
   partagent une génération de plateforme (`V1`, puis `V2` ensemble).
 - Les API des extensions installées gardent leur propre numéro de génération.
+- Les services retournent des DTO immuables ; le passage ORM → DTO est assuré
+  par des mappers internes versionnés, jamais par les contrats publics.
 
 ## 1. Acteurs et couches
 
@@ -53,8 +57,10 @@ Le framework garde le mécanisme générique (`bindExtensionService`,
 
 ### État actuel
 
-Le lot pilote Core V1 est dans `core_extensions/Core/ExtensionApi/V1`. Le
-framework ne contient plus que l’infrastructure générique et le noyau.
+Le lot pilote Core V1 est dans `core_extensions/Core/ExtensionApi/V1`. Form V1
+et Security V1 sont dans leur `ExtensionApi/V1` respectif ; Automation reste à
+migrer. Le framework ne contient plus que l’infrastructure générique et le
+noyau.
 
 ### Arguments et coût
 
@@ -86,6 +92,36 @@ interne et services de résolution restent hors génération.
 Le numéro de génération est porté par le paquet de contrats, pas par une
 interface isolée. Une interface V1 ne peut pas renvoyer un DTO V2 ni hériter
 d’un type d’une autre génération. V2 doit être indépendant de V1.
+
+### Mapping ORM → DTO
+
+Les DTO sont des vues publiques immuables. Aucun DTO n’importe un modèle ORM,
+et aucun modèle ORM ne porte de méthode de sérialisation d’API. Le passage est
+unidirectionnel : le mapper interne connaît le modèle et le DTO, le DTO ne
+connaît que ses champs publics.
+
+Convention retenue :
+
+- le DTO vit dans `<Extension>/ExtensionApi/V1/...`, en `final readonly`,
+  avec un constructeur explicite ;
+- le mapper vit dans `<Extension>/Mapper/V1/...`, hors de l’API publique ; il
+  peut être une classe statique pure ;
+- le service charge les modèles, appelle le mapper et retourne le DTO ;
+- le mapper sélectionne explicitement les champs exposés. Une nouvelle colonne
+  ORM n’est pas publiée automatiquement ;
+- une vue peut composer plusieurs modèles, par exemple `FormVersionView` à
+  partir de `FormDefinition` et `FormVersion` ;
+- les champs sensibles (`answers`, jetons, évaluation) restent hors DTO et
+  passent par des méthodes de service dédiées, après autorisation de l’hôte ;
+- V2 a ses propres DTO et mappers ; un mapper V1 ne produit pas un DTO V2 ;
+- les mappers se testent sans base ; le chargement, la transaction et l’ACL
+  restent au service ou au WF appelant.
+
+On ne construit pas pour l’instant de moteur de mapping générique à base de
+réflexion ou d’attributs : le volume actuel ne le justifie pas, et le mapping
+explicite rend l’exposition des champs et les changements de schéma prévisibles.
+Les adaptateurs Core actuels font encore ce mapping en ligne ; leur extraction
+vers `Core\Mapper\V1` suivra la même convention.
 
 ## 4. Portée du numéro de version
 
@@ -119,7 +155,7 @@ exigeraient une matrice de dépendances déclarée.
 - Un contrat n’a qu’une implémentation. Pour plusieurs fournisseurs d’un même
   service (canaux, actions, composants…), utiliser les hooks et registres.
 - Une classe d’extension ne peut pas hériter en même temps de `V1\BaseHelper` et
-  de `V2\BaseHelper` : la propriété `$extensionServices` a deux types
+  de `V2\BaseHelper` : la propriété `$coreServices` a deux types
   incompatibles. Une classe cible une génération ; une passerelle entre
   générations doit être un adaptateur explicite.
 
@@ -265,16 +301,13 @@ inter-extensions ni le test multi-générations.
 
 ## 15. Points ouverts
 
-1. Façade : une façade par extension ou une façade commune pour les extensions
-   Core.
-2. Métadonnées d’API : nom du champ, génération ou plage, dépendances entre
+1. Métadonnées d’API : nom du champ, génération ou plage, dépendances entre
    extensions.
-3. Disponibilité optionnelle : `hasExtensionService()` et ordre de chargement.
-4. Découverte multi-générations des hooks et attributs.
-5. Fenêtre de support et marquage de dépréciation de V1.
-6. Entrée frontend V1/V2 et politique de runtime partagé.
-7. Ordre de migration de Form, Automation et Security.
-8. Publication et consommation d’API par des extensions tierces.
+2. Disponibilité optionnelle : `hasExtensionService()` et ordre de chargement.
+3. Découverte multi-générations des hooks et attributs.
+4. Fenêtre de support et marquage de dépréciation de V1.
+5. Entrée frontend V1/V2 et politique de runtime partagé.
+6. Publication et consommation d’API par des extensions tierces.
 
 ## 16. Checklist de migration d’une API vers V1
 

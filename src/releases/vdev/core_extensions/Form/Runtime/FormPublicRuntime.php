@@ -2,9 +2,11 @@
 
 declare(strict_types=1);
 
-namespace YTassy\Tycms\CoreExts\Form\ExtensionApi\Runtime;
+namespace YTassy\Tycms\CoreExts\Form\Runtime;
 
 use YTassy\Tycms\CoreExts\Core\Helper\Language\LanguageProjectionHelper;
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Runtime\FormPublicRuntime as FormPublicRuntimeContract;
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Runtime\FormRuntimeException;
 use YTassy\Tycms\CoreExts\Form\Plugin;
 
 /**
@@ -15,7 +17,7 @@ use YTassy\Tycms\CoreExts\Form\Plugin;
  * les options dynamiques ne le sont pas encore : une version qui en dépend est
  * déclarée indisponible plutôt que rendue dans un état faux.
  */
-final class FormPublicRuntime
+final class FormPublicRuntime implements FormPublicRuntimeContract
 {
     public function __construct(private readonly Plugin $plugin)
     {

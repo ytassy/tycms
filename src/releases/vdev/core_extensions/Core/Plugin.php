@@ -19,7 +19,7 @@ use YTassy\Tycms\Extensions\BasePlugin;
 use YTassy\Tycms\Application;
 use YTassy\Tycms\BaseApplicationItem;
 use YTassy\Tycms\CoreExts\Core\Extension\Api\CoreExtensionServices;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Services\ExtensionServices;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Services\CoreServices;
 use YTassy\Tycms\Lib\Forms\Form;
 use YTassy\Tycms\Lib\Forms\FormFactory;
 use YTassy\Tycms\Lib\Forms\FormFieldType;
@@ -140,7 +140,7 @@ class Plugin extends BasePlugin implements IExtensionEvents, IEmailTemplateProvi
 
         // Core est toujours chargé en premier : la façade est liée avant les
         // extensions installées et les services concrets restent hors contrat.
-        $this->app->bindExtensionService(ExtensionServices::class, CoreExtensionServices::class);
+        $this->app->bindExtensionService(CoreServices::class, CoreExtensionServices::class);
     }
 
     public function getName(): string

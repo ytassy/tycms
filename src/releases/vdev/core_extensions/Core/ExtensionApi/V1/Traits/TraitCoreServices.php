@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Traits;
 
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Services\ExtensionServices;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Services\CoreServices;
 
 /** Accès protégé aux services de l’API d’extension. */
-trait TraitExtensionServices
+trait TraitCoreServices
 {
     abstract protected function getExtensionService(string $contract): object;
 
-    protected ExtensionServices $extensionServices {
-        get => $this->getExtensionService(ExtensionServices::class);
+    protected CoreServices $coreServices {
+        get => $this->getExtensionService(CoreServices::class);
     }
 }
