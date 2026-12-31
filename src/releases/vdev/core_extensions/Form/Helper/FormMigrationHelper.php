@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace YTassy\Tycms\CoreExts\Form\Helper;
 
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
-use YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\FormQuestionContext;
-use YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\FormQuestionTypeException;
-use YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\FormRendererMode;
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Question\FormQuestionContext;
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Question\FormQuestionTypeException;
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Question\FormRendererMode;
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\Runtime\FormRuntimeContext;
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\Runtime\FormRuntimeException;
 use YTassy\Tycms\CoreExts\Form\Models\FormDefinition;

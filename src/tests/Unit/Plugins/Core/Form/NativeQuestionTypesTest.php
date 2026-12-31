@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace YTassy\Tycms\Tests\Unit\Plugins\Core\Form;
 
 use PHPUnit\Framework\Attributes\Test;
-use YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\FormQuestionContext;
-use YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\FormQuestionTypeException;
-use YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\FormRendererMode;
-use YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\IFormQuestionType;
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Question\FormQuestionContext;
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Question\FormQuestionTypeException;
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Question\FormRendererMode;
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Question\IFormQuestionType;
 use YTassy\Tycms\CoreExts\Form\Question\FormQuestionCatalog;
 use YTassy\Tycms\CoreExts\Form\Question\FormQuestionTypeRegistry;
 use YTassy\Tycms\Tests\Support\FrameworkTestCase;

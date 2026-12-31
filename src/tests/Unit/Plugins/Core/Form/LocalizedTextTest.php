@@ -7,7 +7,7 @@ namespace YTassy\Tycms\Tests\Unit\Plugins\Core\Form;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use YTassy\Tycms\CoreExts\Form\Definition\LocalizedText;
-use YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\FormQuestionTypeException;
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Question\FormQuestionTypeException;
 
 final class LocalizedTextTest extends TestCase
 {

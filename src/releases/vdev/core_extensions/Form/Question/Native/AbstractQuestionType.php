@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace YTassy\Tycms\CoreExts\Form\Question\Native;
 
 use YTassy\Tycms\BaseApplicationItem;
-use YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\FormQuestionContext;
-use YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\FormQuestionTypeException;
-use YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\IFormQuestionType;
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Question\FormQuestionContext;
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Question\FormQuestionTypeException;
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Question\IFormQuestionType;
 
 /**
  * Base des types natifs de `plg_form`.

@@ -1,6 +1,6 @@
 <?php
 
-namespace YTassy\Tycms\CoreExts\Security\ExtensionApi\AnnotationsController;
+namespace YTassy\Tycms\CoreExts\Security\ExtensionApi\V1\AnnotationsController;
 
 use Attribute;
 

@@ -18,40 +18,67 @@ final class ExtensionApiBoundaryTest extends TestCase
         'YTassy\\Tycms\\WF\\BaseWF',
     ];
 
+    /** Classes PHP globales autorisées dans un contrat. */
+    private const PHP_IMPORTS = [
+        'Attribute',
+    ];
+
+    /** Namespaces d’implémentation qui ne doivent jamais entrer dans un contrat. */
+    private const IMPLEMENTATION_TYPES = [
+        'YTassy\\Tycms\\CoreExts\\Core\\Extension\\',
+        'YTassy\\Tycms\\CoreExts\\Core\\Helper\\',
+        'YTassy\\Tycms\\CoreExts\\Core\\Models\\',
+        'YTassy\\Tycms\\CoreExts\\Core\\Event\\',
+        'YTassy\\Tycms\\CoreExts\\Core\\JobQueue\\',
+        'YTassy\\Tycms\\CoreExts\\Core\\Notification\\',
+        'YTassy\\Tycms\\CoreExts\\Form\\Question\\',
+        'YTassy\\Tycms\\CoreExts\\Form\\Models\\',
+        'YTassy\\Tycms\\CoreExts\\Form\\Plugin',
+        'YTassy\\Tycms\\CoreExts\\Form\\Runtime\\',
+        'YTassy\\Tycms\\CoreExts\\Form\\Traits\\',
+        'YTassy\\Tycms\\CoreExts\\Form\\Helper\\',
+        'YTassy\\Tycms\\CoreExts\\Form\\Conditions\\',
+        'YTassy\\Tycms\\CoreExts\\Form\\Definition\\',
+        'YTassy\\Tycms\\CoreExts\\Security\\Helper\\',
+        'YTassy\\Tycms\\CoreExts\\Security\\Waf\\',
+    ];
+
     #[Test]
     public function contractsOnlyDependOnVersionedTypesAndTheDeclaredKernel(): void
     {
         $violations = [];
+        $directories = glob(APP_ROOT . '/releases/vdev/core_extensions/*/ExtensionApi/V1', GLOB_ONLYDIR) ?: [];
+        self::assertNotEmpty($directories, 'Aucun paquet d’API V1 à contrôler.');
 
-        foreach ($this->phpFiles(APP_ROOT . '/releases/vdev/core_extensions/Core/ExtensionApi/V1') as $file) {
-            $contents = (string) file_get_contents($file);
-            $relative = str_replace(APP_ROOT . '/', '', $file);
+        foreach ($directories as $directory) {
+            foreach ($this->phpFiles($directory) as $file) {
+                $contents = (string) file_get_contents($file);
+                $relative = str_replace(APP_ROOT . '/', '', $file);
 
-            foreach ([
-                'YTassy\\Tycms\\CoreExts\\Core\\Extension\\',
-                'YTassy\\Tycms\\CoreExts\\Core\\Helper\\',
-                'YTassy\\Tycms\\CoreExts\\Core\\Models\\',
-            ] as $implementation) {
-                if (str_contains($contents, $implementation)) {
-                    $violations[] = $relative . ' cite une implémentation Core.';
-                    break;
-                }
-            }
-
-            if (str_contains($contents, 'getSharedExtensionsClass')) {
-                $violations[] = $relative . ' utilise le localisateur concret.';
-            }
-
-            foreach ($this->topLevelImports($contents) as $import) {
-                if (str_starts_with($import, 'YTassy\\Tycms\\CoreExts\\Core\\ExtensionApi\\V1\\')) {
-                    continue;
+                foreach (self::IMPLEMENTATION_TYPES as $implementation) {
+                    if (str_contains($contents, $implementation)) {
+                        $violations[] = $relative . ' cite une implémentation interne.';
+                        break;
+                    }
                 }
 
-                if (in_array($import, self::KERNEL_TYPES, true)) {
-                    continue;
+                if (str_contains($contents, 'getSharedExtensionsClass')) {
+                    $violations[] = $relative . ' utilise le localisateur concret.';
                 }
 
-                $violations[] = $relative . ' importe ' . $import;
+                foreach ($this->topLevelImports($contents) as $import) {
+                    if (str_starts_with($import, 'YTassy\\Tycms\\CoreExts\\')
+                        && str_contains($import, '\\ExtensionApi\\V1\\')) {
+                        continue;
+                    }
+
+                    if (in_array($import, self::KERNEL_TYPES, true)
+                        || in_array($import, self::PHP_IMPORTS, true)) {
+                        continue;
+                    }
+
+                    $violations[] = $relative . ' importe ' . $import;
+                }
             }
         }
 

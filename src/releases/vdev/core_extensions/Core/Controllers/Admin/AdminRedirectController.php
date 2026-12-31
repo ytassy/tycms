@@ -8,7 +8,7 @@ use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\Permissions;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\AnnotationsController\Acl;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseController;
 use YTassy\Tycms\CoreExts\Core\WF\TraitWF;
-use YTassy\Tycms\CoreExts\Security\ExtensionApi\AnnotationsController\SecurityDoNotCheckPatterns;
+use YTassy\Tycms\CoreExts\Security\ExtensionApi\V1\AnnotationsController\SecurityDoNotCheckPatterns;
 use YTassy\Tycms\Request\RequestMethod;
 use YTassy\Tycms\Response\ApiResponse;
 use YTassy\Tycms\Routing\Annotation\Doc\Controller;

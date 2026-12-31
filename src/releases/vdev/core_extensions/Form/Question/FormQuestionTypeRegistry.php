@@ -5,9 +5,10 @@ declare(strict_types=1);
 namespace YTassy\Tycms\CoreExts\Form\Question;
 
 use YTassy\Tycms\BaseApplicationItem;
-use YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\FormQuestionTypeDefinition;
-use YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\IFormQuestionType;
-use YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\IFormQuestionTypeProvider;
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Question\FormQuestionTypeDefinition;
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Question\FormQuestionTypes;
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Question\IFormQuestionType;
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Question\IFormQuestionTypeProvider;
 use YTassy\Tycms\Exceptions\TechException;
 
 /**
@@ -18,7 +19,7 @@ use YTassy\Tycms\Exceptions\TechException;
  * métier pendant l'enregistrement. Un handler n'est instancié qu'à la première
  * utilisation.
  */
-final class FormQuestionTypeRegistry extends BaseApplicationItem
+final class FormQuestionTypeRegistry extends BaseApplicationItem implements FormQuestionTypes
 {
     /** Un identifiant qualifié : au moins deux segments, minuscules et tirets. */
     private const TYPE_ID_PATTERN = '/\A[a-z][a-z0-9_-]*(\.[a-z][a-z0-9_-]*)+\z/';

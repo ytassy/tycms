@@ -2,9 +2,7 @@
 
 declare(strict_types=1);
 
-namespace YTassy\Tycms\CoreExts\Form\ExtensionApi\Question;
-
-use YTassy\Tycms\CoreExts\Form\Question\FormQuestionTypeRegistry;
+namespace YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Question;
 
 /**
  * Fournisseur de types de question.
@@ -15,5 +13,5 @@ use YTassy\Tycms\CoreExts\Form\Question\FormQuestionTypeRegistry;
  */
 interface IFormQuestionTypeProvider
 {
-    public function formOnRegisterQuestionTypes(FormQuestionTypeRegistry $registry): void;
+    public function formOnRegisterQuestionTypes(FormQuestionTypes $registry): void;
 }

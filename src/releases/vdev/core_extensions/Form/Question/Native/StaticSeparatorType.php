@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Form\Question\Native;
 
-use YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\FormQuestionTypeException;
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Question\FormQuestionTypeException;
 
 /**
  * Séparateur horizontal.

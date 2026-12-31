@@ -6,8 +6,8 @@ namespace YTassy\Tycms\CoreExts\Form\Question\Native;
 
 use YTassy\Tycms\CoreExts\Form\Definition\FormTextLimits;
 use YTassy\Tycms\CoreExts\Form\Definition\LocalizedText;
-use YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\FormQuestionContext;
-use YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\FormQuestionTypeException;
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Question\FormQuestionContext;
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Question\FormQuestionTypeException;
 
 /**
  * Base des questions à options.

@@ -181,7 +181,7 @@ valeurs.
 
 Un contrôleur ou une action peut être exempté des motifs avec l’attribut
 `#[SecurityDoNotCheckPatterns]` de
-`Security\ExtensionApi\AnnotationsController\SecurityDoNotCheckPatterns`.
+`Security\ExtensionApi\V1\AnnotationsController\SecurityDoNotCheckPatterns`.
 Placé sur la classe, il couvre toutes ses actions ; placé sur une méthode, il
 ne couvre que cette action. L’exemption vaut pour tous les appelants de la
 route et ne désactive jamais les ACL, le CSRF ou la validation métier. La

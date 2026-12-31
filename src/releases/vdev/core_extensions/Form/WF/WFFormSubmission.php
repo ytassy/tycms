@@ -13,7 +13,7 @@ use YTassy\Tycms\CoreExts\Core\Captcha\PowCaptchaProvider;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Captcha\CaptchaException;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Captcha\ICaptchaProvider;
 use YTassy\Tycms\CoreExts\Form\Definition\LocalizedText;
-use YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\FormRendererMode;
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Question\FormRendererMode;
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\Runtime\FormCaptchaContext;
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\Runtime\FormRuntimeContext;
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\Runtime\FormRuntimeException;

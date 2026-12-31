@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace YTassy\Tycms\Tests\Unit\Plugins\Core\Form;
 
 use PHPUnit\Framework\Attributes\Test;
-use YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\FormRendererMode;
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Question\FormRendererMode;
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\Runtime\FormRuntimeContext;
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\Runtime\FormRuntimeEngine;
 use YTassy\Tycms\CoreExts\Form\Question\FormQuestionCatalog;

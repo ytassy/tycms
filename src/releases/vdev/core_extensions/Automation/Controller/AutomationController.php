@@ -7,7 +7,7 @@ namespace YTassy\Tycms\CoreExts\Automation\Controller;
 use YTassy\Tycms\CoreExts\Automation\Runtime\AutomationValueJson;
 use YTassy\Tycms\CoreExts\Automation\Traits\TraitAutomationWF;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseController;
-use YTassy\Tycms\CoreExts\Security\ExtensionApi\AnnotationsController\SecurityDoNotCheckPatterns;
+use YTassy\Tycms\CoreExts\Security\ExtensionApi\V1\AnnotationsController\SecurityDoNotCheckPatterns;
 use YTassy\Tycms\Request\RequestMethod;
 use YTassy\Tycms\Response\ApiResponse;
 use YTassy\Tycms\Response\ExceptionResponse;

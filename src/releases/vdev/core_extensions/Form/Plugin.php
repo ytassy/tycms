@@ -21,7 +21,7 @@ use YTassy\Tycms\CoreExts\Form\Controller\FormSubmissionController;
 use YTassy\Tycms\CoreExts\Form\Definition\FormVersionContentDefaults;
 use YTassy\Tycms\CoreExts\Form\Definition\FormVersionContentProjector;
 use YTassy\Tycms\CoreExts\Form\Definition\FormVersionContentValidator;
-use YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\IFormQuestionTypeProvider;
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Question\IFormQuestionTypeProvider;
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\Runtime\FormPublicRuntime;
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\Runtime\FormResponseService;
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\Runtime\FormRuntimeEngine;

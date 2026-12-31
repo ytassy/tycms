@@ -37,6 +37,9 @@ leur propre namespace sans importation.
 
 ## Chiffres clés
 
+L’inventaire des sections suivantes décrit l’état initial, avant les migrations
+vers `V1` ; l’état courant du lot est résumé au §5.1.
+
 - **96 types** dans les quatre `ExtensionApi` : 62 Core, 17 Form, 16 Automation,
   1 Security. On compte 18 interfaces, 68 classes (dont 21 classes
   `readonly`), 7 énumérations et 3 traits.
@@ -371,16 +374,19 @@ Sont en place : le paquet `core_extensions/Core/ExtensionApi/V1`, la liaison
 `Application::bindExtensionService()`, la façade `CoreExtensionServices`, les
 interfaces et DTO des sept domaines, `TraitExtensionServices`, les bases
 `BaseHelper` et `BaseWF`, la migration des helpers, workflows et composants de
-page LMS, ainsi que les tests de résolution, de dépendance et d’absence
-d’accès concrets dans LMS.
+page LMS, l’attribut WAF dans `Security/ExtensionApi/V1` et les contrats de
+questions Form dans `Form/ExtensionApi/V1/Question` avec l’interface de registre
+`FormQuestionTypes`. Les tests de résolution, de frontière et d’absence
+d’accès concrets couvrent ces paquets.
 
-Ne sont pas encore déplacés ou fournis : les 96 contrats historiques non versionnés restent
-dans `CoreExts\*\ExtensionApi` (hors `V1`) ; `BaseController`, `BaseView`,
-`BaseOrmObject`, `RiaView`, `PageComponent`, les autres bases et les contrats
-de page restent historiques ; les classes internes de Core continuent
-d’utiliser `TraitCoreSharedHelpers`. La suite consiste à étendre la façade aux
-autres domaines, à déplacer les contrats par famille et à séparer les bases
-publiques et internes.
+L’inventaire initial comptait 96 contrats ; il en reste 87 dans les namespaces
+historiques non versionnés (`62` Core, `9` Form, `16` Automation). Ne sont pas
+encore déplacés ou fournis : `BaseController`, `BaseView`, `BaseOrmObject`,
+`RiaView`, `PageComponent`, les autres bases et les contrats de page ; les
+services runtime de Form et l’API Automation restent dans l’ancien namespace.
+Les classes internes de Core continuent d’utiliser `TraitCoreSharedHelpers`. La
+suite consiste à migrer les services runtime de Form, l’API Automation, puis
+les bases publiques et les contrats historiques restants.
 
 ## Annexe A : contrats déclarés
 

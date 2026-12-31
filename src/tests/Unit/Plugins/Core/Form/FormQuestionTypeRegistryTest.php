@@ -5,8 +5,9 @@ declare(strict_types=1);
 namespace YTassy\Tycms\Tests\Unit\Plugins\Core\Form;
 
 use PHPUnit\Framework\Attributes\Test;
-use YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\FormQuestionTypeDefinition;
-use YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\FormQuestionContext;
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Question\FormQuestionTypeDefinition;
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Question\FormQuestionContext;
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Question\FormQuestionTypes;
 use YTassy\Tycms\CoreExts\Form\Question\FormQuestionCatalog;
 use YTassy\Tycms\CoreExts\Form\Question\FormQuestionTypeRegistry;
 use YTassy\Tycms\CoreExts\Form\Question\Native\TextQuestionType;
@@ -47,10 +48,10 @@ final class FormQuestionTypeRegistryTest extends FrameworkTestCase
 
         foreach (['form.question.text', 'invalid', 'Form.Question.Text', 'form..text'] as $index => $identifier) {
             try {
-                $registry->registerProvider('plg_form', new class($identifier) implements \YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\IFormQuestionTypeProvider {
+                $registry->registerProvider('plg_form', new class($identifier) implements \YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Question\IFormQuestionTypeProvider {
                     public function __construct(private readonly string $identifier) {}
 
-                    public function formOnRegisterQuestionTypes(FormQuestionTypeRegistry $registry): void
+                    public function formOnRegisterQuestionTypes(FormQuestionTypes $registry): void
                     {
                         $registry->register(new FormQuestionTypeDefinition(
                             id: $this->identifier,
@@ -73,8 +74,8 @@ final class FormQuestionTypeRegistryTest extends FrameworkTestCase
         $registry = new FormQuestionTypeRegistry($this->createApplication());
 
         $this->expectException(\YTassy\Tycms\Exceptions\TechException::class);
-        $registry->registerProvider('plg_form', new class implements \YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\IFormQuestionTypeProvider {
-            public function formOnRegisterQuestionTypes(FormQuestionTypeRegistry $registry): void
+        $registry->registerProvider('plg_form', new class implements \YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Question\IFormQuestionTypeProvider {
+            public function formOnRegisterQuestionTypes(FormQuestionTypes $registry): void
             {
                 $registry->register(new FormQuestionTypeDefinition(
                     id: 'form.question.absent',
@@ -101,16 +102,16 @@ final class FormQuestionTypeRegistryTest extends FrameworkTestCase
     public function contextRejectsAnEmptyLocale(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        new FormQuestionContext(['id' => 'q'], [], \YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\FormRendererMode::CREATE, '');
+        new FormQuestionContext(['id' => 'q'], [], \YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Question\FormRendererMode::CREATE, '');
     }
 
     #[Test]
     public function rendererModeOnlyAcceptsKnownValues(): void
     {
-        self::assertNull(\YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\FormRendererMode::tryFrom('write'));
+        self::assertNull(\YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Question\FormRendererMode::tryFrom('write'));
         self::assertSame(
-            \YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\FormRendererMode::PREVIEW,
-            \YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\FormRendererMode::tryFrom('preview'),
+            \YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Question\FormRendererMode::PREVIEW,
+            \YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Question\FormRendererMode::tryFrom('preview'),
         );
     }
 

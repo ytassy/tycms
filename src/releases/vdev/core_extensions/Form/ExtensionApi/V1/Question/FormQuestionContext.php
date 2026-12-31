@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace YTassy\Tycms\CoreExts\Form\ExtensionApi\Question;
+namespace YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Question;
 
 /**
  * Contexte d'exécution d'un type de question.

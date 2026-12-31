@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Form\Definition;
 
-use YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\FormQuestionContext;
-use YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\FormRendererMode;
-use YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\FormContentFormat;
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Question\FormQuestionContext;
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Question\FormRendererMode;
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Question\FormContentFormat;
 use YTassy\Tycms\CoreExts\Form\Question\FormQuestionTypeRegistry;
 use YTassy\Tycms\Lib\HtmlSanitizer\HtmlSanitizer;
 

@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace YTassy\Tycms\CoreExts\Form\ExtensionApi\Runtime;
 
 use YTassy\Tycms\CoreExts\Form\Conditions\FormRuleActionExecutor;
-use YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\FormQuestionContext;
-use YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\FormQuestionTypeException;
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Question\FormQuestionContext;
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Question\FormQuestionTypeException;
 use YTassy\Tycms\CoreExts\Form\Question\FormQuestionTypeRegistry;
 
 /**

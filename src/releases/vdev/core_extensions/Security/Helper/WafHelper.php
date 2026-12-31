@@ -4,7 +4,7 @@ namespace YTassy\Tycms\CoreExts\Security\Helper;
 
 use ReflectionClass;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
-use YTassy\Tycms\CoreExts\Security\ExtensionApi\AnnotationsController\SecurityDoNotCheckPatterns;
+use YTassy\Tycms\CoreExts\Security\ExtensionApi\V1\AnnotationsController\SecurityDoNotCheckPatterns;
 use YTassy\Tycms\CoreExts\Security\Traits\TraitSecurityHelpers;
 use YTassy\Tycms\CoreExts\Security\Waf\BlockedResponse;
 use YTassy\Tycms\CoreExts\Security\Waf\PatternScanner;

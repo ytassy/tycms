@@ -14,7 +14,7 @@ use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\Permissions;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\AnnotationsController\Acl;
 use YTassy\Tycms\CoreExts\Core\WF\TraitWF;
 use YTassy\Tycms\Response\ApiResponse;
-use YTassy\Tycms\CoreExts\Security\ExtensionApi\AnnotationsController\SecurityDoNotCheckPatterns;
+use YTassy\Tycms\CoreExts\Security\ExtensionApi\V1\AnnotationsController\SecurityDoNotCheckPatterns;
 
 #[Controller(name: "administrator_api_", isApi: true, path: "administrator/api/ext")]
 class AdminExtensionsController extends BaseController

@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Form\Question;
 
-use YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\FormContentFormat;
-use YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\FormNodeKind;
-use YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\FormQuestionTypeDefinition;
-use YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\IFormQuestionTypeProvider;
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Question\FormContentFormat;
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Question\FormNodeKind;
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Question\FormQuestionTypeDefinition;
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Question\FormQuestionTypes;
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Question\IFormQuestionTypeProvider;
 use YTassy\Tycms\CoreExts\Form\Question\Native\CaptchaTechnicalType;
 use YTassy\Tycms\CoreExts\Form\Question\Native\CheckboxQuestionType;
 use YTassy\Tycms\CoreExts\Form\Question\Native\ColorQuestionType;
@@ -61,7 +62,7 @@ final class FormQuestionCatalog implements IFormQuestionTypeProvider
     /**
      * Enregistre les types natifs comme n'importe quel fournisseur.
      */
-    public function formOnRegisterQuestionTypes(FormQuestionTypeRegistry $registry): void
+    public function formOnRegisterQuestionTypes(FormQuestionTypes $registry): void
     {
         foreach (self::definitions() as $definition) {
             $registry->register($definition);

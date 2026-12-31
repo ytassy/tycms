@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Form\ExtensionApi\Runtime;
 
-use YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\FormRendererMode;
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Question\FormRendererMode;
 
 /**
  * Contexte fiable d'une normalisation de réponses.

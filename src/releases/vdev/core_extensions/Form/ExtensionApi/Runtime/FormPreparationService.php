@@ -7,7 +7,7 @@ namespace YTassy\Tycms\CoreExts\Form\ExtensionApi\Runtime;
 use YTassy\Tycms\CoreExts\Automation\Runtime\AutomationTransientRunner;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
 use YTassy\Tycms\CoreExts\Form\Definition\FormTextLimits;
-use YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\FormContentFormat;
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Question\FormContentFormat;
 use YTassy\Tycms\CoreExts\Form\Plugin;
 use YTassy\Tycms\Lib\HtmlSanitizer\HtmlSanitizer;
 

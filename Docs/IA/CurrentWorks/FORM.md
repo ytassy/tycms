@@ -251,11 +251,13 @@ core_extensions/Form/
   PageComponents/
     UserForm.php
   ExtensionApi/
-    Question/
-      IFormQuestionTypeProvider.php
-      IFormQuestionType.php
-      FormQuestionTypeDefinition.php
-      FormQuestionContext.php
+    V1/
+      Question/
+        IFormQuestionTypeProvider.php
+        IFormQuestionType.php
+        FormQuestionTypes.php
+        FormQuestionTypeDefinition.php
+        FormQuestionContext.php
     Runtime/
       FormPublicRuntime.php
       FormRuntimeEngine.php
@@ -1598,7 +1600,7 @@ L’interface de fournisseur expose :
 
 ```php
 public function formOnRegisterQuestionTypes(
-    FormQuestionTypeRegistry $registry
+    FormQuestionTypes $registry
 ): void;
 ```
 

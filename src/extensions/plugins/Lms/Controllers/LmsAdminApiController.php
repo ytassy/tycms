@@ -6,7 +6,7 @@ namespace YTassy\Tycms\Plugins\Lms\Controllers;
 
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\AnnotationsController\Acl;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseController;
-use YTassy\Tycms\CoreExts\Security\ExtensionApi\AnnotationsController\SecurityDoNotCheckPatterns;
+use YTassy\Tycms\CoreExts\Security\ExtensionApi\V1\AnnotationsController\SecurityDoNotCheckPatterns;
 use YTassy\Tycms\Plugins\Lms\Permissions;
 use YTassy\Tycms\Plugins\Lms\WF\TraitLmsWF;
 use YTassy\Tycms\Request\RequestMethod;

@@ -11,7 +11,7 @@ use YTassy\Tycms\CoreExts\Security\Configuration;
 use YTassy\Tycms\CoreExts\Security\Plugin;
 use YTassy\Tycms\CoreExts\Security\Helper\SecurityPolicyHelper;
 use YTassy\Tycms\CoreExts\Security\Helper\WafHelper;
-use YTassy\Tycms\CoreExts\Security\ExtensionApi\AnnotationsController\SecurityDoNotCheckPatterns;
+use YTassy\Tycms\CoreExts\Security\ExtensionApi\V1\AnnotationsController\SecurityDoNotCheckPatterns;
 use YTassy\Tycms\Request\Request;
 use YTassy\Tycms\Request\RequestMethod;
 use YTassy\Tycms\Routing\Router;

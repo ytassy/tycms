@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace YTassy\Tycms\CoreExts\Form\Conditions;
 
 use YTassy\Tycms\CoreExts\Form\Definition\FormVersionContentIndex;
-use YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\FormNodeKind;
-use YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\FormQuestionContext;
-use YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\FormQuestionTypeException;
-use YTassy\Tycms\CoreExts\Form\ExtensionApi\Question\FormRendererMode;
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Question\FormNodeKind;
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Question\FormQuestionContext;
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Question\FormQuestionTypeException;
+use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Question\FormRendererMode;
 use YTassy\Tycms\CoreExts\Form\Question\FormQuestionTypeRegistry;
 use YTassy\Tycms\CoreExts\Form\Runtime\FormValidationResult;
 

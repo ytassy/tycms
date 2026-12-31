@@ -192,7 +192,9 @@ Chaque extension possède son API publique. Pour Core, le paquet
 `YTassy\Tycms\CoreExts\Core\ExtensionApi\V1`, porte la surface versionnée. Les
 contrats ne doivent dépendre ni des helpers, ni des modèles ORM, ni d’une
 classe d’implémentation de Core ; un test d’architecture du dépôt contrôle
-cette règle.
+cette règle. Security et Form suivent le même principe : l’attribut WAF et les
+contrats de questions vivent dans leur `ExtensionApi/V1` respectif. Les
+services runtime de Form et l’API Automation restent à migrer.
 
 Le lot pilote expose les helpers et workflows par `BaseHelper` et `BaseWF`
 versionnés. Une classe qui étend `BaseApplicationItem` peut aussi composer
@@ -904,13 +906,14 @@ libellés indispensables. La projection localisée ne transporte que les donnée
 présentation, jamais une définition de confiance.
 
 Une extension déclare ses types de question en implémentant
-`Form\ExtensionApi\Question\IFormQuestionTypeProvider`. `plg_form` appelle ce
+`Form\ExtensionApi\V1\Question\IFormQuestionTypeProvider`. `plg_form` appelle ce
 fournisseur pendant `onAfterLoadExtensions`, avant les routes, et associe chaque
-type à l'identifiant réel de l'extension. Le type décrit un identifiant qualifié,
-son kind, son handler et ses capacités ; le handler implémente
-`Form\ExtensionApi\Question\IFormQuestionType` et ne lit ni la requête HTTP ni une
-ACL. Une extension qui peut fonctionner sans `plg_form` vérifie sa présence avant
-de charger la classe du fournisseur.
+type à l'identifiant réel de l'extension. Le fournisseur reçoit l’interface de
+registre `Form\ExtensionApi\V1\Question\FormQuestionTypes`. Le type décrit un
+identifiant qualifié, son kind, son handler et ses capacités ; le handler
+implémente `Form\ExtensionApi\V1\Question\IFormQuestionType` et ne lit ni la
+requête HTTP ni une ACL. Une extension qui peut fonctionner sans `plg_form`
+vérifie sa présence avant de charger la classe du fournisseur.
 
 Le moteur Automation fournit aussi `AutomationTransientRunner`, une exécution
 sans run/outbox réservée aux actions pures ou de lecture. `plg_form` l'utilise
@@ -1033,7 +1036,7 @@ refusés. L'écran **Conditions** de l'éditeur permet d'écrire les règles
 SI / ALORS et affiche les erreurs du validateur de publication.
 
 Les extensions déclarent leurs types de question via
-`Form\ExtensionApi\Question\IFormQuestionTypeProvider` et leurs composants Vue
+`Form\ExtensionApi\V1\Question\IFormQuestionTypeProvider` et leurs composants Vue
 via `registerUserFormQuestionComponents`, `resolveUserFormQuestionComponent` et
 `registerUserFormRuntimeComponent` de `@tycms/api`. Ces registres sont distincts
 de `registerFormFieldComponent`. Les conditions et les options dynamiques ne
