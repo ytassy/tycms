@@ -7,6 +7,7 @@ namespace YTassy\Tycms\Tests\Unit\Plugins\Core\Automation;
 use PHPUnit\Framework\Attributes\Test;
 use YTassy\Tycms\CoreExts\Automation\ExtensionApiAdapter\V1\AutomationActionRegistry;
 use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\IAutomationAction;
+use YTassy\Tycms\CoreExts\Automation\Language\LanguageVersion;
 use YTassy\Tycms\CoreExts\Core\Automation\CoreAutomationActions;
 use YTassy\Tycms\CoreExts\Core\Plugin;
 use YTassy\Tycms\Tests\Support\FrameworkTestCase;
@@ -183,5 +184,18 @@ final class CoreAutomationActionsTest extends FrameworkTestCase
         self::assertSame('plg_core', $registry->ownerOf('core::getUser'));
 
         self::assertCount(66, $registry->all());
+    }
+
+    #[Test]
+    public function v1OnlyExposesTheThreeLegacyCoreActions(): void
+    {
+        $app = $this->createApplication();
+        $registry = new AutomationActionRegistry($app, LanguageVersion::V1);
+        $registry->registerProvider('plg_core', new Plugin($app));
+
+        $ids = array_keys($registry->all());
+        sort($ids);
+
+        self::assertSame(['core::getUser', 'core::listMedia', 'core::sendMail'], $ids);
     }
 }

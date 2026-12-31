@@ -301,7 +301,9 @@ avec `{ longRequest: true }` pour une opération lourde (téléversement, mise �
 jour, migration), ou une valeur propre via `{ timeout }`. `{ silent: true }`
 supprime la modale commune d'un appel d'arrière-plan qui présente son propre
 message. Un serveur injoignable ou un délai dépassé affiche désormais un message
-au lieu de rester muet.
+au lieu de rester muet. Une réponse HTML inattendue sur une route API
+(redirection, page d'erreur) est rejetée et signalée, jamais traitée comme un
+succès.
 
 Le client sérialise les objets imbriqués des paramètres en JSON et modifie
 l'objet de paramètres fourni. Construire un payload neuf, par exemple

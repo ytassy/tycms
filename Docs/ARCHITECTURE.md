@@ -616,6 +616,11 @@ externes authentifiés autrement peuvent être exemptés explicitement par
 `#[Controller(..., withoutCsrf: true)]`, après vérification de leur mécanisme
 d'authentification. Cette option s'applique à toutes les routes du contrôleur.
 
+Une exception technique non convertie en `ExceptionResponse` est journalisée
+par le runner. Pour une route API, elle produit une réponse JSON HTTP 500
+générique, jamais une page HTML : le client Vue peut ainsi présenter l'échec et
+ne pas le confondre avec une réponse métier.
+
 Une route `GET` peut lire ou écrire en base dans ce projet. Elle n'est pas
 soumise au contrôle CSRF automatique décrit ci-dessus : si elle change un état
 protégé, son WF doit vérifier l'autorisation et la preuve propre à cette action

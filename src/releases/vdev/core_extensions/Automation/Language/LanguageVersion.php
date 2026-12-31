@@ -8,12 +8,13 @@ namespace YTassy\Tycms\CoreExts\Automation\Language;
 final class LanguageVersion
 {
     public const V1 = 1;
-    public const CURRENT = self::V1;
+    public const V2 = 2;
+    public const CURRENT = self::V2;
 
     /** @return list<int> */
     public static function supported(): array
     {
-        return [self::V1];
+        return [self::V1, self::V2];
     }
 
     public static function isSupported(int $version): bool

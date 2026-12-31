@@ -6,6 +6,7 @@ namespace YTassy\Tycms\CoreExts\Core\Automation;
 
 use YTassy\Tycms\CoreExts\Automation\Language\Action\AutomationActionDefinition;
 use YTassy\Tycms\CoreExts\Automation\Language\Action\AutomationParameterDefinition;
+use YTassy\Tycms\CoreExts\Automation\Language\LanguageVersion;
 use YTassy\Tycms\CoreExts\Automation\Language\Registry\FunctionEffect;
 use YTassy\Tycms\CoreExts\Automation\Permissions as AutomationPermissions;
 use YTassy\Tycms\CoreExts\Core\Automation\Actions\AddRoleAction;
@@ -64,6 +65,32 @@ use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\Permissions as CorePermissions;
 /** Actions Core exposées au langage de scénarios. */
 final class CoreAutomationActions
 {
+    /** Actions Core conservées dans la version V1 du langage. */
+    public const V1_ACTION_IDS = ['core::getUser', 'core::sendMail', 'core::listMedia'];
+
+    /** @return list<AutomationActionDefinition> */
+    public static function definitionsForLanguage(int $languageVersion): array
+    {
+        $definitions = self::definitions();
+
+        if ($languageVersion === LanguageVersion::V2) {
+            return $definitions;
+        }
+
+        if ($languageVersion !== LanguageVersion::V1) {
+            return [];
+        }
+
+        return array_values(array_filter(
+            $definitions,
+            static fn (AutomationActionDefinition $definition): bool => in_array(
+                $definition->id,
+                self::V1_ACTION_IDS,
+                true,
+            ),
+        ));
+    }
+
     /** @return list<AutomationActionDefinition> */
     public static function definitions(): array
     {

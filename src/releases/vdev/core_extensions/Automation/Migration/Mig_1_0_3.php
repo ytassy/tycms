@@ -13,7 +13,7 @@ use YTassy\Tycms\Extensions\BaseMigrationVersion;
  * Les anciennes colonnes de schéma et de grammaire n’étaient que des
  * métadonnées internes jamais relues. La version du langage les remplace :
  * elle sélectionne le parser, le validateur, l’interpréteur et le catalogue
- * d’actions. Les versions existantes sont en V1.
+ * d’actions. Les scénarios existants sont repris en V2, la version courante.
  */
 final class Mig_1_0_3 extends BaseMigrationVersion
 {
@@ -23,9 +23,14 @@ final class Mig_1_0_3 extends BaseMigrationVersion
         if (!$this->columnExists('language_version')) {
             $this->db->execute(
                 'ALTER TABLE `automation_versions`
-                 ADD COLUMN `language_version` int unsigned NOT NULL DEFAULT 1 AFTER `ast`',
+                 ADD COLUMN `language_version` int unsigned NOT NULL DEFAULT 2 AFTER `ast`',
             );
         }
+
+        // Les scénarios créés avant l'introduction du versionnement sont en V2.
+        $this->db->execute(
+            'UPDATE `automation_versions` SET `language_version` = 2 WHERE `language_version` < 2',
+        );
 
         foreach (['schema_version', 'grammar_version'] as $column) {
             if ($this->columnExists($column)) {

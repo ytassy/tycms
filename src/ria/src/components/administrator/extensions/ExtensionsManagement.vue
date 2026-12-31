@@ -215,7 +215,15 @@ export default {
 			try {
 				const result = await this.store.runMigrations(extension.name)
 
-				if (result?.pending_migrations?.length) {
+				// Le store renvoie null si une exécution est déjà en cours : ce n'est pas un succès.
+				if (result === null) return
+
+				if (!Array.isArray(result?.pending_migrations)) {
+					this.showModaleError('L’état des migrations n’a pas pu être confirmé. Rechargez la liste.')
+					return
+				}
+
+				if (result.pending_migrations.length) {
 					this.showModaleWarning('Certaines migrations restent en attente. Consultez le détail dans la liste.')
 				} else {
 					this.showModaleSuccess('Migrations exécutées.')

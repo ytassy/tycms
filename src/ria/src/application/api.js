@@ -116,6 +116,23 @@ export default {
 						return data?.error == true || data?.is_message == true;
 					}
 
+					// Une page HTML sur une route API signale une redirection ou une erreur
+					// technique non structurée : ne jamais la considérer comme un succès.
+					let reportUnexpectedHtml = (response) => {
+						if (fileResponseExptected) return false
+
+						let contentType = response?.headers?.['content-type']
+
+						if (typeof contentType !== 'string' || !contentType.toLowerCase().includes('text/html')) return false
+
+						let message = 'La session a peut-être expiré ou le serveur a renvoyé une page inattendue. Rechargez la page.'
+						nextApiUiError()
+						appStore.showModaleError(message)
+						reject(new Error(message))
+
+						return true
+					}
+
 					let processMessageOrErrorResponse = (data) => {
 						// handle error
 						nextApiUiError();
@@ -144,6 +161,9 @@ export default {
 							appStore.showModaleError(message)
 						} else if (!error?.response || error?.code === 'ECONNABORTED') {
 							appStore.showModaleError('Le serveur ne répond pas. Vérifiez la connexion puis rechargez la page.')
+						} else {
+							// Une réponse d'erreur non structurée ne doit pas laisser l'action muette.
+							appStore.showModaleError('La requête a échoué. Réessayez ou consultez les journaux.')
 						}
 					}
 
@@ -154,7 +174,8 @@ export default {
 						...(options.signal ? { signal: options.signal } : {}),
 					})
 						.then(function (response) {
-							
+							if (reportUnexpectedHtml(response)) return
+
 							if (isMessageOrErrorResponse(response.data))
 							{
 								processMessageOrErrorResponse(response.data)
@@ -205,6 +226,8 @@ export default {
 
 					if (method == 'post') axios.post(url, formData, postRequestOptions)
 						.then(function (response) {
+							if (reportUnexpectedHtml(response)) return
+
 							if (isMessageOrErrorResponse(response.data))
 							{
 								if (!silent) processMessageOrErrorResponse(response.data)

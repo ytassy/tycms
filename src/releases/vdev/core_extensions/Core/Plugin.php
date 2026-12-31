@@ -120,7 +120,6 @@ use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationTriggers;
 use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\IAutomationProvider;
 use YTassy\Tycms\CoreExts\Automation\Language\Action\AutomationLanguageActions;
 use YTassy\Tycms\CoreExts\Automation\Language\Action\IAutomationLanguageProvider;
-use YTassy\Tycms\CoreExts\Automation\Language\LanguageVersion;
 use YTassy\Tycms\CoreExts\Core\Automation\CoreAutomationActions;
 use YTassy\Tycms\CoreExts\Core\Automation\CoreAutomationTriggers;
 use YTassy\Tycms\Response\ExceptionResponse;
@@ -167,13 +166,9 @@ class Plugin extends BasePlugin implements IExtensionEvents, IEmailTemplateProvi
 
     public function coreOnRegisterLanguageActions(int $languageVersion, AutomationLanguageActions $actions): void
     {
-        if ($languageVersion !== LanguageVersion::V1) {
-            return;
-        }
-
         // Toutes les actions sont déclarées explicitement : une seule façon de
         // faire, et un test vérifie que le catalogue correspond au registre.
-        foreach (CoreAutomationActions::definitions() as $definition) {
+        foreach (CoreAutomationActions::definitionsForLanguage($languageVersion) as $definition) {
             $actions->register($definition);
         }
     }

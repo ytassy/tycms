@@ -14,16 +14,18 @@ use YTassy\Tycms\CoreExts\Automation\Language\UnsupportedLanguageVersionExceptio
 final class LanguageRegistryTest extends TestCase
 {
     #[Test]
-    public function v1SelectsTheCurrentCatalogAndCompiler(): void
+    public function v1AndV2SelectTheCurrentCatalogAndCompiler(): void
     {
         $registry = new LanguageRegistry();
 
-        self::assertInstanceOf(BuiltinFunctionCatalog::class, $registry->builtins(LanguageVersion::V1));
-        self::assertTrue(
-            $registry->compiler(LanguageVersion::V1)
-                ->compile("function main() {\n    return null;\n}")
-                ->isSuccessful(),
-        );
+        foreach ([LanguageVersion::V1, LanguageVersion::V2] as $version) {
+            self::assertInstanceOf(BuiltinFunctionCatalog::class, $registry->builtins($version));
+            self::assertTrue(
+                $registry->compiler($version)
+                    ->compile("function main() {\n    return null;\n}")
+                    ->isSuccessful(),
+            );
+        }
     }
 
     #[Test]
@@ -31,7 +33,16 @@ final class LanguageRegistryTest extends TestCase
     {
         $this->expectException(UnsupportedLanguageVersionException::class);
 
-        (new LanguageRegistry())->compiler(LanguageVersion::V1 + 1);
+        (new LanguageRegistry())->compiler(LanguageVersion::V2 + 1);
+    }
+
+    #[Test]
+    public function supportedVersionsAreV1AndV2(): void
+    {
+        self::assertSame([LanguageVersion::V1, LanguageVersion::V2], LanguageVersion::supported());
+        self::assertSame(LanguageVersion::V2, LanguageVersion::CURRENT);
+        self::assertTrue(LanguageVersion::isDeprecated(LanguageVersion::V1));
+        self::assertFalse(LanguageVersion::isDeprecated(LanguageVersion::V2));
     }
 
     #[Test]

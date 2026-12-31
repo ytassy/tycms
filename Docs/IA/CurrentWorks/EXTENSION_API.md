@@ -396,6 +396,9 @@ d’action (`BaseAutomationAction`, `ActionArguments`, `AutomationActionExceptio
 et migration des providers, handlers et services publics consommés par Core/Form.
 Aucun adapter n’est importé par une autre extension ; un test d’architecture le
 vérifie, et les handlers d’action Core/Form n’importent que l’API publique.
+Le langage courant est V2 ; V1 reste supportée et dépréciée, avec seulement
+`core::getUser`, `core::sendMail` et `core::listMedia`. La migration `1.0.3`
+place les scénarios existants en V2.
 
 L’inventaire initial comptait 96 contrats ; il en reste 62 dans les namespaces
 historiques non versionnés, tous dans Core. Ne sont pas encore déplacés ou

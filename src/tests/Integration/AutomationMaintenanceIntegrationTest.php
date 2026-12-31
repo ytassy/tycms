@@ -190,7 +190,7 @@ final class AutomationMaintenanceIntegrationTest extends TestCase
             'INSERT INTO automation_versions
                 (scenario_id, version_number, status, compile_status, source, source_hash,
                  ast, language_version, diagnostics, created_by, created, published_by, published_at)
-             VALUES (%, 1, \'published\', \'ok\', %, %, NULL, 1, NULL, 1, current_timestamp(), 1, current_timestamp())',
+             VALUES (%, 1, \'published\', \'ok\', %, %, NULL, 2, NULL, 1, current_timestamp(), 1, current_timestamp())',
             [$scenarioId, $source, hash('sha256', $source)],
         );
         $versionId = $this->db->getLastInsertId();

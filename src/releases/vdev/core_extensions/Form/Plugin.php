@@ -101,7 +101,7 @@ final class Plugin extends BasePlugin implements IPageComponentProvider, IEventP
 
     public function coreOnRegisterLanguageActions(int $languageVersion, AutomationLanguageActions $actions): void
     {
-        if ($languageVersion !== LanguageVersion::V1) {
+        if ($languageVersion !== LanguageVersion::V2) {
             return;
         }
 

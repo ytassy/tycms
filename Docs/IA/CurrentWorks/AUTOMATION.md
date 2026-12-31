@@ -816,6 +816,12 @@ possède son propre registre ; les signatures d'actions appartiennent au langage
 `plg_core` déclare les actions `core::*` (mail, utilisateurs, rôles, groupes) ;
 Blog, LMS et Association déclarent les leurs.
 
+La **V2**, courante, expose tout le catalogue Core/Form. La **V1**, dépréciée,
+n’expose que `core::getUser`, `core::sendMail` et `core::listMedia`, et aucune
+action Form. Les deux versions partagent pour l’instant le même parser, le même
+compilateur et les mêmes builtins ; seule la sélection du catalogue d’actions
+change. La migration `1.0.3` place les scénarios existants en V2.
+
 Une définition d'action déclarée pour une version du langage porte :
 
 - identifiant `namespace::nom` ; le propriétaire est tenu par le registre ;
@@ -912,7 +918,8 @@ le DNS est épinglé, aucune redirection n’est suivie, la réponse est bornée
   supportées restent sélectionnables ; seule la version courante n'est pas
   dépréciée. Changer de version ne convertit pas le source : il est recompilé
   avec la version choisie et l'utilisateur vérifie les diagnostics. Aucune
-  procédure de migration automatique n'est proposée.
+  conversion de source automatique n'est proposée ; la migration de base
+  `1.0.3` place les lignes existantes en V2.
 - Les runs déclenchés sont épinglés à une version publiée ; un run manuel de
   brouillon est épinglé à la version brouillon. Modifier un scénario ne change
   pas un run en cours.

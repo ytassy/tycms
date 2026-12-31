@@ -262,7 +262,7 @@ final class AutomationDraftRunIntegrationTest extends TestCase
             'INSERT INTO automation_versions
                 (scenario_id, version_number, status, compile_status, source, source_hash,
                  ast, language_version, diagnostics, created_by, created, published_by, published_at)
-             VALUES (%, %, %, %, %, %, NULL, 1, NULL, 1, current_timestamp(), %, %)',
+             VALUES (%, %, %, %, %, %, NULL, 2, NULL, 1, current_timestamp(), %, %)',
             [
                 $scenarioId,
                 $versionNumber,

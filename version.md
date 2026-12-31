@@ -37,6 +37,7 @@ Ce document présente uniquement les changements utiles aux utilisateurs de Tycm
 
 ## Corrections
 
+- Administration : un échec d’action signalé par le serveur n’est plus présenté comme une réussite ; les migrations n’annoncent leur succès qu’après confirmation de l’état par le serveur.
 - Un compte bloqué ou dont la version d'autorisation change (mot de passe, réinitialisation, blocage, reset MFA) ne peut plus terminer une session MFA en attente.
 - Les facteurs Telegram liés à un ancien bot ne sont plus proposés ; ils restent visibles comme inutilisables pour être retirés.
 - Éditeur de texte riche : sélectionner du texte n’affiche plus la barre flottante de mise en forme sous la sélection ; les commandes restent dans la barre d’outils du haut.

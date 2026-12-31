@@ -11,6 +11,7 @@ use YTassy\Tycms\CoreExts\Form\Permissions;
 use YTassy\Tycms\CoreExts\Automation\ExtensionApiAdapter\V1\AutomationActionRegistry;
 use YTassy\Tycms\CoreExts\Automation\ExtensionApiAdapter\V1\AutomationTriggerRegistry;
 use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\IAutomationProvider;
+use YTassy\Tycms\CoreExts\Automation\Language\LanguageVersion;
 use YTassy\Tycms\CoreExts\Core\Event\EventDefinitionRegistry;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Event\IEventProvider;
 use YTassy\Tycms\CoreExts\Form\Plugin;
@@ -49,6 +50,10 @@ final class FormPluginTest extends FrameworkTestCase
         $actions->registerProvider('plg_form', $plugin);
         self::assertNotNull($actions->find('form::getAnswer'));
         self::assertNotNull($actions->find('form::getAnswers'));
+
+        $v1Actions = new AutomationActionRegistry($app, LanguageVersion::V1);
+        $v1Actions->registerProvider('plg_form', $plugin);
+        self::assertFalse($v1Actions->has('form::getAnswer'));
 
         $triggers = new AutomationTriggerRegistry($app);
         $triggers->registerProvider('plg_form', $plugin);

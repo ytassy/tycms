@@ -13,7 +13,7 @@ final class LanguageRegistry
     public function builtins(int $languageVersion): BuiltinFunctionCatalog
     {
         return match ($languageVersion) {
-            LanguageVersion::V1 => BuiltinFunctionCatalog::create(),
+            LanguageVersion::V1, LanguageVersion::V2 => BuiltinFunctionCatalog::create(),
             default => throw new UnsupportedLanguageVersionException($languageVersion),
         };
     }
@@ -24,7 +24,7 @@ final class LanguageRegistry
         ?Limits $limits = null,
     ): ScenarioCompiler {
         return match ($languageVersion) {
-            LanguageVersion::V1 => new ScenarioCompiler($catalog, $limits),
+            LanguageVersion::V1, LanguageVersion::V2 => new ScenarioCompiler($catalog, $limits),
             default => throw new UnsupportedLanguageVersionException($languageVersion),
         };
     }

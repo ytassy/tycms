@@ -460,6 +460,17 @@ class Application
             return $ex->getResponse();
         } catch(\Throwable $ex) {
             $this->getLogger()->capture($ex);
+
+            // Une route API déjà résolue ne doit jamais recevoir une page HTML.
+            if ($this->route?->isApi) {
+                return new ApiResponse([
+                    'error' => true,
+                    'is_message' => true,
+                    'message_level' => RespLevel::DANGER,
+                    'message' => 'Une erreur interne est survenue. Consultez les journaux.',
+                ], 500);
+            }
+
             ErrorPages::printErrorPageAndExit("Erreur dans l'application", "Une erreur innatendue est survenue. Contactez le Webmaster", 500, $this->conf, $ex);
         }
     }

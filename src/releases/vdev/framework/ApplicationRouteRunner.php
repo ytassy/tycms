@@ -219,7 +219,18 @@ class ApplicationRouteRunner extends BaseApplicationItem
             }
         } catch (\Throwable $ex) {
             $this->logger->capture($ex);
-            ErrorPages::printErrorPageAndExit("Erreur dans l'application", "Une erreur innatendue est survenue. Contactez le Webmaster", 500, $conf, $ex);    
+
+            // Une route API doit toujours répondre en JSON, même sur une erreur interne.
+            if ($route->isApi) {
+                return new ApiResponse([
+                    'error' => true,
+                    'is_message' => true,
+                    'message_level' => RespLevel::DANGER,
+                    'message' => 'Une erreur interne est survenue. Consultez les journaux.',
+                ], 500);
+            }
+
+            ErrorPages::printErrorPageAndExit("Erreur dans l'application", "Une erreur innatendue est survenue. Contactez le Webmaster", 500, $conf, $ex);
         }
 
     }
