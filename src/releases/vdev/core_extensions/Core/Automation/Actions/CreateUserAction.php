@@ -4,9 +4,8 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Core\Automation\Actions;
 
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\ActionContext;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\BaseAutomationAction;
-use YTassy\Tycms\CoreExts\Automation\Runtime\ValueTools;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionContext;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionArguments;
 use YTassy\Tycms\CoreExts\Core\WF\WFAdminUser;
 
 /**
@@ -17,24 +16,24 @@ use YTassy\Tycms\CoreExts\Core\WF\WFAdminUser;
  * message de bienvenue, envoyé par défaut ; sans cet envoi, le compte reste
  * inutilisable jusqu'à une réinitialisation par un administrateur.
  */
-final class CreateUserAction extends BaseAutomationAction
+final class CreateUserAction extends CoreAutomationAction
 {
     /** Longueur du secret généré, en octets hexadécimaux. */
     private const PASSWORD_BYTES = 16;
 
     public function execute(ActionContext $context, array $params): mixed
     {
-        $spaceId = ValueTools::assertInt($params['spaceId'] ?? null, $context->span);
-        $firstName = ValueTools::assertString($params['firstName'] ?? null, $context->span);
-        $lastName = ValueTools::assertString($params['lastName'] ?? null, $context->span);
-        $email = ValueTools::assertString($params['email'] ?? null, $context->span);
-        $timezone = ValueTools::assertString($params['timezone'] ?? 'Europe/Paris', $context->span);
-        $blocked = ValueTools::assertBool($params['blocked'] ?? false, $context->span);
-        $sendEmail = ValueTools::assertBool($params['sendEmail'] ?? true, $context->span);
+        $spaceId = ActionArguments::assertInt($params['spaceId'] ?? null, $context->span);
+        $firstName = ActionArguments::assertString($params['firstName'] ?? null, $context->span);
+        $lastName = ActionArguments::assertString($params['lastName'] ?? null, $context->span);
+        $email = ActionArguments::assertString($params['email'] ?? null, $context->span);
+        $timezone = ActionArguments::assertString($params['timezone'] ?? 'Europe/Paris', $context->span);
+        $blocked = ActionArguments::assertBool($params['blocked'] ?? false, $context->span);
+        $sendEmail = ActionArguments::assertBool($params['sendEmail'] ?? true, $context->span);
 
         // Par défaut, le message de bienvenue part : c'est le seul moyen pour
         // le titulaire de recevoir le secret généré.
-        $sendWelcomeEmail = ValueTools::assertBool($params['sendWelcomeEmail'] ?? true, $context->span);
+        $sendWelcomeEmail = ActionArguments::assertBool($params['sendWelcomeEmail'] ?? true, $context->span);
 
         // 16 octets aléatoires donnent 32 caractères hexadécimaux, dans la
         // plage acceptée par la politique de mot de passe (12 à 72 octets).

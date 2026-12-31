@@ -6,11 +6,12 @@ namespace YTassy\Tycms\CoreExts\Automation\Runtime\Action;
 
 use YTassy\Tycms\Application;
 use YTassy\Tycms\BaseApplicationItem;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\ActionContext;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\AutomationActionRegistry;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\AutomationPrincipalType;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionContext;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationActionException;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApiAdapter\V1\AutomationActionRegistry;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationPrincipalType;
 use YTassy\Tycms\CoreExts\Automation\Language\DiagnosticCode;
-use YTassy\Tycms\CoreExts\Automation\Language\SourceSpan;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\SourceSpan;
 use YTassy\Tycms\CoreExts\Automation\Runtime\ExecutionException;
 use YTassy\Tycms\CoreExts\Automation\Runtime\RuntimeServices;
 use YTassy\Tycms\CoreExts\Automation\Runtime\ValueTools;
@@ -126,6 +127,12 @@ final class RegistryActionDispatcher extends BaseHelper implements ActionDispatc
 
         try {
             return $this->registry->createHandler($identifier)->execute($context, $namedArguments);
+        } catch (AutomationActionException $exception) {
+            throw ValueTools::error(
+                $exception->errorCode,
+                $exception->getMessage(),
+                $exception->span,
+            );
         } catch (ExecutionException $exception) {
             throw $exception;
         } catch (\Throwable) {

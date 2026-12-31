@@ -37,14 +37,14 @@ signatures sous `Registry/`. Le runtime se trouve sous
 `ExecutionContext`, `ExecutionBudget`, `ExecutionJournal`, `AutomationRunExecutor`,
 `Builtin/`, `Action/`, `Clock/`, `Random/` et `Identity/`. La persistance est
 dans `Helper/AutomationRepository`, l'outbox dans
-`ExtensionApi/AutomationEventBuffer`, la résolution des déclencheurs dans
+`ExtensionApiAdapter/V1/AutomationEventBuffer`, la résolution des déclencheurs dans
 `Runtime/AutomationEventDispatcher`, le parcours métier et l'administration dans
 `WF/WFAutomation`, les endpoints dans `Controller/AutomationController` et les
 notifications dans `Notification/`. Les catalogues documentaires sont
 `Language/Registry/BuiltinFunctionReference` et
 `Language/Registry/ContextVariableCatalog` ; le rendu Markdown est dans
 `Reference/AutomationReferenceDocument`. L'API des producteurs est
-`ExtensionApi/AutomationTrigger` ; le bouton de page est réparti entre
+`ExtensionApi/V1/AutomationTrigger` ; le bouton de page est réparti entre
 `Core/WF/WFPageButton`, `PageButtonApiController`,
 `Helper/Page/PageButtonHelper`, `PageButtonToken`, `PageComponents/Button`,
 `ButtonForm.vue` et le composant public `AutomationButton.vue`.
@@ -809,14 +809,16 @@ des événements bloqués, le marquage des runs bloqués et le nettoyage.
 ### Actions
 
 `plg_automation` ne code aucune action métier. Il fournit le contrat, le
-registre et l'exécution. Chaque extension déclare ses actions via
-`IAutomationProvider` et un registre explicite. `plg_core` déclare les actions
-`core::*` (mail, utilisateurs, rôles, groupes) ; Blog, LMS et Association
-déclarent les leurs.
+registre et l'exécution. Chaque extension implémente
+`IAutomationLanguageProvider` et déclare ses actions via
+`coreOnRegisterLanguageActions`, une fois par version du langage. Chaque version
+possède son propre registre ; les signatures d'actions appartiennent au langage.
+`plg_core` déclare les actions `core::*` (mail, utilisateurs, rôles, groupes) ;
+Blog, LMS et Association déclarent les leurs.
 
-Une définition d'action porte :
+Une définition d'action déclarée pour une version du langage porte :
 
-- identifiant `namespace::nom`, propriétaire, version ;
+- identifiant `namespace::nom` ; le propriétaire est tenu par le registre ;
 - handler implémentant `IAutomationAction` ;
 - paramètres typés et type de retour ;
 - classe d'effet : `pure`, `read`, `write`, `external` ;
@@ -828,6 +830,12 @@ Le handler reçoit un `ActionContext` explicite : principal, Space, run,
 scénario, version et services partagés. Il vérifie lui-même l'ACL sur le Space
 réel de la ressource. Les actions sont des cas d'usage dédiés : elles peuvent
 réutiliser les helpers, sans obligation de passer par un WF HTTP.
+
+Le handler peut utiliser la génération d'`ExtensionApi` qu'il souhaite. Le
+registre et le runtime ne stockent ni ne déduisent de version d'API à partir de
+la version du langage. Si une évolution des API impose de changer une signature
+d'action, cela crée une nouvelle version du langage ; sinon, la même version du
+langage peut être rebranchée sur la nouvelle génération.
 
 Le registre refuse les collisions, les namespaces réservés et les handlers
 invalides. Les built-ins de calcul restent `pure` ; `util::log` écrit dans le
@@ -895,8 +903,16 @@ le DNS est épinglé, aucune redirection n’est suivie, la réponse est bornée
 ### Enregistrement et publication
 
 - Le scénario est parsé et validé à l'enregistrement ou à la publication.
-- La source, l'AST/IR, la version de schéma et la version de grammaire sont
-  stockés.
+- La source, l'AST/IR et la version du langage sont stockés.
+- La version du langage sélectionne le parser, le validateur et le catalogue de
+  fonctions intégrées. Une version inconnue est refusée. Sans choix explicite,
+  un nouveau brouillon conserve la version du langage de la version dont il est
+  issu et un nouveau scénario utilise la version courante.
+- L'éditeur propose le choix de la version du langage. Toutes les versions
+  supportées restent sélectionnables ; seule la version courante n'est pas
+  dépréciée. Changer de version ne convertit pas le source : il est recompilé
+  avec la version choisie et l'utilisateur vérifie les diagnostics. Aucune
+  procédure de migration automatique n'est proposée.
 - Les runs déclenchés sont épinglés à une version publiée ; un run manuel de
   brouillon est épinglé à la version brouillon. Modifier un scénario ne change
   pas un run en cours.
@@ -1345,7 +1361,7 @@ Règles :
 | --- | --- | --- |
 | `automation_scenarios` | Identité stable | `space_id`, `key` unique par Space, nom, `principal_mode` (`trigger`/`author`/`service`), `execution_user_id`, versions publiée/brouillon, statut |
 | `automation_triggers` | Déclencheur | un par scénario en v1, `trigger_id`, `entry_function`, config JSON (`auth_mode`/`response_mode` webhook, preset/heure/jour planifié), `secret_hash` webhook, `enabled` |
-| `automation_versions` | Versions immuables | source, AST JSON, `source_hash`, statut de compilation, diagnostics, versions de schéma/grammaire, auteur, publication |
+| `automation_versions` | Versions immuables | source, AST JSON, `source_hash`, statut de compilation, diagnostics, version de langage, auteur, publication |
 | `automation_events` | Outbox de domaine | `event_id` unique, `trigger_id`, payload JSON, principal, `correlation_id`, `depth`, `causation_id`, statut |
 | `automation_runs` | Run | version épinglée, `event_id`, `dedup_key`, principal, `depth`, `parent_run_id`, statut, timings, sortie/erreur |
 | `automation_run_steps` | Journal | séquence, type, identifiant, statut, entrée/sortie masquées, span |
@@ -1367,8 +1383,8 @@ d'audit.
 Unique `(scenario_id)` en v1.
 
 **`automation_versions`** : `id`, `scenario_id`, `version_number`, `status`,
-`compile_status`, `source`, `source_hash`, `ast`, `schema_version`,
-`grammar_version`, `diagnostics`, `created_by`, `created`, `published_by`,
+`compile_status`, `source`, `source_hash`, `ast`, `language_version`,
+`diagnostics`, `created_by`, `created`, `published_by`,
 `published_at`. Unique `(scenario_id, version_number)`.
 
 **`automation_events`** : `id`, `event_id`, `space_id`, `trigger_id`,
@@ -1392,10 +1408,21 @@ Unique `(scenario_id, dedup_key)`.
 ## API d'extension
 
 ```text
-YTassy\Tycms\CoreExts\Automation\ExtensionApi\IAutomationProvider
-    coreOnRegisterAutomationActions(AutomationActionRegistry $registry): void
-    coreOnRegisterAutomationTriggers(AutomationTriggerRegistry $registry): void
+YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\IAutomationProvider
+    coreOnRegisterAutomationTriggers(AutomationTriggers $triggers): void
+
+YTassy\Tycms\CoreExts\Automation\Language\Action\IAutomationLanguageProvider
+    coreOnRegisterLanguageActions(int $languageVersion, AutomationLanguageActions $actions): void
+
+YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\Services\AutomationServices
+    trigger(): AutomationTrigger
+    events(): AutomationEventBuffer
+    notifications(): AutomationNotifications
 ```
+
+`AutomationActionDefinition` et `AutomationParameterDefinition` vivent dans le
+langage (`Automation\Language\Action`). Les versions du langage possèdent chacune
+leur catalogue d'actions.
 
 Les registres :
 
@@ -1404,9 +1431,18 @@ Les registres :
 - chargent les handlers paresseusement ;
 - refusent les namespaces réservés.
 
-`ActionContext` porte le principal, le Space, le run, le scénario, la version et
-les services. Les actions sont déclarées par leur extension ; `plg_core` déclare
-`core::*`.
+`ActionContext` porte le principal, le Space, le run, le scénario, la version, la
+position, l’entrée et le fuseau. La V1 expose le SDK public d’action :
+`BaseAutomationAction`, `ActionArguments`, `AutomationActionErrorCode` et
+`AutomationActionException`. Un handler implémente `IAutomationAction` ; il peut
+étendre la base et valider ses arguments avec `ActionArguments`. Les handlers
+Core et Form n’importent ni l’adapter ni le runtime Automation : leur mapping
+des messages métier reste dans une base locale à leur extension. Les actions
+sont déclarées par leur extension ; `plg_core` déclare `core::*`. Les services
+`AutomationTrigger`, `AutomationEventBuffer` et `AutomationNotifications` sont
+exposés aux hôtes par la façade `AutomationServices`. Le registre instancie le
+handler avec l’`Application` ; un handler sans constructeur est accepté.
+`DateValue`, `SourceSpan` et `SourcePosition` sont également des types publics V1.
 
 ## Découpage en lots
 

@@ -19,7 +19,7 @@ use YTassy\Tycms\CoreExts\Automation\Runtime\Action\ActionDispatcher;
 use YTassy\Tycms\CoreExts\Automation\Runtime\Builtin\BuiltinFunctionRegistry;
 use YTassy\Tycms\CoreExts\Automation\Runtime\Clock\FixedClock;
 use YTassy\Tycms\CoreExts\Automation\Runtime\Clock\RuntimeClock;
-use YTassy\Tycms\CoreExts\Automation\Runtime\DateValue;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\DateValue;
 use YTassy\Tycms\CoreExts\Automation\Runtime\ExecutionContext;
 use YTassy\Tycms\CoreExts\Automation\Runtime\ExecutionResult;
 use YTassy\Tycms\CoreExts\Automation\Runtime\ExecutionStatus;

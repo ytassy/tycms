@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Automation\Runtime;
 
-use YTassy\Tycms\CoreExts\Automation\Language\SourcePosition;
-use YTassy\Tycms\CoreExts\Automation\Language\SourceSpan;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\SourcePosition;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\SourceSpan;
 
 /** Encodage borné des valeurs du journal, sans objet PHP. */
 final class AutomationValueJson

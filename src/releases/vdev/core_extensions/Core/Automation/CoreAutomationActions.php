@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Core\Automation;
 
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\AutomationActionDefinition;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\AutomationParameterDefinition;
+use YTassy\Tycms\CoreExts\Automation\Language\Action\AutomationActionDefinition;
+use YTassy\Tycms\CoreExts\Automation\Language\Action\AutomationParameterDefinition;
 use YTassy\Tycms\CoreExts\Automation\Language\Registry\FunctionEffect;
 use YTassy\Tycms\CoreExts\Automation\Permissions as AutomationPermissions;
 use YTassy\Tycms\CoreExts\Core\Automation\Actions\AddRoleAction;

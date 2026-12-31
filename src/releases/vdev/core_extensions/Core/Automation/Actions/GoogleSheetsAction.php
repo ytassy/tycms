@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Core\Automation\Actions;
 
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\ActionContext;
-use YTassy\Tycms\CoreExts\Automation\Runtime\ValueTools;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionContext;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionArguments;
 use YTassy\Tycms\CoreExts\Core\Automation\Support\GoogleSheetsClient;
 
 /** Base commune des actions Google Sheets. */
@@ -22,7 +22,7 @@ abstract class GoogleSheetsAction extends GoogleApiAction
     /** @param array<string, mixed> $params */
     protected function spreadsheetId(array $params, ActionContext $context): string
     {
-        $spreadsheetId = ValueTools::assertString($params['spreadsheet_id'] ?? null, $context->span);
+        $spreadsheetId = ActionArguments::assertString($params['spreadsheet_id'] ?? null, $context->span);
         $this->client()->assertSpreadsheetId($spreadsheetId);
 
         return $spreadsheetId;
@@ -38,7 +38,7 @@ abstract class GoogleSheetsAction extends GoogleApiAction
         }
 
         if (!is_int($sheetId) && !is_string($sheetId)) {
-            throw ValueTools::typeError('int|string', $sheetId, $context->span);
+            throw ActionArguments::typeError('int|string', $sheetId, $context->span);
         }
 
         return $sheetId;
@@ -50,7 +50,7 @@ abstract class GoogleSheetsAction extends GoogleApiAction
             return null;
         }
 
-        return ValueTools::assertString($value, $context->span);
+        return ActionArguments::assertString($value, $context->span);
     }
 
     protected function requiredInt(mixed $value, ActionContext $context): int
@@ -59,7 +59,7 @@ abstract class GoogleSheetsAction extends GoogleApiAction
             $value = (int) $value;
         }
 
-        return ValueTools::assertInt($value, $context->span);
+        return ActionArguments::assertInt($value, $context->span);
     }
 
     protected function optionalInt(
@@ -76,7 +76,7 @@ abstract class GoogleSheetsAction extends GoogleApiAction
         $integer = $this->requiredInt($value, $context);
 
         if ($integer < $minimum || $integer > $maximum) {
-            throw ValueTools::typeError('int', $integer, $context->span);
+            throw ActionArguments::typeError('int', $integer, $context->span);
         }
 
         return $integer;
@@ -84,12 +84,12 @@ abstract class GoogleSheetsAction extends GoogleApiAction
 
     protected function rowValues(mixed $value, ActionContext $context): array
     {
-        $row = ValueTools::assertArray($value, $context->span);
+        $row = ActionArguments::assertArray($value, $context->span);
         $row = array_values($row);
 
         foreach ($row as $cell) {
             if (!is_scalar($cell) && $cell !== null) {
-                throw ValueTools::typeError('scalar', $cell, $context->span);
+                throw ActionArguments::typeError('scalar', $cell, $context->span);
             }
         }
 
@@ -98,7 +98,7 @@ abstract class GoogleSheetsAction extends GoogleApiAction
 
     protected function multipleRows(mixed $value, ActionContext $context): array
     {
-        $rows = ValueTools::assertArray($value, $context->span);
+        $rows = ActionArguments::assertArray($value, $context->span);
         $result = [];
 
         foreach ($rows as $row) {
@@ -111,7 +111,7 @@ abstract class GoogleSheetsAction extends GoogleApiAction
     /** Accepte une ligne seule ou une liste de lignes. */
     protected function flexibleRows(mixed $value, ActionContext $context): array
     {
-        $rows = ValueTools::assertArray($value, $context->span);
+        $rows = ActionArguments::assertArray($value, $context->span);
 
         if ($rows === []) {
             return [];

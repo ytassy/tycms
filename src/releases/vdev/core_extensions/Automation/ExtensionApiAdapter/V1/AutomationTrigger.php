@@ -2,11 +2,15 @@
 
 declare(strict_types=1);
 
-namespace YTassy\Tycms\CoreExts\Automation\ExtensionApi;
+namespace YTassy\Tycms\CoreExts\Automation\ExtensionApiAdapter\V1;
 
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationPrincipalType;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationRunOutcome;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationTrigger as AutomationTriggerContract;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationTriggerResult;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\SourcePosition;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\SourceSpan;
 use YTassy\Tycms\CoreExts\Automation\Language\Limits;
-use YTassy\Tycms\CoreExts\Automation\Language\SourcePosition;
-use YTassy\Tycms\CoreExts\Automation\Language\SourceSpan;
 use YTassy\Tycms\CoreExts\Automation\Runtime\ValueTools;
 use YTassy\Tycms\CoreExts\Automation\Traits\TraitAutomationHelpers;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
@@ -19,7 +23,7 @@ use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
  * commiter ou d'annuler. Aucun payload, secret ou contenu utilisateur n'est
  * journalisé ; les échecs synchrones laissent une trace technique.
  */
-final class AutomationTrigger extends BaseHelper
+final class AutomationTrigger extends BaseHelper implements AutomationTriggerContract
 {
     use TraitAutomationHelpers;
 

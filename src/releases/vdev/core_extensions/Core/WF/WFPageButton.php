@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Core\WF;
 
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\AutomationPrincipalType;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationPrincipalType;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationTrigger;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\Services\AutomationServices;
 use YTassy\Tycms\CoreExts\Automation\Traits\TraitAutomationHelpers;
 use YTassy\Tycms\CoreExts\Core\Automation\CoreAutomationTriggers;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Traits\TraitCoreSharedHelpers;
@@ -175,7 +177,7 @@ final class WFPageButton extends BaseWF
             // Le mode « résultat » a besoin de la sortie du run : il exécute
             // donc le scénario de façon synchrone, dans cette requête.
             try {
-                $triggerResult = $this->automationTrigger->triggerNow(
+                $triggerResult = $this->automationTriggerService()->triggerNow(
                     $spaceId,
                     CoreAutomationTriggers::PAGE_BUTTON_CLICKED,
                     $payload,
@@ -219,7 +221,7 @@ final class WFPageButton extends BaseWF
                 . ' » exécuté (scénario #' . (int) $scenario->id . ', principal ' . $principalType . ').';
         } else {
             try {
-                $eventId = $this->automationTrigger->emit(
+                $eventId = $this->automationTriggerService()->emit(
                     $spaceId,
                     CoreAutomationTriggers::PAGE_BUTTON_CLICKED,
                     $payload,
@@ -336,5 +338,10 @@ final class WFPageButton extends BaseWF
             'level' => 'warning',
             'reload' => false,
         ];
+    }
+
+    private function automationTriggerService(): AutomationTrigger
+    {
+        return $this->getExtensionService(AutomationServices::class)->trigger();
     }
 }

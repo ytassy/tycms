@@ -9,7 +9,7 @@ use DateTimeZone;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use YTassy\Tycms\CoreExts\Automation\Runtime\AutomationValueJson;
-use YTassy\Tycms\CoreExts\Automation\Runtime\DateValue;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\DateValue;
 
 final class AutomationValueJsonTest extends TestCase
 {

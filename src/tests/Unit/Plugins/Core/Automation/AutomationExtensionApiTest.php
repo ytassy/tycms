@@ -5,14 +5,17 @@ declare(strict_types=1);
 namespace YTassy\Tycms\Tests\Unit\Plugins\Core\Automation;
 
 use PHPUnit\Framework\Attributes\Test;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\ActionContext;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\AutomationActionDefinition;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\AutomationActionRegistry;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\AutomationTriggerDefinition;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\AutomationTriggerRegistry;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\BaseAutomationAction;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\IAutomationProvider;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\IAutomationAction;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionContext;
+use YTassy\Tycms\CoreExts\Automation\Language\Action\AutomationActionDefinition;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApiAdapter\V1\AutomationActionRegistry;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationTriggerDefinition;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApiAdapter\V1\AutomationTriggerRegistry;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\BaseAutomationAction;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\IAutomationProvider;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationTriggers;
+use YTassy\Tycms\CoreExts\Automation\Language\Action\AutomationLanguageActions;
+use YTassy\Tycms\CoreExts\Automation\Language\Action\IAutomationLanguageProvider;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\IAutomationAction;
 use YTassy\Tycms\Tests\Support\FrameworkTestCase;
 
 final class AutomationExtensionApiTest extends FrameworkTestCase
@@ -58,7 +61,7 @@ final class AutomationExtensionApiTest extends FrameworkTestCase
     }
 
     #[Test]
-    public function handlerMustExtendTheActionBase(): void
+    public function handlerMustImplementTheActionContract(): void
     {
         $registry = new AutomationActionRegistry($this->createApplication());
 
@@ -66,6 +69,24 @@ final class AutomationExtensionApiTest extends FrameworkTestCase
         $registry->registerProvider('plg_test', new TestAutomationProvider([
             new AutomationActionDefinition('test::action', 'Test', \stdClass::class),
         ]));
+    }
+
+    #[Test]
+    public function handlerCanImplementTheActionContractWithoutTheInternalBase(): void
+    {
+        $registry = new AutomationActionRegistry($this->createApplication());
+        $registry->registerProvider('plg_test', new TestAutomationProvider([
+            new AutomationActionDefinition(
+                'test::contract',
+                'Contract',
+                ContractOnlyAutomationHandler::class,
+            ),
+        ]));
+
+        self::assertInstanceOf(
+            ContractOnlyAutomationHandler::class,
+            $registry->createHandler('test::contract'),
+        );
     }
 
     #[Test]
@@ -94,7 +115,7 @@ final class AutomationExtensionApiTest extends FrameworkTestCase
     }
 }
 
-final class TestAutomationProvider implements IAutomationProvider
+final class TestAutomationProvider implements IAutomationProvider, IAutomationLanguageProvider
 {
     /**
      * @param list<AutomationActionDefinition> $actions
@@ -106,17 +127,17 @@ final class TestAutomationProvider implements IAutomationProvider
     ) {
     }
 
-    public function coreOnRegisterAutomationActions(AutomationActionRegistry $registry): void
+    public function coreOnRegisterLanguageActions(int $languageVersion, AutomationLanguageActions $actions): void
     {
         foreach ($this->actions as $action) {
-            $registry->register($action);
+            $actions->register($action);
         }
     }
 
-    public function coreOnRegisterAutomationTriggers(AutomationTriggerRegistry $registry): void
+    public function coreOnRegisterAutomationTriggers(AutomationTriggers $triggers): void
     {
         foreach ($this->triggers as $trigger) {
-            $registry->register($trigger);
+            $triggers->register($trigger);
         }
     }
 }
@@ -126,5 +147,13 @@ final class TestAutomationHandler extends BaseAutomationAction implements IAutom
     public function execute(ActionContext $context, array $params): mixed
     {
         return ['ok' => true];
+    }
+}
+
+final class ContractOnlyAutomationHandler implements IAutomationAction
+{
+    public function execute(ActionContext $context, array $params): mixed
+    {
+        return null;
     }
 }

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Core\Automation\Actions;
 
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\ActionContext;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\BaseAutomationAction;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionContext;
+use YTassy\Tycms\CoreExts\Core\Helper\Page\PageComponentRegistry;
 
 /**
  * Catalogue des composants de page, pour un agent qui compose un document.
@@ -15,7 +15,7 @@ use YTassy\Tycms\CoreExts\Automation\ExtensionApi\BaseAutomationAction;
  * `props` sont attendus : elle écrirait au hasard. Le registre porte déjà tout
  * cela, cette action ne fait que le projeter sans instancier de composant.
  */
-final class ListPageComponentsAction extends BaseAutomationAction
+final class ListPageComponentsAction extends CoreAutomationAction
 {
     public function execute(ActionContext $context, array $params): mixed
     {
@@ -24,7 +24,7 @@ final class ListPageComponentsAction extends BaseAutomationAction
             // tout parcours, routes ou non.
             $components = array_map(
                 self::plainValue(...),
-                $this->corePageComponentRegistry->catalogue(),
+                $this->getSharedExtensionsClass(PageComponentRegistry::class)->catalogue(),
             );
 
             // Tri stable par identifiant : l'ordre du registre dépend du

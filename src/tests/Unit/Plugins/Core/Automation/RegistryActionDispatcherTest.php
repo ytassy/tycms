@@ -8,20 +8,24 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use ReflectionProperty;
 use YTassy\Tycms\Application;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\ActionContext;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\AutomationActionDefinition;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\AutomationActionRegistry;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\AutomationParameterDefinition;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\AutomationPrincipalType;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\AutomationTriggerRegistry;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\BaseAutomationAction;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\IAutomationAction;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\IAutomationProvider;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionContext;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationActionException;
+use YTassy\Tycms\CoreExts\Automation\Language\Action\AutomationActionDefinition;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApiAdapter\V1\AutomationActionRegistry;
+use YTassy\Tycms\CoreExts\Automation\Language\Action\AutomationParameterDefinition;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationPrincipalType;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApiAdapter\V1\AutomationTriggerRegistry;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\BaseAutomationAction;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\IAutomationAction;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\IAutomationProvider;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationTriggers;
+use YTassy\Tycms\CoreExts\Automation\Language\Action\AutomationLanguageActions;
+use YTassy\Tycms\CoreExts\Automation\Language\Action\IAutomationLanguageProvider;
 use YTassy\Tycms\CoreExts\Automation\Language\DiagnosticCode;
 use YTassy\Tycms\CoreExts\Automation\Language\Limits;
 use YTassy\Tycms\CoreExts\Automation\Language\Registry\FunctionEffect;
-use YTassy\Tycms\CoreExts\Automation\Language\SourcePosition;
-use YTassy\Tycms\CoreExts\Automation\Language\SourceSpan;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\SourcePosition;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\SourceSpan;
 use YTassy\Tycms\CoreExts\Automation\Runtime\Action\RegistryActionDispatcher;
 use YTassy\Tycms\CoreExts\Automation\Runtime\ExecutionBudget;
 use YTassy\Tycms\CoreExts\Automation\Runtime\ExecutionException;
@@ -92,6 +96,29 @@ final class RegistryActionDispatcherTest extends FrameworkTestCase
 
         $this->expectException(ExecutionException::class);
         $dispatcher->dispatch('test::missing', [], $this->span(), $this->services());
+    }
+
+    #[Test]
+    public function controlledActionFailureKeepsItsCodeAndMessage(): void
+    {
+        $app = $this->applicationWithAccount();
+        $registry = new AutomationActionRegistry($app);
+        $registry->registerProvider('plg_test', new DispatcherTestProvider([
+            new AutomationActionDefinition(
+                'test::failure',
+                'Failure',
+                DispatcherFailingAction::class,
+            ),
+        ]));
+        $dispatcher = new RegistryActionDispatcher($app, $registry);
+
+        try {
+            $dispatcher->dispatch('test::failure', [], $this->span(), $this->services());
+            self::fail('Une action en échec doit échouer.');
+        } catch (ExecutionException $exception) {
+            self::assertSame('test_controlled', $exception->diagnostic->code);
+            self::assertSame('Message contrôlé.', $exception->diagnostic->message);
+        }
     }
 
     #[Test]
@@ -245,21 +272,21 @@ final class RegistryActionDispatcherTest extends FrameworkTestCase
     }
 }
 
-final class DispatcherTestProvider implements IAutomationProvider
+final class DispatcherTestProvider implements IAutomationProvider, IAutomationLanguageProvider
 {
     /** @param list<AutomationActionDefinition> $actions */
     public function __construct(private readonly array $actions)
     {
     }
 
-    public function coreOnRegisterAutomationActions(AutomationActionRegistry $registry): void
+    public function coreOnRegisterLanguageActions(int $languageVersion, AutomationLanguageActions $actions): void
     {
         foreach ($this->actions as $action) {
-            $registry->register($action);
+            $actions->register($action);
         }
     }
 
-    public function coreOnRegisterAutomationTriggers(AutomationTriggerRegistry $registry): void
+    public function coreOnRegisterAutomationTriggers(AutomationTriggers $triggers): void
     {
     }
 }
@@ -277,5 +304,17 @@ final class DispatcherTestAction extends BaseAutomationAction implements IAutoma
         self::$lastParams = $params;
 
         return ['ok' => true];
+    }
+}
+
+final class DispatcherFailingAction extends BaseAutomationAction implements IAutomationAction
+{
+    public function execute(ActionContext $context, array $params): mixed
+    {
+        throw new AutomationActionException(
+            'test_controlled',
+            'Message contrôlé.',
+            $context->span,
+        );
     }
 }

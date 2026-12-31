@@ -2,10 +2,11 @@
 
 declare(strict_types=1);
 
-namespace YTassy\Tycms\CoreExts\Automation\ExtensionApi;
+namespace YTassy\Tycms\CoreExts\Automation\Language\Action;
 
 use YTassy\Tycms\CoreExts\Automation\Language\Registry\FunctionEffect;
 
+/** Définition d’action portée par une version du langage. */
 final readonly class AutomationActionDefinition
 {
     /**

@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Automation\Runtime\Action;
 
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\AutomationActionRegistry;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApiAdapter\V1\AutomationActionRegistry;
 use YTassy\Tycms\CoreExts\Automation\Language\DiagnosticCode;
 use YTassy\Tycms\CoreExts\Automation\Language\Registry\FunctionEffect;
-use YTassy\Tycms\CoreExts\Automation\Language\SourceSpan;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\SourceSpan;
 use YTassy\Tycms\CoreExts\Automation\Runtime\RuntimeServices;
 use YTassy\Tycms\CoreExts\Automation\Runtime\ValueTools;
 

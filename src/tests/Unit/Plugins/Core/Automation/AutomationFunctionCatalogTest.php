@@ -5,15 +5,18 @@ declare(strict_types=1);
 namespace YTassy\Tycms\Tests\Unit\Plugins\Core\Automation;
 
 use PHPUnit\Framework\Attributes\Test;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\ActionContext;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\AutomationActionDefinition;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\AutomationActionRegistry;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\AutomationParameterDefinition;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\AutomationTriggerDefinition;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\AutomationTriggerRegistry;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\BaseAutomationAction;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\IAutomationAction;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\IAutomationProvider;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionContext;
+use YTassy\Tycms\CoreExts\Automation\Language\Action\AutomationActionDefinition;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApiAdapter\V1\AutomationActionRegistry;
+use YTassy\Tycms\CoreExts\Automation\Language\Action\AutomationParameterDefinition;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationTriggerDefinition;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApiAdapter\V1\AutomationTriggerRegistry;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\BaseAutomationAction;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\IAutomationAction;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\IAutomationProvider;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationTriggers;
+use YTassy\Tycms\CoreExts\Automation\Language\Action\AutomationLanguageActions;
+use YTassy\Tycms\CoreExts\Automation\Language\Action\IAutomationLanguageProvider;
 use YTassy\Tycms\CoreExts\Automation\Language\Registry\BuiltinFunctionCatalog;
 use YTassy\Tycms\CoreExts\Automation\Language\Registry\FunctionEffect;
 use YTassy\Tycms\CoreExts\Automation\Runtime\AutomationFunctionCatalog;
@@ -113,21 +116,21 @@ final class AutomationFunctionCatalogTest extends FrameworkTestCase
     }
 }
 
-final class CatalogTestProvider implements IAutomationProvider
+final class CatalogTestProvider implements IAutomationProvider, IAutomationLanguageProvider
 {
     /** @param list<AutomationActionDefinition> $actions */
     public function __construct(private readonly array $actions)
     {
     }
 
-    public function coreOnRegisterAutomationActions(AutomationActionRegistry $registry): void
+    public function coreOnRegisterLanguageActions(int $languageVersion, AutomationLanguageActions $actions): void
     {
         foreach ($this->actions as $action) {
-            $registry->register($action);
+            $actions->register($action);
         }
     }
 
-    public function coreOnRegisterAutomationTriggers(AutomationTriggerRegistry $registry): void
+    public function coreOnRegisterAutomationTriggers(AutomationTriggers $triggers): void
     {
     }
 }

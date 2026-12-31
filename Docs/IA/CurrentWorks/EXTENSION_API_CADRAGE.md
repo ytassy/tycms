@@ -20,6 +20,17 @@ pilote sont dans [le chantier API](EXTENSION_API.md).
 - Les adaptateurs internes qui implémentent une génération sont rangés dans
   `<Extension>/ExtensionApiAdapter/V1` ; la logique interne partagée reste hors
   version.
+- Pour Automation, la version du langage de scénarios et la génération
+  d’`ExtensionApi` sont deux axes distincts. Les signatures d’actions
+  appartiennent au langage ; les handlers utilisent la génération d’API qu’ils
+  veulent, sans lien de version stocké.
+- Le hook d’actions Automation est porté par le langage
+  (`IAutomationLanguageProvider`) ; l’API V1 Automation ne porte que les
+  déclencheurs (`IAutomationProvider`). Une extension peut implémenter les deux.
+- L’API Automation V1 expose le SDK public d’action (`BaseAutomationAction`,
+  `ActionArguments`, `AutomationActionException`). Les handlers Core/Form
+  n’importent ni l’adapter ni le runtime Automation ; leur mapping des messages
+  métier reste dans une base locale à leur extension.
 
 ## 1. Acteurs et couches
 
@@ -69,10 +80,9 @@ apparaît ; elle ne transforme pas les adaptateurs en contrats versionnés.
 
 ### État actuel
 
-Le lot pilote Core V1 est dans `core_extensions/Core/ExtensionApi/V1`. Form V1
-et Security V1 sont dans leur `ExtensionApi/V1` respectif ; Automation reste à
-migrer. Le framework ne contient plus que l’infrastructure générique et le
-noyau.
+Core, Form, Automation et Security ont leur `ExtensionApi/V1`. Core conserve
+encore les contrats historiques qui n’ont pas été migrés. Le framework ne
+contient plus que l’infrastructure générique et le noyau.
 
 ### Arguments et coût
 
@@ -208,8 +218,9 @@ Points actuels à prévoir pour V2 :
 
 - `Form\Plugin` vérifie `instanceof IFormQuestionTypeProvider` ;
 - le registre Form vérifie `implementsInterface(IFormQuestionType::class)` ;
-- `Automation\Plugin` vérifie `instanceof IAutomationProvider` ;
-- le registre d’actions vérifie `is_subclass_of(..., BaseAutomationAction::class)` ;
+- `Automation\Plugin` vérifie `instanceof IAutomationProvider` et
+  `instanceof IAutomationLanguageProvider` ;
+- le registre d’actions vérifie que le handler implémente `IAutomationAction` ;
 - le WAF lit `getAttributes(SecurityDoNotCheckPatterns::class)`.
 
 Chacun devra accepter V1 et V2, ou passer par une passerelle interne, sans quoi

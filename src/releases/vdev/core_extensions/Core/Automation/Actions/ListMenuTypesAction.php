@@ -4,8 +4,7 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Core\Automation\Actions;
 
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\ActionContext;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\BaseAutomationAction;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionContext;
 use YTassy\Tycms\CoreExts\Core\Automation\Support\MenuTypeCatalog;
 use YTassy\Tycms\CoreExts\Core\Helper\TraitCoreAdditionalHelpers;
 
@@ -17,7 +16,7 @@ use YTassy\Tycms\CoreExts\Core\Helper\TraitCoreAdditionalHelpers;
  * par l'extension, pas recopié : un agent qui crée une entrée vers une page
  * sait donc qu'il doit fournir `page_id`, et rien d'autre.
  */
-final class ListMenuTypesAction extends BaseAutomationAction
+final class ListMenuTypesAction extends CoreAutomationAction
 {
     // Le catalogue des types de menu vit dans les helpers additionnels.
     use TraitCoreAdditionalHelpers;

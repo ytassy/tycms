@@ -4,8 +4,7 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Core\Automation\Actions;
 
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\ActionContext;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\BaseAutomationAction;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionContext;
 use YTassy\Tycms\CoreExts\Core\WF\WFUserGroup;
 
 /**
@@ -15,7 +14,7 @@ use YTassy\Tycms\CoreExts\Core\WF\WFUserGroup;
  * WF. Deux permissions distinctes s'appliquent : la gestion du groupe
  * (`USER_GROUPS_CRUD`) et l'attribution de ses rôles (`GROUP_ROLES_ASSIGN`).
  */
-final class ListGroupsAction extends BaseAutomationAction
+final class ListGroupsAction extends CoreAutomationAction
 {
     public function execute(ActionContext $context, array $params): mixed
     {

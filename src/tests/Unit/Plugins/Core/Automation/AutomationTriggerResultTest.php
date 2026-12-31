@@ -6,8 +6,8 @@ namespace YTassy\Tycms\Tests\Unit\Plugins\Core\Automation;
 
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\AutomationRunOutcome;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\AutomationTriggerResult;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationRunOutcome;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationTriggerResult;
 
 final class AutomationTriggerResultTest extends TestCase
 {

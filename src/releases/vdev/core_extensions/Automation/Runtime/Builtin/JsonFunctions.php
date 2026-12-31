@@ -6,7 +6,7 @@ namespace YTassy\Tycms\CoreExts\Automation\Runtime\Builtin;
 
 use JsonException;
 use YTassy\Tycms\CoreExts\Automation\Language\DiagnosticCode;
-use YTassy\Tycms\CoreExts\Automation\Language\SourceSpan;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\SourceSpan;
 use YTassy\Tycms\CoreExts\Automation\Runtime\RuntimeServices;
 use YTassy\Tycms\CoreExts\Automation\Runtime\ValueTools;
 

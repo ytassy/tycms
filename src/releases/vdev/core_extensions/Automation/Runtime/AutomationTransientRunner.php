@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Automation\Runtime;
 
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\AutomationPrincipalMode;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationPrincipalMode;
 use YTassy\Tycms\CoreExts\Automation\Language\Limits;
-use YTassy\Tycms\CoreExts\Automation\Language\Registry\BuiltinFunctionCatalog;
 use YTassy\Tycms\CoreExts\Automation\Language\Registry\FunctionEffect;
-use YTassy\Tycms\CoreExts\Automation\Language\ScenarioCompiler;
+use YTassy\Tycms\CoreExts\Automation\Language\LanguageRegistry;
+use YTassy\Tycms\CoreExts\Automation\Language\LanguageVersion;
 use YTassy\Tycms\CoreExts\Automation\Plugin;
 use YTassy\Tycms\CoreExts\Automation\Runtime\Action\DryRunActionDispatcher;
 use YTassy\Tycms\CoreExts\Automation\Runtime\Action\RegistryActionDispatcher;
@@ -74,19 +74,25 @@ final class AutomationTransientRunner extends BaseHelper
             return self::failure('Le moteur Automation est indisponible.');
         }
 
-        $actions = $plugin->getActionRegistry();
+        $languageVersion = isset($version->language_version)
+            ? (int) $version->language_version
+            : LanguageVersion::CURRENT;
+        $actions = $plugin->getActionRegistry($languageVersion);
 
         if ($actions === null || $plugin->getTriggerRegistry()?->find($triggerId) === null) {
             return self::failure('Le déclencheur transitoire est indisponible.');
         }
 
+        $languageRegistry = new LanguageRegistry();
         $limits = self::limits();
         $catalog = new AutomationFunctionCatalog(
-            BuiltinFunctionCatalog::create(),
+            $languageRegistry->builtins($languageVersion),
             $actions,
             [FunctionEffect::WRITE, FunctionEffect::EXTERNAL],
         );
-        $compiled = (new ScenarioCompiler($catalog, $limits))->compile((string) $version->source);
+        $compiled = $languageRegistry
+            ->compiler($languageVersion, $catalog, $limits)
+            ->compile((string) $version->source);
 
         if (!$compiled->isSuccessful() || $compiled->program === null) {
             return [

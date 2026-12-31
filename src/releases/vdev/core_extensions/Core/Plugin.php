@@ -116,9 +116,11 @@ use YTassy\Tycms\CoreExts\Core\ExtensionApi\ICronProvider;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Traits\TraitCronProvider;
 use YTassy\Tycms\CoreExts\Core\Cron\CronTick;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Menu\MenuItemDef;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\AutomationActionRegistry;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\AutomationTriggerRegistry;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\IAutomationProvider;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationTriggers;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\IAutomationProvider;
+use YTassy\Tycms\CoreExts\Automation\Language\Action\AutomationLanguageActions;
+use YTassy\Tycms\CoreExts\Automation\Language\Action\IAutomationLanguageProvider;
+use YTassy\Tycms\CoreExts\Automation\Language\LanguageVersion;
 use YTassy\Tycms\CoreExts\Core\Automation\CoreAutomationActions;
 use YTassy\Tycms\CoreExts\Core\Automation\CoreAutomationTriggers;
 use YTassy\Tycms\Response\ExceptionResponse;
@@ -129,7 +131,7 @@ use YTassy\Tycms\Routing\Controller\BaseController;
 use YTassy\Tycms\Routing\Route;
 use YTassy\Tycms\Routing\Router;
 
-class Plugin extends BasePlugin implements IExtensionEvents, IEmailTemplateProvider, IPageComponentProvider, IPageScriptProvider, IAutomationProvider, IJobProvider, ICronProvider, IEventProvider, IEventListenerProvider, INotificationChannelProvider
+class Plugin extends BasePlugin implements IExtensionEvents, IEmailTemplateProvider, IPageComponentProvider, IPageScriptProvider, IAutomationProvider, IAutomationLanguageProvider, IJobProvider, ICronProvider, IEventProvider, IEventListenerProvider, INotificationChannelProvider
 {
     use TraitAllHelpers;
     use TraitCronProvider;
@@ -163,19 +165,23 @@ class Plugin extends BasePlugin implements IExtensionEvents, IEmailTemplateProvi
         return "fa-solid fa-gears";
     }
 
-    public function coreOnRegisterAutomationActions(AutomationActionRegistry $registry): void
+    public function coreOnRegisterLanguageActions(int $languageVersion, AutomationLanguageActions $actions): void
     {
+        if ($languageVersion !== LanguageVersion::V1) {
+            return;
+        }
+
         // Toutes les actions sont déclarées explicitement : une seule façon de
         // faire, et un test vérifie que le catalogue correspond au registre.
         foreach (CoreAutomationActions::definitions() as $definition) {
-            $registry->register($definition);
+            $actions->register($definition);
         }
     }
 
-    public function coreOnRegisterAutomationTriggers(AutomationTriggerRegistry $registry): void
+    public function coreOnRegisterAutomationTriggers(AutomationTriggers $triggers): void
     {
         foreach (CoreAutomationTriggers::definitions() as $definition) {
-            $registry->register($definition);
+            $triggers->register($definition);
         }
     }
 

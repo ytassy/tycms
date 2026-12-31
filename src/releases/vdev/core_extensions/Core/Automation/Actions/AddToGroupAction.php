@@ -4,18 +4,17 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Core\Automation\Actions;
 
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\ActionContext;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\BaseAutomationAction;
-use YTassy\Tycms\CoreExts\Automation\Runtime\ValueTools;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionContext;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionArguments;
 use YTassy\Tycms\CoreExts\Core\Automation\Support\UserPayload;
 use YTassy\Tycms\CoreExts\Core\WF\WFAdminUser;
 
-final class AddToGroupAction extends BaseAutomationAction
+final class AddToGroupAction extends CoreAutomationAction
 {
     public function execute(ActionContext $context, array $params): mixed
     {
-        $userId = ValueTools::assertInt($params['userId'] ?? null, $context->span);
-        $groupId = ValueTools::assertInt($params['groupId'] ?? null, $context->span);
+        $userId = ActionArguments::assertInt($params['userId'] ?? null, $context->span);
+        $groupId = ActionArguments::assertInt($params['groupId'] ?? null, $context->span);
 
         try {
             /** @var WFAdminUser $workflow */

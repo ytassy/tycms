@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Automation\Webhook;
 
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\AutomationPrincipalType;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationPrincipalType;
 use YTassy\Tycms\CoreExts\Automation\Traits\TraitAutomationHelpers;
 use YTassy\Tycms\Request\Request;
 use YTassy\Tycms\Request\RequestMethod;

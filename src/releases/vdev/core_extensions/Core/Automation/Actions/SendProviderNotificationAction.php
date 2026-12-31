@@ -4,11 +4,10 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Core\Automation\Actions;
 
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\ActionContext;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\BaseAutomationAction;
-use YTassy\Tycms\CoreExts\Automation\Language\DiagnosticCode;
-use YTassy\Tycms\CoreExts\Automation\Runtime\ValueTools;
-use YTassy\Tycms\CoreExts\Automation\Traits\TraitAutomationHelpers;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionContext;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationActionErrorCode;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionArguments;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\Services\AutomationServices;
 
 /**
  * Base commune aux actions d'un provider de notification.
@@ -17,19 +16,17 @@ use YTassy\Tycms\CoreExts\Automation\Traits\TraitAutomationHelpers;
  * seuls la clé et les paramètres publics sont transmis au journal ; les
  * identifiants restent dans la configuration chiffrée du Space.
  */
-abstract class SendProviderNotificationAction extends BaseAutomationAction
+abstract class SendProviderNotificationAction extends CoreAutomationAction
 {
-    use TraitAutomationHelpers;
-
     abstract protected function provider(): string;
 
     public function execute(ActionContext $context, array $params): mixed
     {
-        $message = ValueTools::assertString($params['message'] ?? null, $context->span);
+        $message = ActionArguments::assertString($params['message'] ?? null, $context->span);
 
         if (trim($message) === '') {
-            throw ValueTools::error(
-                DiagnosticCode::INVALID_ARGUMENT,
+            throw ActionArguments::error(
+                AutomationActionErrorCode::INVALID_ARGUMENT,
                 'Le message de notification est vide.',
                 $context->span,
             );
@@ -38,14 +35,14 @@ abstract class SendProviderNotificationAction extends BaseAutomationAction
         $title = $params['title'] ?? null;
 
         if ($title !== null) {
-            $title = ValueTools::assertString($title, $context->span);
+            $title = ActionArguments::assertString($title, $context->span);
         }
 
         $title = is_string($title) && trim($title) !== '' ? trim($title) : 'Automatisation';
         $target = $this->target($params['target'] ?? null, $context);
 
         try {
-            $result = $this->automationNotificationSender->sendProvider(
+            $result = $this->getExtensionService(AutomationServices::class)->notifications()->sendProvider(
                 $context->spaceId,
                 $this->provider(),
                 $title,
@@ -53,8 +50,8 @@ abstract class SendProviderNotificationAction extends BaseAutomationAction
                 $target,
             );
         } catch (\InvalidArgumentException $exception) {
-            throw ValueTools::error(
-                DiagnosticCode::INVALID_ARGUMENT,
+            throw ActionArguments::error(
+                AutomationActionErrorCode::INVALID_ARGUMENT,
                 $exception->getMessage(),
                 $context->span,
             );
@@ -71,11 +68,11 @@ abstract class SendProviderNotificationAction extends BaseAutomationAction
             return null;
         }
 
-        $target = strtolower(trim(ValueTools::assertString($value, $context->span)));
+        $target = strtolower(trim(ActionArguments::assertString($value, $context->span)));
 
         if (preg_match('/\A[a-z][a-z0-9_-]{0,63}\z/', $target) !== 1) {
-            throw ValueTools::error(
-                DiagnosticCode::INVALID_ARGUMENT,
+            throw ActionArguments::error(
+                AutomationActionErrorCode::INVALID_ARGUMENT,
                 'Clé de profil de notification invalide.',
                 $context->span,
             );

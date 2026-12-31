@@ -7,7 +7,7 @@ namespace YTassy\Tycms\Tests\Integration;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use YTassy\Tycms\Application;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\AutomationEventBuffer;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApiAdapter\V1\AutomationEventBuffer;
 use YTassy\Tycms\CoreExts\Automation\Runtime\Identity\SystemIdGenerator;
 use YTassy\Tycms\CoreExts\Automation\Webhook\WebhookConfig;
 use YTassy\Tycms\CoreExts\Automation\Webhook\WebhookReceiver;
@@ -399,8 +399,8 @@ final class AutomationWebhookCronIntegrationTest extends TestCase
         $this->db->execute(
             'INSERT INTO automation_versions
                 (scenario_id, version_number, status, compile_status, source, source_hash,
-                 ast, schema_version, grammar_version, diagnostics, created_by, created, published_by, published_at)
-             VALUES (%, 1, \'published\', \'ok\', %, %, NULL, 1, 1, NULL, 1, current_timestamp(), 1, current_timestamp())',
+                 ast, language_version, diagnostics, created_by, created, published_by, published_at)
+             VALUES (%, 1, \'published\', \'ok\', %, %, NULL, 1, NULL, 1, current_timestamp(), 1, current_timestamp())',
             [$scenarioId, $source, hash('sha256', $source)],
         );
         $versionId = $this->db->getLastInsertId();

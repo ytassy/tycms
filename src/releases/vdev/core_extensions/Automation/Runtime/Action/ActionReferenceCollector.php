@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Automation\Runtime\Action;
 
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\AutomationActionRegistry;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApiAdapter\V1\AutomationActionRegistry;
 use YTassy\Tycms\CoreExts\Automation\Language\Ast\Expr\Call;
 use YTassy\Tycms\CoreExts\Automation\Language\Ast\Program;
-use YTassy\Tycms\CoreExts\Automation\Language\SourcePosition;
-use YTassy\Tycms\CoreExts\Automation\Language\SourceSpan;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\SourcePosition;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\SourceSpan;
 
 /**
  * Recense les actions réellement appelées par un programme compilé.

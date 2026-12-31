@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Automation\Traits;
 
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\AutomationEventBuffer;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\AutomationTrigger;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApiAdapter\V1\AutomationEventBuffer;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApiAdapter\V1\AutomationTrigger;
 use YTassy\Tycms\CoreExts\Automation\Helper\AutomationRepository;
 use YTassy\Tycms\CoreExts\Automation\Mcp\McpProtocol;
 use YTassy\Tycms\CoreExts\Automation\Notification\AutomationFailureNotifier;

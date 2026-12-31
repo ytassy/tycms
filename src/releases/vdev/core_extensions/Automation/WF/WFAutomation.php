@@ -4,24 +4,24 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Automation\WF;
 
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\AutomationActionRegistry;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\AutomationParameterDefinition;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\AutomationPayloadFieldDefinition;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\AutomationPrincipalMode;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\AutomationTriggerDefinition;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\AutomationTriggerRegistry;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApiAdapter\V1\AutomationActionRegistry;
+use YTassy\Tycms\CoreExts\Automation\Language\Action\AutomationParameterDefinition;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationPayloadFieldDefinition;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationPrincipalMode;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationTriggerDefinition;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApiAdapter\V1\AutomationTriggerRegistry;
 use YTassy\Tycms\CoreExts\Automation\Language\Ast\Program;
 use YTassy\Tycms\CoreExts\Automation\Language\CompilationResult;
 use YTassy\Tycms\CoreExts\Automation\Language\Diagnostic;
 use YTassy\Tycms\CoreExts\Automation\Language\Limits;
-use YTassy\Tycms\CoreExts\Automation\Language\Registry\BuiltinFunctionCatalog;
+use YTassy\Tycms\CoreExts\Automation\Language\LanguageRegistry;
+use YTassy\Tycms\CoreExts\Automation\Language\LanguageVersion;
 use YTassy\Tycms\CoreExts\Automation\Language\Registry\BuiltinFunctionReference;
 use YTassy\Tycms\CoreExts\Automation\Language\Registry\BuiltinStatementReference;
 use YTassy\Tycms\CoreExts\Automation\Language\Registry\ContextVariableCatalog;
 use YTassy\Tycms\CoreExts\Automation\Language\Registry\FunctionEffect;
-use YTassy\Tycms\CoreExts\Automation\Language\ScenarioCompiler;
-use YTassy\Tycms\CoreExts\Automation\Language\SourcePosition;
-use YTassy\Tycms\CoreExts\Automation\Language\SourceSpan;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\SourcePosition;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\SourceSpan;
 use YTassy\Tycms\CoreExts\Automation\Permissions;
 use YTassy\Tycms\CoreExts\Automation\Plugin;
 use YTassy\Tycms\CoreExts\Automation\Reference\AutomationReferenceDocument;
@@ -127,7 +127,11 @@ TXT;
 
             // Un brouillon invalide peut être enregistré, mais il n'est pas
             // exécuté : cela évite un run en échec pour une erreur évidente.
-            $compiled = $this->compileSource((string) $version->source);
+            $compiled = $this->compileSource(
+                (string) $version->source,
+                null,
+                $this->languageVersionOfVersion($version),
+            );
 
             if (!$compiled->isSuccessful() || $compiled->program === null) {
                 return [
@@ -263,10 +267,28 @@ TXT;
             $this->automationRepository->listScenarios($spaceIds),
         );
 
+        $languages = [];
+
+        foreach (LanguageVersion::supported() as $languageVersion) {
+            $languages[] = [
+                'version' => $languageVersion,
+                'label' => 'V' . $languageVersion,
+                'deprecated' => LanguageVersion::isDeprecated($languageVersion),
+                'actions' => $this->presentActionDefinitions($languageVersion),
+                'builtins' => $this->builtinReference($languageVersion),
+                'statements' => BuiltinStatementReference::all(),
+                'context' => ContextVariableCatalog::base(),
+                'template' => self::DEFAULT_SOURCE,
+            ];
+        }
+
         return [
             'spaces' => $spaces,
             'scenarios' => $scenarios,
             'triggers' => $this->presentTriggerDefinitions(),
+            'language_version' => LanguageVersion::CURRENT,
+            'language_versions' => LanguageVersion::options(),
+            'languages' => $languages,
             'actions' => $this->presentActionDefinitions(),
             'builtins' => $this->builtinReference(),
             'statements' => BuiltinStatementReference::all(),
@@ -290,6 +312,11 @@ TXT;
         $source = $draft !== null
             ? (string) $draft->source
             : ($published !== null ? (string) $published->source : self::DEFAULT_SOURCE);
+        $languageVersion = $draft !== null
+            ? $this->languageVersionOfVersion($draft)
+            : ($published !== null
+                ? $this->languageVersionOfVersion($published)
+                : LanguageVersion::CURRENT);
         $space = $this->coreSpaceHelper->getSpace($spaceId);
         $presentedTrigger = $trigger !== null
             ? $this->presentTrigger($trigger, $scenario, $space)
@@ -321,6 +348,8 @@ TXT;
                 ? ($presentedTrigger['next_run'] ?? null)
                 : null,
             'source' => $source,
+            'language_version' => $languageVersion,
+            'language_versions' => LanguageVersion::options(),
             'draft' => $this->presentVersion($draft),
             'published' => $this->presentVersion($published),
             'is_dirty' => $scenario->published_version_id === null
@@ -442,6 +471,7 @@ TXT;
         }
 
         [$name, $description, $principalMode, $triggerId, $source] = $this->validateMetadata($data);
+        $languageVersion = $this->requestedLanguageVersion($data, LanguageVersion::CURRENT);
 
         if (in_array($triggerId, [WebhookReceiver::TRIGGER_ID, self::SCHEDULE_TRIGGER], true)
             && $principalMode !== AutomationPrincipalMode::AUTHOR) {
@@ -455,7 +485,7 @@ TXT;
             $data->trigger_enabled ?? null,
         );
         $userId = $this->currentUserId();
-        $compiled = $this->compileSource($source);
+        $compiled = $this->compileSource($source, null, $languageVersion);
 
         $scenarioId = $this->automationRepository->createScenario(
             $spaceId,
@@ -476,7 +506,7 @@ TXT;
             $resolvedTrigger['secret_hash'],
             $resolvedTrigger['enabled'],
         );
-        $this->saveDraftVersion($scenarioId, $source, $compiled, $userId);
+        $this->saveDraftVersion($scenarioId, $source, $compiled, $userId, $languageVersion);
 
         return $this->getScenario($scenarioId);
     }
@@ -547,10 +577,16 @@ TXT;
             ? $this->automationRepository->findVersion((int) $scenario->draft_version_id)
             : null;
 
+        $fallbackLanguageVersion = $this->languageVersionForScenario($scenario, $draft);
+        $languageVersion = $this->requestedLanguageVersion($data, $fallbackLanguageVersion);
+        $draftLanguageVersion = $draft !== null ? $this->languageVersionOfVersion($draft) : null;
+
         // Une sauvegarde de métadonnées seules ne crée pas de version inutile.
-        if ($draft === null || (string) $draft->source_hash !== hash('sha256', $source)) {
-            $compiled = $this->compileSource($source);
-            $this->saveDraftVersion($scenarioId, $source, $compiled, $userId);
+        if ($draft === null
+            || (string) $draft->source_hash !== hash('sha256', $source)
+            || $draftLanguageVersion !== $languageVersion) {
+            $compiled = $this->compileSource($source, null, $languageVersion);
+            $this->saveDraftVersion($scenarioId, $source, $compiled, $userId, $languageVersion);
         }
 
         return $this->getScenario($scenarioId);
@@ -579,7 +615,11 @@ TXT;
             ExceptionResponse::throwWarning('Aucune version brouillon à publier.');
         }
 
-        $compiled = $this->compileSource((string) $draft->source);
+        $compiled = $this->compileSource(
+            (string) $draft->source,
+            null,
+            $this->languageVersionOfVersion($draft),
+        );
 
         if (!$compiled->isSuccessful() || $compiled->program === null) {
             return [
@@ -591,7 +631,13 @@ TXT;
 
         $publisherId = $this->currentUserId();
         $principalMode = (string) $scenario->principal_mode;
-        $this->assertPublishable($compiled->program, $spaceId, $publisherId, $principalMode);
+        $this->assertPublishable(
+            $compiled->program,
+            $spaceId,
+            $publisherId,
+            $principalMode,
+            $this->languageVersionOfVersion($draft),
+        );
 
         // On ne publie jamais au nom d'un autre utilisateur.
         $this->automationRepository->setExecutionUser(
@@ -981,15 +1027,19 @@ TXT;
     }
 
     /** Référence Markdown téléchargeable du langage et des actions. */
-    public function referenceDocument(): string
+    public function referenceDocument(int $languageVersion = LanguageVersion::CURRENT): string
     {
         if ($this->coreAclHelper->getSpacesHavingGlobalPermission(Permissions::VIEW) === []) {
             ExceptionResponse::throwDanger('Vous ne disposez pas des droits pour consulter la référence.');
         }
 
+        if (!LanguageVersion::isSupported($languageVersion)) {
+            ExceptionResponse::throwWarning('Version de langage non supportée.');
+        }
+
         return AutomationReferenceDocument::markdown(
-            $this->builtinReference(),
-            $this->presentActionDefinitions(),
+            $this->builtinReference($languageVersion),
+            $this->presentActionDefinitions($languageVersion),
             ContextVariableCatalog::base(),
             $this->presentTriggerDefinitions(),
             BuiltinStatementReference::all(),
@@ -1013,10 +1063,13 @@ TXT;
             ExceptionResponse::throwWarning('La source dépasse la taille maximale.');
         }
 
+        $languageVersion = LanguageVersion::CURRENT;
+
         if ($scenarioId > 0) {
             $scenario = $this->requireScenario($scenarioId);
             $spaceId = (int) $scenario->space_id;
             $this->assertPermission(Permissions::EDIT, $spaceId);
+            $languageVersion = $this->languageVersionForScenario($scenario);
         } else {
             $spaceId = is_int($data->space_id ?? null) ? $data->space_id : 0;
 
@@ -1028,9 +1081,10 @@ TXT;
             $this->assertPermission(Permissions::EDIT, $spaceId);
         }
 
+        $languageVersion = $this->requestedLanguageVersion($data, $languageVersion);
         $input = $this->safeInput($this->decodeInput($data->input ?? []));
-        $catalog = $this->functionCatalog();
-        $compiled = $this->compileSource($source, $catalog);
+        $catalog = $this->functionCatalog($languageVersion);
+        $compiled = $this->compileSource($source, $catalog, $languageVersion);
 
         if (!$compiled->isSuccessful() || $compiled->program === null) {
             return [
@@ -1044,7 +1098,7 @@ TXT;
             ];
         }
 
-        $registry = $this->actionRegistry();
+        $registry = $this->actionRegistry($languageVersion);
         $dispatcher = new DryRunActionDispatcher(
             new RegistryActionDispatcher($this->app, $registry),
             $registry,
@@ -1137,6 +1191,7 @@ TXT;
         string $source,
         CompilationResult $compiled,
         int $userId,
+        int $languageVersion = LanguageVersion::CURRENT,
     ): int {
         $versionNumber = $this->automationRepository->nextVersionNumber($scenarioId);
         $diagnostics = json_encode(
@@ -1151,8 +1206,7 @@ TXT;
             $source,
             hash('sha256', $source),
             $this->astJson($compiled->program),
-            1,
-            1,
+            $languageVersion,
             $diagnostics,
             $userId,
         );
@@ -1164,18 +1218,64 @@ TXT;
     private function compileSource(
         string $source,
         ?AutomationFunctionCatalog $catalog = null,
+        int $languageVersion = LanguageVersion::CURRENT,
     ): CompilationResult {
-        $catalog ??= $this->functionCatalog();
+        $catalog ??= $this->functionCatalog($languageVersion);
 
-        return (new ScenarioCompiler($catalog, new Limits()))->compile($source);
+        return (new LanguageRegistry())
+            ->compiler($languageVersion, $catalog, new Limits())
+            ->compile($source);
     }
 
-    private function functionCatalog(): AutomationFunctionCatalog
+    private function functionCatalog(int $languageVersion = LanguageVersion::CURRENT): AutomationFunctionCatalog
     {
         return new AutomationFunctionCatalog(
-            BuiltinFunctionCatalog::create(),
-            $this->actionRegistry(),
+            (new LanguageRegistry())->builtins($languageVersion),
+            $this->actionRegistry($languageVersion),
         );
+    }
+
+    private function languageVersionOfVersion(object $version): int
+    {
+        return isset($version->language_version)
+            ? (int) $version->language_version
+            : LanguageVersion::CURRENT;
+    }
+
+    private function requestedLanguageVersion(object $data, int $fallback): int
+    {
+        if (!isset($data->language_version)) {
+            return $fallback;
+        }
+
+        $languageVersion = (int) $data->language_version;
+
+        if (!LanguageVersion::isSupported($languageVersion)) {
+            ExceptionResponse::throwWarning('Version de langage non supportée.');
+        }
+
+        return $languageVersion;
+    }
+
+    private function languageVersionForScenario(object $scenario, ?object $draft = null): int
+    {
+        if ($draft === null && ($scenario->draft_version_id ?? null) !== null) {
+            $draft = $this->automationRepository->findVersion((int) $scenario->draft_version_id);
+        }
+
+        if ($draft !== null) {
+            return $this->languageVersionOfVersion($draft);
+        }
+
+        if (($scenario->published_version_id ?? null) !== null) {
+            $published = $this->automationRepository->findVersion((int) $scenario->published_version_id);
+
+            if ($published !== null) {
+                return $this->languageVersionOfVersion($published);
+            }
+        }
+
+        return LanguageVersion::CURRENT;
     }
 
     private function assertPublishable(
@@ -1183,8 +1283,9 @@ TXT;
         int $spaceId,
         int $publisherId,
         string $principalMode,
+        int $languageVersion,
     ): void {
-        $registry = $this->actionRegistry();
+        $registry = $this->actionRegistry($languageVersion);
         $collector = new ActionReferenceCollector($registry);
 
         foreach ($collector->collect($program) as $actionId) {
@@ -1261,9 +1362,9 @@ TXT;
     }
 
     /** @return list<array{namespace: string, id: string, signature: string, description: string, effect: string}> */
-    private function builtinReference(): array
+    private function builtinReference(int $languageVersion = LanguageVersion::CURRENT): array
     {
-        $catalog = BuiltinFunctionCatalog::create();
+        $catalog = (new LanguageRegistry())->builtins($languageVersion);
         $result = [];
 
         foreach (BuiltinFunctionReference::all() as $builtin) {
@@ -1275,9 +1376,9 @@ TXT;
     }
 
     /** @return list<array<string, mixed>> */
-    private function presentActionDefinitions(): array
+    private function presentActionDefinitions(int $languageVersion = LanguageVersion::CURRENT): array
     {
-        $registry = $this->automationPlugin()?->getActionRegistry();
+        $registry = $this->automationPlugin()?->getActionRegistry($languageVersion);
 
         if ($registry === null) {
             return [];
@@ -1550,6 +1651,7 @@ TXT;
             'version_number' => (int) $version->version_number,
             'status' => (string) $version->status,
             'compile_status' => (string) $version->compile_status,
+            'language_version' => $this->languageVersionOfVersion($version),
             'diagnostics' => $diagnostics,
             'created' => $version->created,
             'published_at' => $version->published_at,
@@ -1724,9 +1826,11 @@ TXT;
         }
     }
 
-    private function actionRegistry(): AutomationActionRegistry
+    private function actionRegistry(
+        int $languageVersion = LanguageVersion::CURRENT,
+    ): AutomationActionRegistry
     {
-        $registry = $this->automationPlugin()?->getActionRegistry();
+        $registry = $this->automationPlugin()?->getActionRegistry($languageVersion);
 
         if ($registry === null) {
             throw new \RuntimeException('Le registre d’actions d’automatisation est indisponible.');

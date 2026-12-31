@@ -10,9 +10,11 @@ use YTassy\Tycms\BaseApplicationItem;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\BasePermissions;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\IPageComponentProvider;
 use YTassy\Tycms\CoreExts\Core\Helper\Page\PageComponentRegistry;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\AutomationActionRegistry;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\AutomationTriggerRegistry;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\IAutomationProvider;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationTriggers;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\IAutomationProvider;
+use YTassy\Tycms\CoreExts\Automation\Language\Action\AutomationLanguageActions;
+use YTassy\Tycms\CoreExts\Automation\Language\Action\IAutomationLanguageProvider;
+use YTassy\Tycms\CoreExts\Automation\Language\LanguageVersion;
 use YTassy\Tycms\CoreExts\Core\Event\EventDefinitionRegistry;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Event\IEventProvider;
 use YTassy\Tycms\CoreExts\Form\Automation\FormAutomationDefinitions;
@@ -49,7 +51,7 @@ use YTassy\Tycms\Extensions\BasePlugin;
  * seules les identités, les états, les relations et les ACL vivent en SQL, le
  * reste du formulaire étant un contenu JSON versionné.
  */
-final class Plugin extends BasePlugin implements IPageComponentProvider, IEventProvider, IAutomationProvider
+final class Plugin extends BasePlugin implements IPageComponentProvider, IEventProvider, IAutomationProvider, IAutomationLanguageProvider
 {
     private ?FormQuestionTypeRegistry $questionTypeRegistry = null;
     private ?FormVersionContentValidator $contentValidator = null;
@@ -97,17 +99,21 @@ final class Plugin extends BasePlugin implements IPageComponentProvider, IEventP
         ];
     }
 
-    public function coreOnRegisterAutomationActions(AutomationActionRegistry $registry): void
+    public function coreOnRegisterLanguageActions(int $languageVersion, AutomationLanguageActions $actions): void
     {
+        if ($languageVersion !== LanguageVersion::V1) {
+            return;
+        }
+
         foreach (FormAutomationDefinitions::actions() as $definition) {
-            $registry->register($definition);
+            $actions->register($definition);
         }
     }
 
-    public function coreOnRegisterAutomationTriggers(AutomationTriggerRegistry $registry): void
+    public function coreOnRegisterAutomationTriggers(AutomationTriggers $triggers): void
     {
-        $registry->register(FormAutomationDefinitions::trigger());
-        $registry->register(FormAutomationDefinitions::displayTrigger());
+        $triggers->register(FormAutomationDefinitions::trigger());
+        $triggers->register(FormAutomationDefinitions::displayTrigger());
     }
 
     public function coreOnRegisterEventTypes(EventDefinitionRegistry $registry): void

@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace YTassy\Tycms\Tests\Unit\Plugins\Core\Automation;
 
 use PHPUnit\Framework\Attributes\Test;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\ActionContext;
-use YTassy\Tycms\CoreExts\Automation\Language\DiagnosticCode;
-use YTassy\Tycms\CoreExts\Automation\Language\SourcePosition;
-use YTassy\Tycms\CoreExts\Automation\Language\SourceSpan;
-use YTassy\Tycms\CoreExts\Automation\Runtime\ExecutionException;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionContext;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationActionErrorCode;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationActionException;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\SourcePosition;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\SourceSpan;
 use YTassy\Tycms\CoreExts\Core\Automation\Actions\SendMailAction;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Job\JobType;
 use YTassy\Tycms\CoreExts\Core\JobQueue\JobTypeRegistry;
@@ -82,7 +82,7 @@ final class SendMailActionTest extends FrameworkTestCase
             'to' => 'alice@example.test',
             'subject' => 'Bienvenue',
             'htmlBody' => '<script>alert(1)</script>',
-        ], DiagnosticCode::INVALID_ARGUMENT);
+        ], AutomationActionErrorCode::INVALID_ARGUMENT);
 
         self::assertSame([], $messages);
     }
@@ -98,7 +98,7 @@ final class SendMailActionTest extends FrameworkTestCase
             'to' => 'alice@example.test',
             'subject' => "Bienvenue\r\nBcc: intrus@example.test",
             'htmlBody' => '<p>Bonjour</p>',
-        ], DiagnosticCode::INVALID_ARGUMENT);
+        ], AutomationActionErrorCode::INVALID_ARGUMENT);
 
         self::assertSame([], $messages);
     }
@@ -108,8 +108,8 @@ final class SendMailActionTest extends FrameworkTestCase
         try {
             (new SendMailAction($app))->execute($this->context(), $params);
             self::fail('L’action devait refuser ces paramètres.');
-        } catch (ExecutionException $exception) {
-            self::assertSame($code, $exception->diagnostic->code);
+        } catch (AutomationActionException $exception) {
+            self::assertSame($code, $exception->errorCode);
         }
     }
 

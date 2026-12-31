@@ -6,8 +6,8 @@ namespace YTassy\Tycms\CoreExts\Core\Automation\Actions;
 
 use Google\Service\Calendar\Event;
 use Google\Service\Calendar\EventAttendee;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\ActionContext;
-use YTassy\Tycms\CoreExts\Automation\Runtime\ValueTools;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionContext;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionArguments;
 use YTassy\Tycms\CoreExts\Core\Automation\Support\GoogleCalendarClient;
 use YTassy\Tycms\Response\ExceptionResponse;
 
@@ -31,7 +31,7 @@ abstract class GoogleCalendarAction extends GoogleApiAction
     /** @param array<string, mixed> $params */
     protected function eventId(array $params, ActionContext $context): string
     {
-        $eventId = ValueTools::assertString($params['event_id'] ?? null, $context->span);
+        $eventId = ActionArguments::assertString($params['event_id'] ?? null, $context->span);
 
         if (trim($eventId) === '' || strlen($eventId) > 1024) {
             ExceptionResponse::throwWarning('Identifiant d’événement Google invalide.');
@@ -46,7 +46,7 @@ abstract class GoogleCalendarAction extends GoogleApiAction
             return null;
         }
 
-        return ValueTools::assertString($value, $context->span);
+        return ActionArguments::assertString($value, $context->span);
     }
 
     protected function optionalInt(
@@ -60,7 +60,7 @@ abstract class GoogleCalendarAction extends GoogleApiAction
             return $default;
         }
 
-        $integer = ValueTools::assertInt($value, $context->span);
+        $integer = ActionArguments::assertInt($value, $context->span);
 
         if ($integer < $minimum || $integer > $maximum) {
             ExceptionResponse::throwWarning('Valeur numérique Google Agenda hors limites.');
@@ -82,7 +82,7 @@ abstract class GoogleCalendarAction extends GoogleApiAction
             }
 
             if (!is_string($value)) {
-                throw ValueTools::typeError('string', $value, $context->span);
+                throw ActionArguments::typeError('string', $value, $context->span);
             }
 
             $data[$field] = $value;
@@ -109,14 +109,14 @@ abstract class GoogleCalendarAction extends GoogleApiAction
 
         if ($attendees !== null) {
             if (!is_array($attendees)) {
-                throw ValueTools::typeError('array', $attendees, $context->span);
+                throw ActionArguments::typeError('array', $attendees, $context->span);
             }
 
             $data['attendees'] = [];
 
             foreach ($attendees as $email) {
                 if (!is_string($email) || trim($email) === '') {
-                    throw ValueTools::typeError('string', $email, $context->span);
+                    throw ActionArguments::typeError('string', $email, $context->span);
                 }
 
                 $data['attendees'][] = new EventAttendee(['email' => trim($email)]);

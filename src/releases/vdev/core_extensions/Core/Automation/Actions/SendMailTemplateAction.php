@@ -4,23 +4,22 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Core\Automation\Actions;
 
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\ActionContext;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\BaseAutomationAction;
-use YTassy\Tycms\CoreExts\Automation\Runtime\ValueTools;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionContext;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionArguments;
 use YTassy\Tycms\CoreExts\Core\JobQueue\JobQueue;
 use YTassy\Tycms\CoreExts\Core\Mail\SendMailTemplateJobHandler;
 
 /** Envoie un modèle d'e-mail déclaré dans le Space du run. */
-final class SendMailTemplateAction extends BaseAutomationAction
+final class SendMailTemplateAction extends CoreAutomationAction
 {
     public function execute(ActionContext $context, array $params): mixed
     {
-        $template = ValueTools::assertString($params['template'] ?? null, $context->span);
-        $to = ValueTools::assertString($params['to'] ?? null, $context->span);
+        $template = ActionArguments::assertString($params['template'] ?? null, $context->span);
+        $to = ActionArguments::assertString($params['to'] ?? null, $context->span);
         $vars = $params['vars'] ?? [];
 
         if (!is_array($vars)) {
-            throw ValueTools::typeError('array', $vars, $context->span);
+            throw ActionArguments::typeError('array', $vars, $context->span);
         }
 
         try {

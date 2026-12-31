@@ -4,9 +4,8 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Core\Automation\Actions;
 
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\ActionContext;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\BaseAutomationAction;
-use YTassy\Tycms\CoreExts\Automation\Runtime\ValueTools;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionContext;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionArguments;
 use YTassy\Tycms\CoreExts\Core\Automation\Support\UserPayload;
 use YTassy\Tycms\CoreExts\Core\WF\WFAdminUser;
 
@@ -17,17 +16,17 @@ use YTassy\Tycms\CoreExts\Core\WF\WFAdminUser;
  * MCP. Les comptes de service n'ont pas de profil modifiable ; le WF refuse
  * aussi les modifications de comptes ROOT par un non-ROOT.
  */
-final class UpdateUserAction extends BaseAutomationAction
+final class UpdateUserAction extends CoreAutomationAction
 {
     public function execute(ActionContext $context, array $params): mixed
     {
-        $userId = ValueTools::assertInt($params['userId'] ?? null, $context->span);
-        $firstName = ValueTools::assertString($params['firstName'] ?? null, $context->span);
-        $lastName = ValueTools::assertString($params['lastName'] ?? null, $context->span);
-        $email = ValueTools::assertString($params['email'] ?? null, $context->span);
-        $timezone = ValueTools::assertString($params['timezone'] ?? 'Europe/Paris', $context->span);
-        $blocked = ValueTools::assertBool($params['blocked'] ?? false, $context->span);
-        $sendEmail = ValueTools::assertBool($params['sendEmail'] ?? true, $context->span);
+        $userId = ActionArguments::assertInt($params['userId'] ?? null, $context->span);
+        $firstName = ActionArguments::assertString($params['firstName'] ?? null, $context->span);
+        $lastName = ActionArguments::assertString($params['lastName'] ?? null, $context->span);
+        $email = ActionArguments::assertString($params['email'] ?? null, $context->span);
+        $timezone = ActionArguments::assertString($params['timezone'] ?? 'Europe/Paris', $context->span);
+        $blocked = ActionArguments::assertBool($params['blocked'] ?? false, $context->span);
+        $sendEmail = ActionArguments::assertBool($params['sendEmail'] ?? true, $context->span);
 
         try {
             /** @var WFAdminUser $workflow */

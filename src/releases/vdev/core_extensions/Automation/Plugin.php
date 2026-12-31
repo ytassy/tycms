@@ -5,18 +5,30 @@ declare(strict_types=1);
 namespace YTassy\Tycms\CoreExts\Automation;
 
 use Override;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\AutomationActionRegistry;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\AutomationPayloadFieldDefinition;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\AutomationPrincipalMode;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\AutomationTriggerDefinition;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\AutomationTriggerRegistry;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\IAutomationProvider;
+use YTassy\Tycms\Application;
+use YTassy\Tycms\BaseApplicationItem;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApiAdapter\V1\AutomationActionRegistry;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApiAdapter\V1\AutomationExtensionServices;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationEventBuffer;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationPayloadFieldDefinition;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationPrincipalMode;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationTrigger;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationTriggerDefinition;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationTriggers;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApiAdapter\V1\AutomationTriggerRegistry;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\IAutomationProvider;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\Services\AutomationServices;
+use YTassy\Tycms\CoreExts\Automation\Language\Action\AutomationLanguageActions;
+use YTassy\Tycms\CoreExts\Automation\Language\Action\IAutomationLanguageProvider;
+use YTassy\Tycms\CoreExts\Automation\Language\LanguageVersion;
 use YTassy\Tycms\CoreExts\Automation\Controller\AutomationController;
 use YTassy\Tycms\CoreExts\Automation\Controller\AutomationMcpController;
 use YTassy\Tycms\CoreExts\Automation\Controller\AutomationWebhookController;
 use YTassy\Tycms\CoreExts\Automation\Migration\Mig_1_0_0;
 use YTassy\Tycms\CoreExts\Automation\Migration\Mig_1_0_1;
 use YTassy\Tycms\CoreExts\Automation\Migration\Mig_1_0_2;
+use YTassy\Tycms\CoreExts\Automation\Migration\Mig_1_0_3;
+use YTassy\Tycms\CoreExts\Automation\Notification\AutomationNotificationSender;
 use YTassy\Tycms\CoreExts\Automation\Notification\NotificationSecrets;
 use YTassy\Tycms\CoreExts\Automation\Notification\NotificationTargets;
 use YTassy\Tycms\CoreExts\Automation\Schedule\CronWorker;
@@ -37,15 +49,23 @@ use YTassy\Tycms\Routing\Route;
  *
  * Le parser, le registre d'actions, les déclencheurs et l'exécution sont
  * ajoutés par lots. Aucune action métier n'est codée ici : les extensions
- * déclarent les leurs via IAutomationProvider.
+ * déclarent leurs actions pour chaque version du langage.
  */
-final class Plugin extends BasePlugin implements IAutomationProvider, ICronProvider
+final class Plugin extends BasePlugin implements IAutomationProvider, IAutomationLanguageProvider, ICronProvider
 {
     use TraitAutomationHelpers;
     use TraitCronProvider;
 
-    private ?AutomationActionRegistry $actionRegistry = null;
+    /** @var array<int, AutomationActionRegistry> */
+    private array $actionRegistries = [];
     private ?AutomationTriggerRegistry $triggerRegistry = null;
+
+    public function __construct(Application|BaseApplicationItem $app)
+    {
+        parent::__construct($app);
+
+        $this->app->bindExtensionService(AutomationServices::class, AutomationExtensionServices::class);
+    }
 
     public function getName(): string
     {
@@ -75,6 +95,7 @@ final class Plugin extends BasePlugin implements IAutomationProvider, ICronProvi
             '1.0.0' => [Mig_1_0_0::class],
             '1.0.1' => [Mig_1_0_1::class],
             '1.0.2' => [Mig_1_0_2::class],
+            '1.0.3' => [Mig_1_0_3::class],
         ];
     }
 
@@ -85,31 +106,46 @@ final class Plugin extends BasePlugin implements IAutomationProvider, ICronProvi
 
     public function onAfterLoadExtensions(): void
     {
-        $this->actionRegistry = new AutomationActionRegistry($this);
+        $this->actionRegistries = [];
+
+        foreach (LanguageVersion::supported() as $languageVersion) {
+            $this->actionRegistries[$languageVersion] = new AutomationActionRegistry($this, $languageVersion);
+        }
+
         $this->triggerRegistry = new AutomationTriggerRegistry($this);
 
         foreach ($this->app->getExtensions() as $ownerId => $extension) {
-            if ($extension === $this || !$extension instanceof IAutomationProvider) {
+            if ($extension === $this) {
                 continue;
             }
 
-            $this->actionRegistry->registerProvider((string) $ownerId, $extension);
-            $this->triggerRegistry->registerProvider((string) $ownerId, $extension);
+            if ($extension instanceof IAutomationLanguageProvider) {
+                foreach ($this->actionRegistries as $actionRegistry) {
+                    $actionRegistry->registerProvider((string) $ownerId, $extension);
+                }
+            }
+
+            if ($extension instanceof IAutomationProvider) {
+                $this->triggerRegistry->registerProvider((string) $ownerId, $extension);
+            }
         }
 
         // Le moteur expose aussi ses propres déclencheurs (webhook, planifié).
-        $this->actionRegistry->registerProvider('plg_automation', $this);
+        foreach ($this->actionRegistries as $actionRegistry) {
+            $actionRegistry->registerProvider('plg_automation', $this);
+        }
+
         $this->triggerRegistry->registerProvider('plg_automation', $this);
     }
 
-    public function coreOnRegisterAutomationActions(AutomationActionRegistry $registry): void
+    public function coreOnRegisterLanguageActions(int $languageVersion, AutomationLanguageActions $actions): void
     {
         // Aucune action métier dans le moteur ; les extensions les déclarent.
     }
 
-    public function coreOnRegisterAutomationTriggers(AutomationTriggerRegistry $registry): void
+    public function coreOnRegisterAutomationTriggers(AutomationTriggers $triggers): void
     {
-        $registry->register(new AutomationTriggerDefinition(
+        $triggers->register(new AutomationTriggerDefinition(
             id: 'automation.webhook.received',
             label: 'Webhook reçu',
             description: 'Déclenché par un appel HTTP externe authentifié.',
@@ -121,7 +157,7 @@ final class Plugin extends BasePlugin implements IAutomationProvider, ICronProvi
             ],
         ));
 
-        $registry->register(new AutomationTriggerDefinition(
+        $triggers->register(new AutomationTriggerDefinition(
             id: 'automation.schedule.tick',
             label: 'Planification',
             description: 'Déclenché par le worker selon la planification du scénario.',
@@ -154,14 +190,29 @@ final class Plugin extends BasePlugin implements IAutomationProvider, ICronProvi
         ));
     }
 
-    public function getActionRegistry(): ?AutomationActionRegistry
+    public function getActionRegistry(int $languageVersion = LanguageVersion::CURRENT): ?AutomationActionRegistry
     {
-        return $this->actionRegistry;
+        return $this->actionRegistries[$languageVersion] ?? null;
     }
 
     public function getTriggerRegistry(): ?AutomationTriggerRegistry
     {
         return $this->triggerRegistry;
+    }
+
+    public function getTrigger(): AutomationTrigger
+    {
+        return $this->automationTrigger;
+    }
+
+    public function getEventBuffer(): AutomationEventBuffer
+    {
+        return $this->automationEventBuffer;
+    }
+
+    public function getNotificationSender(): AutomationNotificationSender
+    {
+        return $this->automationNotificationSender;
     }
 
     /**

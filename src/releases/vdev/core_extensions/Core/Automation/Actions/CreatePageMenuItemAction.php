@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Core\Automation\Actions;
 
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\ActionContext;
-use YTassy\Tycms\CoreExts\Automation\Runtime\ValueTools;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionContext;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionArguments;
 
 /**
  * Entrée de menu ouvrant une page.
@@ -27,6 +27,6 @@ final class CreatePageMenuItemAction extends AbstractCreateMenuItemAction
 
     protected function typeParams(ActionContext $context, array $params): array
     {
-        return ['page_id' => ValueTools::assertInt($params['pageId'] ?? null, $context->span)];
+        return ['page_id' => ActionArguments::assertInt($params['pageId'] ?? null, $context->span)];
     }
 }

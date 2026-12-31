@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Automation\Controller;
 
+use YTassy\Tycms\CoreExts\Automation\Language\LanguageVersion;
 use YTassy\Tycms\CoreExts\Automation\Runtime\AutomationValueJson;
 use YTassy\Tycms\CoreExts\Automation\Traits\TraitAutomationWF;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseController;
@@ -40,11 +41,12 @@ final class AutomationController extends BaseController
     }
 
     #[ControllerMethod(name: 'reference', path: 'reference')]
+    #[ControllerParam1(name: 'languageVersion', required: false, varType: VarType::INT)]
     #[NoTransaction]
-    public function reference(): FileResponse
+    public function reference(?int $languageVersion = null): FileResponse
     {
         return FileResponse::fromContent(
-            $this->wfAutomation->referenceDocument(),
+            $this->wfAutomation->referenceDocument($languageVersion ?? LanguageVersion::CURRENT),
             'automatisation-reference.md',
             'text/markdown; charset=UTF-8',
         );

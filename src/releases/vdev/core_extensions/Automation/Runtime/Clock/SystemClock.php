@@ -6,7 +6,7 @@ namespace YTassy\Tycms\CoreExts\Automation\Runtime\Clock;
 
 use DateTimeImmutable;
 use DateTimeZone;
-use YTassy\Tycms\CoreExts\Automation\Runtime\DateValue;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\DateValue;
 
 final class SystemClock implements RuntimeClock
 {

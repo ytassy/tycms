@@ -22,6 +22,7 @@ final class ExtensionApiBoundaryTest extends TestCase
     private const PHP_IMPORTS = [
         'Attribute',
         'DateTimeImmutable',
+        'DateTimeZone',
     ];
 
     /** Namespaces d’implémentation qui ne doivent jamais entrer dans un contrat. */

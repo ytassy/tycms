@@ -4,8 +4,7 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Core\Automation\Actions;
 
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\ActionContext;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\BaseAutomationAction;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionContext;
 use YTassy\Tycms\CoreExts\Core\WF\WFRole;
 
 /**
@@ -18,7 +17,7 @@ use YTassy\Tycms\CoreExts\Core\WF\WFRole;
  * Le catalogue vient de `WFRole::getDirectory()`, qui filtre déjà par Space et
  * par droit de gestion : on n'expose rien que l'appelant ne puisse attribuer.
  */
-final class ListPermissionsAction extends BaseAutomationAction
+final class ListPermissionsAction extends CoreAutomationAction
 {
     public function execute(ActionContext $context, array $params): mixed
     {

@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Automation\Runtime;
 
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\DateValue;
+
 use YTassy\Tycms\CoreExts\Automation\Language\Diagnostic;
 use YTassy\Tycms\CoreExts\Automation\Language\DiagnosticCode;
 use YTassy\Tycms\CoreExts\Automation\Language\Limits;
-use YTassy\Tycms\CoreExts\Automation\Language\SourceSpan;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\SourceSpan;
 
 /** Conversions et contrôles de la frontière de valeurs. */
 final class ValueTools

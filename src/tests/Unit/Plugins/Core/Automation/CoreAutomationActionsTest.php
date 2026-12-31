@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace YTassy\Tycms\Tests\Unit\Plugins\Core\Automation;
 
 use PHPUnit\Framework\Attributes\Test;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\AutomationActionRegistry;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\BaseAutomationAction;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApiAdapter\V1\AutomationActionRegistry;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\IAutomationAction;
 use YTassy\Tycms\CoreExts\Core\Automation\CoreAutomationActions;
 use YTassy\Tycms\CoreExts\Core\Plugin;
 use YTassy\Tycms\Tests\Support\FrameworkTestCase;
@@ -48,7 +48,7 @@ final class CoreAutomationActionsTest extends FrameworkTestCase
 
         foreach ($definitions as $definition) {
             self::assertTrue(class_exists($definition->handlerClass));
-            self::assertTrue(is_subclass_of($definition->handlerClass, BaseAutomationAction::class));
+            self::assertTrue(is_a($definition->handlerClass, IAutomationAction::class, true));
         }
     }
 

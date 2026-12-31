@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Core\Helper\Session;
 
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\ActionContext;
-use YTassy\Tycms\CoreExts\Automation\Language\DiagnosticCode;
-use YTassy\Tycms\CoreExts\Automation\Runtime\DateValue;
-use YTassy\Tycms\CoreExts\Automation\Runtime\ValueTools;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionContext;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionArguments;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationActionErrorCode;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationActionException;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\DateValue;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
 use YTassy\Tycms\Session\DatabaseSession;
 
@@ -64,7 +65,7 @@ final class BrowserSessionPropertyHelper extends BaseHelper
      *
      * Seule la session du navigateur accepte une écriture.
      *
-     * @throws \YTassy\Tycms\CoreExts\Automation\Runtime\ExecutionException
+     * @throws AutomationActionException
      */
     public function write(int $spaceId, string $key, mixed $value, ActionContext $context): mixed
     {
@@ -72,8 +73,8 @@ final class BrowserSessionPropertyHelper extends BaseHelper
         $stored = $this->toStoredValue($value, $context);
 
         if (strlen(serialize($stored)) > self::MAX_BYTES) {
-            throw ValueTools::error(
-                DiagnosticCode::LIMIT_EXCEEDED,
+            throw ActionArguments::error(
+                AutomationActionErrorCode::LIMIT_EXCEEDED,
                 'La valeur de session dépasse la taille autorisée ('
                     . self::MAX_BYTES . ' octets sérialisés).',
                 $context->span,
@@ -90,7 +91,7 @@ final class BrowserSessionPropertyHelper extends BaseHelper
      *
      * Cette modification reste réservée à la session du navigateur.
      *
-     * @throws \YTassy\Tycms\CoreExts\Automation\Runtime\ExecutionException
+     * @throws AutomationActionException
      */
     public function remove(int $spaceId, string $key, ActionContext $context): bool
     {
@@ -126,7 +127,7 @@ final class BrowserSessionPropertyHelper extends BaseHelper
      * relit : la session ne contient ainsi aucun objet PHP à dé-sérialiser.
      * Un tableau doit être une map à clés non vides.
      *
-     * @throws \YTassy\Tycms\CoreExts\Automation\Runtime\ExecutionException
+     * @throws AutomationActionException
      */
     private function toStoredValue(mixed $value, ActionContext $context): string|int|float|bool|array|null
     {
@@ -141,7 +142,7 @@ final class BrowserSessionPropertyHelper extends BaseHelper
         if (is_float($value)) {
             return is_finite($value)
                 ? $value
-                : throw ValueTools::error(DiagnosticCode::INVALID_VALUE, 'Nombre flottant non fini.', $context->span);
+                : throw ActionArguments::error(AutomationActionErrorCode::INVALID_VALUE, 'Nombre flottant non fini.', $context->span);
         }
 
         if (is_array($value)) {
@@ -149,8 +150,8 @@ final class BrowserSessionPropertyHelper extends BaseHelper
 
             foreach ($value as $key => $item) {
                 if (!is_string($key) || $key === '') {
-                    throw ValueTools::error(
-                        DiagnosticCode::INVALID_ARGUMENT,
+                    throw ActionArguments::error(
+                        AutomationActionErrorCode::INVALID_ARGUMENT,
                         'Une valeur de session est une map à clés non vides.',
                         $context->span,
                     );
@@ -162,19 +163,19 @@ final class BrowserSessionPropertyHelper extends BaseHelper
             return $stored;
         }
 
-        throw ValueTools::error(
-            DiagnosticCode::INVALID_ARGUMENT,
+        throw ActionArguments::error(
+            AutomationActionErrorCode::INVALID_ARGUMENT,
             'Type de valeur inconnu pour la session.',
             $context->span,
         );
     }
 
-    /** @throws \YTassy\Tycms\CoreExts\Automation\Runtime\ExecutionException */
+    /** @throws AutomationActionException */
     private function assertKey(string $key, ActionContext $context): string
     {
         if (preg_match(self::KEY_PATTERN, $key) !== 1) {
-            throw ValueTools::error(
-                DiagnosticCode::INVALID_ARGUMENT,
+            throw ActionArguments::error(
+                AutomationActionErrorCode::INVALID_ARGUMENT,
                 'Clé de session invalide : au plus 48 minuscules non accentuées, chiffres, tirets ou underscores.',
                 $context->span,
             );
@@ -208,8 +209,8 @@ final class BrowserSessionPropertyHelper extends BaseHelper
             return $this->session;
         }
 
-        throw ValueTools::error(
-            DiagnosticCode::ACTION_UNAVAILABLE,
+        throw ActionArguments::error(
+            AutomationActionErrorCode::ACTION_UNAVAILABLE,
             'La session du navigateur n’est pas disponible pour ce run : '
                 . 'elle n’existe que pour un scénario exécuté dans sa requête.',
             $context->span,

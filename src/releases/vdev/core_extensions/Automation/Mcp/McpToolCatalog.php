@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Automation\Mcp;
 
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\AutomationActionRegistry;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\AutomationActionDefinition;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApiAdapter\V1\AutomationActionRegistry;
+use YTassy\Tycms\CoreExts\Automation\Language\Action\AutomationActionDefinition;
 use YTassy\Tycms\CoreExts\Automation\Language\Limits;
 use YTassy\Tycms\CoreExts\Automation\Language\Registry\BuiltinFunctionReference;
 use YTassy\Tycms\CoreExts\Automation\Language\Registry\ContextVariableCatalog;

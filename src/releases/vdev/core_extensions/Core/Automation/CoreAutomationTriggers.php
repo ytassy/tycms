@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Core\Automation;
 
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\AutomationPayloadFieldDefinition;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\AutomationPrincipalMode;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\AutomationTriggerDefinition;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationPayloadFieldDefinition;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationPrincipalMode;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationTriggerDefinition;
 
 /** Déclencheurs de domaine exposés par Core. */
 final class CoreAutomationTriggers

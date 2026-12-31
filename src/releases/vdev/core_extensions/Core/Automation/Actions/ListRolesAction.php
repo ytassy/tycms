@@ -4,8 +4,7 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Core\Automation\Actions;
 
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\ActionContext;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\BaseAutomationAction;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionContext;
 use YTassy\Tycms\CoreExts\Core\WF\WFRole;
 
 /**
@@ -15,7 +14,7 @@ use YTassy\Tycms\CoreExts\Core\WF\WFRole;
  * système protégés, permissions inconnues, dépendances entre permissions et
  * anti-escalade. Ces actions ne font que convertir les valeurs du langage.
  */
-final class ListRolesAction extends BaseAutomationAction
+final class ListRolesAction extends CoreAutomationAction
 {
     public function execute(ActionContext $context, array $params): mixed
     {

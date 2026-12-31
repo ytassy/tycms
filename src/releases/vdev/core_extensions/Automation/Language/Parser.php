@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Automation\Language;
 
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\SourceSpan;
 use YTassy\Tycms\CoreExts\Automation\Language\Ast\Expr\Access;
 use YTassy\Tycms\CoreExts\Automation\Language\Ast\Expr\ArrayItem;
 use YTassy\Tycms\CoreExts\Automation\Language\Ast\Expr\ArrayLiteral;

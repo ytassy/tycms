@@ -4,9 +4,8 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Core\Automation\Actions;
 
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\ActionContext;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\BaseAutomationAction;
-use YTassy\Tycms\CoreExts\Automation\Runtime\ValueTools;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionContext;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionArguments;
 use YTassy\Tycms\CoreExts\Core\WF\WFMedia;
 
 /**
@@ -16,12 +15,12 @@ use YTassy\Tycms\CoreExts\Core\WF\WFMedia;
  * racine. La réponse contient le dossier demandé, son parent, ses entrées et
  * l'arborescence des sous-dossiers.
  */
-final class ListMediaAction extends BaseAutomationAction
+final class ListMediaAction extends CoreAutomationAction
 {
     public function execute(ActionContext $context, array $params): mixed
     {
-        $spaceId = ValueTools::assertInt($params['spaceId'] ?? null, $context->span);
-        $path = ValueTools::assertString($params['path'] ?? '', $context->span);
+        $spaceId = ActionArguments::assertInt($params['spaceId'] ?? null, $context->span);
+        $path = ActionArguments::assertString($params['path'] ?? '', $context->span);
 
         try {
             /** @var WFMedia $workflow */

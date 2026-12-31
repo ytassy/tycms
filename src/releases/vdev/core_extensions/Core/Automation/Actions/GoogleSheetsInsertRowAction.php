@@ -13,7 +13,7 @@ use Google\Service\Sheets\InsertDimensionRequest;
 use Google\Service\Sheets\Request as SheetsRequest;
 use Google\Service\Sheets\RowData;
 use Google\Service\Sheets\UpdateCellsRequest;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\ActionContext;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionContext;
 use YTassy\Tycms\Response\ExceptionResponse;
 
 final class GoogleSheetsInsertRowAction extends GoogleSheetsAction

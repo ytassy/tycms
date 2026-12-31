@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace YTassy\Tycms\CoreExts\Core\Automation\Actions;
 
 use Google\Service\Sheets\ValueRange;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\ActionContext;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionContext;
 use YTassy\Tycms\Response\ExceptionResponse;
 
 final class GoogleSheetsAppendRowsAction extends GoogleSheetsAction

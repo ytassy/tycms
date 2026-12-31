@@ -4,9 +4,8 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Core\Automation\Actions;
 
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\ActionContext;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\BaseAutomationAction;
-use YTassy\Tycms\CoreExts\Automation\Runtime\ValueTools;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionContext;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionArguments;
 use YTassy\Tycms\CoreExts\Core\WF\WFUserGroup;
 
 /**
@@ -16,15 +15,15 @@ use YTassy\Tycms\CoreExts\Core\WF\WFUserGroup;
  * parent s'appliquent à ses enfants. Les rôles se lisent avec `core::listRoles`
  * et doivent appartenir au même Space.
  */
-final class CreateGroupAction extends BaseAutomationAction
+final class CreateGroupAction extends CoreAutomationAction
 {
     public function execute(ActionContext $context, array $params): mixed
     {
-        $spaceId = ValueTools::assertInt($params['spaceId'] ?? null, $context->span);
-        $name = ValueTools::assertString($params['name'] ?? null, $context->span);
-        $description = ValueTools::assertString($params['description'] ?? '', $context->span);
-        $parentId = isset($params['parentId']) ? ValueTools::assertInt($params['parentId'], $context->span) : 0;
-        $roleIds = ValueTools::assertArray($params['roleIds'] ?? [], $context->span);
+        $spaceId = ActionArguments::assertInt($params['spaceId'] ?? null, $context->span);
+        $name = ActionArguments::assertString($params['name'] ?? null, $context->span);
+        $description = ActionArguments::assertString($params['description'] ?? '', $context->span);
+        $parentId = isset($params['parentId']) ? ActionArguments::assertInt($params['parentId'], $context->span) : 0;
+        $roleIds = ActionArguments::assertArray($params['roleIds'] ?? [], $context->span);
 
         try {
             /** @var WFUserGroup $workflow */

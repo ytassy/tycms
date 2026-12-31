@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace YTassy\Tycms\CoreExts\Automation\Runtime;
 
 use YTassy\Tycms\CoreExts\Automation\Language\Diagnostic;
-use YTassy\Tycms\CoreExts\Automation\Language\SourceSpan;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\SourceSpan;
 
 /** Journal en mémoire d'un run, borné pour éviter une croissance illimitée. */
 final class ExecutionJournal

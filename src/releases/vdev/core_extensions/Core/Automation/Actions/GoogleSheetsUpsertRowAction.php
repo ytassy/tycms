@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace YTassy\Tycms\CoreExts\Core\Automation\Actions;
 
 use Google\Service\Sheets\ValueRange;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\ActionContext;
-use YTassy\Tycms\CoreExts\Automation\Runtime\ValueTools;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionContext;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionArguments;
 use YTassy\Tycms\Response\ExceptionResponse;
 
 final class GoogleSheetsUpsertRowAction extends GoogleSheetsAction
@@ -21,7 +21,7 @@ final class GoogleSheetsUpsertRowAction extends GoogleSheetsAction
                 ExceptionResponse::throwWarning('La feuille Google est obligatoire pour upsertRow.');
             }
 
-            $keyColumn = ValueTools::assertString($params['key_column'] ?? null, $context->span);
+            $keyColumn = ActionArguments::assertString($params['key_column'] ?? null, $context->span);
             $keyIndex = $this->client()->columnIndex($keyColumn);
             $keyValue = $this->client()->cellString($params['key_value'] ?? null);
             $values = $this->rowValues($params['values'] ?? null, $context);

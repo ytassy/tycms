@@ -4,9 +4,8 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Core\Automation\Actions;
 
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\ActionContext;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\BaseAutomationAction;
-use YTassy\Tycms\CoreExts\Automation\Runtime\ValueTools;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionContext;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionArguments;
 use YTassy\Tycms\CoreExts\Core\WF\WFMedia;
 
 /**
@@ -15,14 +14,14 @@ use YTassy\Tycms\CoreExts\Core\WF\WFMedia;
  * Seules les extensions éditables (.scss et .txt) sont acceptées ; les autres
  * formats demanderaient un envoi binaire, hors du langage de scénario.
  */
-final class CreateMediaFileAction extends BaseAutomationAction
+final class CreateMediaFileAction extends CoreAutomationAction
 {
     public function execute(ActionContext $context, array $params): mixed
     {
-        $spaceId = ValueTools::assertInt($params['spaceId'] ?? null, $context->span);
-        $path = ValueTools::assertString($params['path'] ?? '', $context->span);
-        $name = ValueTools::assertString($params['name'] ?? null, $context->span);
-        $content = ValueTools::assertString($params['content'] ?? '', $context->span);
+        $spaceId = ActionArguments::assertInt($params['spaceId'] ?? null, $context->span);
+        $path = ActionArguments::assertString($params['path'] ?? '', $context->span);
+        $name = ActionArguments::assertString($params['name'] ?? null, $context->span);
+        $content = ActionArguments::assertString($params['content'] ?? '', $context->span);
 
         try {
             /** @var WFMedia $workflow */

@@ -6,7 +6,7 @@ namespace YTassy\Tycms\CoreExts\Automation\Runtime;
 
 use YTassy\Tycms\CoreExts\Automation\Language\Diagnostic;
 use YTassy\Tycms\CoreExts\Automation\Language\Limits;
-use YTassy\Tycms\CoreExts\Automation\Language\SourceSpan;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\SourceSpan;
 use YTassy\Tycms\CoreExts\Automation\Runtime\Action\ActionDispatcher;
 use YTassy\Tycms\CoreExts\Automation\Runtime\Action\UnavailableActionDispatcher;
 use YTassy\Tycms\CoreExts\Automation\Runtime\Clock\RuntimeClock;

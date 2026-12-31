@@ -4,9 +4,8 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Core\Automation\Actions;
 
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\ActionContext;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\BaseAutomationAction;
-use YTassy\Tycms\CoreExts\Automation\Runtime\ValueTools;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionContext;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionArguments;
 use YTassy\Tycms\CoreExts\Core\WF\WFUserGroup;
 
 /**
@@ -15,11 +14,11 @@ use YTassy\Tycms\CoreExts\Core\WF\WFUserGroup;
  * Refusée si le groupe porte encore des adhésions, des droits ou est référencé
  * par un Space. Le WF vérifie ces usages avant de supprimer.
  */
-final class DeleteGroupAction extends BaseAutomationAction
+final class DeleteGroupAction extends CoreAutomationAction
 {
     public function execute(ActionContext $context, array $params): mixed
     {
-        $groupId = ValueTools::assertInt($params['groupId'] ?? null, $context->span);
+        $groupId = ActionArguments::assertInt($params['groupId'] ?? null, $context->span);
 
         try {
             /** @var WFUserGroup $workflow */

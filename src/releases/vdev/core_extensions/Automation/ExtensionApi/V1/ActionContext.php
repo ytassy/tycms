@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace YTassy\Tycms\CoreExts\Automation\ExtensionApi;
+namespace YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1;
 
-use YTassy\Tycms\CoreExts\Automation\Language\SourceSpan;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\SourceSpan;
 
 /** Contexte explicite fourni à une action : identité, Space et run. */
 final readonly class ActionContext

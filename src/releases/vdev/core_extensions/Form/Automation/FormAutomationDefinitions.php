@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Form\Automation;
 
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\AutomationActionDefinition;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\AutomationParameterDefinition;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\AutomationPayloadFieldDefinition;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\AutomationPrincipalMode;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\AutomationTriggerDefinition;
+use YTassy\Tycms\CoreExts\Automation\Language\Action\AutomationActionDefinition;
+use YTassy\Tycms\CoreExts\Automation\Language\Action\AutomationParameterDefinition;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationPayloadFieldDefinition;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationPrincipalMode;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationTriggerDefinition;
 use YTassy\Tycms\CoreExts\Automation\Language\Registry\FunctionEffect;
 use YTassy\Tycms\CoreExts\Form\Automation\Actions\FormGetAnswerAction;
 use YTassy\Tycms\CoreExts\Form\Automation\Actions\FormGetAnswersAction;

@@ -34,7 +34,7 @@ use YTassy\Tycms\CoreExts\Automation\Language\Diagnostic;
 use YTassy\Tycms\CoreExts\Automation\Language\DiagnosticCode;
 use YTassy\Tycms\CoreExts\Automation\Language\Limits;
 use YTassy\Tycms\CoreExts\Automation\Language\Registry\FunctionCatalog;
-use YTassy\Tycms\CoreExts\Automation\Language\SourceSpan;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\SourceSpan;
 use YTassy\Tycms\CoreExts\Automation\Runtime\Builtin\BuiltinFunctionRegistry;
 use YTassy\Tycms\CoreExts\Automation\Runtime\Environment\Environment;
 use YTassy\Tycms\CoreExts\Automation\Runtime\Environment\ReadOnlyVariableException;

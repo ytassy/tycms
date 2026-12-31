@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Automation\Runtime;
 
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\AutomationActionRegistry;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApiAdapter\V1\AutomationActionRegistry;
 use YTassy\Tycms\CoreExts\Automation\Language\Registry\BuiltinFunctionCatalog;
 use YTassy\Tycms\CoreExts\Automation\Language\Registry\FunctionCatalog;
 use YTassy\Tycms\CoreExts\Automation\Language\Registry\FunctionSignature;

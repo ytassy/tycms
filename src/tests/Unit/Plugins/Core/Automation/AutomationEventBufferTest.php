@@ -6,7 +6,7 @@ namespace YTassy\Tycms\Tests\Unit\Plugins\Core\Automation;
 
 use PHPUnit\Framework\Attributes\Test;
 use YTassy\Tycms\Application;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\AutomationEventBuffer;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApiAdapter\V1\AutomationEventBuffer;
 use YTassy\Tycms\CoreExts\Core\Automation\CoreAutomationTriggers;
 use YTassy\Tycms\Tests\Support\FrameworkTestCase;
 

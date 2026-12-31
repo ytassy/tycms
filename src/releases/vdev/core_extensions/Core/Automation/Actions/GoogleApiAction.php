@@ -5,16 +5,15 @@ declare(strict_types=1);
 namespace YTassy\Tycms\CoreExts\Core\Automation\Actions;
 
 use Google\Service\Exception as GoogleServiceException;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\ActionContext;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\BaseAutomationAction;
-use YTassy\Tycms\CoreExts\Automation\Language\DiagnosticCode;
-use YTassy\Tycms\CoreExts\Automation\Runtime\ExecutionException;
-use YTassy\Tycms\CoreExts\Automation\Runtime\ValueTools;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionContext;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationActionErrorCode;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationActionException;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionArguments;
 
 /** Base des actions Google : journalise le détail utile des refus de l'API. */
-abstract class GoogleApiAction extends BaseAutomationAction
+abstract class GoogleApiAction extends CoreAutomationAction
 {
-    protected function actionException(\Throwable $exception, ActionContext $context): ExecutionException
+    protected function actionException(\Throwable $exception, ActionContext $context): AutomationActionException
     {
         if ($exception instanceof GoogleServiceException) {
             $errors = $exception->getErrors();
@@ -41,8 +40,8 @@ abstract class GoogleApiAction extends BaseAutomationAction
             );
             $this->logException($exception);
 
-            return ValueTools::error(
-                DiagnosticCode::ACTION_FAILED,
+            return ActionArguments::error(
+                AutomationActionErrorCode::ACTION_FAILED,
                 $this->userMessage($errorCode, $exception->getCode(), $reason),
                 $context->span,
             );

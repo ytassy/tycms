@@ -5,6 +5,7 @@ return [
     'properties' => [
         'scenario_id' => ['type' => 'integer', 'minimum' => 0],
         'space_id' => ['type' => 'integer', 'minimum' => 0],
+        'language_version' => ['type' => 'integer', 'minimum' => 1],
         'source' => ['type' => 'string', 'maxLength' => 65536],
         'input' => ['type' => 'object'],
     ],

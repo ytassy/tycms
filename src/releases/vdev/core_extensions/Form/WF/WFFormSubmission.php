@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Form\WF;
 
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\AutomationPrincipalType;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\AutomationTrigger;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationPrincipalType;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\Services\AutomationServices;
 use YTassy\Tycms\CoreExts\Core\Event\EventActorType;
 use YTassy\Tycms\CoreExts\Core\Event\EventAudience;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Traits\TraitCoreSharedHelpers;
@@ -310,7 +310,7 @@ final class WFFormSubmission extends BaseWF
             ];
         }
 
-        $trigger = $this->getSharedExtensionsClass(AutomationTrigger::class);
+        $trigger = $this->getExtensionService(AutomationServices::class)->trigger();
         $payload = [
             'space_id' => $definition->space_id,
             'form_id' => $definition->id,

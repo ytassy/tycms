@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Automation\Mcp;
 
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\AutomationPrincipalType;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationPrincipalType;
 use YTassy\Tycms\CoreExts\Automation\Traits\TraitAutomationHelpers;
 use YTassy\Tycms\CoreExts\Core\Helper\ServiceAccountTokenHelper;
 use YTassy\Tycms\Request\Request;
@@ -294,7 +294,7 @@ final class McpProtocol extends BaseHelper
         return self::PROTOCOL_VERSION;
     }
 
-    private function actionRegistry(): ?\YTassy\Tycms\CoreExts\Automation\ExtensionApi\AutomationActionRegistry
+    private function actionRegistry(): ?\YTassy\Tycms\CoreExts\Automation\ExtensionApiAdapter\V1\AutomationActionRegistry
     {
         $plugin = $this->app->getExtensions()['plg_automation'] ?? null;
 

@@ -4,9 +4,8 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Core\Automation\Actions;
 
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\ActionContext;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\BaseAutomationAction;
-use YTassy\Tycms\CoreExts\Automation\Runtime\ValueTools;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionContext;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionArguments;
 use YTassy\Tycms\CoreExts\Core\WF\WFMedia;
 
 /**
@@ -16,7 +15,7 @@ use YTassy\Tycms\CoreExts\Core\WF\WFMedia;
  * et les tailles maximales. À lire avant toute écriture : un agent qui tente
  * d'écrire un autre format se verra refuser par le helper.
  */
-final class ListMediaSpaceAction extends BaseAutomationAction
+final class ListMediaSpaceAction extends CoreAutomationAction
 {
     public function execute(ActionContext $context, array $params): mixed
     {

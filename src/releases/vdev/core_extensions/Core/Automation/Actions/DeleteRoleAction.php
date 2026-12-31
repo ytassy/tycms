@@ -4,9 +4,8 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Core\Automation\Actions;
 
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\ActionContext;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\BaseAutomationAction;
-use YTassy\Tycms\CoreExts\Automation\Runtime\ValueTools;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionContext;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionArguments;
 use YTassy\Tycms\CoreExts\Core\WF\WFRole;
 
 /**
@@ -16,11 +15,11 @@ use YTassy\Tycms\CoreExts\Core\WF\WFRole;
  * rôle référencé par un menu, une page ou un Space. Ces règles vivent dans le
  * WF et produisent un message explicite.
  */
-final class DeleteRoleAction extends BaseAutomationAction
+final class DeleteRoleAction extends CoreAutomationAction
 {
     public function execute(ActionContext $context, array $params): mixed
     {
-        $roleId = ValueTools::assertInt($params['roleId'] ?? null, $context->span);
+        $roleId = ActionArguments::assertInt($params['roleId'] ?? null, $context->span);
 
         try {
             /** @var WFRole $workflow */

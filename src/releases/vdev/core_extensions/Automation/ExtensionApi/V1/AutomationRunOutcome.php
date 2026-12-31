@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace YTassy\Tycms\CoreExts\Automation\ExtensionApi;
+namespace YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1;
 
 /** Résultat d'un run exécuté par un déclenchement synchrone. */
 final readonly class AutomationRunOutcome

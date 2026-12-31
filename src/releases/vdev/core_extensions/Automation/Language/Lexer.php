@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Automation\Language;
 
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\SourcePosition;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\SourceSpan;
+
 /**
  * Analyseur lexical du langage de scénarios.
  *

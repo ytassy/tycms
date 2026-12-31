@@ -194,8 +194,12 @@ contrats ne doivent dépendre ni des helpers, ni des modèles ORM, ni d’une
 classe d’implémentation de Core ; un test d’architecture du dépôt contrôle
 cette règle. Security et Form suivent le même principe : l’attribut WAF et les
 contrats de questions vivent dans leur `ExtensionApi/V1` respectif. Le runtime
-Form y est également passé, avec sa façade `FormServices`. L’API Automation
-reste à migrer.
+Form y est également passé, avec sa façade `FormServices`. Automation expose
+aussi son API V1 et son langage de scénarios versionné ; sa façade
+`AutomationServices` fournit les déclencheurs et le tampon d’événements aux
+extensions hôtes, ainsi que les notifications d’automatisation. Les handlers
+d’action V1 disposent de `BaseAutomationAction`, `ActionArguments` et
+`AutomationActionException` sans importer l’implémentation interne.
 
 Le lot pilote expose les helpers et workflows par `BaseHelper` et `BaseWF`
 versionnés. Une classe qui étend `BaseApplicationItem` peut aussi composer

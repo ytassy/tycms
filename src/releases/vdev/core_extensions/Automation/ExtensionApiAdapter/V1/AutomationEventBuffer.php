@@ -2,11 +2,13 @@
 
 declare(strict_types=1);
 
-namespace YTassy\Tycms\CoreExts\Automation\ExtensionApi;
+namespace YTassy\Tycms\CoreExts\Automation\ExtensionApiAdapter\V1;
 
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationEventBuffer as AutomationEventBufferContract;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationPrincipalType;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\SourcePosition;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\SourceSpan;
 use YTassy\Tycms\CoreExts\Automation\Language\Limits;
-use YTassy\Tycms\CoreExts\Automation\Language\SourcePosition;
-use YTassy\Tycms\CoreExts\Automation\Language\SourceSpan;
 use YTassy\Tycms\CoreExts\Automation\Runtime\AutomationValueJson;
 use YTassy\Tycms\CoreExts\Automation\Runtime\Identity\SystemIdGenerator;
 use YTassy\Tycms\CoreExts\Automation\Runtime\ValueTools;
@@ -23,7 +25,7 @@ use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
  * résultat (webhook en mode `result`) peut traiter son propre événement avant
  * le commit avec `drainEvent()`.
  */
-final class AutomationEventBuffer extends BaseHelper
+final class AutomationEventBuffer extends BaseHelper implements AutomationEventBufferContract
 {
     use TraitAutomationHelpers;
 

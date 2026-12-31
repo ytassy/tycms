@@ -4,9 +4,8 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Core\Automation\Actions;
 
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\ActionContext;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\BaseAutomationAction;
-use YTassy\Tycms\CoreExts\Automation\Runtime\ValueTools;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionContext;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionArguments;
 use YTassy\Tycms\CoreExts\Core\WF\WFMenu;
 
 /**
@@ -18,7 +17,7 @@ use YTassy\Tycms\CoreExts\Core\WF\WFMenu;
  * (lecture des champs, appel du WorkFlow) ; chaque type fixe son identifiant et
  * ses paramètres propres.
  */
-abstract class AbstractCreateMenuItemAction extends BaseAutomationAction
+abstract class AbstractCreateMenuItemAction extends CoreAutomationAction
 {
     /** Extension propriétaire du type, par exemple `plg_core`. */
     abstract protected function extension(): string;
@@ -36,10 +35,10 @@ abstract class AbstractCreateMenuItemAction extends BaseAutomationAction
 
     public function execute(ActionContext $context, array $params): mixed
     {
-        $menuId = ValueTools::assertInt($params['menuId'] ?? null, $context->span);
-        $title = ValueTools::assertString($params['title'] ?? null, $context->span);
-        $parentId = isset($params['parentId']) ? ValueTools::assertInt($params['parentId'], $context->span) : null;
-        $alias = ValueTools::assertString($params['alias'] ?? '', $context->span);
+        $menuId = ActionArguments::assertInt($params['menuId'] ?? null, $context->span);
+        $title = ActionArguments::assertString($params['title'] ?? null, $context->span);
+        $parentId = isset($params['parentId']) ? ActionArguments::assertInt($params['parentId'], $context->span) : null;
+        $alias = ActionArguments::assertString($params['alias'] ?? '', $context->span);
 
         try {
             /** @var WFMenu $workflow */

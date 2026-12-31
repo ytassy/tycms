@@ -2,19 +2,27 @@
 
 declare(strict_types=1);
 
-namespace YTassy\Tycms\CoreExts\Automation\ExtensionApi;
+namespace YTassy\Tycms\CoreExts\Automation\ExtensionApiAdapter\V1;
 
+use YTassy\Tycms\Application;
 use YTassy\Tycms\BaseApplicationItem;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\IAutomationAction;
+use YTassy\Tycms\CoreExts\Automation\Language\Action\AutomationActionDefinition;
+use YTassy\Tycms\CoreExts\Automation\Language\Action\AutomationLanguageActions;
+use YTassy\Tycms\CoreExts\Automation\Language\Action\IAutomationLanguageProvider;
+use YTassy\Tycms\CoreExts\Automation\Language\LanguageVersion;
 use YTassy\Tycms\CoreExts\Automation\Language\Registry\FunctionEffect;
 
 /**
- * Registre explicite des actions fournies par les extensions.
+ * Registre explicite des actions fournies pour une version du langage.
  *
  * Le registre associe chaque action à son extension propriétaire, refuse les
  * collisions et instancie les handlers uniquement au premier appel.
  */
-final class AutomationActionRegistry extends BaseApplicationItem
+final class AutomationActionRegistry extends BaseApplicationItem implements AutomationLanguageActions
 {
+    private readonly int $languageVersion;
+
     /** @var array<string, AutomationActionDefinition> */
     private array $actions = [];
 
@@ -23,12 +31,20 @@ final class AutomationActionRegistry extends BaseApplicationItem
 
     private ?string $ownerId = null;
 
-    public function registerProvider(string $ownerId, IAutomationProvider $provider): void
+    public function __construct(
+        BaseApplicationItem|Application $app,
+        int $languageVersion = LanguageVersion::CURRENT,
+    ) {
+        parent::__construct($app);
+        $this->languageVersion = $languageVersion;
+    }
+
+    public function registerProvider(string $ownerId, IAutomationLanguageProvider $provider): void
     {
         $this->ownerId = $ownerId;
 
         try {
-            $provider->coreOnRegisterAutomationActions($this);
+            $provider->coreOnRegisterLanguageActions($this->languageVersion, $this);
         } finally {
             $this->ownerId = null;
         }
@@ -37,7 +53,7 @@ final class AutomationActionRegistry extends BaseApplicationItem
     public function register(AutomationActionDefinition $definition): void
     {
         if ($this->ownerId === null) {
-            throw new \LogicException('Une action doit être enregistrée par un IAutomationProvider.');
+            throw new \LogicException('Une action doit être enregistrée par un IAutomationLanguageProvider.');
         }
 
         $this->assertIdentifier($definition->id);
@@ -47,9 +63,9 @@ final class AutomationActionRegistry extends BaseApplicationItem
         }
 
         if (!class_exists($definition->handlerClass)
-            || !is_subclass_of($definition->handlerClass, BaseAutomationAction::class)) {
+            || !is_a($definition->handlerClass, IAutomationAction::class, true)) {
             throw new \LogicException(
-                'Le handler de « ' . $definition->id . ' » doit étendre BaseAutomationAction.',
+                'Le handler de « ' . $definition->id . ' » doit implémenter IAutomationAction.',
             );
         }
 
@@ -101,7 +117,7 @@ final class AutomationActionRegistry extends BaseApplicationItem
         return $this->owners[$id] ?? null;
     }
 
-    public function createHandler(string $id): BaseAutomationAction
+    public function createHandler(string $id): IAutomationAction
     {
         $definition = $this->find($id);
 
@@ -111,7 +127,7 @@ final class AutomationActionRegistry extends BaseApplicationItem
 
         $handlerClass = $definition->handlerClass;
 
-        /** @var BaseAutomationAction $handler */
+        /** @var IAutomationAction $handler */
         $handler = new $handlerClass($this->app);
 
         return $handler;

@@ -4,25 +4,24 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Core\Automation\Actions;
 
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\ActionContext;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\BaseAutomationAction;
-use YTassy\Tycms\CoreExts\Automation\Language\DiagnosticCode;
-use YTassy\Tycms\CoreExts\Automation\Runtime\ValueTools;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionContext;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationActionErrorCode;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionArguments;
 use YTassy\Tycms\CoreExts\Core\Helper\Mail\EmailHtmlSanitizer;
 use YTassy\Tycms\CoreExts\Core\JobQueue\JobQueue;
 use YTassy\Tycms\CoreExts\Core\Mail\SendMailHtmlJobHandler;
 
 /** Envoie un corps HTML libre, purifié avec le profil e-mail du site. */
-final class SendMailAction extends BaseAutomationAction
+final class SendMailAction extends CoreAutomationAction
 {
     /** Aligné sur la limite de contenu des modèles d'e-mail. */
     private const MAX_BODY_BYTES = 131072;
 
     public function execute(ActionContext $context, array $params): mixed
     {
-        $to = ValueTools::assertString($params['to'] ?? null, $context->span);
-        $subject = ValueTools::assertString($params['subject'] ?? null, $context->span);
-        $htmlBody = ValueTools::assertString($params['htmlBody'] ?? null, $context->span);
+        $to = ActionArguments::assertString($params['to'] ?? null, $context->span);
+        $subject = ActionArguments::assertString($params['subject'] ?? null, $context->span);
+        $htmlBody = ActionArguments::assertString($params['htmlBody'] ?? null, $context->span);
 
         $this->assertSubject($subject, $context);
         $htmlBody = $this->purifyBody($htmlBody, $context);
@@ -54,8 +53,8 @@ final class SendMailAction extends BaseAutomationAction
             || trim($subject) === ''
             || strlen($subject) > 255
             || preg_match('/[\x00-\x1f\x7f]/', $subject) === 1) {
-            throw ValueTools::error(
-                DiagnosticCode::INVALID_ARGUMENT,
+            throw ActionArguments::error(
+                AutomationActionErrorCode::INVALID_ARGUMENT,
                 "Objet d'e-mail invalide : une ligne de 255 octets au maximum est attendue.",
                 $context->span,
             );
@@ -70,8 +69,8 @@ final class SendMailAction extends BaseAutomationAction
     private function purifyBody(string $htmlBody, ActionContext $context): string
     {
         if (!mb_check_encoding($htmlBody, 'UTF-8') || strlen($htmlBody) > self::MAX_BODY_BYTES) {
-            throw ValueTools::error(
-                DiagnosticCode::INVALID_ARGUMENT,
+            throw ActionArguments::error(
+                AutomationActionErrorCode::INVALID_ARGUMENT,
                 "Contenu HTML invalide ou trop long (maximum 131072 octets).",
                 $context->span,
             );
@@ -79,8 +78,8 @@ final class SendMailAction extends BaseAutomationAction
 
         $purified = EmailHtmlSanitizer::sanitize($htmlBody);
         if (trim(strip_tags($purified)) === '' && !str_contains($purified, '<img')) {
-            throw ValueTools::error(
-                DiagnosticCode::INVALID_ARGUMENT,
+            throw ActionArguments::error(
+                AutomationActionErrorCode::INVALID_ARGUMENT,
                 'Le contenu HTML est vide après purification.',
                 $context->span,
             );

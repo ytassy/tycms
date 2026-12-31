@@ -4,9 +4,8 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Core\Automation\Actions;
 
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\ActionContext;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\BaseAutomationAction;
-use YTassy\Tycms\CoreExts\Automation\Runtime\ValueTools;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionContext;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionArguments;
 use YTassy\Tycms\CoreExts\Core\WF\WFRole;
 
 /**
@@ -16,15 +15,15 @@ use YTassy\Tycms\CoreExts\Core\WF\WFRole;
  * permissions se lisent avec `core::listPermissions` ; le WF refuse un
  * identifiant inconnu ou une dépendance manquante.
  */
-final class CreateRoleAction extends BaseAutomationAction
+final class CreateRoleAction extends CoreAutomationAction
 {
     public function execute(ActionContext $context, array $params): mixed
     {
-        $spaceId = ValueTools::assertInt($params['spaceId'] ?? null, $context->span);
-        $type = ValueTools::assertInt($params['type'] ?? null, $context->span);
-        $name = ValueTools::assertString($params['name'] ?? null, $context->span);
-        $description = ValueTools::assertString($params['description'] ?? '', $context->span);
-        $permissions = ValueTools::assertArray($params['permissions'] ?? [], $context->span);
+        $spaceId = ActionArguments::assertInt($params['spaceId'] ?? null, $context->span);
+        $type = ActionArguments::assertInt($params['type'] ?? null, $context->span);
+        $name = ActionArguments::assertString($params['name'] ?? null, $context->span);
+        $description = ActionArguments::assertString($params['description'] ?? '', $context->span);
+        $permissions = ActionArguments::assertArray($params['permissions'] ?? [], $context->span);
 
         try {
             /** @var WFRole $workflow */

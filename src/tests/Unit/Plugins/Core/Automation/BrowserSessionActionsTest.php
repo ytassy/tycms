@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace YTassy\Tycms\Tests\Unit\Plugins\Core\Automation;
 
 use PHPUnit\Framework\Attributes\Test;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\ActionContext;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\AutomationPrincipalType;
-use YTassy\Tycms\CoreExts\Automation\Language\DiagnosticCode;
-use YTassy\Tycms\CoreExts\Automation\Language\SourcePosition;
-use YTassy\Tycms\CoreExts\Automation\Language\SourceSpan;
-use YTassy\Tycms\CoreExts\Automation\Runtime\ExecutionException;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionContext;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationPrincipalType;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationActionErrorCode;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationActionException;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\SourcePosition;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\SourceSpan;
 use YTassy\Tycms\CoreExts\Core\Automation\CoreAutomationActions;
 use YTassy\Tycms\CoreExts\Core\Helper\Session\BrowserSessionPropertyHelper;
 use YTassy\Tycms\Session\RunSession;
@@ -61,8 +61,8 @@ final class BrowserSessionActionsTest extends FrameworkTestCase
             try {
                 $helper->storageKey(1, $key, $this->context());
                 self::fail('Clé invalide acceptée : ' . $key);
-            } catch (ExecutionException $exception) {
-                self::assertSame(DiagnosticCode::INVALID_ARGUMENT, $exception->diagnostic->code);
+            } catch (AutomationActionException $exception) {
+                self::assertSame(AutomationActionErrorCode::INVALID_ARGUMENT, $exception->errorCode);
             }
         }
     }
@@ -98,8 +98,8 @@ final class BrowserSessionActionsTest extends FrameworkTestCase
             try {
                 $modification();
                 self::fail('Une RunSession ne doit pas être modifiée.');
-            } catch (ExecutionException $exception) {
-                self::assertSame(DiagnosticCode::ACTION_UNAVAILABLE, $exception->diagnostic->code);
+            } catch (AutomationActionException $exception) {
+                self::assertSame(AutomationActionErrorCode::ACTION_UNAVAILABLE, $exception->errorCode);
             }
         }
 

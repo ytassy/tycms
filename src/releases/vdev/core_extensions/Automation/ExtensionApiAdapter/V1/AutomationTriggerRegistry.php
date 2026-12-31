@@ -2,12 +2,16 @@
 
 declare(strict_types=1);
 
-namespace YTassy\Tycms\CoreExts\Automation\ExtensionApi;
+namespace YTassy\Tycms\CoreExts\Automation\ExtensionApiAdapter\V1;
 
 use YTassy\Tycms\BaseApplicationItem;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationPrincipalMode;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationTriggerDefinition;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationTriggers;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\IAutomationProvider;
 
 /** Registre explicite des déclencheurs fournis par les extensions. */
-final class AutomationTriggerRegistry extends BaseApplicationItem
+final class AutomationTriggerRegistry extends BaseApplicationItem implements AutomationTriggers
 {
     /** @var array<string, AutomationTriggerDefinition> */
     private array $triggers = [];

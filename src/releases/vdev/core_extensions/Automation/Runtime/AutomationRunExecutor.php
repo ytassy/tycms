@@ -5,16 +5,16 @@ declare(strict_types=1);
 namespace YTassy\Tycms\CoreExts\Automation\Runtime;
 
 use YTassy\Tycms\Application;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\AutomationActionRegistry;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\AutomationEventBuffer;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\AutomationPrincipalMode;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\AutomationPrincipalType;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApiAdapter\V1\AutomationActionRegistry;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApiAdapter\V1\AutomationEventBuffer;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationPrincipalMode;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationPrincipalType;
 use YTassy\Tycms\CoreExts\Automation\Language\Diagnostic;
 use YTassy\Tycms\CoreExts\Automation\Language\Limits;
-use YTassy\Tycms\CoreExts\Automation\Language\Registry\BuiltinFunctionCatalog;
-use YTassy\Tycms\CoreExts\Automation\Language\ScenarioCompiler;
-use YTassy\Tycms\CoreExts\Automation\Language\SourcePosition;
-use YTassy\Tycms\CoreExts\Automation\Language\SourceSpan;
+use YTassy\Tycms\CoreExts\Automation\Language\LanguageRegistry;
+use YTassy\Tycms\CoreExts\Automation\Language\LanguageVersion;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\SourcePosition;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\SourceSpan;
 use YTassy\Tycms\CoreExts\Automation\Plugin;
 use YTassy\Tycms\CoreExts\Automation\Runtime\Action\RegistryActionDispatcher;
 use YTassy\Tycms\CoreExts\Automation\Runtime\Builtin\BuiltinFunctionRegistry;
@@ -366,10 +366,16 @@ final class AutomationRunExecutor extends BaseHelper
             throw $exception;
         }
 
+        $languageVersion = isset($request->version->language_version)
+            ? (int) $request->version->language_version
+            : LanguageVersion::CURRENT;
+        $languageRegistry = new LanguageRegistry();
         $limits = new Limits();
-        $actionRegistry = $this->actionRegistryFor($request->executionApp);
-        $catalog = new AutomationFunctionCatalog(BuiltinFunctionCatalog::create(), $actionRegistry);
-        $compiled = (new ScenarioCompiler($catalog, $limits))->compile((string) $request->version->source);
+        $actionRegistry = $this->actionRegistryFor($request->executionApp, $languageVersion);
+        $catalog = new AutomationFunctionCatalog($languageRegistry->builtins($languageVersion), $actionRegistry);
+        $compiled = $languageRegistry
+            ->compiler($languageVersion, $catalog, $limits)
+            ->compile((string) $request->version->source);
 
         if (!$compiled->isSuccessful() || $compiled->program === null) {
             $diagnostic = $compiled->diagnostics[0] ?? null;
@@ -518,11 +524,14 @@ final class AutomationRunExecutor extends BaseHelper
         return $application;
     }
 
-    private function actionRegistryFor(Application $application): ?AutomationActionRegistry
+    private function actionRegistryFor(
+        Application $application,
+        int $languageVersion = LanguageVersion::CURRENT,
+    ): ?AutomationActionRegistry
     {
         $plugin = $application->getExtensions()['plg_automation'] ?? null;
 
-        return $plugin instanceof Plugin ? $plugin->getActionRegistry() : null;
+        return $plugin instanceof Plugin ? $plugin->getActionRegistry($languageVersion) : null;
     }
 
     private function eventBufferFor(Application $application): AutomationEventBuffer

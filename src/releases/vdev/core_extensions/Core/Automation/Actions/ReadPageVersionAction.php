@@ -4,9 +4,8 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Core\Automation\Actions;
 
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\ActionContext;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\BaseAutomationAction;
-use YTassy\Tycms\CoreExts\Automation\Runtime\ValueTools;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionContext;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionArguments;
 use YTassy\Tycms\CoreExts\Core\WF\WFPage;
 
 /**
@@ -16,12 +15,12 @@ use YTassy\Tycms\CoreExts\Core\WF\WFPage;
  * agent peut donc inspecter une ancienne version ou la réinjecter dans un
  * parcours d'écriture, sans lire la base directement.
  */
-final class ReadPageVersionAction extends BaseAutomationAction
+final class ReadPageVersionAction extends CoreAutomationAction
 {
     public function execute(ActionContext $context, array $params): mixed
     {
-        $pageId = ValueTools::assertInt($params['pageId'] ?? null, $context->span);
-        $versionId = ValueTools::assertInt($params['versionId'] ?? null, $context->span);
+        $pageId = ActionArguments::assertInt($params['pageId'] ?? null, $context->span);
+        $versionId = ActionArguments::assertInt($params['versionId'] ?? null, $context->span);
 
         try {
             /** @var WFPage $workflow */

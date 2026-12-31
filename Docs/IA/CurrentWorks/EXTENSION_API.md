@@ -161,10 +161,11 @@ src/releases/vdev/core_extensions/Core/ExtensionApi/V1/
     Spaces.php
 ```
 
-Le namespace est `YTassy\Tycms\CoreExts\Core\ExtensionApi\V1`. Les API Form et
-Security vivent déjà dans leur propre `<extension>/ExtensionApi/V1` ;
-Automation V1 suivra. Le framework ne garde que le mécanisme générique de
-résolution et le noyau ; il ne porte pas les contrats métier de Core.
+Le namespace est `YTassy\Tycms\CoreExts\Core\ExtensionApi\V1`. Les API Form,
+Automation et Security vivent dans leur propre `<extension>/ExtensionApi/V1` ;
+les contrats historiques restants sont ceux de Core. Le framework ne garde que
+le mécanisme générique de résolution et le noyau ; il ne porte pas les contrats
+métier de Core.
 
 Une génération contient tout ce qui est public : interfaces de hooks et de
 services, DTO, énumérations, attributs, exceptions, classes de base et traits
@@ -352,9 +353,9 @@ globaux vers les exports explicites.
 
 ## 5. Décisions retenues
 
-1. **Paquet** : chaque extension possède son API. Core V1, Security V1 et Form
-   V1 sont dans `core_extensions/<Famille>/ExtensionApi/V1` ; Automation V1
-   suivra.
+1. **Paquet** : chaque extension possède son API. Les quatre familles Core,
+   Form, Automation et Security ont leur `core_extensions/<Famille>/ExtensionApi/V1` ;
+   les contrats historiques restants sont dans Core.
 2. **Versionnement** : une génération de plateforme commune pour les quatre
    familles livrées avec le CMS (Core, Form, Automation, Security). Les API des
    extensions installées ont leur propre numéro.
@@ -386,13 +387,22 @@ dans `Form/Runtime` et mappers dans `Form/Mapper/V1`. Les adaptateurs Core V1
 sont dans `Core/ExtensionApiAdapter/V1`. Les tests de résolution, de frontière et
 d’absence d’accès concrets couvrent ces paquets.
 
-L’inventaire initial comptait 96 contrats ; il en reste 78 dans les namespaces
-historiques non versionnés (`62` Core, `16` Automation). Ne sont pas encore
-déplacés ou fournis : `BaseController`, `BaseView`, `BaseOrmObject`, `RiaView`,
-`PageComponent`, les autres bases et les contrats de page ; l’API Automation
-reste dans l’ancien namespace. Les classes internes de Core continuent
-d’utiliser `TraitCoreSharedHelpers`. La suite consiste à migrer l’API
-Automation, puis les bases publiques et les contrats historiques restants.
+L’API Automation V1 est en place : `language_version` unique sur
+`automation_versions`, sélection du langage, signatures d’actions par version,
+hooks `IAutomationProvider` (déclencheurs) et `IAutomationLanguageProvider`
+(actions), contrats et DTO dans `Automation/ExtensionApi/V1`, adaptateurs dans
+`Automation/ExtensionApiAdapter/V1`, façade `AutomationServices`, SDK public
+d’action (`BaseAutomationAction`, `ActionArguments`, `AutomationActionException`)
+et migration des providers, handlers et services publics consommés par Core/Form.
+Aucun adapter n’est importé par une autre extension ; un test d’architecture le
+vérifie, et les handlers d’action Core/Form n’importent que l’API publique.
+
+L’inventaire initial comptait 96 contrats ; il en reste 62 dans les namespaces
+historiques non versionnés, tous dans Core. Ne sont pas encore déplacés ou
+fournis : `BaseController`, `BaseView`, `BaseOrmObject`, `RiaView`,
+`PageComponent`, les autres bases et les contrats de page. Les classes internes
+de Core continuent d’utiliser `TraitCoreSharedHelpers`. La suite consiste à
+traiter les bases publiques et les contrats historiques Core restants.
 Les 62 fichiers historiques de `Core/ExtensionApi` sont volontairement laissés
 en place : ce sont des contrats encore utilisés par le code Core et les
 extensions non migrées, pas des oublis. Ils seront déplacés ou remplacés par

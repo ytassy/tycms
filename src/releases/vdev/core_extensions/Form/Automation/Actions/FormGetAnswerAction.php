@@ -4,18 +4,17 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Form\Automation\Actions;
 
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\ActionContext;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\BaseAutomationAction;
-use YTassy\Tycms\CoreExts\Automation\Runtime\ValueTools;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionContext;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionArguments;
 use YTassy\Tycms\CoreExts\Form\Automation\FormAnswerReader;
 use YTassy\Tycms\CoreExts\Form\Helper\FormResponseHelper;
 
 /** Lit une réponse ciblée d'un formulaire. */
-final class FormGetAnswerAction extends BaseAutomationAction
+final class FormGetAnswerAction extends FormAutomationAction
 {
     public function execute(ActionContext $context, array $params): mixed
     {
-        $responseId = ValueTools::assertInt($params['responseId'] ?? null, $context->span);
+        $responseId = ActionArguments::assertInt($params['responseId'] ?? null, $context->span);
         $questionId = $params['questionId'] ?? null;
 
         if (!is_string($questionId) || $questionId === '') {

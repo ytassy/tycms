@@ -6,12 +6,11 @@ namespace YTassy\Tycms\CoreExts\Core\Automation\Actions;
 
 use DateTimeImmutable;
 use DateTimeZone;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\ActionContext;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\BaseAutomationAction;
-use YTassy\Tycms\CoreExts\Automation\Language\DiagnosticCode;
-use YTassy\Tycms\CoreExts\Automation\Runtime\DateValue;
-use YTassy\Tycms\CoreExts\Automation\Runtime\ExecutionException;
-use YTassy\Tycms\CoreExts\Automation\Runtime\ValueTools;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionContext;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationActionErrorCode;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\DateValue;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationActionException;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionArguments;
 use YTassy\Tycms\CoreExts\Core\Automation\Support\Ical\IcalEventReader;
 use YTassy\Tycms\CoreExts\Core\Automation\Support\Ical\IcalException;
 use YTassy\Tycms\CoreExts\Core\Automation\Support\Ical\IcalFetcher;
@@ -24,7 +23,7 @@ use YTassy\Tycms\Response\ExceptionResponse;
  * jours, filtres sur le titre. Les formats de libellé et de valeur disparaissent :
  * le scénario reçoit des dates typées et les formate lui-même.
  */
-final class IcalListEventsAction extends BaseAutomationAction
+final class IcalListEventsAction extends CoreAutomationAction
 {
     public function execute(ActionContext $context, array $params): mixed
     {
@@ -65,7 +64,7 @@ final class IcalListEventsAction extends BaseAutomationAction
     /**
      * Message contrôlé et journal technique pour un flux iCal en échec.
      */
-    protected function actionException(\Throwable $exception, ActionContext $context): ExecutionException
+    protected function actionException(\Throwable $exception, ActionContext $context): AutomationActionException
     {
         if (!$exception instanceof IcalException) {
             return parent::actionException($exception, $context);
@@ -88,8 +87,8 @@ final class IcalListEventsAction extends BaseAutomationAction
             $this->logException($exception->getPrevious());
         }
 
-        return ValueTools::error(
-            DiagnosticCode::ACTION_FAILED,
+        return ActionArguments::error(
+            AutomationActionErrorCode::ACTION_FAILED,
             $this->userMessage($exception),
             $context->span,
         );
@@ -125,7 +124,7 @@ final class IcalListEventsAction extends BaseAutomationAction
     /** @param array<string, mixed> $params */
     private function calendarUrl(array $params, ActionContext $context): string
     {
-        $url = trim(ValueTools::assertString($params['url'] ?? null, $context->span));
+        $url = trim(ActionArguments::assertString($params['url'] ?? null, $context->span));
 
         if ($url === '') {
             ExceptionResponse::throwWarning('L’URL du calendrier est obligatoire.');
@@ -158,7 +157,7 @@ final class IcalListEventsAction extends BaseAutomationAction
         $value = $params[$name] ?? '';
 
         if (!is_string($value)) {
-            throw ValueTools::typeError('string', $value, $context->span);
+            throw ActionArguments::typeError('string', $value, $context->span);
         }
 
         $value = trim($value);
@@ -183,7 +182,7 @@ final class IcalListEventsAction extends BaseAutomationAction
             return $default;
         }
 
-        $integer = ValueTools::assertInt($value, $context->span);
+        $integer = ActionArguments::assertInt($value, $context->span);
 
         if ($integer < 0) {
             ExceptionResponse::throwWarning('La période du calendrier ne peut pas être négative.');
@@ -207,7 +206,7 @@ final class IcalListEventsAction extends BaseAutomationAction
             return $default;
         }
 
-        $integer = ValueTools::assertInt($value, $context->span);
+        $integer = ActionArguments::assertInt($value, $context->span);
 
         if ($integer < $minimum || $integer > $maximum) {
             ExceptionResponse::throwWarning('Valeur hors limites pour ' . $name . '.');

@@ -4,8 +4,8 @@ namespace YTassy\Tycms\CoreExts\Core\Helper;
 
 use RuntimeException;
 use YTassy\Tycms\DB\FormatIn;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\AutomationPrincipalType;
-use YTassy\Tycms\CoreExts\Automation\Traits\TraitAutomationHelpers;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationPrincipalType;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\Services\AutomationServices;
 use YTassy\Tycms\CoreExts\Core\Automation\CoreAutomationTriggers;
 use YTassy\Tycms\CoreExts\Core\Models\Space;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\Roles;
@@ -14,7 +14,6 @@ use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
 
 final class UserRegistrationHelper extends BaseHelper
 {
-    use TraitAutomationHelpers;
     use TraitCoreAdditionalHelpers;
 
     public function getRegistrationTargetSpace(Space $source): Space
@@ -78,8 +77,12 @@ final class UserRegistrationHelper extends BaseHelper
     ): void {
         $principalId = $this->session->getUserId();
 
+        if (($this->app->getExtensions()['plg_automation'] ?? null) === null) {
+            return;
+        }
+
         try {
-            $this->automationEventBuffer->emit(
+            $this->getExtensionService(AutomationServices::class)->events()->emit(
                 (int) $space->id,
                 CoreAutomationTriggers::USER_CREATED,
                 [

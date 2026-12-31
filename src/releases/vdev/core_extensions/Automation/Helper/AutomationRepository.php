@@ -169,16 +169,15 @@ final class AutomationRepository extends BaseHelper
         string $source,
         string $sourceHash,
         ?string $ast,
-        int $schemaVersion,
-        int $grammarVersion,
+        int $languageVersion,
         ?string $diagnostics,
         ?int $createdBy,
     ): int {
         $this->db->execute(
             "INSERT INTO automation_versions
                 (scenario_id, version_number, status, compile_status, source, source_hash, ast,
-                 schema_version, grammar_version, diagnostics, created_by, created)
-             VALUES (%, %, 'draft', %, %, %, %, %, %, %, %, current_timestamp())",
+                 language_version, diagnostics, created_by, created)
+             VALUES (%, %, 'draft', %, %, %, %, %, %, %, current_timestamp())",
             [
                 $scenarioId,
                 $versionNumber,
@@ -186,8 +185,7 @@ final class AutomationRepository extends BaseHelper
                 $source,
                 $sourceHash,
                 $ast,
-                $schemaVersion,
-                $grammarVersion,
+                $languageVersion,
                 $diagnostics,
                 $createdBy,
             ],

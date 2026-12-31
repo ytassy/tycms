@@ -9,9 +9,9 @@ use DateTimeZone;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use YTassy\Tycms\CoreExts\Automation\Language\Limits;
-use YTassy\Tycms\CoreExts\Automation\Language\SourcePosition;
-use YTassy\Tycms\CoreExts\Automation\Language\SourceSpan;
-use YTassy\Tycms\CoreExts\Automation\Runtime\DateValue;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\SourcePosition;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\SourceSpan;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\DateValue;
 use YTassy\Tycms\CoreExts\Automation\Runtime\ExecutionException;
 use YTassy\Tycms\CoreExts\Automation\Runtime\ValueTools;
 

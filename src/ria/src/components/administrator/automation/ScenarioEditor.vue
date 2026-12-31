@@ -69,6 +69,23 @@
                         </div>
 
                         <div class="mb-3">
+                            <label class="form-label" for="automation-language-version">Version du langage</label>
+                            <select id="automation-language-version" v-model.number="form.language_version"
+                                class="form-select" :disabled="!canSave || saving">
+                                <option v-for="language in languageVersions" :key="language.value"
+                                    :value="language.value">
+                                    {{ language.label }}{{ language.deprecated ? ' (dépréciée)' : '' }}
+                                </option>
+                            </select>
+                            <div class="form-text">
+                                Le code n’est pas converti automatiquement : vérifiez-le avec la version choisie.
+                            </div>
+                            <div v-if="selectedLanguage?.deprecated" class="form-text text-warning">
+                                Cette version est dépréciée mais reste utilisable.
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
                             <label class="form-label" for="automation-principal-mode">Identité d’exécution</label>
                             <select id="automation-principal-mode" v-model="form.principal_mode" class="form-select"
                                 :disabled="!triggerConfigEditable || requiresAuthor || saving">
@@ -512,6 +529,7 @@ export default {
                 key: '',
                 name: '',
                 description: '',
+                language_version: 1,
                 principal_mode: 'trigger',
                 trigger_id: '',
                 source: '',
@@ -541,7 +559,6 @@ export default {
             inputError: '',
             result: null,
             publishDiagnostics: [],
-            referenceUrl: '/administrator/api/automation/reference',
             examples: [
                 {
                     title: 'Exemple complet de syntaxe et grammaire',
@@ -767,6 +784,40 @@ export default {
     },
 
     computed: {
+        languageVersions() {
+            const versions = this.directory?.language_versions ?? this.detail?.language_versions ?? []
+            if (Array.isArray(versions) && versions.length) return versions
+
+            const fallback = Number(this.directory?.language_version ?? this.detail?.language_version ?? 1)
+            return [{ value: fallback, label: `V${fallback}`, deprecated: false }]
+        },
+        selectedLanguage() {
+            return this.languageVersions.find(
+                language => Number(language.value) === Number(this.form.language_version),
+            ) ?? null
+        },
+        languageCatalog() {
+            const version = Number(this.form.language_version ?? 0)
+            const catalog = (this.directory?.languages ?? []).find(
+                item => Number(item.version) === version,
+            )
+            if (catalog) return catalog
+
+            return {
+                version,
+                actions: this.directory?.actions ?? [],
+                builtins: this.directory?.builtins ?? [],
+                statements: this.directory?.statements ?? [],
+                context: this.directory?.context ?? [],
+                template: this.directory?.template ?? '',
+            }
+        },
+        referenceUrl() {
+            const version = Number(
+                this.form.language_version || this.languageVersions[0]?.value || 1,
+            )
+            return `/administrator/api/automation/reference?languageVersion=${encodeURIComponent(String(version))}`
+        },
         isNew() {
             return this.currentId === null
         },
@@ -883,7 +934,7 @@ export default {
             return formatDate(this.detail.schedule_next_run)
         },
         actions() {
-            return (this.directory?.actions ?? []).map(action => ({
+            return (this.languageCatalog?.actions ?? []).map(action => ({
                 ...action,
                 return_type: action.return_type ?? 'mixed',
                 parameters: Array.isArray(action.parameters) ? action.parameters : [],
@@ -893,10 +944,10 @@ export default {
             }))
         },
         builtins() {
-            return this.directory?.builtins ?? []
+            return this.languageCatalog?.builtins ?? []
         },
         statements() {
-            return this.directory?.statements ?? []
+            return this.languageCatalog?.statements ?? []
         },
         builtinGroups() {
             const groups = new Map()
@@ -909,7 +960,7 @@ export default {
             return [...groups].map(([namespace, functions]) => ({ namespace, functions }))
         },
         baseContext() {
-            return this.directory?.context ?? []
+            return this.languageCatalog?.context ?? []
         },
         inputContext() {
             const trigger = this.selectedTrigger
@@ -1030,14 +1081,23 @@ export default {
         initializeNew() {
             const space = this.creatableSpaces[0] ?? null
             const trigger = this.triggers[0] ?? null
+            const language = this.languageVersions.find(item => !item.deprecated)
+                ?? this.languageVersions[0]
+                ?? null
+            const languageCatalog = (this.directory?.languages ?? []).find(
+                item => Number(item.version) === Number(language?.value),
+            )
             this.form = {
                 space_id: space?.id ?? 0,
                 key: '',
                 name: '',
                 description: '',
+                language_version: language?.value ?? 1,
                 principal_mode: trigger?.default_principal_mode ?? 'trigger',
                 trigger_id: trigger?.id ?? '',
-                source: this.directory?.template ?? 'function main() {\n    return null;\n}\n',
+                source: languageCatalog?.template
+                    ?? this.directory?.template
+                    ?? 'function main() {\n    return null;\n}\n',
             }
             this.triggerConfig = this.defaultTriggerConfig(this.form.trigger_id)
             this.triggerEnabled = true
@@ -1074,6 +1134,7 @@ export default {
                 key: this.detail.key,
                 name: this.detail.name,
                 description: this.detail.description,
+                language_version: Number(this.detail.language_version ?? this.languageVersions[0]?.value ?? 1),
                 principal_mode: this.detail.principal_mode,
                 trigger_id: this.detail.trigger_id ?? '',
                 source: this.detail.source,
@@ -1154,6 +1215,7 @@ export default {
                 const data = {
                     name: this.form.name,
                     description: this.form.description,
+                    language_version: Number(this.form.language_version),
                     principal_mode: this.form.principal_mode,
                     trigger_id: this.form.trigger_id,
                     trigger_config: this.triggerConfig,
@@ -1327,6 +1389,7 @@ export default {
                     data: {
                         scenario_id: this.currentId ?? 0,
                         space_id: this.form.space_id ?? 0,
+                        language_version: Number(this.form.language_version),
                         source: this.form.source,
                         input,
                     },

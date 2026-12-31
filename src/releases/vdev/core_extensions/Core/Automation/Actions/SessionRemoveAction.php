@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Core\Automation\Actions;
 
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\ActionContext;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\BaseAutomationAction;
-use YTassy\Tycms\CoreExts\Automation\Runtime\ValueTools;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionContext;
+use YTassy\Tycms\CoreExts\Core\Helper\Session\BrowserSessionPropertyHelper;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionArguments;
 
 /**
  * Efface une donnée de la session du navigateur.
@@ -14,14 +14,14 @@ use YTassy\Tycms\CoreExts\Automation\Runtime\ValueTools;
  * Retourne `true` si la clé existait, `false` sinon : effacer une clé absente
  * est un succès, ce qui rend l'action rejouable sans condition.
  */
-final class SessionRemoveAction extends BaseAutomationAction
+final class SessionRemoveAction extends CoreAutomationAction
 {
     public function execute(ActionContext $context, array $params): mixed
     {
-        $key = ValueTools::assertString($params['key'] ?? null, $context->span);
+        $key = ActionArguments::assertString($params['key'] ?? null, $context->span);
 
         try {
-            return $this->coreBrowserSessionPropertyHelper->remove(
+            return $this->getSharedExtensionsClass(BrowserSessionPropertyHelper::class)->remove(
                 $context->spaceId,
                 $key,
                 $context,

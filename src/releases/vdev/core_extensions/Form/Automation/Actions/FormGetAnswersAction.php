@@ -4,20 +4,19 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Form\Automation\Actions;
 
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\ActionContext;
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\BaseAutomationAction;
-use YTassy\Tycms\CoreExts\Automation\Runtime\ValueTools;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionContext;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionArguments;
 use YTassy\Tycms\CoreExts\Form\Automation\FormAnswerReader;
 use YTassy\Tycms\CoreExts\Form\Helper\FormResponseHelper;
 
 /** Lit au plus cinquante réponses ciblées d'un formulaire. */
-final class FormGetAnswersAction extends BaseAutomationAction
+final class FormGetAnswersAction extends FormAutomationAction
 {
     private const MAX_QUESTIONS = 50;
 
     public function execute(ActionContext $context, array $params): mixed
     {
-        $responseId = ValueTools::assertInt($params['responseId'] ?? null, $context->span);
+        $responseId = ActionArguments::assertInt($params['responseId'] ?? null, $context->span);
         $questionIds = $params['questionIds'] ?? null;
 
         if (!is_array($questionIds) || !array_is_list($questionIds)

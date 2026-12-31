@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Core\Automation\Actions;
 
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\ActionContext;
-use YTassy\Tycms\CoreExts\Automation\Runtime\ValueTools;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionContext;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionArguments;
 
 final class GoogleCalendarListEventsAction extends GoogleCalendarAction
 {
@@ -26,7 +26,7 @@ final class GoogleCalendarListEventsAction extends GoogleCalendarAction
                     continue;
                 }
 
-                $options[$option] = ValueTools::assertString($value, $context->span);
+                $options[$option] = ActionArguments::assertString($value, $context->span);
             }
 
             $timezone = $this->client()->timezone($params['time_zone'] ?? null);

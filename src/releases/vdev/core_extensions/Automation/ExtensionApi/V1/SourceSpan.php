@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace YTassy\Tycms\CoreExts\Automation\Language;
+namespace YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1;
 
 /** Intervalle source, début inclus et fin exclue. */
 final readonly class SourceSpan

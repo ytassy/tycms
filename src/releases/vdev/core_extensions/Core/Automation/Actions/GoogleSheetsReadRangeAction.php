@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Core\Automation\Actions;
 
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\ActionContext;
-use YTassy\Tycms\CoreExts\Automation\Runtime\ValueTools;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionContext;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionArguments;
 
 final class GoogleSheetsReadRangeAction extends GoogleSheetsAction
 {
@@ -14,7 +14,7 @@ final class GoogleSheetsReadRangeAction extends GoogleSheetsAction
         try {
             $spreadsheetId = $this->spreadsheetId($params, $context);
             $sheetId = $this->sheetId($params, $context);
-            $range = ValueTools::assertString($params['range'] ?? null, $context->span);
+            $range = ActionArguments::assertString($params['range'] ?? null, $context->span);
             $range = $this->client()->rangeFor(
                 $context->spaceId,
                 $spreadsheetId,

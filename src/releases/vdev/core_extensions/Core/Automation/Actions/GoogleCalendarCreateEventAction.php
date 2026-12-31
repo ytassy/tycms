@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Core\Automation\Actions;
 
-use YTassy\Tycms\CoreExts\Automation\ExtensionApi\ActionContext;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionContext;
 
 final class GoogleCalendarCreateEventAction extends GoogleCalendarAction
 {
