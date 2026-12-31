@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Core\Notification;
 
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\Permissions;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Notification\NotificationChannelDefinition;
+
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\Permissions;
 
 /**
  * Canaux de notification fournis par Core.

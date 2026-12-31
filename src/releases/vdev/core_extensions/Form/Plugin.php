@@ -7,8 +7,9 @@ namespace YTassy\Tycms\CoreExts\Form;
 use Override;
 use YTassy\Tycms\Application;
 use YTassy\Tycms\BaseApplicationItem;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\BasePermissions;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\IPageComponentProvider;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\BasePermissions;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\PageComponentCatalog;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\IPageComponentProvider;
 use YTassy\Tycms\CoreExts\Core\Helper\Page\PageComponentRegistry;
 use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationTriggers;
 use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\IAutomationProvider;
@@ -16,7 +17,8 @@ use YTassy\Tycms\CoreExts\Automation\Language\Action\AutomationLanguageActions;
 use YTassy\Tycms\CoreExts\Automation\Language\Action\IAutomationLanguageProvider;
 use YTassy\Tycms\CoreExts\Automation\Language\LanguageVersion;
 use YTassy\Tycms\CoreExts\Core\Event\EventDefinitionRegistry;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Event\IEventProvider;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Event\EventRegistry;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Event\IEventProvider;
 use YTassy\Tycms\CoreExts\Form\Automation\FormAutomationDefinitions;
 use YTassy\Tycms\CoreExts\Form\Event\FormEventDefinitions;
 use YTassy\Tycms\CoreExts\Form\Controller\FormAdminController;
@@ -116,7 +118,7 @@ final class Plugin extends BasePlugin implements IPageComponentProvider, IEventP
         $triggers->register(FormAutomationDefinitions::displayTrigger());
     }
 
-    public function coreOnRegisterEventTypes(EventDefinitionRegistry $registry): void
+    public function coreOnRegisterEventTypes(EventRegistry $registry): void
     {
         foreach (FormEventDefinitions::all(
             fn (int $formId, ?string $view): ?string => $this->administratorFormPath($formId, $view),
@@ -189,7 +191,7 @@ final class Plugin extends BasePlugin implements IPageComponentProvider, IEventP
      * Le registre associe le propriétaire réel et refuse les identifiants
      * invalides ou répétés, comme pour tout composant de page.
      */
-    public function coreOnRegisterPageComponents(PageComponentRegistry $registry): void
+    public function coreOnRegisterPageComponents(PageComponentCatalog $registry): void
     {
         $registry->withOwner('plg_form', static function () use ($registry): void {
             $registry->register(UserForm::class);

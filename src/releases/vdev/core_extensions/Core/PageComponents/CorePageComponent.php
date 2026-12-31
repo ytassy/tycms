@@ -2,14 +2,17 @@
 
 namespace YTassy\Tycms\CoreExts\Core\PageComponents;
 
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageComponent;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageNormalizationContext;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageRenderContext;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\PageComponent;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\PageNormalizationContext;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\PageRenderContext;
+use YTassy\Tycms\CoreExts\Core\Helper\TraitCoreSharedHelpers;
+use YTassy\Tycms\CoreExts\Core\Helper\Page\PageLocalizedText;
 use YTassy\Tycms\CoreExts\Core\PageComponents\Support\PageLinks;
 
 /** Les helpers spécialisés restent partagés, avec les accès typés de Core. */
 abstract class CorePageComponent extends PageComponent
 {
+    use TraitCoreSharedHelpers;
     use \YTassy\Tycms\CoreExts\Core\Helper\TraitCoreAdditionalHelpers;
 
     public static function getPropsSchema(): array
@@ -44,5 +47,10 @@ abstract class CorePageComponent extends PageComponent
     {
         if ($url === '' || str_contains($url, '\\') || str_starts_with($url, '//') || preg_match('/[\x00-\x20]/', $url)) return null;
         return str_starts_with($url, '/') && !str_contains($url, '..') ? $url : null;
+    }
+
+    protected function normalizeText(mixed $value, int $maximum = 500, bool $html = false): string|object
+    {
+        return PageLocalizedText::normalize($value, $maximum, $html);
     }
 }

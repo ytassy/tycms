@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Core\Controllers\Admin;
 
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\Permissions;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\AnnotationsController\Acl;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseController;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\Permissions;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\AnnotationsController\Acl;
+use YTassy\Tycms\CoreExts\Core\Controllers\CoreController;
 use YTassy\Tycms\CoreExts\Core\WF\WFMailLog;
 use YTassy\Tycms\Request\RequestMethod;
 use YTassy\Tycms\Response\ApiResponse;
@@ -19,7 +19,7 @@ use YTassy\Tycms\Routing\Annotation\Doc\ControllerMethod;
  * Le contrôleur reste mince : l'autorisation et les seuils sont dans `WFMailLog`.
  */
 #[Controller(name: 'administrator_api_mail_logs_', isApi: true, path: 'administrator/api/mail-logs')]
-final class AdminMailLogController extends BaseController
+final class AdminMailLogController extends CoreController
 {
     #[ControllerMethod(name: 'list', path: '', methods: [RequestMethod::GET])]
     #[Acl(globalPermission: Permissions::ROOT, spaceId: 1)]

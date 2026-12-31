@@ -13,7 +13,7 @@ use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\SourceSpan;
 use YTassy\Tycms\CoreExts\Automation\Language\Limits;
 use YTassy\Tycms\CoreExts\Automation\Runtime\ValueTools;
 use YTassy\Tycms\CoreExts\Automation\Traits\TraitAutomationHelpers;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\BaseHelper;
 
 /**
  * Point d'entrée des producteurs de déclencheurs.

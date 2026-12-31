@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Tracking;
 
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\BasePermissions;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\PermDef;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\RoleCrudManageable;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\UiGroup;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\BasePermissions;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\PermDef;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\RoleCrudManageable;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\UiGroup;
 
 /**
  * Permissions du suivi d'audience.

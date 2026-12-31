@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace YTassy\Tycms\CoreExts\Core\WF;
 
 use RuntimeException;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\Permissions;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Traits\TraitCoreSharedHelpers;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\Permissions;
+use YTassy\Tycms\CoreExts\Core\Helper\TraitCoreSharedHelpers;
 use YTassy\Tycms\Exceptions\AccessDeniedException;
 use YTassy\Tycms\Logging\LogEventException;
 use YTassy\Tycms\Response\ExceptionResponse;

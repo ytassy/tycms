@@ -5,7 +5,7 @@ namespace YTassy\Tycms\CoreExts\Core\Helper;
 use YTassy\Tycms\DB\FormatIn;
 use YTassy\Tycms\CoreExts\Core\Models\SsoProvider;
 use YTassy\Tycms\CoreExts\Core\Models\Space;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\Helper\BaseHelper;
 use YTassy\Tycms\CoreExts\Core\Sso\SsoProviderSettings;
 
 final class SsoProviderHelper extends BaseHelper

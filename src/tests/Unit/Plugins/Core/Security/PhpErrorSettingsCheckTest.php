@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace YTassy\Tycms\Tests\Unit\Plugins\Core\Security;
 
 use PHPUnit\Framework\Attributes\Test;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Security\SecurityFinding;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Security\SecurityFinding;
 use YTassy\Tycms\CoreExts\Core\Security\Checks\PhpErrorSettingsCheck;
 use YTassy\Tycms\Tests\Support\FrameworkTestCase;
 

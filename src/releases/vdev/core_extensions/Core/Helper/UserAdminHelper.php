@@ -4,9 +4,9 @@ namespace YTassy\Tycms\CoreExts\Core\Helper;
 
 use YTassy\Tycms\DB\FormatIn;
 use YTassy\Tycms\Exceptions\TechException;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\UserGroups;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\Roles;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\UserGroups;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\Roles;
+use YTassy\Tycms\CoreExts\Core\Helper\BaseHelper;
 
 final class UserAdminHelper extends BaseHelper
 {

@@ -3,7 +3,6 @@
 namespace YTassy\Tycms\CoreExts\Core\Views;
 
 use YTassy\Tycms\BaseApplicationItem;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseView;
 
 class ForgotPassword extends BaseView
 {

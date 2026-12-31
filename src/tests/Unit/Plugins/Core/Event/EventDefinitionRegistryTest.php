@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace YTassy\Tycms\Tests\Unit\Plugins\Core\Event;
 
 use PHPUnit\Framework\Attributes\Test;
-use YTassy\Tycms\CoreExts\Core\Event\EventDefinition;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Event\EventDefinition;
 use YTassy\Tycms\CoreExts\Core\Event\EventDefinitionRegistry;
 use YTassy\Tycms\Exceptions\TechException;
 use YTassy\Tycms\Tests\Support\FrameworkTestCase;

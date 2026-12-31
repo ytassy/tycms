@@ -6,7 +6,7 @@ namespace YTassy\Tycms\CoreExts\Core\Helper\Page;
 
 use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationScenario;
 use YTassy\Tycms\CoreExts\Core\Automation\CoreAutomationTriggers;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\Helper\BaseHelper;
 
 /** Résolution des scénarios liés aux boutons de page. */
 final class PageButtonHelper extends BaseHelper

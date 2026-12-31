@@ -10,7 +10,7 @@ use YTassy\Tycms\CoreExts\Core\Helper\Acl\AclHelper;
 use YTassy\Tycms\CoreExts\Core\Helper\Mail\MailAdminHelper;
 use YTassy\Tycms\CoreExts\Core\Helper\Space\SpaceAdminHelper;
 use YTassy\Tycms\CoreExts\Core\Models\Space;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\Permissions;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\Permissions;
 use YTassy\Tycms\CoreExts\Core\WF\WFSpace;
 use YTassy\Tycms\Response\ExceptionResponse;
 use YTassy\Tycms\Tests\Support\FrameworkTestCase;

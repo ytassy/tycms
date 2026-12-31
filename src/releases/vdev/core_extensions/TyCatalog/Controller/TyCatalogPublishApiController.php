@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\TyCatalog\Controller;
 
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseController;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\BaseController;
 use YTassy\Tycms\CoreExts\TyCatalog\Exception\PublicationException;
 use YTassy\Tycms\CoreExts\TyCatalog\Models\CatalogToken;
 use YTassy\Tycms\CoreExts\TyCatalog\Models\CatalogVersion;

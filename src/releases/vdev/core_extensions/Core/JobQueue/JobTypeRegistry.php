@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Core\JobQueue;
 
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Job\JobType;
+use YTassy\Tycms\CoreExts\Core\Helper\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Job\JobRegistry;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Job\JobType;
 use YTassy\Tycms\Exceptions\TechException;
 
 /**
@@ -15,7 +16,7 @@ use YTassy\Tycms\Exceptions\TechException;
  * peuvent pas revendiquer le même type, et le registre refuse la seconde
  * déclaration au démarrage plutôt que de choisir un handler implicitement.
  */
-final class JobTypeRegistry extends BaseHelper
+final class JobTypeRegistry extends BaseHelper implements JobRegistry
 {
     /** @var array<string, JobType> */
     private array $types = [];

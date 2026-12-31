@@ -7,11 +7,11 @@ namespace YTassy\Tycms\Tests\Unit\Job;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Job\BaseJobHandler;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Job\IJobHandler;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Job\JobContext;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Job\JobResult;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Job\JobType;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Job\BaseJobHandler;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Job\IJobHandler;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Job\JobContext;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Job\JobResult;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Job\JobType;
 
 final class JobTypeTest extends TestCase
 {

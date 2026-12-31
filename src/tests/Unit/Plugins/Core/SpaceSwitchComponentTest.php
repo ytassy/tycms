@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace YTassy\Tycms\Tests\Unit\Plugins\Core;
 
 use PHPUnit\Framework\TestCase;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageNormalizationContext;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageDataMode;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\PageNormalizationContext;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\PageDataMode;
 use YTassy\Tycms\CoreExts\Core\Helper\Page\Renderer\PageRenderer;
 use YTassy\Tycms\CoreExts\Core\Helper\Space\SpaceSwitchHelper;
 use YTassy\Tycms\CoreExts\Core\Models\Page;

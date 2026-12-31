@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace YTassy\Tycms\CoreExts\DataViz\Query;
 
 use InvalidArgumentException;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\BaseHelper;
 use YTassy\Tycms\CoreExts\DataViz\Dataset\DatasetColumn;
 use YTassy\Tycms\CoreExts\DataViz\Dataset\DatasetDefinition;
 use YTassy\Tycms\CoreExts\DataViz\Dataset\DatasetParameter;
@@ -112,7 +112,7 @@ final class DatasetQueryEngine extends BaseHelper
     /** La permission d’écriture SQL est réservée à ROOT pour son attribution. */
     public function canAuthorSql(int $spaceId): bool
     {
-        return $this->coreAclHelper->hasGlobalPermission(Permissions::SQL, $spaceId);
+        return $this->coreServices->acl()->hasGlobalPermission(Permissions::SQL, $spaceId);
     }
 
     /**
@@ -218,7 +218,7 @@ final class DatasetQueryEngine extends BaseHelper
     private function canReadNative(DatasetDefinition $definition, int $spaceId): bool
     {
         return $definition->requiredPermission === null
-            || $this->coreAclHelper->hasGlobalPermission($definition->requiredPermission, $spaceId);
+            || $this->coreServices->acl()->hasGlobalPermission($definition->requiredPermission, $spaceId);
     }
 
     private function assertView(int $spaceId): void
@@ -227,7 +227,7 @@ final class DatasetQueryEngine extends BaseHelper
             throw new InvalidArgumentException('Space invalide.');
         }
 
-        if (!$this->coreAclHelper->hasGlobalPermission(Permissions::VIEW, $spaceId)) {
+        if (!$this->coreServices->acl()->hasGlobalPermission(Permissions::VIEW, $spaceId)) {
             throw new AccessDeniedException();
         }
     }

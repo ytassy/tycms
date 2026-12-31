@@ -3,7 +3,7 @@
 namespace YTassy\Tycms\CoreExts\Core\Helper\Language;
 
 use YTassy\Tycms\Exceptions\TechException;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\Helper\BaseHelper;
 
 /** Catalogues versionnés fournis par les extensions ; aucun accès SQL. */
 final class LanguageCatalogRegistry extends BaseHelper

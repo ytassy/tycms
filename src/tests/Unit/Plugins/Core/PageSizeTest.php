@@ -3,7 +3,7 @@
 namespace YTassy\Tycms\Tests\Unit\Plugins\Core;
 
 use PHPUnit\Framework\TestCase;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageDataMode;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\PageDataMode;
 use YTassy\Tycms\CoreExts\Core\Helper\Page\PageComponentRegistry;
 use YTassy\Tycms\CoreExts\Core\Helper\Page\PageDocument;
 use YTassy\Tycms\CoreExts\Core\Helper\Page\PageSize;

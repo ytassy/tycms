@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Core\Security\Checks;
 
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\Permissions;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Security\ISecurityCheck;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Security\SecurityFinding;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\Permissions;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Security\ISecurityCheck;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Security\SecurityFinding;
+use YTassy\Tycms\CoreExts\Core\Helper\BaseHelper;
 
 /**
  * Cloisonnement du Space racine.

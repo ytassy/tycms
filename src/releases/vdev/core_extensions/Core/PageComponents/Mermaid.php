@@ -1,8 +1,8 @@
 <?php
 
 namespace YTassy\Tycms\CoreExts\Core\PageComponents;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageNormalizationContext;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageRenderContext;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\PageNormalizationContext;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\PageRenderContext;
 use InvalidArgumentException;
 use YTassy\Tycms\CoreExts\Core\Helper\ShortCode\DiagramShortCode;
 use YTassy\Tycms\Response\ExceptionResponse;

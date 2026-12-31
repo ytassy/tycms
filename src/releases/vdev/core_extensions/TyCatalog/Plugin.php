@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\TyCatalog;
 
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\BasePermissions;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\BasePermissions;
 use YTassy\Tycms\CoreExts\TyCatalog\Controller\TyCatalogAdminController;
 use YTassy\Tycms\CoreExts\TyCatalog\Controller\TyCatalogPublicController;
 use YTassy\Tycms\CoreExts\TyCatalog\Controller\TyCatalogPublishApiController;

@@ -2,7 +2,7 @@
 
 namespace YTassy\Tycms\CoreExts\Core\Controllers;
 
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseController;
+use YTassy\Tycms\CoreExts\Core\Controllers\CoreController;
 use YTassy\Tycms\CoreExts\Core\WF\TraitWF;
 use YTassy\Tycms\Request\RequestMethod;
 use YTassy\Tycms\Response\ApiResponse;
@@ -12,7 +12,7 @@ use YTassy\Tycms\Routing\Annotation\Doc\{Controller, ControllerMethod, Controlle
 use YTassy\Tycms\Routing\Annotation\NoTransaction;
 
 #[Controller(name: 'MyAccount', isApi: true, path: 'account/api')]
-class MyAccountController extends BaseController
+class MyAccountController extends CoreController
 {
     use TraitWF;
 

@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Core\Event;
 
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Event\Event;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Event\EventDefinition;
+
 /**
  * Catalogue des types d’événements émis par le Core.
  *

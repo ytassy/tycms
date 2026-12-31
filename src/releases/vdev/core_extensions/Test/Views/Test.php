@@ -3,7 +3,7 @@
 namespace YTassy\Tycms\CoreExts\Test\Views;
 
 use YTassy\Tycms\BaseApplicationItem;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\RiaView;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\RiaView;
 
 class Test extends RiaView
 {
@@ -16,6 +16,6 @@ class Test extends RiaView
         ], false, true);
     }
 
-   
+
 
 }

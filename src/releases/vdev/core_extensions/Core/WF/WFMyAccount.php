@@ -3,7 +3,7 @@
 namespace YTassy\Tycms\CoreExts\Core\WF;
 
 use YTassy\Tycms\CoreExts\Core\Helper\TraitAllHelpers;
-use YTassy\Tycms\CoreExts\Core\Event\EventAudience;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Event\EventAudience;
 use YTassy\Tycms\CoreExts\Core\Security\LocalPasswordPolicy;
 use YTassy\Tycms\Response\ExceptionResponse;
 use YTassy\Tycms\WF\BaseWF;

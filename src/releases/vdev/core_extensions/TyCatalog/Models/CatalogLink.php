@@ -7,7 +7,7 @@ namespace YTassy\Tycms\CoreExts\TyCatalog\Models;
 use YTassy\Tycms\DB\ORM\Annotation\Field;
 use YTassy\Tycms\DB\ORM\Annotation\FieldType;
 use YTassy\Tycms\DB\ORM\Annotation\Table;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseOrmObject;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\BaseOrmObject;
 
 /** Référence de découverte vers un autre catalogue, local ou externe. */
 #[Table('ty_catalog_catalog_links', 'id')]

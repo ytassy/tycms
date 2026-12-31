@@ -7,7 +7,7 @@ use YTassy\Tycms\Application;
 use YTassy\Tycms\DB\FormatIn;
 use YTassy\Tycms\Lib\Forms\Form;
 use YTassy\Tycms\CoreExts\Core\Models\Config;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\Helper\BaseHelper;
 use YTassy\Tycms\Tools\ArrayTools;
 
 class ExtensionsHelper extends BaseHelper

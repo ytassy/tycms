@@ -12,4 +12,6 @@ interface Users
     public function getUser(?int $id = null, bool $returnNull = true): ?User;
 
     public function getByEmail(?string $email = null, bool $returnNull = true): ?User;
+
+    public function isActive(int $userId): bool;
 }

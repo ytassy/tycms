@@ -8,9 +8,9 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
 use YTassy\Tycms\Application;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageRenderContext;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\PageRenderContext;
 use YTassy\Tycms\CoreExts\Core\Helper\Page\PageComponentRegistry;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageRenderMode;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\PageRenderMode;
 use YTassy\Tycms\CoreExts\Core\Models\Page;
 use YTassy\Tycms\CoreExts\Core\PageComponents\AutomationHtml;
 use YTassy\Tycms\DB\Database;
@@ -134,7 +134,8 @@ DSL);
         $page->status = 1;
 
         $context = new PageRenderContext(
-            $page,
+            (int) $page->id,
+            (int) $page->space_id,
             'fr',
             PageRenderMode::PUBLIC,
             static fn (array $items): string => '',

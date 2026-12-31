@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Core\Views;
 
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseView;
 use YTassy\Tycms\CoreExts\Core\WF\WFMfa;
 
 /** Page technique de vérification ou d'enrôlement MFA. */

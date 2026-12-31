@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Core\Cron;
 
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\Helper\BaseHelper;
 use YTassy\Tycms\Request\Request;
 use YTassy\Tycms\Response\ApiResponse;
 use YTassy\Tycms\Response\ExceptionResponse;

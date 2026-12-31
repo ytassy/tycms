@@ -11,7 +11,7 @@ use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationActionException;
 use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\SourcePosition;
 use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\SourceSpan;
 use YTassy\Tycms\CoreExts\Core\Automation\Actions\SendMailAction;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Job\JobType;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Job\JobType;
 use YTassy\Tycms\CoreExts\Core\JobQueue\JobTypeRegistry;
 use YTassy\Tycms\CoreExts\Core\Mail\SendMailHtmlJobHandler;
 use YTassy\Tycms\DB\Database;

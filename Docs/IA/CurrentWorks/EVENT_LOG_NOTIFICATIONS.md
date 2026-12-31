@@ -27,7 +27,7 @@ c’est accepté : la lisibilité et la simplicité priment sur la factorisation
 
 | Sujet | Décision |
 | --- | --- |
-| Nom du service | Pas de « Domain ». `Core\Event\EventEmitter`, `EventDispatcher`, `Event` |
+| Nom du service | Pas de « Domain ». `Core\Event\EventEmitter`, `EventDispatcher`, `ExtensionApi\V1\Event\Event` |
 | Journal | L’écriture du journal fait partie de la transaction métier. Le système doit fonctionner, pas seulement « best effort » |
 | Génération des notifications | Asynchrone : un listener enfile un job de fan-out dans la transaction métier ; les lignes `notifications` (lot 2) et `notification_deliveries` (lot 3) sont créées après le commit. Un échec du job ne remonte pas au métier |
 | Automatisation | Aucun pont dédié. Les workflows appelés par l’automatisation émettent normalement |
@@ -170,7 +170,7 @@ Contrats proposés :
 ```php
 interface IEventProvider
 {
-    public function coreOnRegisterEventTypes(EventDefinitionRegistry $registry): void;
+    public function coreOnRegisterEventTypes(EventRegistry $registry): void;
 }
 
 interface IEventListenerProvider
@@ -226,7 +226,7 @@ workflows émettent l’événement. Le comportement est identique.
 Les définitions vivent dans le code, comme les types de jobs ou les types de
 composants de page. Une table de définitions serait une duplication.
 
-- interface `Core\ExtensionApi\Event\IEventProvider` ;
+- interface `Core\ExtensionApi\V1\Event\IEventProvider` ;
 - méthode `coreOnRegisterEventTypes(EventDefinitionRegistry $registry)` ;
 - enregistrement pendant `onPrepareExtensions` ;
 - propriétaire réel, refus des doublons ;

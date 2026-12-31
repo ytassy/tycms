@@ -2,8 +2,8 @@
 
 namespace YTassy\Tycms\CoreExts\Core\PageComponents;
 
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageRenderContext;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageRenderMode;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\PageRenderContext;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\PageRenderMode;
 use YTassy\Tycms\Lib\HtmlSanitizer\HtmlSanitizer;
 
 /** Habillage commun ; les aperçus restent sans action ni jeton d'authentification. */
@@ -15,7 +15,7 @@ abstract class AuthenticationComponent extends CorePageComponent
     {
         $kind = static::getId() === 'core.login' ? 'login' : 'register';
         $space = $this->coreSpaceHelper->getSpace($context->spaceId);
-        $token = $this->coreAuthenticationHelper->token($space, $kind, $context->locale, $node->id, $context->page->id);
+        $token = $this->coreAuthenticationHelper->token($space, $kind, $context->locale, $node->id, $context->pageId);
         $settings = clone $node->props;
 
         // Les traductions et les anciennes valeurs passent aussi par la purification au rendu.
@@ -38,7 +38,7 @@ abstract class AuthenticationComponent extends CorePageComponent
             ...($kind === 'login' ? ['initialCredentials' => $this->coreAuthenticationHelper->developmentCredentials()] : []),
             'available' => $enabled && $token !== null, 'authenticated' => $authenticated,
             'alreadyMember' => $authenticated && $this->coreAclHelper->hasGlobalPermission(
-                \YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\Permissions::MEMBER, $space->id),
+                \YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\Permissions::MEMBER, $space->id),
             'providers' => $providers,
             'loginUrl' => $this->coreUserHelper->getLoginUrl(),
             'registerUrl' => $kind === 'login' && $this->coreAuthenticationHelper->registrationEnabled($space)

@@ -2,7 +2,7 @@
 
 namespace YTassy\Tycms\CoreExts\MainTemplate\Controllers;
 
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseController;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\BaseController;
 use YTassy\Tycms\CoreExts\Core\WF\TraitWF;
 use YTassy\Tycms\CoreExts\Security\ExtensionApi\V1\AnnotationsController\SecurityDoNotCheckPatterns;
 use YTassy\Tycms\Request\RequestMethod;

@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace YTassy\Tycms\Tests\Unit\Plugins\Lms;
 
 use YTassy\Tycms\BaseApplicationItem;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageEditContext;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageRenderContext;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageRenderMode;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\PageEditContext;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\PageRenderContext;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\PageRenderMode;
 use YTassy\Tycms\CoreExts\Core\Helper\Forms\FormTypesHelper;
 use YTassy\Tycms\CoreExts\Core\Helper\Language\PublicLocaleHelper;
 use YTassy\Tycms\CoreExts\Core\Models\Page;
@@ -163,7 +163,8 @@ final class LmsCourseListComponentTest extends FrameworkTestCase
         $page->space_id = 1;
 
         return new PageRenderContext(
-            $page,
+            (int) $page->id,
+            (int) $page->space_id,
             'fr',
             PageRenderMode::PUBLIC,
             static fn (array $items): string => '',

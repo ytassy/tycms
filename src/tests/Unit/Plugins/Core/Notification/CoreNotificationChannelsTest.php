@@ -6,7 +6,7 @@ namespace YTassy\Tycms\Tests\Unit\Plugins\Core\Notification;
 
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\Permissions;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\Permissions;
 use YTassy\Tycms\CoreExts\Core\Notification\CoreNotificationChannels;
 
 final class CoreNotificationChannelsTest extends TestCase

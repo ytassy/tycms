@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Form\Helper;
 
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\BaseHelper;
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Question\FormQuestionContext;
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Question\FormQuestionTypeException;
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Question\FormRendererMode;
@@ -487,7 +487,7 @@ final class FormMigrationHelper extends BaseHelper
 
     private function defaultLocale(int $spaceId): string
     {
-        $locale = $this->coreSpaceLanguageHelper->getDefaultLocale($spaceId);
+        $locale = $this->coreServices->languages()->getDefaultLocale($spaceId);
 
         return $locale !== '' ? $locale : 'fr';
     }

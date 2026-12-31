@@ -2,7 +2,7 @@
 
 namespace YTassy\Tycms\CoreExts\Core\Controllers;
 
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseController;
+use YTassy\Tycms\CoreExts\Core\Controllers\CoreController;
 use YTassy\Tycms\CoreExts\Core\Views\ForgotPassword;
 use YTassy\Tycms\CoreExts\Core\Views\ResetPassword;
 use YTassy\Tycms\CoreExts\Core\WF\TraitWF;
@@ -18,7 +18,7 @@ use YTassy\Tycms\Routing\Annotation\Doc\ControllerParam3;
 use YTassy\Tycms\Routing\Annotation\Doc\VarType;
 
 #[Controller(name: 'PasswordReset', path: '', isApi: false)]
-class PasswordResetController extends BaseController
+class PasswordResetController extends CoreController
 {
     use TraitWF;
 

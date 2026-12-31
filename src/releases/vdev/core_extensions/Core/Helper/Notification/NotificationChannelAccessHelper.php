@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Core\Helper\Notification;
 
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
-use YTassy\Tycms\CoreExts\Core\Notification\NotificationChannelDefinition;
+use YTassy\Tycms\CoreExts\Core\Helper\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Notification\NotificationChannelDefinition;
 
 /**
  * Contrôle d'accès aux types de canaux de notification.

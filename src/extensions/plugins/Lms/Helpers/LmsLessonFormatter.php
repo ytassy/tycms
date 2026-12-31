@@ -6,7 +6,7 @@ namespace YTassy\Tycms\Plugins\Lms\Helpers;
 
 use DateTimeImmutable;
 use DateTimeZone;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\Roles;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\Roles;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\BaseHelper;
 
 /**

@@ -10,12 +10,12 @@ use YTassy\Tycms\Routing\Annotation\Doc\ControllerParam2;
 use YTassy\Tycms\Routing\Annotation\Doc\ControllerParam3;
 use YTassy\Tycms\Routing\Annotation\Doc\VarType;
 use YTassy\Tycms\Request\RequestMethod;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseController;
+use YTassy\Tycms\CoreExts\Core\Controllers\CoreController;
 use YTassy\Tycms\CoreExts\Core\WF\TraitWF;
 use YTassy\Tycms\Response\ApiResponse;
 
 #[Controller(name: "administrator_api_", isApi: true, path: "administrator/api/menus")]
-class AdminMenuApiController extends BaseController
+class AdminMenuApiController extends CoreController
 {
     use TraitWF;
     use TraitCoreAdditionalHelpers;

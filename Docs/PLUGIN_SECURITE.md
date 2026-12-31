@@ -202,7 +202,7 @@ le bilan est recalculé à chaque lecture et reflète donc l’état courant. Un
 contrôle qui lève une exception ne prive pas l’administrateur du reste du bilan :
 son échec devient une alerte, sans exposer la cause interne.
 
-Le contrat est `Core\ExtensionApi\Security\ISecurityCheck` : un groupe
+Le contrat est `Core\ExtensionApi\V1\Security\ISecurityCheck` : un groupe
 d’affichage et une méthode `check()`. Chaque constat est un `SecurityFinding`
 (titre, statut, description, correction, emplacement). Les statuts sont
 `critical`, `danger`, `info` et `ok` ; le registre trie les constats par gravité

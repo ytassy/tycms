@@ -7,7 +7,7 @@ namespace YTassy\Tycms\CoreExts\Core\Automation\Support;
 use Google\Service\Calendar;
 use Google\Service\Calendar\Event;
 use Google\Service\Calendar\EventDateTime;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\Helper\BaseHelper;
 use YTassy\Tycms\Response\ExceptionResponse;
 
 /**

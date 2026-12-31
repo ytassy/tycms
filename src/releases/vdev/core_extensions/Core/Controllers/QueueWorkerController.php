@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace YTassy\Tycms\CoreExts\Core\Controllers;
 
 use YTassy\Tycms\CoreExts\Core\Cron\TokenGuard;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseController;
+use YTassy\Tycms\CoreExts\Core\Controllers\CoreController;
 use YTassy\Tycms\CoreExts\Core\JobQueue\JobWorker;
 use YTassy\Tycms\CoreExts\Security\ExtensionApi\V1\AnnotationsController\SecurityDoNotCheckPatterns;
 use YTassy\Tycms\Request\RequestMethod;
@@ -24,7 +24,7 @@ use YTassy\Tycms\Routing\Annotation\NoTransaction;
  */
 #[Controller(name: 'queue_worker', isApi: true, path: 'queue-worker', withoutCsrf: true)]
 #[SecurityDoNotCheckPatterns]
-final class QueueWorkerController extends BaseController
+final class QueueWorkerController extends CoreController
 {
     // Le routeur indexe les routes par nom : GET et POST ont deux noms.
     #[ControllerMethod(name: 'run_get', path: '', methods: [RequestMethod::GET])]

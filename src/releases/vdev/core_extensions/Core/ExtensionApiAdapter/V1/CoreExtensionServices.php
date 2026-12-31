@@ -10,10 +10,17 @@ use YTassy\Tycms\CoreExts\Core\Helper\ShortCode\ShortCodeHelper;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Services\Acl;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Services\ExtensionConfig;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Services\CoreServices;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Services\Crypt;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Services\Events;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Services\Fonts;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Services\Frontend;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Services\Languages;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Services\Menus;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Services\Pages;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Services\Shortcodes;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Services\Spaces;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Services\Sso;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Services\Templates;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Services\Users;
 
 /**
@@ -38,6 +45,20 @@ final class CoreExtensionServices extends BaseApplicationItem implements CoreSer
     private ?Shortcodes $shortcodesService = null;
 
     private ?ExtensionConfig $extensionConfigService = null;
+
+    private ?Pages $pagesService = null;
+
+    private ?Templates $templatesService = null;
+
+    private ?Crypt $cryptService = null;
+
+    private ?Events $eventsService = null;
+
+    private ?Fonts $fontsService = null;
+
+    private ?Frontend $frontendService = null;
+
+    private ?Sso $ssoService = null;
 
     public function acl(): Acl
     {
@@ -72,5 +93,40 @@ final class CoreExtensionServices extends BaseApplicationItem implements CoreSer
     public function extensionConfig(): ExtensionConfig
     {
         return $this->extensionConfigService ??= new ExtensionConfigService($this);
+    }
+
+    public function pages(): Pages
+    {
+        return $this->pagesService ??= new PagesService($this);
+    }
+
+    public function templates(): Templates
+    {
+        return $this->templatesService ??= new TemplatesService($this);
+    }
+
+    public function crypt(): Crypt
+    {
+        return $this->cryptService ??= new CryptService($this);
+    }
+
+    public function events(): Events
+    {
+        return $this->eventsService ??= new EventsService($this);
+    }
+
+    public function fonts(): Fonts
+    {
+        return $this->fontsService ??= new FontsService($this);
+    }
+
+    public function frontend(): Frontend
+    {
+        return $this->frontendService ??= new FrontendService($this);
+    }
+
+    public function sso(): Sso
+    {
+        return $this->ssoService ??= new SsoService($this);
     }
 }

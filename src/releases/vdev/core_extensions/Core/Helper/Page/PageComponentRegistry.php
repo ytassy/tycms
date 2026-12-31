@@ -5,19 +5,20 @@ namespace YTassy\Tycms\CoreExts\Core\Helper\Page;
 use YTassy\Tycms\CoreExts\Core\PageComponents\Support\PageLinks;
 use YTassy\Tycms\CoreExts\Core\PageComponents\Support\PageColors;
 use YTassy\Tycms\CoreExts\Core\Helper\TraitCoreAdditionalHelpers;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageComponent;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageCanvasMode;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageDataMode;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageEditContext;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageNormalizationContext;
+use YTassy\Tycms\CoreExts\Core\Helper\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\PageComponentCatalog;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\PageComponent;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\PageCanvasMode;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\PageDataMode;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\PageEditContext;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\PageNormalizationContext;
 use YTassy\Tycms\Exceptions\TechException;
 use YTassy\Tycms\Lib\Forms\FormJson;
 use YTassy\Tycms\Lib\HtmlSanitizer\HtmlSanitizer;
 use YTassy\Tycms\Response\ExceptionResponse;
 
 /** Répertoire de classes : aucune instance ni requête métier pendant l'enregistrement. */
-final class PageComponentRegistry extends BaseHelper
+final class PageComponentRegistry extends BaseHelper implements PageComponentCatalog
 {
     use TraitCoreAdditionalHelpers;
 
@@ -28,11 +29,11 @@ final class PageComponentRegistry extends BaseHelper
 
     private string $registrationOwner = 'plg_core';
 
-    public function withOwner(string $owner, \Closure $register): void
+    public function withOwner(string $owner, callable $callback): void
     {
         $previous = $this->registrationOwner;
         $this->registrationOwner = $owner;
-        try { $register(); }
+        try { $callback(); }
         finally { $this->registrationOwner = $previous; }
     }
 

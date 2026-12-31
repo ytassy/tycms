@@ -7,9 +7,9 @@ namespace YTassy\Tycms\Tests\Integration;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use YTassy\Tycms\Application;
-use YTassy\Tycms\CoreExts\Core\Event\EventAudience;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Event\EventAudience;
 use YTassy\Tycms\CoreExts\Core\Event\EventEmitter;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Job\JobContext;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Job\JobContext;
 use YTassy\Tycms\CoreExts\Core\Helper\Notification\NotificationConnectionHelper;
 use YTassy\Tycms\CoreExts\Core\Helper\Notification\NotificationHelper;
 use YTassy\Tycms\CoreExts\Core\Helper\Notification\NotificationPreferenceHelper;
@@ -430,7 +430,7 @@ final class NotificationDeliveryIntegrationTest extends TestCase
         return $payload;
     }
 
-    private function runDelivery(int $deliveryId): \YTassy\Tycms\CoreExts\Core\ExtensionApi\Job\JobResult
+    private function runDelivery(int $deliveryId): \YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Job\JobResult
     {
         $job = $this->db->selectOneOrNull(
             'SELECT id, payload FROM jobs WHERE type = % AND dedup_key = % LIMIT 1',

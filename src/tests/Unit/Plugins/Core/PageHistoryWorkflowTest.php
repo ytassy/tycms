@@ -6,7 +6,7 @@ namespace YTassy\Tycms\Tests\Unit\Plugins\Core;
 
 use PHPUnit\Framework\TestCase;
 use YTassy\Tycms\BaseApplicationItem;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\Permissions;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\Permissions;
 use YTassy\Tycms\CoreExts\Core\Helper\Acl\AclHelper;
 use YTassy\Tycms\CoreExts\Core\Helper\Page\PageHelper;
 use YTassy\Tycms\CoreExts\Core\Helper\Page\PageHistoryHelper;
@@ -239,7 +239,7 @@ class PageHistoryWorkflowStub extends WFPage
         string $type,
         Page $page,
         array $data = [],
-        ?\YTassy\Tycms\CoreExts\Core\Event\EventAudience $audience = null,
+        ?\YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Event\EventAudience $audience = null,
     ): void {
     }
 }

@@ -6,8 +6,8 @@ use YTassy\Tycms\Lib\Forms\Form;
 use YTassy\Tycms\CoreExts\Core\Helper\TraitCoreAdditionalHelpers;
 use YTassy\Tycms\CoreExts\Core\Models\Menu;
 use YTassy\Tycms\CoreExts\Core\Models\MenuItem;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\Permissions;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\Permissions;
+use YTassy\Tycms\CoreExts\Core\Helper\BaseHelper;
 
 class FormsHelper extends BaseHelper
 {

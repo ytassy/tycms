@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Core\Event;
 
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Event\Event;
+
 use Throwable;
 use YTassy\Tycms\BaseApplicationItem;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Event\IEventListener;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Event\IEventListener;
 use YTassy\Tycms\CoreExts\Core\Helper\TraitAllHelpers;
 
 /**

@@ -6,7 +6,7 @@ namespace YTassy\Tycms\CoreExts\Core\Helper\SystemUpdate;
 
 use JsonException;
 use RuntimeException;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\Helper\BaseHelper;
 use YTassy\Tycms\CoreExts\Core\Helper\TraitCoreAdditionalHelpers;
 
 /** Cache privé de paquets authentifiés ; ne prépare ni release ni opération de mise à jour. */

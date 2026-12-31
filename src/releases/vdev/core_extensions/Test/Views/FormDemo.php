@@ -7,7 +7,7 @@ namespace YTassy\Tycms\CoreExts\Test\Views;
 use YTassy\Tycms\BaseApplicationItem;
 use YTassy\Tycms\Lib\Forms\CallbackFormOptionsProvider;
 use YTassy\Tycms\Lib\Forms\Form;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\RiaView;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\RiaView;
 
 /** Temporary visual integration of the declarative form foundation. */
 final class FormDemo extends RiaView

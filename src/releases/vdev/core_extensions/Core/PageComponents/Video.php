@@ -2,9 +2,9 @@
 
 namespace YTassy\Tycms\CoreExts\Core\PageComponents;
 use RuntimeException;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageNormalizationContext;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageRenderContext;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\Permissions;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\PageNormalizationContext;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\PageRenderContext;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\Permissions;
 use YTassy\Tycms\Response\ExceptionResponse;
 use YTassy\Tycms\CoreExts\Core\Helper\Video\SecureVideoHelper;
 use YTassy\Tycms\Lib\HtmlSanitizer\VideoEmbedUrl;

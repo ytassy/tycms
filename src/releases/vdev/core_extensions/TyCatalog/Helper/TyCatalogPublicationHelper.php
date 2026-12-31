@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace YTassy\Tycms\CoreExts\TyCatalog\Helper;
 
 use Throwable;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\BaseHelper;
 use YTassy\Tycms\CoreExts\TyCatalog\Exception\PublicationException;
 use YTassy\Tycms\CoreExts\TyCatalog\Models\Catalog;
 use YTassy\Tycms\CoreExts\TyCatalog\Models\CatalogExtension;

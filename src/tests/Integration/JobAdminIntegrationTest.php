@@ -6,10 +6,10 @@ namespace YTassy\Tycms\Tests\Integration;
 
 use PHPUnit\Framework\TestCase;
 use YTassy\Tycms\Application;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Job\BaseJobHandler;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Job\JobContext;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Job\JobResult;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Job\JobType;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Job\BaseJobHandler;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Job\JobContext;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Job\JobResult;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Job\JobType;
 use YTassy\Tycms\CoreExts\Core\JobQueue\JobQueue;
 use YTassy\Tycms\CoreExts\Core\JobQueue\JobTypeRegistry;
 use YTassy\Tycms\CoreExts\Core\JobQueue\JobWorker;

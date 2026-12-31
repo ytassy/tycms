@@ -3,9 +3,9 @@
 namespace YTassy\Tycms\Tests\Unit\Plugins\Core;
 
 use PHPUnit\Framework\TestCase;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageComponent;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageEditContext;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageRenderContext;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\PageComponent;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\PageEditContext;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\PageRenderContext;
 use YTassy\Tycms\CoreExts\Core\Helper\Page\PageComponentRegistry;
 use YTassy\Tycms\CoreExts\Core\Helper\Page\Renderer\PageRenderer;
 use YTassy\Tycms\CoreExts\Core\Models\Page;

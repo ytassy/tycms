@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Core\Cron;
 
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\ICronProvider;
+use YTassy\Tycms\CoreExts\Core\Helper\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Cron\CronTick;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Cron\ICronProvider;
 use YTassy\Tycms\Request\Request;
 
 /**

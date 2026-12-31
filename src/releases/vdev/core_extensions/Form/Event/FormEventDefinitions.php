@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Form\Event;
 
-use YTassy\Tycms\CoreExts\Core\Event\Event;
-use YTassy\Tycms\CoreExts\Core\Event\EventDefinition;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Event\Event;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Event\EventDefinition;
 
 /**
  * Catalogue des événements métier de `plg_form`.

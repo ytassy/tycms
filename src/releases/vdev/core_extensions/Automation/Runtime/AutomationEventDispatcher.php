@@ -6,7 +6,7 @@ namespace YTassy\Tycms\CoreExts\Automation\Runtime;
 
 use YTassy\Tycms\CoreExts\Automation\Plugin;
 use YTassy\Tycms\CoreExts\Automation\Traits\TraitAutomationHelpers;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\BaseHelper;
 
 /**
  * Résout les scénarios abonnés à un événement et exécute leurs runs.

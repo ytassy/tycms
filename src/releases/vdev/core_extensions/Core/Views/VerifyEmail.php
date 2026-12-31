@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Core\Views;
 
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseView;
 
 /** Validation d'une adresse e-mail après inscription. */
 final class VerifyEmail extends BaseView

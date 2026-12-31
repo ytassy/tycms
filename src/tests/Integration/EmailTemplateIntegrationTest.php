@@ -8,7 +8,7 @@ use PHPUnit\Framework\TestCase;
 use YTassy\Tycms\Application;
 use YTassy\Tycms\CoreExts\Core\Helper\Mail\EmailTemplateHelper;
 use YTassy\Tycms\CoreExts\Core\Helper\Mail\EmailTemplateRegistry;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Mail\EmailTemplateDefinition;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Mail\EmailTemplateDefinition;
 use YTassy\Tycms\CoreExts\Core\WF\WFEmailTemplate;
 use YTassy\Tycms\Response\ExceptionResponse;
 use YTassy\Tycms\Request\Request;

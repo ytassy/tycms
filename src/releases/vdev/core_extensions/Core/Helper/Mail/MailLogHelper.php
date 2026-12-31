@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace YTassy\Tycms\CoreExts\Core\Helper\Mail;
 
 use InvalidArgumentException;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\Helper\BaseHelper;
 
 /**
  * Journal des e-mails sortants.

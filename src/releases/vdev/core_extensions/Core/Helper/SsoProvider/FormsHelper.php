@@ -4,7 +4,7 @@ namespace YTassy\Tycms\CoreExts\Core\Helper\SsoProvider;
 
 use YTassy\Tycms\Lib\Forms\Form;
 use YTassy\Tycms\CoreExts\Core\Models\SsoProvider;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\Helper\BaseHelper;
 
 class FormsHelper extends BaseHelper
 {

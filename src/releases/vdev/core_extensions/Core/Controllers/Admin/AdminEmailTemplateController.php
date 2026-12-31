@@ -2,7 +2,7 @@
 
 namespace YTassy\Tycms\CoreExts\Core\Controllers\Admin;
 
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseController;
+use YTassy\Tycms\CoreExts\Core\Controllers\CoreController;
 use YTassy\Tycms\CoreExts\Core\WF\TraitWF;
 use YTassy\Tycms\CoreExts\Security\ExtensionApi\V1\AnnotationsController\SecurityDoNotCheckPatterns;
 use YTassy\Tycms\Request\RequestMethod;
@@ -16,7 +16,7 @@ use YTassy\Tycms\Routing\Annotation\Doc\VarType;
 
 #[Controller(name: 'administrator_api_email_templates_', isApi: true, path: 'administrator/api/email-templates')]
 #[SecurityDoNotCheckPatterns]
-final class AdminEmailTemplateController extends BaseController
+final class AdminEmailTemplateController extends CoreController
 {
     use TraitWF;
 

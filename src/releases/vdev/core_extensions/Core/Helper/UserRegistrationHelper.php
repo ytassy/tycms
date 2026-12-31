@@ -8,9 +8,9 @@ use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationPrincipalType;
 use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\Services\AutomationServices;
 use YTassy\Tycms\CoreExts\Core\Automation\CoreAutomationTriggers;
 use YTassy\Tycms\CoreExts\Core\Models\Space;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\Roles;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\UserGroups;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\Roles;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\UserGroups;
+use YTassy\Tycms\CoreExts\Core\Helper\BaseHelper;
 
 final class UserRegistrationHelper extends BaseHelper
 {

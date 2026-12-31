@@ -6,7 +6,7 @@ namespace YTassy\Tycms\CoreExts\Core\Helper\Frontend;
 
 use ReflectionClass;
 use RuntimeException;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\Helper\BaseHelper;
 use YTassy\Tycms\Tools\HtmlTools;
 
 /** Composer les assets des extensions chargées sans inclure leur frontend dans le build Core. */

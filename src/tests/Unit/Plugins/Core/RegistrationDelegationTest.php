@@ -9,7 +9,7 @@ use PHPUnit\Framework\Attributes\Group;
 use ReflectionMethod;
 use ReflectionProperty;
 use YTassy\Tycms\Application;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\Permissions;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\Permissions;
 use YTassy\Tycms\CoreExts\Core\Helper\Acl\AclHelper;
 use YTassy\Tycms\CoreExts\Core\Helper\Acl\RoleAdminHelper;
 use YTassy\Tycms\CoreExts\Core\Helper\Acl\UserGroupAdminHelper;

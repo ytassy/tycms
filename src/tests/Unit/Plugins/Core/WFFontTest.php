@@ -6,7 +6,7 @@ namespace YTassy\Tycms\Tests\Unit\Plugins\Core;
 
 use YTassy\Tycms\Application;
 use YTassy\Tycms\BaseApplicationItem;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\Permissions;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\Permissions;
 use YTassy\Tycms\CoreExts\Core\Helper\Acl\AclHelper;
 use YTassy\Tycms\CoreExts\Core\Helper\Fonts\FontHelper;
 use YTassy\Tycms\CoreExts\Core\Helper\Space\SpaceHelper;

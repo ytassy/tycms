@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\Tests\Unit\Plugins\Core;
 
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Mail\EmailTemplateDefinition;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Mail\EmailTemplateDefinition;
 use YTassy\Tycms\CoreExts\Core\Helper\Mail\EmailTemplateRegistry;
 use YTassy\Tycms\CoreExts\Core\Plugin;
 use YTassy\Tycms\Exceptions\TechException;

@@ -3,7 +3,6 @@
 namespace YTassy\Tycms\CoreExts\Core\Views;
 
 use YTassy\Tycms\BaseApplicationItem;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseView;
 use YTassy\Tycms\CoreExts\Core\Helper\TraitCoreAdditionalHelpers;
 
 /** Connexion de secours indépendante de la configuration des pages et sans inscription. */

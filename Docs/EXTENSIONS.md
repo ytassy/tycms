@@ -220,7 +220,8 @@ class MonHelper extends BaseHelper
 ```
 
 Les domaines disponibles dans ce lot sont `acl()`, `spaces()`, `languages()`,
-`menus()`, `users()`, `shortcodes()` et `extensionConfig()`. Ils renvoient des
+`menus()`, `users()`, `shortcodes()`, `extensionConfig()`, `pages()`,
+`templates()`, `crypt()`, `events()`, `fonts()`, `frontend()` et `sso()`. Ils renvoient des
 interfaces `V1` et des DTO (`Space`, `Role`, `SpaceLanguage`, `Menu`,
 `MenuItem`, `User`). Par exemple :
 
@@ -237,10 +238,9 @@ versionné ; côté consommateur, seuls les contrats de la génération sont vis
 Les helpers concrets (`AclHelper`, `SpaceHelper`, etc.) restent internes. Ne
 pas les obtenir par `getSharedExtensionsClass()` : ce localisateur générique
 reste destiné aux services propres à une extension et à l’infrastructure
-interne. Les anciennes classes `ExtensionApi` et `TraitCoreSharedHelpers`
-restent en place pour le code Core et les extensions non migrées ; les bases
-`BaseController`, `BaseView`, `BaseOrmObject` et `PageComponent` suivront dans
-les lots suivants. L’inventaire et la suite du découpage sont décrits dans le
+interne. Tous les contrats historiques de `Core/ExtensionApi` sont passés en V1 ;
+les helpers Core encore nécessaires au code interne vivent dans `Core/Helper`.
+L’inventaire et le bilan de la migration sont décrits dans le
 [chantier API d’extension](IA/CurrentWorks/EXTENSION_API.md).
 
 Un adapter ou un namespace interne d’une autre extension ne s’importe pas :
@@ -485,8 +485,8 @@ titre et fil d'Ariane. La template du Space décide du rendu du sous-header ;
 Core ne transporte que les données.
 
 ```php
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Template\Breadcrumb;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Template\BreadcrumbItem;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Template\Breadcrumb;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Template\BreadcrumbItem;
 
 $breadcrumb = new Breadcrumb([
     new BreadcrumbItem('Revenir au programme', '/fr/programme'), // URL interne
@@ -511,10 +511,10 @@ return $this->getViewResponse($view, true, 'Nourrir la vie', $breadcrumb);
 
 Une extension peut fournir des balises de script globales à la template
 principale sans que celle-ci connaisse l’extension. Implémenter
-`Page\IPageScriptProvider` de `YTassy\Tycms\CoreExts\Core\ExtensionApi` :
+`V1\Page\IPageScriptProvider` de `YTassy\Tycms\CoreExts\Core\ExtensionApi` :
 
 ```php
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\IPageScriptProvider;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\IPageScriptProvider;
 
 final class Plugin extends BasePlugin implements IPageScriptProvider
 {

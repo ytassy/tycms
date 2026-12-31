@@ -8,22 +8,22 @@ use Override;
 use YTassy\Tycms\CoreExts\Core\Views\Login;
 use YTassy\Tycms\Response\HtmlResponse;
 use YTassy\Tycms\Response\RedirectResponse;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseController;
+use YTassy\Tycms\CoreExts\Core\Controllers\CoreController;
 
-class MenuController extends BaseController
+class MenuController extends CoreController
 {
-    
+
 
     public function __construct(BaseApplicationItem|Application $app)
     {
         parent::__construct($app);
 
     }
-    
+
     public function menu()
     {
         /*$menuItem = $this->menuItem;
-        
+
         if ($menuItem->extension == 'core')
         {
             if ($menuItem->type == 'page') {
@@ -32,11 +32,11 @@ class MenuController extends BaseController
 
                 return new HtmlResponse($html);
             } else if ($menuItem->type == 'login') {
-                
+
 
             } else if ($menuItem->type == 'logout') {
-                
-            
+
+
             }
         }*/
     }

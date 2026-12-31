@@ -6,7 +6,7 @@ namespace YTassy\Tycms\CoreExts\TyCatalog\Helper;
 
 use DateTimeImmutable;
 use DateTimeZone;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\BaseHelper;
 use YTassy\Tycms\CoreExts\TyCatalog\Exception\PublicationException;
 use YTassy\Tycms\CoreExts\TyCatalog\Models\Catalog;
 use YTassy\Tycms\CoreExts\TyCatalog\Models\CatalogToken;

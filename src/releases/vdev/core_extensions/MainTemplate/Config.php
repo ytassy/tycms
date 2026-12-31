@@ -7,13 +7,14 @@ use YTassy\Tycms\Lib\Forms\CallbackFormComputedProvider;
 use YTassy\Tycms\Lib\Forms\Form;
 use YTassy\Tycms\Lib\Forms\FormComputedContext;
 use YTassy\Tycms\Lib\Scss\ScssCompiler;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\Permissions;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Traits\TraitCoreSharedHelpers;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\Permissions;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Traits\TraitCoreServices;
 use YTassy\Tycms\Response\ExceptionResponse;
 
 class Config extends BaseApplicationItem
 {
-    use TraitCoreSharedHelpers;
+    use TraitCoreServices;
+
 
     private const MAX_CUSTOM_SCSS_BYTES = 100 * 1024;
 
@@ -624,7 +625,7 @@ class Config extends BaseApplicationItem
                                     $importRoot = null;
                                     if (preg_match('/@(import|use|forward)\b/', $customScss) === 1) {
                                         $spaceId = $context->getAttribute('space_id');
-                                        $importRoot = $self->coreSpaceHelper->getSpace($spaceId)->getMediasDir();
+                                        $importRoot = $self->coreServices->spaces()->getMediasDir((int) $spaceId);
                                     }
 
                                     $compiledCss = ScssCompiler::compileScss(

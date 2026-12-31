@@ -22,7 +22,7 @@ routée et validée, délègue le métier à un WF, puis renvoie une réponse.
 ## Imports usuels
 
 ```php
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseController;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\BaseController;
 use YTassy\Tycms\Routing\Annotation\Doc\Controller;
 use YTassy\Tycms\Routing\Annotation\Doc\ControllerMethod;
 use YTassy\Tycms\Routing\Annotation\Doc\ControllerParam1;
@@ -33,6 +33,10 @@ use YTassy\Tycms\Response\ApiResponse;
 
 Un contrôleur du plugin `Core` qui doit utiliser les workflows ajoute aussi
 `TraitWF`.
+
+Les contrôleurs Core passent par `Core\Controllers\CoreController`, base interne
+qui étend `BaseController` V1 et ajoute les helpers historiques. Les contrôleurs
+des autres extensions utilisent directement la base V1.
 
 ## Déclarer un contrôleur API
 
@@ -300,8 +304,8 @@ Une ACL qui ne dépend pas d'un objet précis peut être appliquée directement 
 la méthode.
 
 ```php
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\Permissions;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\AnnotationsController\Acl;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\Permissions;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\AnnotationsController\Acl;
 
 #[ControllerMethod(name: 'info', path: 'infos_system')]
 #[Acl(globalPermission: Permissions::ROOT)]
@@ -365,7 +369,7 @@ sérialisées en JSON et incluent les champs standard `error`, `is_message`,
 ### Vue HTML classique : `BaseView`
 
 Une vue classique hérite de `BaseView`, définie uniquement dans
-`src/releases/vdev/core_extensions/Core/ExtensionApi/BaseView.php`, également utilisée par
+`src/releases/vdev/core_extensions/Core/ExtensionApi/V1/BaseView.php`, également utilisée par
 les extensions. `RiaView` hérite de cette classe.
 
 Par défaut, son template est recherché dans
@@ -374,7 +378,7 @@ propriétés protégées de la vue sont exposées au template.
 
 ```php
 use YTassy\Tycms\BaseApplicationItem;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseView;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\BaseView;
 
 class Article extends BaseView
 {
@@ -420,8 +424,8 @@ valeurs servent aux routes dynamiques qui n'ont pas d'entrée de menu courante.
   propre balisage ou l'ignorer. Core ne fournit que les données.
 
 ```php
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Template\Breadcrumb;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Template\BreadcrumbItem;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Template\Breadcrumb;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Template\BreadcrumbItem;
 
 $breadcrumb = new Breadcrumb([
     new BreadcrumbItem('Accueil', '/'),
@@ -448,7 +452,7 @@ est rendue par un composant de `src/ria/src/pages`.
 
 ```php
 use YTassy\Tycms\BaseApplicationItem;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\RiaView;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\RiaView;
 
 class Test extends RiaView
 {

@@ -7,7 +7,7 @@ namespace YTassy\Tycms\Tests\Integration;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use YTassy\Tycms\Application;
-use YTassy\Tycms\CoreExts\Core\Cron\CronTick;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Cron\CronTick;
 use YTassy\Tycms\Request\Request;
 use YTassy\Tycms\Request\RequestMethod;
 use YTassy\Tycms\Tests\Support\Integration\TestDatabase;

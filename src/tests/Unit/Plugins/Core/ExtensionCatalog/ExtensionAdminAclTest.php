@@ -9,8 +9,8 @@ use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 use YTassy\Tycms\CoreExts\Core\Controllers\Admin\AdminExtensionsController;
 use YTassy\Tycms\CoreExts\Core\Controllers\Admin\AdminExtensionSourceController;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\Permissions;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\AnnotationsController\Acl;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\Permissions;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\AnnotationsController\Acl;
 
 final class ExtensionAdminAclTest extends TestCase
 {

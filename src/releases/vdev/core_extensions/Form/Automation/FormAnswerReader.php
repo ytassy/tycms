@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Form\Automation;
 
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\BaseHelper;
 use YTassy\Tycms\CoreExts\Form\Models\FormResponse;
 use YTassy\Tycms\CoreExts\Form\Traits\TraitFormHelpers;
 use YTassy\Tycms\Lib\HtmlSanitizer\HtmlSanitizer;

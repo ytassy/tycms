@@ -6,7 +6,7 @@ namespace YTassy\Tycms\CoreExts\Core\Helper\Page;
 
 use YTassy\Tycms\CoreExts\Core\Models\Page;
 use YTassy\Tycms\CoreExts\Core\Models\PageHistory;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\Helper\BaseHelper;
 
 /**
  * Conservation des états remplacés d'une page.

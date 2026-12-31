@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace YTassy\Tycms\CoreExts\Automation\Notification;
 
 use YTassy\Tycms\CoreExts\Automation\Traits\TraitAutomationHelpers;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\BaseHelper;
 
 /** Envoi best-effort d'une notification après un run en échec. */
 final class AutomationFailureNotifier extends BaseHelper

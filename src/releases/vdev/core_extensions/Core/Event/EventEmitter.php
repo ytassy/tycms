@@ -4,9 +4,15 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Core\Event;
 
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Event\EventAudience;
+
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Event\Event;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Event\EventDefinition;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Event\EventActorType;
+
 use YTassy\Tycms\Application;
 use YTassy\Tycms\BaseApplicationItem;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\Helper\BaseHelper;
 use YTassy\Tycms\Exceptions\TechException;
 
 /**

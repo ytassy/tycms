@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace YTassy\Tycms\CoreExts\Core\Controllers;
 
 use YTassy\Tycms\CoreExts\Core\Captcha\PowCaptchaProvider;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseController;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Captcha\CaptchaException;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Captcha\ICaptchaProvider;
+use YTassy\Tycms\CoreExts\Core\Controllers\CoreController;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Captcha\CaptchaException;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Captcha\ICaptchaProvider;
 use YTassy\Tycms\Request\RequestMethod;
 use YTassy\Tycms\Response\ApiResponse;
 use YTassy\Tycms\Routing\Annotation\Doc\Controller;
@@ -24,7 +24,7 @@ use YTassy\Tycms\Routing\Annotation\Doc\VarType;
  * persistance restent internes au fournisseur Core.
  */
 #[Controller(name: 'core_api_captcha_', isApi: true, path: 'core/api/captcha')]
-final class CaptchaController extends BaseController
+final class CaptchaController extends CoreController
 {
     #[ControllerMethod(name: 'pow_challenge', path: 'pow/challenge', methods: [RequestMethod::POST])]
     #[ControllerParam1(name: 'purpose', required: true, varType: VarType::STRING)]

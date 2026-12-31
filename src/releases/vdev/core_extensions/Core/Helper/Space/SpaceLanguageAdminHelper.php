@@ -2,7 +2,7 @@
 
 namespace YTassy\Tycms\CoreExts\Core\Helper\Space;
 
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\Helper\BaseHelper;
 
 class SpaceLanguageAdminHelper extends BaseHelper
 {

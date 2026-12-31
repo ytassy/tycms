@@ -7,7 +7,7 @@ namespace YTassy\Tycms\CoreExts\TyCatalog\Models;
 use YTassy\Tycms\DB\ORM\Annotation\Field;
 use YTassy\Tycms\DB\ORM\Annotation\FieldType;
 use YTassy\Tycms\DB\ORM\Annotation\Table;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseOrmObject;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\BaseOrmObject;
 
 /** Catalogue hébergé par TyCatalog, rattaché à un Space réel. */
 #[Table('ty_catalog_catalogs', 'id')]

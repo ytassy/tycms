@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace YTassy\Tycms\CoreExts\Core\Helper\Acl;
 
 use InvalidArgumentException;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\Helper\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Event\AudienceResolver;
 use YTassy\Tycms\DB\FormatIn;
 
 /**
@@ -32,7 +33,7 @@ use YTassy\Tycms\DB\FormatIn;
  * droit accordé sur un Space parent vaut pour ses descendants. Les comptes
  * bloqués et de service sont écartés, et les identifiants sont dédupliqués.
  */
-class AclUserResolver extends BaseHelper
+class AclUserResolver extends BaseHelper implements AudienceResolver
 {
     /** Nombre maximal d’identifiants par requête `IN`. */
     public const MAX_IDS_PER_QUERY = 1000;

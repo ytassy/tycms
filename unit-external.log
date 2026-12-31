@@ -1,0 +1,322 @@
+PHPUnit 13.3.6 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.4.29
+Configuration: /var/www/html/releases/vdev/phpunit.xml
+
+............................................[33;1mN[0m................   61 / 2106 (  2%)
+............................[Tycms] LOG_WRITE_FAILED request_id=594f95b9735899c2b86d88c732e46db3
+.[Tycms] LOG_WRITE_FAILED request_id=954e6cc67cb9a12d7384d3dc518646d3
+[Tycms] LOG_WRITE_FAILED request_id=c27f784417ccd69aca91133242b006ab
+...[Tycms] LOG_WRITE_FAILED request_id=0792ccf0d5a4a1185c501387d1a99545
+.............................  122 / 2106 (  5%)
+.............................................................  183 / 2106 (  8%)
+...[31;1mE[0m[31;1mE[0m........................................................  244 / 2106 ( 11%)
+...................[41;37mF[0m[41;37mF[0m[41;37mF[0m[41;37mF[0m[41;37mF[0m[41;37mF[0m[41;37mF[0m[41;37mF[0m[41;37mF[0m.................................  305 / 2106 ( 14%)
+...........[31;1mE[0m[31;1mE[0m[31;1mE[0m[31;1mE[0m..............................................  366 / 2106 ( 17%)
+.............................................................  427 / 2106 ( 20%)
+..................................[31;1mE[0m[31;1mE[0m.[31;1mE[0m..[31;1mE[0m[31;1mE[0m[31;1mE[0m..................  488 / 2106 ( 23%)
+.............................................................  549 / 2106 ( 26%)
+.............................................................  610 / 2106 ( 28%)
+.............................................................  671 / 2106 ( 31%)
+.............................................................  732 / 2106 ( 34%)
+.............................................................  793 / 2106 ( 37%)
+.............................................................  854 / 2106 ( 40%)
+.............................................................  915 / 2106 ( 43%)
+.............................................................  976 / 2106 ( 46%)
+............................................................. 1037 / 2106 ( 49%)
+............................................................. 1098 / 2106 ( 52%)
+............................................................. 1159 / 2106 ( 55%)
+............................................................. 1220 / 2106 ( 57%)
+............................................................. 1281 / 2106 ( 60%)
+[33;1mD[0m[33;1mD[0m[33;1mD[0m[33;1mD[0m[33;1mD[0m........................................................ 1342 / 2106 ( 63%)
+............................................................. 1403 / 2106 ( 66%)
+............................................................. 1464 / 2106 ( 69%)
+............................................................. 1525 / 2106 ( 72%)
+............................................................. 1586 / 2106 ( 75%)
+............................................................. 1647 / 2106 ( 78%)
+............................................................. 1708 / 2106 ( 81%)
+............................................................. 1769 / 2106 ( 83%)
+........[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mD[0m[33;1mD[0m[33;1mD[0m[33;1mD[0m[33;1mN[0m[33;1mN[0m[33;1mD[0m[33;1mD[0m[33;1mN[0m[33;1mD[0m[33;1mN[0m[33;1mD[0m[33;1mN[0m[33;1mN[0m[33;1mD[0m[33;1mD[0m[33;1mD[0m[33;1mD[0m[33;1mD[0m[33;1mD[0m[33;1mD[0m[33;1mD[0m[33;1mD[0m[33;1mD[0m[33;1mD[0m[33;1mD[0m[33;1mD[0m[33;1mD[0m[33;1mD[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m..[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m 1830 / 2106 ( 86%)
+[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mD[0m[33;1mD[0m[33;1mD[0m[33;1mD[0m[33;1mD[0m[33;1mD[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m.[33;1mN[0m[33;1mD[0m[33;1mN[0m[33;1mN[0m[33;1mD[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mD[0m[33;1mN[0m[33;1mN[0m[33;1mD[0m[33;1mN[0m[33;1mD[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mN[0m[33;1mD[0m[33;1mN[0m[33;1mN[0m[31;1mE[0m[31;1mE[0m[31;1mE[0m[31;1mE[0m[31;1mE[0m[31;1mE[0m..[31;1mE[0m.. 1891 / 2106 ( 89%)
+............................................................. 1952 / 2106 ( 92%)
+..........[31;1mE[0m.................................................. 2013 / 2106 ( 95%)
+.................................................[33;1mN[0m........... 2074 / 2106 ( 98%)
+................................                              2106 / 2106 (100%)
+
+Time: 00:06.352, Memory: 102.50 MB
+
+There were 20 errors:
+
+1) YTassy\Tycms\Tests\Unit\Lib\Forms\FormTest::mainTemplateGeneratesBootstrapThemeCss
+YTassy\Tycms\Exceptions\TechException: Service d’extension non lié : YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Services\CoreServices
+
+/var/www/html/releases/vdev/framework/Application.php:532
+/var/www/html/releases/vdev/framework/BaseApplicationItem.php:143
+/var/www/html/releases/vdev/core_extensions/Core/ExtensionApi/V1/Traits/TraitCoreServices.php:15
+/var/www/html/releases/vdev/core_extensions/MainTemplate/Helpers/CssHelper.php:91
+/var/www/html/tests/Unit/Lib/Forms/FormTest.php:512
+
+2) YTassy\Tycms\Tests\Unit\Lib\Forms\FormTest::mainTemplatePreservesLegacyBackgroundsWhenOpeningAndSavingConfiguration
+YTassy\Tycms\Exceptions\TechException: Service d’extension non lié : YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Services\CoreServices
+
+/var/www/html/releases/vdev/framework/Application.php:532
+/var/www/html/releases/vdev/framework/BaseApplicationItem.php:143
+/var/www/html/releases/vdev/core_extensions/Core/ExtensionApi/V1/Traits/TraitCoreServices.php:15
+/var/www/html/releases/vdev/core_extensions/MainTemplate/Helpers/CssHelper.php:91
+/var/www/html/tests/Unit/Lib/Forms/FormTest.php:579
+
+3) YTassy\Tycms\Tests\Unit\Plugins\Core\Automation\AutomationRunPrincipalTest::testAnUnavailableAuthorIsRefusedBeforeStartingTheScenario@manual published with data ('published manual')
+YTassy\Tycms\Exceptions\TechException: Service d’extension non lié : YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Services\CoreServices
+
+/var/www/html/releases/vdev/framework/Application.php:532
+/var/www/html/releases/vdev/framework/BaseApplicationItem.php:143
+/var/www/html/releases/vdev/core_extensions/Core/ExtensionApi/V1/Traits/TraitCoreServices.php:15
+/var/www/html/releases/vdev/core_extensions/Automation/Runtime/AutomationRunExecutor.php:509
+/var/www/html/releases/vdev/core_extensions/Automation/Runtime/AutomationRunExecutor.php:321
+/var/www/html/releases/vdev/core_extensions/Automation/Runtime/AutomationRunExecutor.php:68
+/var/www/html/tests/Unit/Plugins/Core/Automation/AutomationRunPrincipalTest.php:53
+
+4) YTassy\Tycms\Tests\Unit\Plugins\Core\Automation\AutomationRunPrincipalTest::testAnUnavailableAuthorIsRefusedBeforeStartingTheScenario@synchronous trigger with data ('synchronous')
+YTassy\Tycms\Exceptions\TechException: Service d’extension non lié : YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Services\CoreServices
+
+/var/www/html/releases/vdev/framework/Application.php:532
+/var/www/html/releases/vdev/framework/BaseApplicationItem.php:143
+/var/www/html/releases/vdev/core_extensions/Core/ExtensionApi/V1/Traits/TraitCoreServices.php:15
+/var/www/html/releases/vdev/core_extensions/Automation/Runtime/AutomationRunExecutor.php:509
+/var/www/html/releases/vdev/core_extensions/Automation/Runtime/AutomationRunExecutor.php:245
+/var/www/html/tests/Unit/Plugins/Core/Automation/AutomationRunPrincipalTest.php:54
+
+5) YTassy\Tycms\Tests\Unit\Plugins\Core\Automation\AutomationRunPrincipalTest::testAnUnavailableAuthorIsRefusedBeforeStartingTheScenario@event with data ('event')
+YTassy\Tycms\Exceptions\TechException: Service d’extension non lié : YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Services\CoreServices
+
+/var/www/html/releases/vdev/framework/Application.php:532
+/var/www/html/releases/vdev/framework/BaseApplicationItem.php:143
+/var/www/html/releases/vdev/core_extensions/Core/ExtensionApi/V1/Traits/TraitCoreServices.php:15
+/var/www/html/releases/vdev/core_extensions/Automation/Runtime/AutomationRunExecutor.php:509
+/var/www/html/releases/vdev/core_extensions/Automation/Runtime/AutomationRunExecutor.php:148
+/var/www/html/tests/Unit/Plugins/Core/Automation/AutomationRunPrincipalTest.php:55
+
+6) YTassy\Tycms\Tests\Unit\Plugins\Core\Automation\AutomationRunPrincipalTest::testAnUnavailableAuthorIsRefusedBeforeStartingTheScenario@transient preparation with data ('transient')
+YTassy\Tycms\Exceptions\TechException: Service d’extension non lié : YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Services\CoreServices
+
+/var/www/html/releases/vdev/framework/Application.php:532
+/var/www/html/releases/vdev/framework/BaseApplicationItem.php:143
+/var/www/html/releases/vdev/core_extensions/Core/ExtensionApi/V1/Traits/TraitCoreServices.php:15
+/var/www/html/releases/vdev/core_extensions/Automation/Runtime/AutomationRunExecutor.php:509
+/var/www/html/releases/vdev/core_extensions/Automation/Runtime/AutomationRunExecutor.php:503
+/var/www/html/releases/vdev/core_extensions/Automation/Runtime/AutomationTransientRunner.php:65
+/var/www/html/tests/Unit/Plugins/Core/Automation/AutomationRunPrincipalTest.php:56
+
+7) YTassy\Tycms\Tests\Unit\Plugins\Core\Automation\RegistryActionDispatcherTest::dispatchesToTheDeclaredHandlerWithAnExplicitContext
+YTassy\Tycms\Exceptions\TechException: Service d’extension non lié : YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Services\CoreServices
+
+/var/www/html/releases/vdev/framework/Application.php:532
+/var/www/html/releases/vdev/framework/BaseApplicationItem.php:143
+/var/www/html/releases/vdev/core_extensions/Core/ExtensionApi/V1/Traits/TraitCoreServices.php:15
+/var/www/html/releases/vdev/core_extensions/Automation/Runtime/Action/RegistryActionDispatcher.php:75
+/var/www/html/tests/Unit/Plugins/Core/Automation/RegistryActionDispatcherTest.php:58
+
+8) YTassy\Tycms\Tests\Unit\Plugins\Core\Automation\RegistryActionDispatcherTest::mapsPositionalArgumentsToParameterNames
+YTassy\Tycms\Exceptions\TechException: Service d’extension non lié : YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Services\CoreServices
+
+/var/www/html/releases/vdev/framework/Application.php:532
+/var/www/html/releases/vdev/framework/BaseApplicationItem.php:143
+/var/www/html/releases/vdev/core_extensions/Core/ExtensionApi/V1/Traits/TraitCoreServices.php:15
+/var/www/html/releases/vdev/core_extensions/Automation/Runtime/Action/RegistryActionDispatcher.php:75
+/var/www/html/tests/Unit/Plugins/Core/Automation/RegistryActionDispatcherTest.php:85
+
+9) YTassy\Tycms\Tests\Unit\Plugins\Core\Automation\RegistryActionDispatcherTest::controlledActionFailureKeepsItsCodeAndMessage
+YTassy\Tycms\Exceptions\TechException: Service d’extension non lié : YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Services\CoreServices
+
+/var/www/html/releases/vdev/framework/Application.php:532
+/var/www/html/releases/vdev/framework/BaseApplicationItem.php:143
+/var/www/html/releases/vdev/core_extensions/Core/ExtensionApi/V1/Traits/TraitCoreServices.php:15
+/var/www/html/releases/vdev/core_extensions/Automation/Runtime/Action/RegistryActionDispatcher.php:75
+/var/www/html/tests/Unit/Plugins/Core/Automation/RegistryActionDispatcherTest.php:116
+
+10) YTassy\Tycms\Tests\Unit\Plugins\Core\Automation\RegistryActionDispatcherTest::dispatchesForAServicePrincipal
+YTassy\Tycms\Exceptions\TechException: Service d’extension non lié : YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Services\CoreServices
+
+/var/www/html/releases/vdev/framework/Application.php:532
+/var/www/html/releases/vdev/framework/BaseApplicationItem.php:143
+/var/www/html/releases/vdev/core_extensions/Core/ExtensionApi/V1/Traits/TraitCoreServices.php:15
+/var/www/html/releases/vdev/core_extensions/Automation/Runtime/Action/RegistryActionDispatcher.php:75
+/var/www/html/tests/Unit/Plugins/Core/Automation/RegistryActionDispatcherTest.php:172
+
+11) YTassy\Tycms\Tests\Unit\Plugins\Core\Automation\RegistryActionDispatcherTest::rechecksTheAccountBeforeAnActionWithoutRequiredPermissions
+YTassy\Tycms\Exceptions\TechException: Service d’extension non lié : YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Services\CoreServices
+
+/var/www/html/releases/vdev/framework/Application.php:532
+/var/www/html/releases/vdev/framework/BaseApplicationItem.php:143
+/var/www/html/releases/vdev/core_extensions/Core/ExtensionApi/V1/Traits/TraitCoreServices.php:15
+/var/www/html/releases/vdev/core_extensions/Automation/Runtime/Action/RegistryActionDispatcher.php:75
+/var/www/html/tests/Unit/Plugins/Core/Automation/RegistryActionDispatcherTest.php:193
+
+12) YTassy\Tycms\Tests\Unit\Plugins\Core\Automation\RegistryActionDispatcherTest::activeAccountStillNeedsTheActionPermissionInTheExecutionSpace
+YTassy\Tycms\Exceptions\TechException: Service d’extension non lié : YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Services\CoreServices
+
+/var/www/html/releases/vdev/framework/Application.php:532
+/var/www/html/releases/vdev/framework/BaseApplicationItem.php:143
+/var/www/html/releases/vdev/core_extensions/Core/ExtensionApi/V1/Traits/TraitCoreServices.php:15
+/var/www/html/releases/vdev/core_extensions/Automation/Runtime/Action/RegistryActionDispatcher.php:75
+/var/www/html/tests/Unit/Plugins/Core/Automation/RegistryActionDispatcherTest.php:228
+
+13) YTassy\Tycms\Tests\Unit\Plugins\Security\PluginTest::itAddsAProductionPolicyBlockingThirdPartyStyleResources
+YTassy\Tycms\Exceptions\TechException: Service d’extension non lié : YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Services\CoreServices
+
+/var/www/html/releases/vdev/framework/Application.php:532
+/var/www/html/releases/vdev/framework/BaseApplicationItem.php:143
+/var/www/html/releases/vdev/core_extensions/Core/ExtensionApi/V1/Traits/TraitCoreServices.php:15
+/var/www/html/releases/vdev/core_extensions/Security/Plugin.php:83
+/var/www/html/tests/Unit/Plugins/Security/PluginTest.php:39
+
+14) YTassy\Tycms\Tests\Unit\Plugins\Security\PluginTest::itAllowsGoogleFontsOnlyForTheResolvedAdministrationPage
+YTassy\Tycms\Exceptions\TechException: Service d’extension non lié : YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Services\CoreServices
+
+/var/www/html/releases/vdev/framework/Application.php:532
+/var/www/html/releases/vdev/framework/BaseApplicationItem.php:143
+/var/www/html/releases/vdev/core_extensions/Core/ExtensionApi/V1/Traits/TraitCoreServices.php:15
+/var/www/html/releases/vdev/core_extensions/Security/Plugin.php:83
+/var/www/html/tests/Unit/Plugins/Security/PluginTest.php:58
+
+15) YTassy\Tycms\Tests\Unit\Plugins\Security\PluginTest::anAdministrationApiDoesNotEnableGoogleFontSources
+YTassy\Tycms\Exceptions\TechException: Service d’extension non lié : YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Services\CoreServices
+
+/var/www/html/releases/vdev/framework/Application.php:532
+/var/www/html/releases/vdev/framework/BaseApplicationItem.php:143
+/var/www/html/releases/vdev/core_extensions/Core/ExtensionApi/V1/Traits/TraitCoreServices.php:15
+/var/www/html/releases/vdev/core_extensions/Security/Plugin.php:83
+/var/www/html/tests/Unit/Plugins/Security/PluginTest.php:74
+
+16) YTassy\Tycms\Tests\Unit\Plugins\Security\PluginTest::itAllowsTheViteDevelopmentServerOnlyInDevelopment
+YTassy\Tycms\Exceptions\TechException: Service d’extension non lié : YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Services\CoreServices
+
+/var/www/html/releases/vdev/framework/Application.php:532
+/var/www/html/releases/vdev/framework/BaseApplicationItem.php:143
+/var/www/html/releases/vdev/core_extensions/Core/ExtensionApi/V1/Traits/TraitCoreServices.php:15
+/var/www/html/releases/vdev/core_extensions/Security/Plugin.php:83
+/var/www/html/tests/Unit/Plugins/Security/PluginTest.php:85
+
+17) YTassy\Tycms\Tests\Unit\Plugins\Security\PluginTest::itDoesNotDuplicateExistingResponseHeaders
+YTassy\Tycms\Exceptions\TechException: Service d’extension non lié : YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Services\CoreServices
+
+/var/www/html/releases/vdev/framework/Application.php:532
+/var/www/html/releases/vdev/framework/BaseApplicationItem.php:143
+/var/www/html/releases/vdev/core_extensions/Core/ExtensionApi/V1/Traits/TraitCoreServices.php:15
+/var/www/html/releases/vdev/core_extensions/Security/Plugin.php:83
+/var/www/html/tests/Unit/Plugins/Security/PluginTest.php:114
+
+18) YTassy\Tycms\Tests\Unit\Plugins\Security\PluginTest::itAllowsSsoRedirectTargetsInFormActionsOnlyForHtmlResponses
+YTassy\Tycms\Exceptions\TechException: Service d’extension non lié : YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Services\CoreServices
+
+/var/www/html/releases/vdev/framework/Application.php:532
+/var/www/html/releases/vdev/framework/BaseApplicationItem.php:143
+/var/www/html/releases/vdev/core_extensions/Core/ExtensionApi/V1/Traits/TraitCoreServices.php:15
+/var/www/html/releases/vdev/core_extensions/Security/Plugin.php:83
+/var/www/html/tests/Unit/Plugins/Security/PluginTest.php:129
+
+19) YTassy\Tycms\Tests\Unit\Plugins\Security\SecurityPolicyHelperTest::testAdministrationOnlyCombinesPoliciesOfReadablePageSpaces
+YTassy\Tycms\Exceptions\TechException: Service d’extension non lié : YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Services\CoreServices
+
+/var/www/html/releases/vdev/framework/Application.php:532
+/var/www/html/releases/vdev/framework/BaseApplicationItem.php:143
+/var/www/html/releases/vdev/core_extensions/Core/ExtensionApi/V1/Traits/TraitCoreServices.php:15
+/var/www/html/releases/vdev/core_extensions/Security/Helper/SecurityPolicyHelper.php:95
+/var/www/html/tests/Unit/Plugins/Security/SecurityPolicyHelperTest.php:93
+
+20) YTassy\Tycms\Tests\Unit\Plugins\Security\WafRequestTest::testOnlyAnAuthenticatedRootIsExemptWhenTheOptionIsEnabled
+YTassy\Tycms\Exceptions\TechException: Service d’extension non lié : YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Services\CoreServices
+
+/var/www/html/releases/vdev/framework/Application.php:532
+/var/www/html/releases/vdev/framework/BaseApplicationItem.php:143
+/var/www/html/releases/vdev/core_extensions/Core/ExtensionApi/V1/Traits/TraitCoreServices.php:15
+/var/www/html/releases/vdev/core_extensions/Security/Helper/WafHelper.php:39
+/var/www/html/tests/Unit/Plugins/Security/WafRequestTest.php:150
+
+--
+
+There were 9 failures:
+
+1) YTassy\Tycms\Tests\Unit\Plugins\Core\AuthorizationBoundaryTest::testFormDefinitionUsesTheStoredSpaceBeforeReadingContentOrWriting@lecture with data ('getForm', [41])
+Failed asserting that exception of type "TypeError" matches expected exception "YTassy\Tycms\Response\ExceptionResponse". Message was: "YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\BaseWF::$coreServices::get(): Return value must be of type YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Services\CoreServices, stdClass returned" at
+/var/www/html/releases/vdev/core_extensions/Core/ExtensionApi/V1/Traits/TraitCoreServices.php:15
+/var/www/html/releases/vdev/core_extensions/Form/WF/WFFormDefinition.php:695
+/var/www/html/releases/vdev/core_extensions/Form/WF/WFFormDefinition.php:664
+/var/www/html/releases/vdev/core_extensions/Form/WF/WFFormDefinition.php:126
+/var/www/html/tests/Unit/Plugins/Core/AuthorizationBoundaryTest.php:47
+.
+
+2) YTassy\Tycms\Tests\Unit\Plugins\Core\AuthorizationBoundaryTest::testFormDefinitionUsesTheStoredSpaceBeforeReadingContentOrWriting@brouillon avec Space forgé with data ('saveDraft', [41, [7]])
+Failed asserting that exception of type "TypeError" matches expected exception "YTassy\Tycms\Response\ExceptionResponse". Message was: "YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\BaseWF::$coreServices::get(): Return value must be of type YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Services\CoreServices, stdClass returned" at
+/var/www/html/releases/vdev/core_extensions/Core/ExtensionApi/V1/Traits/TraitCoreServices.php:15
+/var/www/html/releases/vdev/core_extensions/Form/WF/WFFormDefinition.php:695
+/var/www/html/releases/vdev/core_extensions/Form/WF/WFFormDefinition.php:681
+/var/www/html/releases/vdev/core_extensions/Form/WF/WFFormDefinition.php:211
+/var/www/html/tests/Unit/Plugins/Core/AuthorizationBoundaryTest.php:47
+.
+
+3) YTassy\Tycms\Tests\Unit\Plugins\Core\AuthorizationBoundaryTest::testFormDefinitionUsesTheStoredSpaceBeforeReadingContentOrWriting@copie de version with data ('createDraftFromPublished', [41])
+Failed asserting that exception of type "TypeError" matches expected exception "YTassy\Tycms\Response\ExceptionResponse". Message was: "YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\BaseWF::$coreServices::get(): Return value must be of type YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Services\CoreServices, stdClass returned" at
+/var/www/html/releases/vdev/core_extensions/Core/ExtensionApi/V1/Traits/TraitCoreServices.php:15
+/var/www/html/releases/vdev/core_extensions/Form/WF/WFFormDefinition.php:695
+/var/www/html/releases/vdev/core_extensions/Form/WF/WFFormDefinition.php:681
+/var/www/html/releases/vdev/core_extensions/Form/WF/WFFormDefinition.php:290
+/var/www/html/tests/Unit/Plugins/Core/AuthorizationBoundaryTest.php:47
+.
+
+4) YTassy\Tycms\Tests\Unit\Plugins\Core\AuthorizationBoundaryTest::testFormDefinitionUsesTheStoredSpaceBeforeReadingContentOrWriting@préparation de publication with data ('preflight', [41])
+Failed asserting that exception of type "TypeError" matches expected exception "YTassy\Tycms\Response\ExceptionResponse". Message was: "YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\BaseWF::$coreServices::get(): Return value must be of type YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Services\CoreServices, stdClass returned" at
+/var/www/html/releases/vdev/core_extensions/Core/ExtensionApi/V1/Traits/TraitCoreServices.php:15
+/var/www/html/releases/vdev/core_extensions/Form/WF/WFFormDefinition.php:695
+/var/www/html/releases/vdev/core_extensions/Form/WF/WFFormDefinition.php:688
+/var/www/html/releases/vdev/core_extensions/Form/WF/WFFormDefinition.php:343
+/var/www/html/tests/Unit/Plugins/Core/AuthorizationBoundaryTest.php:47
+.
+
+5) YTassy\Tycms\Tests\Unit\Plugins\Core\AuthorizationBoundaryTest::testFormDefinitionUsesTheStoredSpaceBeforeReadingContentOrWriting@publication with data ('publish', [41, '00000000000000000000000000000...000000'])
+Failed asserting that exception of type "TypeError" matches expected exception "YTassy\Tycms\Response\ExceptionResponse". Message was: "YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\BaseWF::$coreServices::get(): Return value must be of type YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Services\CoreServices, stdClass returned" at
+/var/www/html/releases/vdev/core_extensions/Core/ExtensionApi/V1/Traits/TraitCoreServices.php:15
+/var/www/html/releases/vdev/core_extensions/Form/WF/WFFormDefinition.php:695
+/var/www/html/releases/vdev/core_extensions/Form/WF/WFFormDefinition.php:688
+/var/www/html/releases/vdev/core_extensions/Form/WF/WFFormDefinition.php:399
+/var/www/html/tests/Unit/Plugins/Core/AuthorizationBoundaryTest.php:47
+.
+
+6) YTassy\Tycms\Tests\Unit\Plugins\Core\AuthorizationBoundaryTest::testFormDefinitionUsesTheStoredSpaceBeforeReadingContentOrWriting@archivage with data ('archive', [41])
+Failed asserting that exception of type "TypeError" matches expected exception "YTassy\Tycms\Response\ExceptionResponse". Message was: "YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\BaseWF::$coreServices::get(): Return value must be of type YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Services\CoreServices, stdClass returned" at
+/var/www/html/releases/vdev/core_extensions/Core/ExtensionApi/V1/Traits/TraitCoreServices.php:15
+/var/www/html/releases/vdev/core_extensions/Form/WF/WFFormDefinition.php:695
+/var/www/html/releases/vdev/core_extensions/Form/WF/WFFormDefinition.php:688
+/var/www/html/releases/vdev/core_extensions/Form/WF/WFFormDefinition.php:548
+/var/www/html/tests/Unit/Plugins/Core/AuthorizationBoundaryTest.php:47
+.
+
+7) YTassy\Tycms\Tests\Unit\Plugins\Core\AuthorizationBoundaryTest::testResponseUsesTheStoredSpaceBeforeExposingAnswersOrWriting@lecture with data ('read', [51])
+Failed asserting that exception of type "TypeError" matches expected exception "YTassy\Tycms\Response\ExceptionResponse". Message was: "YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\BaseWF::$coreServices::get(): Return value must be of type YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Services\CoreServices, stdClass returned" at
+/var/www/html/releases/vdev/core_extensions/Core/ExtensionApi/V1/Traits/TraitCoreServices.php:15
+/var/www/html/releases/vdev/core_extensions/Form/WF/WFFormResponse.php:601
+/var/www/html/releases/vdev/core_extensions/Form/WF/WFFormResponse.php:580
+/var/www/html/releases/vdev/core_extensions/Form/WF/WFFormResponse.php:122
+/var/www/html/tests/Unit/Plugins/Core/AuthorizationBoundaryTest.php:76
+.
+
+8) YTassy\Tycms\Tests\Unit\Plugins\Core\AuthorizationBoundaryTest::testResponseUsesTheStoredSpaceBeforeExposingAnswersOrWriting@modification with data ('update', [51, [7]])
+Failed asserting that exception of type "TypeError" matches expected exception "YTassy\Tycms\Response\ExceptionResponse". Message was: "YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\BaseWF::$coreServices::get(): Return value must be of type YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Services\CoreServices, stdClass returned" at
+/var/www/html/releases/vdev/core_extensions/Core/ExtensionApi/V1/Traits/TraitCoreServices.php:15
+/var/www/html/releases/vdev/core_extensions/Form/WF/WFFormResponse.php:601
+/var/www/html/releases/vdev/core_extensions/Form/WF/WFFormResponse.php:587
+/var/www/html/releases/vdev/core_extensions/Form/WF/WFFormResponse.php:184
+/var/www/html/tests/Unit/Plugins/Core/AuthorizationBoundaryTest.php:76
+.
+
+9) YTassy\Tycms\Tests\Unit\Plugins\Core\AuthorizationBoundaryTest::testResponseUsesTheStoredSpaceBeforeExposingAnswersOrWriting@suppression with data ('delete', [51])
+Failed asserting that exception of type "TypeError" matches expected exception "YTassy\Tycms\Response\ExceptionResponse". Message was: "YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\BaseWF::$coreServices::get(): Return value must be of type YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Services\CoreServices, stdClass returned" at
+/var/www/html/releases/vdev/core_extensions/Core/ExtensionApi/V1/Traits/TraitCoreServices.php:15
+/var/www/html/releases/vdev/core_extensions/Form/WF/WFFormResponse.php:601
+/var/www/html/releases/vdev/core_extensions/Form/WF/WFFormResponse.php:594
+/var/www/html/releases/vdev/core_extensions/Form/WF/WFFormResponse.php:320
+/var/www/html/tests/Unit/Plugins/Core/AuthorizationBoundaryTest.php:76
+.
+
+[37;41mERRORS![0m
+[37;41mTests: 2106[0m[37;41m, Assertions: 7966[0m[37;41m, Errors: 20[0m[37;41m, Failures: 9[0m[37;41m, PHPUnit Deprecations: 41[0m[37;41m, PHPUnit Notices: 107[0m[37;41m.[0m

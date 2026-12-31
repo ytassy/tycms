@@ -7,7 +7,7 @@ namespace YTassy\Tycms\CoreExts\Core\Helper\Extension;
 use RuntimeException;
 use Throwable;
 use YTassy\Tycms\Application;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\Helper\BaseHelper;
 use YTassy\Tycms\CoreExts\Core\Models\CatalogSource;
 use YTassy\Tycms\CoreExts\Core\Models\ExtensionInstallation;
 use YTassy\Tycms\DB\Migrations\Migration;

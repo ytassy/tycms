@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Form\PageComponents;
 
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageComponent;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageEditContext;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageNormalizationContext;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageRenderContext;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageRenderMode;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\PageComponent;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\PageEditContext;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\PageNormalizationContext;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\PageRenderContext;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\PageRenderMode;
 use YTassy\Tycms\CoreExts\Form\Definition\LocalizedText;
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Runtime\FormCaptchaContext;
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Runtime\FormRuntimeException;
@@ -128,7 +128,7 @@ final class UserForm extends PageComponent
 
         $content = $this->formVersionHelper->decode($version->content);
         $public = $context->mode === PageRenderMode::PUBLIC;
-        $ownerId = 'page:' . $context->page->id . ';node:' . $node->id;
+        $ownerId = 'page:' . $context->pageId . ';node:' . $node->id;
 
         try {
             $prepared = $plugin->getPublicRuntime()->prepare(
@@ -215,7 +215,7 @@ final class UserForm extends PageComponent
     {
         $selected = LocalizedText::resolve($content['settings'][$key] ?? '', $context->locale);
 
-        return $this->coreLanguageProjectionHelper->projectLocalizedTextValue(
+        return $this->coreServices->languages()->projectText(
             $selected,
             $context->locale,
             $context->spaceId,

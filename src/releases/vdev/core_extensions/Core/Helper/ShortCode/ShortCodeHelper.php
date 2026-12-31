@@ -6,7 +6,7 @@ use DOMDocument;
 use DOMElement;
 use DOMNode;
 use RuntimeException;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\Helper\BaseHelper;
 use YTassy\Tycms\CoreExts\Core\Models\Config;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Services\Shortcodes;
 use YTassy\Tycms\Tools\HtmlTools;

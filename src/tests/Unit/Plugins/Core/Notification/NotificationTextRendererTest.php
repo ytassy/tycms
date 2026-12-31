@@ -6,7 +6,7 @@ namespace YTassy\Tycms\Tests\Unit\Plugins\Core\Notification;
 
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use YTassy\Tycms\CoreExts\Core\Event\EventDefinition;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Event\EventDefinition;
 use YTassy\Tycms\CoreExts\Core\Notification\NotificationTextRenderer;
 
 /**

@@ -2,9 +2,9 @@
 
 namespace YTassy\Tycms\CoreExts\Core\PageComponents;
 
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageNormalizationContext;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageRenderContext;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageRenderMode;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\PageNormalizationContext;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\PageRenderContext;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\PageRenderMode;
 use YTassy\Tycms\CoreExts\Core\PageComponents\Support\PageLinks;
 use YTassy\Tycms\CoreExts\Core\Helper\Page\PageButtonStyles;
 use YTassy\Tycms\Response\ExceptionResponse;
@@ -95,7 +95,7 @@ final class Button extends CorePageComponent
         $key = is_string($props->automation_scenario_key ?? null)
             ? $props->automation_scenario_key
             : '';
-        $pageId = (int) $context->page->id;
+        $pageId = (int) $context->pageId;
         $nodeId = (string) $node->id;
 
         // Ces valeurs éphémères alimentent le composant Vue ; elles ne sont

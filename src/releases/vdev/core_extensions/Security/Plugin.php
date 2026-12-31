@@ -5,23 +5,23 @@ namespace YTassy\Tycms\CoreExts\Security;
 use Override;
 use YTassy\Tycms\Extensions\BasePlugin;
 use YTassy\Tycms\Lib\Forms\Form;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\BasePermissions;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\Permissions;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\IExtensionEvents;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Menu\MenuItemDef;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\BasePermissions;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\Permissions;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\IExtensionEvents;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Menu\MenuItemDef;
 use YTassy\Tycms\Response\Response;
 use YTassy\Tycms\Response\HtmlResponse;
 use YTassy\Tycms\CoreExts\Core\Controllers\Admin\AdminController;
 use YTassy\Tycms\CoreExts\Security\Traits\TraitSecurityHelpers;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Traits\TraitCoreSharedHelpers;
 use YTassy\Tycms\CoreExts\Security\Migration\Mig_1_0_1;
 use YTassy\Tycms\CoreExts\Security\Migration\Mig_1_0_2;
 use YTassy\Tycms\Routing\Route;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Traits\TraitCoreServices;
 
 class Plugin extends BasePlugin implements IExtensionEvents
 {
+    use TraitCoreServices;
     use TraitSecurityHelpers;
-    use TraitCoreSharedHelpers;
 
     public function getName(): string
     {
@@ -80,7 +80,7 @@ class Plugin extends BasePlugin implements IExtensionEvents
             ? $this->securityPolicyHelper->formActionsForCurrentSpace()
             : [];
         $headers = ResponseHeaders::build($sources, $this->app->getConf()->dev === true, $administration,
-            $this->coreFrontendAssets->developmentOrigins(), $this->coreFrontendAssets->cspNonce(), $formActions);
+            $this->coreServices->frontend()->developmentOrigins(), $this->coreServices->frontend()->cspNonce(), $formActions);
 
         // Une réponse spécialisée garde les en-têtes qu’elle a explicitement définis.
         foreach ($headers as $name => $value) {

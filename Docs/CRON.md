@@ -74,16 +74,16 @@ régulière est recommandée.
 ## Hooks et contrat d'extension
 
 Une extension participe au CRON en implémentant `ICronProvider`
-(`Core\ExtensionApi\ICronProvider`) et en utilisant
+(`Core\ExtensionApi\V1\Cron\ICronProvider`) et en utilisant
 `TraitCronProvider` pour obtenir des méthodes vides par défaut. Cela évite
 d'implémenter les trois fréquences lorsqu'une seule est utile. Le dispatcher
 n'appelle que les extensions qui implémentent réellement l'interface : une
 méthode de même nom sans contrat est ignorée.
 
 ```php
-use YTassy\Tycms\CoreExts\Core\Cron\CronTick;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\ICronProvider;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Traits\TraitCronProvider;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Cron\CronTick;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Cron\ICronProvider;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Cron\TraitCronProvider;
 use YTassy\Tycms\Extensions\BasePlugin;
 
 final class Plugin extends BasePlugin implements ICronProvider

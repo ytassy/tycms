@@ -2,14 +2,14 @@
 
 namespace YTassy\Tycms\CoreExts\Core\Controllers;
 
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseController;
+use YTassy\Tycms\CoreExts\Core\Controllers\CoreController;
 use YTassy\Tycms\Response\CssResponse;
 use YTassy\Tycms\Response\ExceptionResponse;
 use YTassy\Tycms\Routing\Annotation\Doc\Controller;
 use YTassy\Tycms\Routing\Annotation\Doc\ControllerMethod;
 
 #[Controller(name: 'page_css_', isApi: false, path: 'pages')]
-class PageCssController extends BaseController
+class PageCssController extends CoreController
 {
     #[ControllerMethod(name: 'get', path: '{id}/css', where: ['id' => '\d+'])]
     public function get(int $id): CssResponse

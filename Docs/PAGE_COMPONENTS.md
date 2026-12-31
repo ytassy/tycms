@@ -8,15 +8,15 @@ Le fonctionnement de l'atelier et les options métier sont détaillés dans
 ## Fournisseur et enregistrement
 
 Une extension qui fournit des composants implémente
-`Core\ExtensionApi\Page\IPageComponentProvider`, distinct de `IExtensionEvents`.
+`Core\ExtensionApi\V1\Page\IPageComponentProvider`, distinct de `IExtensionEvents`.
 Core appelle uniquement les fournisseurs déclarés, après le
 chargement des extensions, et associe chaque inscription à son propriétaire réel.
 
 ```php
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\IPageComponentProvider;
-use YTassy\Tycms\CoreExts\Core\Helper\Page\PageComponentRegistry;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\IPageComponentProvider;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\PageComponentCatalog;
 
-public function coreOnRegisterPageComponents(PageComponentRegistry $registry): void
+public function coreOnRegisterPageComponents(PageComponentCatalog $registry): void
 {
     $registry->register(CourseList::class);
 }
@@ -33,10 +33,11 @@ Les composants Core sont déclarés dans `Core/Plugin.php` et implémentés dans
 
 ## Classe de composant
 
-La classe de base se trouve dans `Core/ExtensionApi/Page/PageComponent.php`.
-Ses accès partagés héritent de `BaseHelper`. Les helpers spécialisés doivent
-être utilisés par leurs propriétés typées ; un composant Core qui en a besoin
-compose seulement `TraitCoreAdditionalHelpers`.
+La base publique V1 se trouve dans `Core/ExtensionApi/V1/Page/PageComponent.php` ;
+elle hérite de `BaseHelper` V1 et ses helpers de normalisation passent par
+`CoreServices::pages()`. Les composants Core passent par `CorePageComponent`,
+base interne qui ajoute les helpers spécialisés et historiques. Un composant
+d’extension utilise la base V1 et les services publics.
 
 Les composants Core `Audio`, `Video`, `Iframe`, `Mermaid` et `Diagram` portent directement leur
 validation et leur rendu ; ils n’ont pas de helper intermédiaire ni d’accès
@@ -277,8 +278,8 @@ applique la visibilité des ancêtres avant de rendre leurs descendants et retir
 les corps interdits avant de les remettre au composant. Chaque composant est
 encapsulé dans un `div` portant les classes communes et `data-page-node`.
 
-`PageRenderContext` contient la page, le Space, la langue et le mode
-`PUBLIC`, `PREVIEW` ou `CANVAS`. Il reste côté serveur. `text()` projette une
+`PageRenderContext` contient l’identifiant de page, le Space, la langue et le
+mode `PUBLIC`, `PREVIEW` ou `CANVAS`. Il reste côté serveur. `text()` projette une
 valeur localisée ; `renderItems()` réutilise le moteur et `renderZone()` ajoute
 une enveloppe commune au corps. Les composants de structure peuvent générer
 leur enveloppe HTML appropriée en conservant l'ID, les classes et les contrôles

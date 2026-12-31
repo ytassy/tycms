@@ -10,7 +10,7 @@ use YTassy\Tycms\DB\ORM\Annotation\FieldType;
 use YTassy\Tycms\DB\ORM\BaseOrmObject;
 use YTassy\Tycms\Exceptions\TechException;
 use YTassy\Tycms\CoreExts\Core\Helper\Page\PageLocalizedText;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\Helper\BaseHelper;
 
 /** Construit des données de rendu sans modifier les modèles ORM. */
 final class LanguageProjectionHelper extends BaseHelper

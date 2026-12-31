@@ -6,7 +6,7 @@ namespace YTassy\Tycms\Tests\Unit\Plugins\Core;
 
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use YTassy\Tycms\CoreExts\Core\Cron\CronTick;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Cron\CronTick;
 
 final class CronTickTest extends TestCase
 {

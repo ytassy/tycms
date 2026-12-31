@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\DataViz\Dashboard;
 
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\Roles;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\Roles;
 
 /**
  * Dashboard enregistré dans un Space.

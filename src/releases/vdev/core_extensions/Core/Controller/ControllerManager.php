@@ -5,7 +5,7 @@ namespace YTassy\Tycms\CoreExts\Core\Controller;
 use YTassy\Tycms\BaseApplicationItem;
 use YTassy\Tycms\Exceptions\AccessDeniedException;
 use YTassy\Tycms\CoreExts\Core\Helper\TraitAllHelpers;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\AnnotationsController\Acl;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\AnnotationsController\Acl;
 use YTassy\Tycms\Routing\Controller\BaseController;
 use YTassy\Tycms\Routing\Route;
 

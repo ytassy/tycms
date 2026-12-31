@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace YTassy\Tycms\Tests\Unit\Plugins\Lms;
 
 use YTassy\Tycms\BaseApplicationItem;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageRenderContext;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageRenderMode;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\PageRenderContext;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\PageRenderMode;
 use YTassy\Tycms\CoreExts\Core\Models\Page;
 use YTassy\Tycms\Plugins\Lms\Helpers\LmsPublicHelper;
 use YTassy\Tycms\Plugins\Lms\PageComponents\LmsLink;
@@ -112,7 +112,8 @@ final class LmsLinkComponentTest extends FrameworkTestCase
         $page->space_id = 1;
 
         return new PageRenderContext(
-            $page,
+            (int) $page->id,
+            (int) $page->space_id,
             'fr',
             PageRenderMode::PUBLIC,
             static fn (array $items): string => '',

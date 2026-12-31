@@ -5,15 +5,13 @@ namespace YTassy\Tycms\CoreExts\Matrix;
 use Override;
 use YTassy\Tycms\Extensions\BasePlugin;
 use YTassy\Tycms\Lib\Forms\Form;
-use YTassy\Tycms\CoreExts\Core\Helper\TraitAllHelpers;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\BasePermissions;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\IExtensionEvents;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Menu\MenuItemDef;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\BasePermissions;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\IExtensionEvents;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Menu\MenuItemDef;
 use YTassy\Tycms\CoreExts\Matrix\Controllers\MatrixController;
 
 class Plugin extends BasePlugin implements IExtensionEvents
 {
-    use TraitAllHelpers;
 
     public function getName(): string
     {
@@ -27,7 +25,7 @@ class Plugin extends BasePlugin implements IExtensionEvents
 
     public function getDescription(): string
     {
-        
+
         return "Communication au protocole Matrix";
     }
 
@@ -41,7 +39,7 @@ class Plugin extends BasePlugin implements IExtensionEvents
 	{
 		return [
             //'1.0.0' => [ Mig_1_0_0_p1::class, Mig_1_0_0_p2::class],
-            //'1.0.2' => [ Mig_1_0_2::class ] 
+            //'1.0.2' => [ Mig_1_0_2::class ]
         ];
 	}
 

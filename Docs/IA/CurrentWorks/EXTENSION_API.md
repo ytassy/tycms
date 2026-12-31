@@ -86,10 +86,14 @@ publiques ou protégées. Ils ne pourraient pas rester hors d’une génération
   `DB\ORM\FieldDef`, `Extensions\BaseTemplate`, `Lib\Forms\Form`,
   `Response\HtmlResponse`, `Routing\Controller\BaseController`,
   `TraitFrameworkSharedExtensions`, `WF\BaseHelper`, `WF\BaseWF`.
-- **Registres et services Core** : `Core\Cron\CronTick`,
-  `Core\Event\Event`, `Core\Event\EventListenerRegistry`,
-  `Core\Helper\Page\Renderer\PageRenderResult`,
-  `Core\JobQueue\JobTypeRegistry`, `Core\Models\Page`.
+- **Registres et services Core** : `Core\Event\EventListenerRegistry`,
+  `Core\Models\Page`.
+- **Types noyau autorisés par le test de frontière** : `BaseApplicationItem`,
+  `DB\ORM\Annotation\Hidden`, `DB\ORM\BaseOrmObject`, `DB\ORM\FieldDef`,
+  `Exceptions\TechException`, `Extensions\BaseTemplate`, `Lib\Forms\Form`,
+  `Lib\Forms\FormJson`, `Response\ExceptionResponse`, `Response\HtmlResponse`,
+  `Response\RedirectResponse`, `Tools\HtmlTools`, `Tools\StringTools`,
+  `WF\BaseHelper`, `WF\BaseWF`, ainsi que `DateTimeImmutable`, `DateTimeInterface`, `DateTimeZone`, `InvalidArgumentException` et `ReflectionClass`.
 - **Services et modèles Form** : `Form\Models\FormDefinition`,
   `Form\Models\FormResponse`, `Form\Models\FormVersion`, `Form\Plugin`,
   `Form\Question\FormQuestionTypeRegistry`, `Form\Traits\TraitFormHelpers`.
@@ -376,9 +380,15 @@ globaux vers les exports explicites.
 
 Sont en place : le paquet `core_extensions/Core/ExtensionApi/V1`, la liaison
 `Application::bindExtensionService()`, la façade `CoreExtensionServices`, les
-interfaces et DTO des sept domaines, `TraitCoreServices`, les bases
-`BaseHelper` et `BaseWF`, la migration des helpers, workflows et composants de
-page LMS, l’attribut WAF dans `Security/ExtensionApi/V1` et l’API Form V1 :
+interfaces et DTO des quatorze domaines, `TraitCoreServices`, les bases
+`BaseHelper`, `BaseWF`, `BaseOrmObject`, `BaseView`, `RiaView`,
+`PageComponent`, `BaseController` et `BaseTemplate` (avec `AnnotationsOrm\Acl`
+et l’ACL via `CoreServices`), les contexts `Page`, `PageRenderResult`, les DTO
+`Template` V1 et les services `Pages`, `Templates`, `Languages`, `Crypt`,
+`Events`, `Fonts`, `Frontend` et `Sso` nécessaires au rendu et aux services
+d’extension, la
+migration des helpers, workflows et composants de page LMS, l’attribut WAF dans
+`Security/ExtensionApi/V1` et l’API Form V1 :
 contrats de questions avec `FormQuestionTypes`, runtime avec les interfaces
 `FormPublicRuntime`, `FormRuntimeEngine`, `FormResponseService` et
 `FormVersions`, DTO `FormVersionView` et `FormResponseView`, façade
@@ -401,16 +411,31 @@ Le langage courant est V2 ; V1 reste supportée et dépréciée, avec seulement
 `core::getUser`, `core::sendMail` et `core::listMedia`. La migration `1.0.3`
 place les scénarios existants en V2.
 
-L’inventaire initial comptait 96 contrats ; il en reste 62 dans les namespaces
-historiques non versionnés, tous dans Core. Ne sont pas encore déplacés ou
-fournis : `BaseController`, `BaseView`, `BaseOrmObject`, `RiaView`,
-`PageComponent`, les autres bases et les contrats de page. Les classes internes
-de Core continuent d’utiliser `TraitCoreSharedHelpers`. La suite consiste à
-traiter les bases publiques et les contrats historiques Core restants.
-Les 62 fichiers historiques de `Core/ExtensionApi` sont volontairement laissés
-en place : ce sont des contrats encore utilisés par le code Core et les
-extensions non migrées, pas des oublis. Ils seront déplacés ou remplacés par
-lots.
+L’inventaire initial comptait 96 contrats ; aucun contrat historique ne reste
+dans les namespaces non versionnés de Core. Les helpers concrets utilisés par le
+code Core sont désormais internes dans `Core/Helper` (`BaseHelper`,
+`TraitCoreSharedHelpers`, `TraitCoreLang`). Les modèles Core, Form, TyCatalog et
+LMS utilisent la base publique `BaseOrmObject` ; leur ACL passe par
+`CoreServices::acl()`. Les vues Core internes passent par
+`Core\Views\BaseView` et `Core\Views\RiaView`, qui étendent les bases
+publiques ; LMS et Test utilisent directement `V1`. Les composants de page Core
+passent par `CorePageComponent`, qui étend la base publique et ajoute les
+helpers internes ; les composants Form/DataViz/Tracking/LMS utilisent la base V1
+et les services publics. Les contrôleurs Core passent par
+`Core\Controllers\CoreController` ; les contrôleurs des autres extensions
+utilisent `BaseController` V1. Les templates Core passent par
+`Core\Template\BaseTemplate`, qui ajoute les helpers internes et la
+configuration RIA ; les templates d’extension utilisent la base V1. Les contrats
+`Captcha`, `Mail`, `IPageScriptProvider`, l’annotation `AnnotationsController\Acl`,
+les contrats `Menu`, `Notification`, `Security`, `IExtensionEvents`, `Cron`
+(`ICronProvider`, `CronTick`, `TraitCronProvider`), `Job` (`BaseJobHandler`,
+`JobType`, `IJobProvider`, `JobRegistry`) et `Event` (`Event`, `EventDefinition`,
+`IEventProvider`, `IEventListener`, `EventRegistry`, `EventListenerCatalog`),
+les fournisseurs `INotificationChannelProvider` et `IPageComponentProvider`, le
+DTO `NotificationChannelDefinition`, ou encore ceux de l’ACL (`Permissions`,
+attributs de catalogue, rôles et groupes) sont également en V1. Les classes et
+workflows des extensions hors Core consomment la façade et les bases V1 ; les
+classes internes Core utilisent `Core/Helper/BaseHelper` et ses traits.
 
 ## Annexe A : contrats déclarés
 
@@ -599,16 +624,12 @@ Seize ne figurent pas dans les contrats `ExtensionApi` actuels :
   `Core\Models\PageHistory`, `Core\Models\Redirect`, `Core\Models\Space`,
   `Core\Models\SpaceLanguage`, `Core\Models\SsoProvider`,
   `Core\Models\User` ;
-- événements : `Core\Event\EventActorType`, `Core\Event\EventAudience`,
-  `Core\Event\EventDefinition` ;
-- notification : `Core\Notification\NotificationChannelDefinition` ;
 - noyau ou utilitaires : `Application`, `Request`, `Response`,
   `DB\ORM\Annotation\FieldType`.
 
-Six autres types (`BaseApplicationItem`, `Core\Event\Event`,
-`Core\Helper\Page\Renderer\PageRenderResult`, `Core\Models\Page`,
-`DB\ORM\BaseOrmObject`, `Extensions\BaseTemplate`) sont déjà présents dans
-les contrats `ExtensionApi` actuels.
+Quatre autres types (`BaseApplicationItem`, `Core\Models\Page`,
+`DB\ORM\BaseOrmObject`, `Extensions\BaseTemplate`) sont déjà présents dans les
+contrats `ExtensionApi` actuels.
 
 Un contrat de service qui conserve ces retours expose ces classes internes.
 Le choix du DTO `V1` ou de la classe déclarée contrat doit être fait avant

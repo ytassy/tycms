@@ -9,7 +9,7 @@ use YTassy\Tycms\CoreExts\Core\Helper\Acl\AclHelper;
 use YTassy\Tycms\CoreExts\Core\Helper\Page\PageComponentRegistry;
 use YTassy\Tycms\CoreExts\Core\Helper\Page\PageHelper;
 use YTassy\Tycms\CoreExts\Core\Models\Page;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\Permissions;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\Permissions;
 use YTassy\Tycms\CoreExts\Core\WF\WFPage;
 use YTassy\Tycms\Response\ExceptionResponse;
 

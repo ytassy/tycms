@@ -6,8 +6,8 @@ use YTassy\Tycms\BaseApplicationItem;
 use YTassy\Tycms\Application;
 use YTassy\Tycms\Exceptions\TechException;
 use YTassy\Tycms\CoreExts\Core\Models\Space;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\Permissions;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\Permissions;
+use YTassy\Tycms\CoreExts\Core\Helper\BaseHelper;
 use YTassy\Tycms\Tools\ArrayTools;
 
 class SpaceHelper extends BaseHelper
@@ -47,7 +47,7 @@ class SpaceHelper extends BaseHelper
         $res = [];
         // Step 1 => Find Permission for Gest User
         $spaceIds = $this->coreAclHelper->getSpacesHavingGlobalPermission(Permissions::MEMBER);
-        
+
         foreach ($spaceIds as $spaceId) $res[$spaceId] = $this->spaces[$spaceId];
 
         // Ajouter les Spaces correspondant à l'hôte de la requête.

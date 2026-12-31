@@ -5,7 +5,7 @@ namespace YTassy\Tycms\CoreExts\Core\Migration;
 use Override;
 use YTassy\Tycms\Extensions\BaseMigrationVersion;
 use YTassy\Tycms\CoreExts\Core\Helper\Acl\InitialRolePermissions;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\Permissions;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\Permissions;
 
 class Mig_1_0_0_p2 extends BaseMigrationVersion
 {
@@ -39,7 +39,7 @@ class Mig_1_0_0_p2 extends BaseMigrationVersion
 			"registration_auto_member_role" => true,
 			// Espace principal des nouveaux comptes publics ; null conserve l'espace d'inscription.
 			"registration_target_space_id" => null,
-			
+
 			"registration_roles" => [
 				//"this" => [ 3 ] // Signifie : rôle 3 sur l'espace d'inscription.
 				// 1 => [ 3, 4 ] // Signifie : rôles 3 et 4 sur l'espace 1.
@@ -58,7 +58,7 @@ class Mig_1_0_0_p2 extends BaseMigrationVersion
 
 		];
 	}
-	
+
 	#[Override]
 	public function run(): array
 	{
@@ -118,8 +118,8 @@ INSERT INTO `menus` (id, space_id, user_defined, name, description, alias) VALUE
 (4, 2, 1, 'Menu Legal', '', 'legal');
 ALTER TABLE `menus` AUTO_INCREMENT = 1000;
 
-INSERT INTO `menu_items` (id, menu_id, ordering, parent_id, status, extension, type, 
-params, title, alias, css, icon, display_in_menu, browser_title, meta_description, 
+INSERT INTO `menu_items` (id, menu_id, ordering, parent_id, status, extension, type,
+params, title, alias, css, icon, display_in_menu, browser_title, meta_description,
 meta_robots, page_title, access_role_id) VALUES
 (1, 1, 10, NULL, 1, 'plg_core', 'page', '{ \"page_id\": 1 }', 'Accueil',              '', '', '', 1, '', '', 'index, follow', 'Accueil', NULL),
 (2, 1, 20, NULL, 1, 'plg_core', 'admin', '{ }', 'Admin', '', '', '', 1, '', '', 'index, follow', '', 2),

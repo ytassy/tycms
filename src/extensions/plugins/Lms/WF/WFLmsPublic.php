@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\Plugins\Lms\WF;
 
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Template\Breadcrumb;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Template\BreadcrumbItem;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Template\Breadcrumb;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Template\BreadcrumbItem;
 use YTassy\Tycms\Exceptions\NotFoundException;
 use YTassy\Tycms\Plugins\Lms\Helpers\TraitLmsHelpers;
 use YTassy\Tycms\Plugins\Lms\Permissions;

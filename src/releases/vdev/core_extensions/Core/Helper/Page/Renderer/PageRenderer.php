@@ -7,13 +7,14 @@ use YTassy\Tycms\CoreExts\Core\Helper\Page\PageButtonStyles;
 use YTassy\Tycms\CoreExts\Core\Helper\Page\PageDocument;
 use YTassy\Tycms\CoreExts\Core\Helper\Page\PageLocalizedText;
 use YTassy\Tycms\CoreExts\Core\Models\Page;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\Helper\BaseHelper;
 use YTassy\Tycms\Tools\HtmlTools;
 use YTassy\Tycms\Lib\HtmlSanitizer\HtmlSanitizer;
 
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageDataMode;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageRenderMode;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageRenderContext;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\PageDataMode;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\PageRenderMode;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\PageRenderContext;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\PageRenderResult;
 
 /** Le moteur ne connaît que le contrat PageComponent et les options communes. */
 class PageRenderer extends BaseHelper
@@ -94,7 +95,7 @@ class PageRenderer extends BaseHelper
                 $node->zones->{$name} = array_values(array_filter($bodies, fn ($zone) => $this->isVisible($page, $zone->props)));
             }
             $context = new PageRenderContext(
-                $page, $this->localeFor($page), $this->renderMode,
+                (int) $page->id, (int) $page->space_id, $this->localeFor($page), $this->renderMode,
                 fn (array $children): string => $this->renderItems($page, $children),
                 fn (object $props): bool => $this->isVisible($page, $props),
                 fn (object $props): string => $this->cssClasses($props),

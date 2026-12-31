@@ -6,14 +6,13 @@ namespace YTassy\Tycms\CoreExts\DataViz\WF;
 
 use InvalidArgumentException;
 use Throwable;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Traits\TraitCoreSharedHelpers;
 use YTassy\Tycms\CoreExts\DataViz\Dataset\DatasetParameter;
 use YTassy\Tycms\CoreExts\DataViz\Dataset\SqlDataset;
 use YTassy\Tycms\CoreExts\DataViz\Permissions;
 use YTassy\Tycms\CoreExts\DataViz\Query\DatasetSqlTemplate;
 use YTassy\Tycms\CoreExts\DataViz\Traits\TraitDataVizHelpers;
 use YTassy\Tycms\Response\ExceptionResponse;
-use YTassy\Tycms\WF\BaseWF;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\BaseWF;
 
 /**
  * Édition des datasets SQL et exécution de test.
@@ -24,7 +23,6 @@ use YTassy\Tycms\WF\BaseWF;
  */
 final class WFDataVizDataset extends BaseWF
 {
-    use TraitCoreSharedHelpers;
     use TraitDataVizHelpers;
 
     private const MAX_TITLE_LENGTH = 255;
@@ -39,8 +37,8 @@ final class WFDataVizDataset extends BaseWF
         $spaceId = $this->currentSpaceId();
         $this->assertView($spaceId);
 
-        $canEdit = $this->coreAclHelper->hasGlobalPermission(Permissions::EDIT, $spaceId);
-        $canSql = $this->coreAclHelper->hasGlobalPermission(Permissions::SQL, $spaceId);
+        $canEdit = $this->coreServices->acl()->hasGlobalPermission(Permissions::EDIT, $spaceId);
+        $canSql = $this->coreServices->acl()->hasGlobalPermission(Permissions::SQL, $spaceId);
 
         $datasets = $this->datavizEngine->catalog($spaceId, false);
 
@@ -50,7 +48,7 @@ final class WFDataVizDataset extends BaseWF
             }
         }
 
-        $space = $this->coreSpaceHelper->getCurrentSpace();
+        $space = $this->coreServices->spaces()->getCurrentSpace();
 
         return [
             'space' => ['id' => $spaceId, 'title' => (string) $space->title],
@@ -222,20 +220,20 @@ final class WFDataVizDataset extends BaseWF
 
     private function currentSpaceId(): int
     {
-        return (int) $this->coreSpaceHelper->getCurrentSpace()->id;
+        return (int) $this->coreServices->spaces()->getCurrentSpace()->id;
     }
 
     private function assertView(int $spaceId): void
     {
-        if (!$this->coreAclHelper->hasGlobalPermission(Permissions::VIEW, $spaceId)) {
+        if (!$this->coreServices->acl()->hasGlobalPermission(Permissions::VIEW, $spaceId)) {
             ExceptionResponse::throwDanger('Vous ne disposez pas des droits pour consulter Dataviz.');
         }
     }
 
     private function assertSqlAuthor(int $spaceId): void
     {
-        if (!$this->coreAclHelper->hasGlobalPermission(Permissions::EDIT, $spaceId)
-            || !$this->coreAclHelper->hasGlobalPermission(Permissions::SQL, $spaceId)) {
+        if (!$this->coreServices->acl()->hasGlobalPermission(Permissions::EDIT, $spaceId)
+            || !$this->coreServices->acl()->hasGlobalPermission(Permissions::SQL, $spaceId)) {
             ExceptionResponse::throwDanger('Vous ne disposez pas des droits pour modifier un dataset SQL.');
         }
     }

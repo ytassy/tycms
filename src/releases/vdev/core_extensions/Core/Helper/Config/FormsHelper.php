@@ -2,7 +2,7 @@
 
 namespace YTassy\Tycms\CoreExts\Core\Helper\Config;
 
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\Helper\BaseHelper;
 use YTassy\Tycms\Lib\Forms\Form;
 
 class FormsHelper extends BaseHelper

@@ -5,9 +5,10 @@ declare(strict_types=1);
 namespace YTassy\Tycms\Plugins\Lms;
 
 use Override;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\BasePermissions;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\IExtensionEvents;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\IPageComponentProvider;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\BasePermissions;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\IExtensionEvents;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\PageComponentCatalog;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\IPageComponentProvider;
 use YTassy\Tycms\CoreExts\Core\Helper\Page\PageComponentRegistry;
 use YTassy\Tycms\Extensions\BasePlugin;
 use YTassy\Tycms\Lib\Forms\Form;
@@ -42,7 +43,7 @@ final class Plugin extends BasePlugin implements IPageComponentProvider, IExtens
 
     public function getFrontendEntry(): string { return 'src/main.js'; }
 
-    public function coreOnRegisterPageComponents(PageComponentRegistry $registry): void
+    public function coreOnRegisterPageComponents(PageComponentCatalog $registry): void
     {
         $registry->register(CourseList::class);
         $registry->register(LmsLink::class);

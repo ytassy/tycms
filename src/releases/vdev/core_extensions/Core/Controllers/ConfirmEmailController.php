@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Core\Controllers;
 
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseController;
+use YTassy\Tycms\CoreExts\Core\Controllers\CoreController;
 use YTassy\Tycms\CoreExts\Core\Views\ConfirmEmail;
 use YTassy\Tycms\CoreExts\Core\WF\TraitWF;
 use YTassy\Tycms\Request\RequestMethod;
@@ -17,7 +17,7 @@ use YTassy\Tycms\Routing\Annotation\Doc\ControllerParam1;
 use YTassy\Tycms\Routing\Annotation\Doc\VarType;
 
 #[Controller(name: 'ConfirmEmail', path: '', isApi: false)]
-class ConfirmEmailController extends BaseController
+class ConfirmEmailController extends CoreController
 {
     use TraitWF;
 

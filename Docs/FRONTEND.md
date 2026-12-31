@@ -86,7 +86,7 @@ dans ce dossier, dans l'ordre alphabétique naturel stable (`2.js` avant `10.js`
 et ignore les sous-dossiers, les fichiers cachés et les liens. Chaque URL reçoit
 la date de modification en `?v=` pour éviter un cache obsolète. Les balises sont
 insérées avant `</body>` par `MainTemplate::pageScriptTags()`, via le contrat
-`Page\IPageScriptProvider` de `plg_core`. Les suffixes `.module.js` et `.defer.js`
+`V1\Page\IPageScriptProvider` de `plg_core`. Les suffixes `.module.js` et `.defer.js`
 ajoutent respectivement `type="module"` et `defer` ; un module reste différé même
 sans suffixe `.defer.js`.
 

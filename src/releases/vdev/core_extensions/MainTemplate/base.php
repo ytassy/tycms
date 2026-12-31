@@ -3,7 +3,7 @@
 use YTassy\Tycms\CoreExts\Core\Models\Menu;
 use YTassy\Tycms\CoreExts\Core\Models\MenuItem;
 use YTassy\Tycms\CoreExts\Core\Models\Space;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Template\ContentTemplate;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Template\ContentTemplate;
 use YTassy\Tycms\CoreExts\MainTemplate\Template;
 
 /** @var string|ContentTemplate|null $content */
@@ -23,7 +23,7 @@ use YTassy\Tycms\CoreExts\MainTemplate\Template;
 
 use YTassy\Tycms\Response\RespLevel;
 use YTassy\Tycms\Tools\HtmlTools;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Template\VueMode;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Template\VueMode;
 if (isset($content) == false) return;
 
 $logo_url = $params->logo;

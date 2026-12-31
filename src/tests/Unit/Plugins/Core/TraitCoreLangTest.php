@@ -9,7 +9,7 @@ use ReflectionClass;
 use ReflectionProperty;
 use YTassy\Tycms\Application;
 use YTassy\Tycms\BaseApplicationItem;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\Helper\BaseHelper;
 use YTassy\Tycms\CoreExts\Core\Helper\Language\LanguageCatalogRegistry;
 use YTassy\Tycms\CoreExts\Core\Helper\Language\PublicLocaleHelper;
 use YTassy\Tycms\CoreExts\Core\Helper\Space\SpaceHelper;

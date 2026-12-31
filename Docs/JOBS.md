@@ -56,12 +56,13 @@ public bool $job_traffic_trigger = true; // false : seul le CRON agit
 ## Déclarer un type de job
 
 Une extension implémente `IJobProvider` et enregistre ses types pendant
-`onPrepareExtensions`, comme les autres registres.
+`onPrepareExtensions`, comme les autres registres. `IJobProvider`, `JobRegistry`
+et `JobType` sont dans `Core\ExtensionApi\V1\Job`.
 
 ```php
 final class Plugin extends BasePlugin implements IJobProvider
 {
-    public function coreOnRegisterJobTypes(JobTypeRegistry $registry): void
+    public function coreOnRegisterJobTypes(JobRegistry $registry): void
     {
         $registry->register(JobType::for(SendNewsletterHandler::class));
     }
@@ -155,6 +156,8 @@ priorité à déclarer.
 
 Un handler étend `BaseJobHandler`. Il n'est pas un helper de couche : c'est
 l'exécution différée d'une opération métier, hors de la requête qui l'a enfilée.
+La base publique est `Core\ExtensionApi\V1\Job\BaseJobHandler` ; les handlers
+Core passent par une base interne qui ajoute les helpers historiques.
 
 ```php
 final class SendNewsletterHandler extends BaseJobHandler

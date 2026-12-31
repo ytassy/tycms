@@ -6,8 +6,8 @@ namespace YTassy\Tycms\CoreExts\Core\Notification;
 
 use Throwable;
 use YTassy\Tycms\BaseApplicationItem;
-use YTassy\Tycms\CoreExts\Core\Event\Event;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Event\IEventListener;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Event\Event;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Event\IEventListener;
 use YTassy\Tycms\CoreExts\Core\Helper\TraitAllHelpers;
 
 /**

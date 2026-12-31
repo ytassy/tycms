@@ -3,7 +3,7 @@
 namespace YTassy\Tycms\CoreExts\Core\WF;
 
 use YTassy\Tycms\Exceptions\AccessDeniedException;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Traits\TraitCoreSharedHelpers;
+use YTassy\Tycms\CoreExts\Core\Helper\TraitCoreSharedHelpers;
 use YTassy\Tycms\WF\BaseWF;
 
 class WFSystemInfo extends BaseWF

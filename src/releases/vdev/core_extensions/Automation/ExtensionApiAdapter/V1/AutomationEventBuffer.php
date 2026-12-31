@@ -13,7 +13,7 @@ use YTassy\Tycms\CoreExts\Automation\Runtime\AutomationValueJson;
 use YTassy\Tycms\CoreExts\Automation\Runtime\Identity\SystemIdGenerator;
 use YTassy\Tycms\CoreExts\Automation\Runtime\ValueTools;
 use YTassy\Tycms\CoreExts\Automation\Traits\TraitAutomationHelpers;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\BaseHelper;
 
 /**
  * Outbox des événements de domaine émis pendant une requête.

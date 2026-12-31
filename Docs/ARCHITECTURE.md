@@ -172,7 +172,7 @@ ZIP dépourvu de base, sans modifier les paquets déjà publiés ni leurs signat
 `src/releases/vdev/composer.json` associe les namespaces aux dossiers par PSR-4.
 Le plugin applicatif réside dans `Core`, la template principale dans
 `MainTemplate`. Par exemple :
-`YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseController` et
+`YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\BaseController` et
 `YTassy\Tycms\CoreExts\MainTemplate\Template`.
 Après un changement de namespace, régénérer l'autoload Composer dans
 l'environnement PHP. Utiliser les namespaces actuels ; aucun alias des anciens
@@ -231,17 +231,19 @@ L'API exposée est organisée ainsi (namespaces relatifs à
 | Classe de base des templates | `BaseTemplate` |
 | Événements généraux implémentés par les extensions | `IExtensionEvents` |
 | Fournisseurs et classes de composants de page | `Page\IPageComponentProvider`, `Page\PageComponent` |
-| Fournisseurs de balises de script globales | `Page\IPageScriptProvider` |
+| Fournisseurs de balises de script globales | `V1\Page\IPageScriptProvider` |
 | Fournisseurs de types d’événements et d’écouteurs | `Event\IEventProvider`, `Event\IEventListenerProvider`, `Event\IEventListener` |
 | Fournisseur de canaux de notification | `Notification\INotificationChannelProvider` |
 | Classe d’envoi et champ déclaratif d’un canal | `Notification\INotificationSender`, `Notification\NotificationChannelField` |
 | Réponse HTML avec template et contenu à rendre | `Template\TemplateResponse`, `Template\ContentTemplate` |
 | Définition d'un type d'entrée de menu | `Menu\MenuItemDef` |
-| Accès aux langues et aux helpers partagés | `Traits\TraitCoreLang`, `Traits\TraitCoreSharedHelpers` |
+| Accès aux langues et aux helpers partagés internes | `Core\Helper\TraitCoreLang`, `Core\Helper\TraitCoreSharedHelpers` |
 
-`BaseView` est définie uniquement dans `Core/ExtensionApi/BaseView.php` et
-hérite de `BaseApplicationItem` avec `TraitCoreSharedHelpers`. `RiaView`
-hérite de cette vue et `BaseController::getViewResponse()` attend ce type.
+`BaseView` et `RiaView` vivent dans
+`Core/ExtensionApi/V1` ; la base publique hérite de `BaseApplicationItem` et
+utilise `TraitCoreServices`. Les vues Core internes passent par
+`Core/Views/BaseView` et `Core/Views/RiaView`, qui ajoutent les helpers
+historiques. `BaseController::getViewResponse()` attend la base publique V1.
 Le contrat d'utilisation est décrit dans
 [Contrôleurs — vue HTML classique](CONTROLLERS.md#vue-html-classique--baseview).
 
@@ -249,21 +251,23 @@ Le contrat d'utilisation est décrit dans
 participent, y compris les templates. Les composants de page utilisent leur
 contrat distinct `Page\IPageComponentProvider`.
 
-Toute classe de template hérite de
-`YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseTemplate`. Cette classe hérite
-de la base du framework et fournit les helpers Core partagés, un catalogue de
-couleurs par défaut et `getRiaGlobalVariable()` pour préparer la configuration
-Vue du Space courant. Elle conserve les contrats `render()` et `renderEmail()`
-de la base du framework. Une template qui utilise cette configuration doit la
+La base publique des templates est
+`YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\BaseTemplate`. Elle hérite de la
+base du framework et fournit le catalogue de couleurs par défaut. Les templates
+Core passent par la base interne `Core\Template\BaseTemplate`, qui ajoute les
+helpers historiques et `getRiaGlobalVariable()` pour préparer la configuration
+Vue du Space courant. Les contrats `render()` et `renderEmail()` restent ceux de
+la base du framework. Une template qui utilise la configuration RIA doit la
 transmettre à son document HTML, en protégeant sa sérialisation JSON ; voir
 [Langues](LANGUAGES.md#dictionnaire-dans-vue). Le chargement et certains types
 internes acceptent encore la base du framework : cet héritage attendu n'est
 donc pas imposé par une validation à l'enregistrement.
 
-Le nom affiché du plugin reste « Core ». Les traits `TraitCoreSharedHelpers`,
-`TraitCoreLang` et `TraitCoreAdditionalHelpers`, les propriétés `core...`, les
-hooks `core...` et les types de formulaire `core.*` conservent leurs noms.
-`TraitCoreAdditionalHelpers` reste interne dans `Core/Helper`.
+Le nom affiché du plugin reste « Core ». Les helpers internes
+`TraitCoreSharedHelpers`, `TraitCoreLang` et `TraitCoreAdditionalHelpers` vivent
+dans `Core/Helper` ; les extensions utilisent la façade et les bases V1. Les
+propriétés internes `core...`, les hooks `core...` et les types de formulaire
+`core.*` conservent leurs noms.
 
 `Application::initialiseOrThrow()` et `runMigrationsOrThrow()` utilisent le même
 chargement des extensions système, dans cet ordre :
@@ -792,9 +796,9 @@ propriété ou un trait, vérifier ce que la classe parente expose.
 | --- | --- |
 | `Core/ExtensionApi/V1/Traits/TraitCoreServices` | Façade versionnée `$this->coreServices` pour les extensions : ACL, espaces, langues, menus, utilisateurs, shortcodes et configuration d’extension. Les helpers concrets restent internes. Voir [Extensions](EXTENSIONS.md#api-dextension-versionnée-v1). |
 | `TraitFrameworkSharedExtensions` | `formFactory`, `sharedObjectValidator`, `sessionManager`. |
-| `TraitCoreSharedHelpers` | Surface historique des helpers Core : ACL/Space, langues, mail, chiffrement, polices, pages, shortcodes, HLS, IA et SSO. Conservée pour le code interne et les extensions non migrées ; les nouvelles extensions passent par la façade V1. Lire les propriétés du trait avant d'en créer côté Core. |
-| `TraitCoreAdditionalHelpers` | Helpers internes Core : administration, médias, configuration, SMTP administratif, récupération et autres opérations spécialisées. |
-| `TraitAllHelpers` | Compose les deux surfaces Core et ajoute les helpers internes de formulaires et d'administration des utilisateurs. |
+| `Core/Helper/TraitCoreSharedHelpers` | Surface interne des helpers Core : ACL/Space, langues, mail, chiffrement, polices, pages, shortcodes, HLS, IA et SSO. Réservée au code Core ; les extensions passent par la façade V1. |
+| `Core/Helper/TraitCoreAdditionalHelpers` | Helpers internes Core : administration, médias, configuration, SMTP administratif, récupération et autres opérations spécialisées. |
+| `Core/Helper/TraitAllHelpers` | Compose les deux surfaces internes Core et ajoute les helpers internes de formulaires et d'administration des utilisateurs. |
 | `TraitWF` | Accès typés aux workflows ; un helper ne s'en sert pas pour déplacer l'autorisation hors du WF. |
 | `ExtensionApi/BaseOrmObject` | Accès ORM spécifiques avec `#[Hidden]` ; ne pas ajouter un large trait de services aux modèles par commodité. |
 
@@ -870,7 +874,7 @@ formulaire réserve le choix « Aucun parent » à la racine. Un administrateur
 délégataire ne voit que les parents qu'il peut administrer.
 
 - Les permissions sont définies dans
-  `src/releases/vdev/core_extensions/Core/ExtensionApi/Acl/Permissions.php`.
+  `src/releases/vdev/core_extensions/Core/ExtensionApi/V1/Acl/Permissions.php`.
 - Les prérequis `RequiresPermissions` sont explicites et transitifs dans chaque
   rôle enregistré. Le catalogue est vérifié après l’enregistrement des extensions ;
   un prérequis inconnu ou un cycle est une erreur technique. Les sauvegardes de
@@ -928,7 +932,7 @@ délégataire ne voit que les parents qu'il peut administrer.
 
 Un réglage de configuration qui, mal positionné, peut créer un risque de
 sécurité doit être couvert par un contrôle du bilan de sécurité (onglet
-« Sécurité » de l'écran Système, `Core\ExtensionApi\Security\ISecurityCheck`).
+« Sécurité » de l'écran Système, `Core\ExtensionApi\V1\Security\ISecurityCheck`).
 
 Concerne notamment un réglage qui ouvre une exécution différée (un format de
 fichier interprété plus tard), élargit une autorisation, désactive une

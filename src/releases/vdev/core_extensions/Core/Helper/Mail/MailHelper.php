@@ -15,7 +15,7 @@ use YTassy\Tycms\Exceptions\ApplicationException;
 use YTassy\Tycms\Extensions\BaseTemplate;
 use YTassy\Tycms\Extensions\EmailRenderContext;
 use YTassy\Tycms\CoreExts\Core\Models\Space;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\Helper\BaseHelper;
 use YTassy\Tycms\CoreExts\Core\Helper\TraitCoreAdditionalHelpers;
 use YTassy\Tycms\Logging\LogEventException;
 

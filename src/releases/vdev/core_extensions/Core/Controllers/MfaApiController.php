@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Core\Controllers;
 
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseController;
+use YTassy\Tycms\CoreExts\Core\Controllers\CoreController;
 use YTassy\Tycms\CoreExts\Core\WF\TraitWF;
 use YTassy\Tycms\Request\RequestMethod;
 use YTassy\Tycms\Response\ApiResponse;
@@ -19,7 +19,7 @@ use YTassy\Tycms\Routing\Annotation\Doc\VarType;
 use YTassy\Tycms\Routing\Annotation\NoTransaction;
 
 #[Controller(name: 'MfaApi', isApi: true, path: 'auth/api/mfa')]
-class MfaApiController extends BaseController
+class MfaApiController extends CoreController
 {
     use TraitWF;
 

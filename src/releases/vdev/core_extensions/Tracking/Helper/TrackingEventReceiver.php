@@ -7,7 +7,7 @@ namespace YTassy\Tycms\CoreExts\Tracking\Helper;
 use DateTimeImmutable;
 use DateTimeZone;
 use Throwable;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\BaseHelper;
 use YTassy\Tycms\CoreExts\Tracking\Scoring\ScoreCalculator;
 use YTassy\Tycms\CoreExts\Tracking\Traits\TraitTrackingHelpers;
 use YTassy\Tycms\Request\Request;

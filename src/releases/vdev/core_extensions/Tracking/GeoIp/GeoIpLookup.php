@@ -6,7 +6,7 @@ namespace YTassy\Tycms\CoreExts\Tracking\GeoIp;
 
 use GeoIp2\Database\Reader;
 use Throwable;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\BaseHelper;
 use YTassy\Tycms\CoreExts\Tracking\MaxMind\MaxMindUpdater;
 
 /**

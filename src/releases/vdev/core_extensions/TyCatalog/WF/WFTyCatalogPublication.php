@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\TyCatalog\WF;
 
-use YTassy\Tycms\CoreExts\Core\Helper\TraitAllHelpers;
 use YTassy\Tycms\CoreExts\TyCatalog\Exception\PublicationException;
 use YTassy\Tycms\CoreExts\TyCatalog\Models\Catalog;
 use YTassy\Tycms\CoreExts\TyCatalog\Models\CatalogVersion;
@@ -13,7 +12,7 @@ use YTassy\Tycms\CoreExts\TyCatalog\Traits\TraitTyCatalogHelpers;
 use YTassy\Tycms\Exceptions\AccessDeniedException;
 use YTassy\Tycms\Request\WebRequest;
 use YTassy\Tycms\Response\ExceptionResponse;
-use YTassy\Tycms\WF\BaseWF;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\BaseWF;
 
 /**
  * Dépôt et publication des versions d'un catalogue.
@@ -25,20 +24,19 @@ use YTassy\Tycms\WF\BaseWF;
  */
 final class WFTyCatalogPublication extends BaseWF
 {
-    use TraitAllHelpers;
     use TraitTyCatalogHelpers;
 
     /** @return array<string, mixed> */
     public function getVersions(int $catalogId): array
     {
         $catalog = $this->catalog($catalogId, Permissions::VIEW);
-        $spaceId = (int) $this->coreSpaceHelper->getCurrentSpace()->id;
-        $isRoot = $this->coreAclHelper->isRoot();
+        $spaceId = (int) $this->coreServices->spaces()->getCurrentSpace()->id;
+        $isRoot = $this->coreServices->acl()->isRoot();
 
         return [
             'catalog' => ['id' => $catalog->id, 'name' => $catalog->name, 'slug' => $catalog->slug],
-            'can_edit' => $isRoot || $this->coreAclHelper->hasGlobalPermission(Permissions::EDIT, $spaceId),
-            'can_publish' => $isRoot || $this->coreAclHelper->hasGlobalPermission(Permissions::PUBLISH, $spaceId),
+            'can_edit' => $isRoot || $this->coreServices->acl()->hasGlobalPermission(Permissions::EDIT, $spaceId),
+            'can_publish' => $isRoot || $this->coreServices->acl()->hasGlobalPermission(Permissions::PUBLISH, $spaceId),
             'versions' => $this->tyCatalogPublicationHelper->listVersions($catalog)['versions'],
         ];
     }
@@ -151,9 +149,9 @@ final class WFTyCatalogPublication extends BaseWF
 
     private function catalog(int $catalogId, string $permission): Catalog
     {
-        $spaceId = (int) $this->coreSpaceHelper->getCurrentSpace()->id;
-        $isRoot = $this->coreAclHelper->isRoot();
-        if (!$isRoot && !$this->coreAclHelper->hasGlobalPermission($permission, $spaceId)) {
+        $spaceId = (int) $this->coreServices->spaces()->getCurrentSpace()->id;
+        $isRoot = $this->coreServices->acl()->isRoot();
+        if (!$isRoot && !$this->coreServices->acl()->hasGlobalPermission($permission, $spaceId)) {
             throw new AccessDeniedException();
         }
 

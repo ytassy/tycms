@@ -441,11 +441,11 @@ transmis avec la réponse.
 Contrat livré, compatible avec l’existant :
 
 ```text
-Core\ExtensionApi\Template\BreadcrumbItem
+Core\ExtensionApi\V1\Template\BreadcrumbItem
   label : string
   url   : ?string      (interne, null pour l’élément courant)
 
-Core\ExtensionApi\Template\Breadcrumb
+Core\ExtensionApi\V1\Template\Breadcrumb
   items : list<BreadcrumbItem>   (10 maximum)
 ```
 

@@ -2,7 +2,7 @@
 
 namespace YTassy\Tycms\CoreExts\Core\Controllers;
 
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseController;
+use YTassy\Tycms\CoreExts\Core\Controllers\CoreController;
 use YTassy\Tycms\CoreExts\Core\WF\TraitWF;
 use YTassy\Tycms\CoreExts\Security\ExtensionApi\V1\AnnotationsController\SecurityDoNotCheckPatterns;
 use YTassy\Tycms\Request\RequestMethod;
@@ -17,7 +17,7 @@ use YTassy\Tycms\Routing\Annotation\NoTransaction;
 
 #[Controller(name: 'api_ai_', isApi: true, path: 'api/ai')]
 #[SecurityDoNotCheckPatterns]
-final class AiController extends BaseController
+final class AiController extends CoreController
 {
     use TraitWF;
 

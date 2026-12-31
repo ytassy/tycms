@@ -4,7 +4,7 @@ namespace YTassy\Tycms\Tests\Unit\Plugins\Core;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageDataMode;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\PageDataMode;
 use YTassy\Tycms\CoreExts\Core\Helper\Page\PageButtonStyles;
 use YTassy\Tycms\CoreExts\Core\Helper\Page\PageCommonStyles;
 use YTassy\Tycms\CoreExts\Core\Helper\Page\PageTabs;

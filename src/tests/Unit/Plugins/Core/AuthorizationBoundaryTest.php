@@ -7,6 +7,8 @@ namespace YTassy\Tycms\Tests\Unit\Plugins\Core;
 use PHPUnit\Framework\Attributes\DataProvider;
 use YTassy\Tycms\Application;
 use YTassy\Tycms\BaseApplicationItem;
+use YTassy\Tycms\CoreExts\Core\ExtensionApiAdapter\V1\CoreExtensionServices;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Services\CoreServices;
 use YTassy\Tycms\CoreExts\Core\Helper\Acl\AclHelper;
 use YTassy\Tycms\CoreExts\Core\Helper\Event\EventLogHelper;
 use YTassy\Tycms\CoreExts\Core\WF\Admin\WFExtensions;
@@ -169,6 +171,12 @@ final class AuthorizationBoundaryTest extends FrameworkTestCase
         $app = $this->createStub(Application::class);
         $app->method('getConf')->willReturn(new \Configuration());
         $app->method('getDatabase')->willReturn($db);
+        $services = new CoreExtensionServices($app);
+        $app->method('getExtensionService')->willReturnCallback(
+            static fn (string $contract): object => $contract === CoreServices::class
+                ? $services
+                : throw new \LogicException('Service d’extension inattendu : ' . $contract),
+        );
 
         // Réutiliser les vrais helpers SQL ; seule la frontière de base est simulée.
         $app->method('getOrAddSharedExtensionsClass')->willReturnCallback(

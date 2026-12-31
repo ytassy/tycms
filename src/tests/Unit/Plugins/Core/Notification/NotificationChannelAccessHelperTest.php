@@ -12,7 +12,7 @@ use YTassy\Tycms\CoreExts\Core\Helper\Acl\AclHelper;
 use YTassy\Tycms\CoreExts\Core\Helper\Notification\NotificationChannelAccessHelper;
 use YTassy\Tycms\CoreExts\Core\Helper\UserHelper;
 use YTassy\Tycms\CoreExts\Core\Models\User;
-use YTassy\Tycms\CoreExts\Core\Notification\NotificationChannelDefinition;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Notification\NotificationChannelDefinition;
 use YTassy\Tycms\Tests\Support\FrameworkTestCase;
 
 final class NotificationChannelAccessHelperTest extends FrameworkTestCase

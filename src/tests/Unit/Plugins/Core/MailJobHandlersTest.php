@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace YTassy\Tycms\Tests\Unit\Plugins\Core;
 
 use PHPUnit\Framework\Attributes\DataProvider;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Job\JobContext;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Job\JobContext;
 use YTassy\Tycms\CoreExts\Core\Mail\SendMailHtmlJobHandler;
 use YTassy\Tycms\CoreExts\Core\Mail\SendMailTemplateJobHandler;
 use YTassy\Tycms\Tests\Support\FrameworkTestCase;

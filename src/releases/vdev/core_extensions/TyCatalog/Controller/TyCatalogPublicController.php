@@ -6,7 +6,7 @@ namespace YTassy\Tycms\CoreExts\TyCatalog\Controller;
 
 use DateTimeZone;
 use InvalidArgumentException;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseController;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\BaseController;
 use YTassy\Tycms\CoreExts\TyCatalog\Models\Catalog;
 use YTassy\Tycms\CoreExts\TyCatalog\Models\CatalogExtension;
 use YTassy\Tycms\CoreExts\TyCatalog\Models\CatalogLink;

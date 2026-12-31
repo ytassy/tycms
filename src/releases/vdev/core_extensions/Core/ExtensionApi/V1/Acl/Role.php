@@ -11,6 +11,7 @@ final readonly class Role
         public int $id,
         public string $name,
         public int $space_id,
+        public ?string $space_title = null,
     ) {
     }
 }

@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Core\Event;
 
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Event\EventDefinition;
+
+use YTassy\Tycms\CoreExts\Core\Helper\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Event\EventRegistry;
 use YTassy\Tycms\Exceptions\TechException;
 
 /**
@@ -14,7 +17,7 @@ use YTassy\Tycms\Exceptions\TechException;
  * peuvent pas revendiquer le même type. Le registre refuse la seconde
  * déclaration au démarrage plutôt que de choisir implicitement.
  */
-final class EventDefinitionRegistry extends BaseHelper
+final class EventDefinitionRegistry extends BaseHelper implements EventRegistry
 {
     /** @var array<string, EventDefinition> */
     private array $definitions = [];

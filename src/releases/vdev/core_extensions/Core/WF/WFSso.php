@@ -3,15 +3,15 @@
 namespace YTassy\Tycms\CoreExts\Core\WF;
 
 use YTassy\Tycms\Logging\LogEventException;
-use YTassy\Tycms\CoreExts\Core\Event\EventActorType;
-use YTassy\Tycms\CoreExts\Core\Event\EventAudience;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Event\EventActorType;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Event\EventAudience;
 use YTassy\Tycms\CoreExts\Core\Helper\TraitAllHelpers;
 use YTassy\Tycms\CoreExts\Core\Helper\AccountReturnPath;
 use YTassy\Tycms\CoreExts\Core\Helper\Mail\UserWelcomeMailHelper;
 use YTassy\Tycms\CoreExts\Core\Mail\SendWelcomeMailJobHandler;
 use YTassy\Tycms\CoreExts\Core\Models\SsoProvider;
 use YTassy\Tycms\CoreExts\Core\Models\Space;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\Permissions;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\Permissions;
 use YTassy\Tycms\CoreExts\Core\Sso\GoogleOidc;
 use YTassy\Tycms\CoreExts\Core\Sso\GenericOAuth;
 use YTassy\Tycms\CoreExts\Core\Sso\SsoAutoLinkPolicy;

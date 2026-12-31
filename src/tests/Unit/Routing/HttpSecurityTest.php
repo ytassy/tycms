@@ -85,7 +85,7 @@ final class HttpSecurityTest extends FrameworkTestCase
             [$app, $session, $router] = $this->fixture($request);
             $helper = $this->getMockBuilder(SpaceHelper::class)->disableOriginalConstructor()->onlyMethods(['getSpace'])->getMock();
             $helper->expects(self::never())->method('getSpace');
-            $this->set($app, 'sharedExtensionsClasses', [SpaceHelper::class => $helper]);
+            $this->installExtensionServices($app, [SpaceHelper::class => $helper]);
             $this->register($router, new SpaceController($app));
             $route = $router->resolve($request);
 
@@ -114,7 +114,7 @@ final class HttpSecurityTest extends FrameworkTestCase
             ->onlyMethods(['getSpace', 'getDefaultSpacesFromContext'])->getMock();
         $helper->expects(self::once())->method('getSpace')->willReturn($space);
         $helper->expects(self::once())->method('getDefaultSpacesFromContext')->willReturn([$space]);
-        $this->set($app, 'sharedExtensionsClasses', [SpaceHelper::class => $helper]);
+        $this->installExtensionServices($app, [SpaceHelper::class => $helper]);
         $controller = new SpaceController($app);
         $this->register($router, $controller);
 

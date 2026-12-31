@@ -2,7 +2,7 @@
 
 namespace YTassy\Tycms\CoreExts\Core\Helper;
 
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\Helper\BaseHelper;
 
 /** Persistance du compte courant ; le WF fixe toujours l'identité autorisée. */
 class MyAccountHelper extends BaseHelper

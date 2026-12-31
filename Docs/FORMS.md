@@ -23,8 +23,8 @@ Ces helpers de formulaires sont internes au plugin propriétaire. Dans Core,
 leurs accès typés (`coreMenuFormsHelper`, `coreSpaceFormsHelper`,
 `coreSsoProviderFormsHelper` et `coreFormTypesHelper`) sont déclarés dans
 `Helper/TraitAllHelpers.php`, réservé au code interne de Core. Ne pas les
-ajouter à `ExtensionApi/Traits/TraitCoreSharedHelpers.php`, qui expose les helpers Core
-destinés aux autres extensions. Chaque extension définit ses propres
+ajouter à `Core/Helper/TraitCoreSharedHelpers.php`, surface interne de Core ;
+les extensions passent par la façade V1. Chaque extension définit ses propres
 formulaires dans ses namespaces métier et les expose par son API.
 
 Le parcours recommandé est le suivant :

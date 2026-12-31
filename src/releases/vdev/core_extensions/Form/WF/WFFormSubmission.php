@@ -6,12 +6,11 @@ namespace YTassy\Tycms\CoreExts\Form\WF;
 
 use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationPrincipalType;
 use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\Services\AutomationServices;
-use YTassy\Tycms\CoreExts\Core\Event\EventActorType;
-use YTassy\Tycms\CoreExts\Core\Event\EventAudience;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Traits\TraitCoreSharedHelpers;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Event\EventActorType;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Event\EventAudience;
 use YTassy\Tycms\CoreExts\Core\Captcha\PowCaptchaProvider;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Captcha\CaptchaException;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Captcha\ICaptchaProvider;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Captcha\CaptchaException;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Captcha\ICaptchaProvider;
 use YTassy\Tycms\CoreExts\Form\Definition\LocalizedText;
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Question\FormRendererMode;
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Runtime\FormCaptchaContext;
@@ -21,7 +20,7 @@ use YTassy\Tycms\CoreExts\Form\Runtime\FormSubmissionToken;
 use YTassy\Tycms\CoreExts\Form\Permissions;
 use YTassy\Tycms\CoreExts\Form\Plugin;
 use YTassy\Tycms\CoreExts\Form\Traits\TraitFormHelpers;
-use YTassy\Tycms\WF\BaseWF;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\BaseWF;
 
 /**
  * Soumission publique d'une réponse.
@@ -33,7 +32,6 @@ use YTassy\Tycms\WF\BaseWF;
  */
 final class WFFormSubmission extends BaseWF
 {
-    use TraitCoreSharedHelpers;
     use TraitFormHelpers;
 
     private const MAX_PAYLOAD_BYTES = 524_288;
@@ -193,7 +191,7 @@ final class WFFormSubmission extends BaseWF
                 ];
             }
 
-            $this->coreEventEmitter->emit(
+            $this->coreServices->events()->emit(
                 type: 'form.response.submitted',
                 spaceId: $definition->space_id,
                 data: [
@@ -493,12 +491,12 @@ final class WFFormSubmission extends BaseWF
     {
         $selected = LocalizedText::resolve($content['settings']['success_message'] ?? '', $locale);
 
-        return $this->coreLanguageProjectionHelper->projectLocalizedTextValue($selected, $locale, $spaceId);
+        return $this->coreServices->languages()->projectText($selected, $locale, $spaceId);
     }
 
     private function defaultLocale(int $spaceId): string
     {
-        $locale = $this->coreSpaceLanguageHelper->getDefaultLocale($spaceId);
+        $locale = $this->coreServices->languages()->getDefaultLocale($spaceId);
 
         return $locale !== '' ? $locale : 'fr';
     }

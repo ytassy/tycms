@@ -6,7 +6,7 @@ namespace YTassy\Tycms\CoreExts\Core\Helper\SystemUpdate;
 
 use RuntimeException;
 use ZipArchive;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\Helper\BaseHelper;
 use YTassy\Tycms\CoreExts\Core\Helper\TraitCoreAdditionalHelpers;
 
 /** Prépare le moteur authentifié, sans installer la release ni toucher à la base. */

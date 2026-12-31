@@ -9,15 +9,15 @@ use YTassy\Tycms\Routing\Annotation\Doc\ControllerParam2;
 use YTassy\Tycms\Routing\Annotation\Doc\ControllerParam3;
 use YTassy\Tycms\Routing\Annotation\Doc\VarType;
 use YTassy\Tycms\Request\RequestMethod;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseController;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\Permissions;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\AnnotationsController\Acl;
+use YTassy\Tycms\CoreExts\Core\Controllers\CoreController;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\Permissions;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\AnnotationsController\Acl;
 use YTassy\Tycms\CoreExts\Core\WF\TraitWF;
 use YTassy\Tycms\Response\ApiResponse;
 use YTassy\Tycms\CoreExts\Security\ExtensionApi\V1\AnnotationsController\SecurityDoNotCheckPatterns;
 
 #[Controller(name: "administrator_api_", isApi: true, path: "administrator/api/ext")]
-class AdminExtensionsController extends BaseController
+class AdminExtensionsController extends CoreController
 {
     use TraitWF;
     

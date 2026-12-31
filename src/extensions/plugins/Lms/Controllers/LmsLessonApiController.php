@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\Plugins\Lms\Controllers;
 
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseController;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\BaseController;
 use YTassy\Tycms\Plugins\Lms\WF\TraitLmsWF;
 use YTassy\Tycms\Request\RequestMethod;
 use YTassy\Tycms\Response\ApiResponse;

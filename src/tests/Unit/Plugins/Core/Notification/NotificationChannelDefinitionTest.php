@@ -7,8 +7,8 @@ namespace YTassy\Tycms\Tests\Unit\Plugins\Core\Notification;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Notification\NotificationChannelField;
-use YTassy\Tycms\CoreExts\Core\Notification\NotificationChannelDefinition;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Notification\NotificationChannelField;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Notification\NotificationChannelDefinition;
 use YTassy\Tycms\Tests\Support\TestNotificationSender;
 
 final class NotificationChannelDefinitionTest extends TestCase

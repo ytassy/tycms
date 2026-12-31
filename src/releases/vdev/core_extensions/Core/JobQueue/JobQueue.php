@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace YTassy\Tycms\CoreExts\Core\JobQueue;
 
 use DateTimeInterface;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Job\JobRequest;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Job\JobType;
+use YTassy\Tycms\CoreExts\Core\Helper\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Job\JobRequest;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Job\JobType;
 use YTassy\Tycms\Exceptions\TechException;
 use YTassy\Tycms\Tools\DateTools;
 

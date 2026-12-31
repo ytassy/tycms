@@ -2,8 +2,8 @@
 
 namespace YTassy\Tycms\CoreExts\Core\PageComponents;
 
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageNormalizationContext;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageRenderContext;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\PageNormalizationContext;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\PageRenderContext;
 use YTassy\Tycms\CoreExts\Core\Helper\Page\PageTabs;
 use YTassy\Tycms\Tools\HtmlTools;
 use YTassy\Tycms\Response\ExceptionResponse;
@@ -82,7 +82,7 @@ final class Tabs extends CorePageComponent
         if ($tabs === []) return '';
         $default = $item->props->default_tab ?? '';
         if (!in_array($default, array_column($tabs, 'id'), true)) $default = $tabs[0]->id;
-        $group = 'page-' . $context->page->id . '-tabs-' . $item->id;
+        $group = 'page-' . $context->pageId . '-tabs-' . $item->id;
         $html = '<div class="page-tabs page-tabs--' . HtmlTools::escape($item->props->mode ?? 'bootstrap') . '" role="group" aria-label="Onglets">';
         foreach ($tabs as $tab) {
             $id = HtmlTools::escape($group . '-' . $tab->id);

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace YTassy\Tycms\Plugins\Lms\Migration;
 
 use Override;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\Roles;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\Roles;
 use YTassy\Tycms\Extensions\BaseMigrationVersion;
 use YTassy\Tycms\Plugins\Lms\Permissions;
 

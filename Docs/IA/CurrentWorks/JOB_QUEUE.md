@@ -18,7 +18,7 @@ connaître leur logique.
 ### Emplacement dans Core
 
 La file vit dans `plg_core` : `Core/JobQueue/` pour l'implémentation et
-`Core/ExtensionApi/Job/` pour l'API exposée aux extensions. La table `jobs`
+`Core/ExtensionApi/V1/Job/` pour l'API exposée aux extensions. La table `jobs`
 appartient donc à une migration Core.
 
 Raison : la file est une infrastructure, comme la route CRON. Une extension
@@ -268,8 +268,8 @@ d'en créer un second.
 
 ## Contrat des handlers
 
-Un handler étend `BaseJobHandler` (`Core/ExtensionApi/Job`), qui implémente
-`IJobHandler` et compose `TraitCoreSharedHelpers` au-dessus de
+Un handler étend `BaseJobHandler` (`Core/ExtensionApi/V1/Job`), qui implémente
+`IJobHandler` ; la base interne Core compose `TraitCoreSharedHelpers` au-dessus de
 `BaseApplicationItem` : il dispose de la base, du journal et des accès partagés
 sans revendiquer le rôle d'un helper de couche. `JobType` refuse toute autre
 classe. Les actions d'automation, elles, étendent `BaseHelper` ; l'écart est

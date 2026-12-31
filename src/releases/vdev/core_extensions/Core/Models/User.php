@@ -8,9 +8,9 @@ use YTassy\Tycms\DB\ORM\Annotation\FieldType;
 use YTassy\Tycms\DB\ORM\Annotation\Hidden;
 use YTassy\Tycms\DB\ORM\Annotation\Table;
 use YTassy\Tycms\DB\ORM\FieldDef;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\AnnotationsOrm\Acl;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseOrmObject;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\Permissions;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\AnnotationsOrm\Acl;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\BaseOrmObject;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\Permissions;
 
 #[Table('users', 'id')]
 class User extends BaseOrmObject

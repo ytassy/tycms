@@ -4,9 +4,9 @@ namespace YTassy\Tycms\CoreExts\Core\Helper\Acl;
 
 use YTassy\Tycms\DB\FormatIn;
 use YTassy\Tycms\CoreExts\Core\Models\UserGroup;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\Helper\BaseHelper;
 use YTassy\Tycms\CoreExts\Core\Helper\TraitCoreAdditionalHelpers;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\Permissions;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\Permissions;
 use YTassy\Tycms\Exceptions\AccessDeniedException;
 
 class UserGroupAdminHelper extends BaseHelper

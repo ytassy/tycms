@@ -7,7 +7,7 @@ namespace YTassy\Tycms\CoreExts\Core\Helper\Page;
 use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationScenario;
 use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationScenarios;
 use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\Services\AutomationServices;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\Helper\BaseHelper;
 use YTassy\Tycms\Response\ExceptionResponse;
 
 /**

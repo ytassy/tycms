@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace YTassy\Tycms\Tests\Unit\Plugins\Core;
 
 use PHPUnit\Framework\Attributes\Test;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageEditContext;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageRenderContext;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageRenderMode;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\PageEditContext;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\PageRenderContext;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\PageRenderMode;
 use YTassy\Tycms\CoreExts\Core\Helper\Page\PageComponentRegistry;
 use YTassy\Tycms\CoreExts\Core\Helper\Page\PageScenarioHtmlHelper;
 use YTassy\Tycms\CoreExts\Core\Models\Page;
@@ -159,7 +159,8 @@ final class PageAutomationHtmlTest extends FrameworkTestCase
         $page->space_id = 2;
 
         return new PageRenderContext(
-            $page,
+            (int) $page->id,
+            (int) $page->space_id,
             'fr',
             $mode,
             static fn (array $items): string => '',

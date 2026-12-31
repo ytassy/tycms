@@ -3,7 +3,7 @@
 namespace YTassy\Tycms\CoreExts\Core\Helper\Crypt;
 
 use RuntimeException;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\Helper\BaseHelper;
 
 /** Authenticated encryption for application secrets stored as strings or blobs. */
 final class CryptHelper extends BaseHelper

@@ -9,7 +9,7 @@ use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionArguments;
 use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationActionErrorCode;
 use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationActionException;
 use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\DateValue;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\Helper\BaseHelper;
 use YTassy\Tycms\Session\DatabaseSession;
 
 /**

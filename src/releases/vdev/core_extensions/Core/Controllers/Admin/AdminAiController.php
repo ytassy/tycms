@@ -2,7 +2,7 @@
 
 namespace YTassy\Tycms\CoreExts\Core\Controllers\Admin;
 
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseController;
+use YTassy\Tycms\CoreExts\Core\Controllers\CoreController;
 use YTassy\Tycms\CoreExts\Core\WF\TraitWF;
 use YTassy\Tycms\Request\RequestMethod;
 use YTassy\Tycms\Response\ApiResponse;
@@ -13,7 +13,7 @@ use YTassy\Tycms\Routing\Annotation\Doc\ControllerParam2;
 use YTassy\Tycms\Routing\Annotation\Doc\VarType;
 
 #[Controller(name: 'administrator_api_ai_', isApi: true, path: 'administrator/api/ai')]
-final class AdminAiController extends BaseController
+final class AdminAiController extends CoreController
 {
     use TraitWF;
 

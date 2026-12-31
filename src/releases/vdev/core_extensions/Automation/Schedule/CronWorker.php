@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace YTassy\Tycms\CoreExts\Automation\Schedule;
 
 use YTassy\Tycms\CoreExts\Automation\Traits\TraitAutomationHelpers;
-use YTassy\Tycms\CoreExts\Core\Cron\CronTick;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Cron\CronTick;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\BaseHelper;
 
 /**
  * Worker des déclencheurs planifiés, appelé par le hook CRON de Core.

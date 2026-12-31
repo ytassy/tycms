@@ -4,8 +4,8 @@ namespace YTassy\Tycms\Tests\Unit\Plugins\Core;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageRenderMode;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageDataMode;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\PageRenderMode;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\PageDataMode;
 use YTassy\Tycms\CoreExts\Core\PageComponents\Audio;
 use YTassy\Tycms\CoreExts\Core\Helper\Media\MediaHelper;
 use YTassy\Tycms\CoreExts\Core\Helper\Space\SpaceHelper;

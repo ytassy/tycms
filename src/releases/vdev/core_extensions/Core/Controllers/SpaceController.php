@@ -11,15 +11,15 @@ use YTassy\Tycms\Routing\Annotation\Doc\Controller;
 use YTassy\Tycms\Routing\Annotation\Doc\ControllerMethod;
 use YTassy\Tycms\Routing\Annotation\Doc\ControllerParam1;
 use YTassy\Tycms\Routing\Annotation\Doc\ControllerParam2;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseController;
+use YTassy\Tycms\CoreExts\Core\Controllers\CoreController;
 use YTassy\Tycms\CoreExts\Core\Views\SpaceChoose;
 use YTassy\Tycms\Routing\Annotation\Doc\VarType;
 
 #[Controller(name: "Space", isApi: false, path: "space")]
-class SpaceController extends BaseController
+class SpaceController extends CoreController
 {
     use TraitWF;
-    
+
     #[ControllerMethod(name: "Choose", path: "choose")]
     public function choose()
     {
@@ -49,6 +49,6 @@ class SpaceController extends BaseController
         return new RedirectResponse("/");
     }
 
-    
+
 
 }

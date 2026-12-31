@@ -2,7 +2,7 @@
 
 namespace YTassy\Tycms\CoreExts\Core\Helper\Page;
 
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\Helper\BaseHelper;
 
 /** Jeton de rendu des boutons d'automatisation publics. */
 final class PageButtonToken extends BaseHelper

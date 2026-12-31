@@ -2126,7 +2126,7 @@ Aucun cache persistant ni « dernière bonne liste » n’est introduit.
 `plg_core` fournit un contrat réutilisable de captcha et un premier fournisseur
 PoW. `plg_form` consomme ce contrat sans connaître les détails cryptographiques.
 Le module fonctionnel est placé sous `Core/Captcha`, avec uniquement ses contrats
-publics dans `Core/ExtensionApi/Captcha` : interface de fournisseur, challenge et
+publics dans `Core/ExtensionApi/V1/Captcha` : interface de fournisseur, challenge et
 résultat de vérification. Le fournisseur PoW et sa persistance restent internes.
 
 Opérations :

@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Core\Controllers\Admin;
 
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\AnnotationsController\Acl;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\Permissions;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseController;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\AnnotationsController\Acl;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\Permissions;
+use YTassy\Tycms\CoreExts\Core\Controllers\CoreController;
 use YTassy\Tycms\CoreExts\Core\WF\TraitWF;
 use YTassy\Tycms\Request\RequestMethod;
 use YTassy\Tycms\Response\ApiResponse;
@@ -16,7 +16,7 @@ use YTassy\Tycms\Routing\Annotation\Doc\ControllerParam1;
 
 /** Sources de catalogues externes du client Core, réservées à ROOT. */
 #[Controller(name: 'administrator_api_extension_sources_', isApi: true, path: 'administrator/api/extension-sources')]
-final class AdminExtensionSourceController extends BaseController
+final class AdminExtensionSourceController extends CoreController
 {
     use TraitWF;
 

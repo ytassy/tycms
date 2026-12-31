@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Core\Views;
 
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseView;
 
 /** Confirmation d'un changement d'adresse e-mail. */
 final class ConfirmEmail extends BaseView

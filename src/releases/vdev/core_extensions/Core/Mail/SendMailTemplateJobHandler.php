@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Core\Mail;
 
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Job\BaseJobHandler;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Job\JobContext;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Job\JobRequest;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Job\JobResult;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Job\JobType;
+use YTassy\Tycms\CoreExts\Core\Job\BaseJobHandler;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Job\JobContext;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Job\JobRequest;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Job\JobResult;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Job\JobType;
 
 /**
  * Envoi différé d'un modèle d'e-mail.

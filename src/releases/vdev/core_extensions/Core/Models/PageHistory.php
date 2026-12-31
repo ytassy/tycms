@@ -7,7 +7,7 @@ namespace YTassy\Tycms\CoreExts\Core\Models;
 use YTassy\Tycms\DB\ORM\Annotation\Field;
 use YTassy\Tycms\DB\ORM\Annotation\FieldType;
 use YTassy\Tycms\DB\ORM\Annotation\Table;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseOrmObject;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\BaseOrmObject;
 
 /**
  * Version d'une page conservée avant son remplacement.

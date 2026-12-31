@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Core\Automation\Support;
 
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Menu\MenuItemDef;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Menu\MenuItemDef;
 
 /**
  * Catalogue des types de menu exposés à l'IA.

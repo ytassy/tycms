@@ -7,7 +7,7 @@ namespace YTassy\Tycms\CoreExts\Tracking\Helper;
 use DateTimeImmutable;
 use DateTimeZone;
 use Throwable;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\BaseHelper;
 use YTassy\Tycms\CoreExts\Tracking\Privacy\ClientIpResolver;
 use YTassy\Tycms\CoreExts\Tracking\Privacy\IpAnonymizer;
 use YTassy\Tycms\CoreExts\Tracking\Scoring\ScoreCalculator;
@@ -66,7 +66,7 @@ final class TrackingCollector extends BaseHelper
         $spaceId = 0;
 
         try {
-            $spaceId = (int) $this->coreSpaceHelper->getCurrentSpace()->id;
+            $spaceId = (int) $this->coreServices->spaces()->getCurrentSpace()->id;
             $config = $this->trackingConfigHelper->configuration($spaceId);
 
             if (!$config['enabled'] || !$this->canTrack($config) || $this->isIgnoredPath($this->request->path, $config['ignore_paths'])) {
@@ -406,7 +406,7 @@ final class TrackingCollector extends BaseHelper
             $path = '/';
         }
 
-        $language = $this->corePublicLocaleHelper->locale();
+        $language = $this->coreServices->languages()->locale();
         $language = is_string($language) ? mb_substr($language, 0, 10) : null;
 
         $this->db->execute(

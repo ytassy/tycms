@@ -8,9 +8,9 @@ use YTassy\Tycms\DB\FormatIn;
 use YTassy\Tycms\Exceptions\TechException;
 use YTassy\Tycms\Lib\HtmlSanitizer\HtmlSanitizer;
 use YTassy\Tycms\CoreExts\Core\Helper\Page\Renderer\PageRenderer;
-use YTassy\Tycms\CoreExts\Core\Helper\Page\Renderer\PageRenderResult;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\PageRenderResult;
 use YTassy\Tycms\CoreExts\Core\Models\Page;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\Helper\BaseHelper;
 use YTassy\Tycms\Response\ExceptionResponse;
 use YTassy\Tycms\Tools\ArrayTools;
 

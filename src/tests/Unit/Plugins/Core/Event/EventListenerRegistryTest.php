@@ -6,12 +6,12 @@ namespace YTassy\Tycms\Tests\Unit\Plugins\Core\Event;
 
 use PHPUnit\Framework\Attributes\Test;
 use YTassy\Tycms\BaseApplicationItem;
-use YTassy\Tycms\CoreExts\Core\Event\Event;
-use YTassy\Tycms\CoreExts\Core\Event\EventDefinition;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Event\Event;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Event\EventDefinition;
 use YTassy\Tycms\CoreExts\Core\Event\EventDefinitionRegistry;
-use YTassy\Tycms\CoreExts\Core\Event\EventListenerDefinition;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Event\EventListenerDefinition;
 use YTassy\Tycms\CoreExts\Core\Event\EventListenerRegistry;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Event\IEventListener;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Event\IEventListener;
 use YTassy\Tycms\Exceptions\TechException;
 use YTassy\Tycms\Tests\Support\FrameworkTestCase;
 

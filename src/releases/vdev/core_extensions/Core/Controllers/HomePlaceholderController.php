@@ -2,10 +2,10 @@
 
 namespace YTassy\Tycms\CoreExts\Core\Controllers;
 
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseController;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Template\TemplateResponse;
+use YTassy\Tycms\CoreExts\Core\Controllers\CoreController;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Template\TemplateResponse;
 
-final class HomePlaceholderController extends BaseController
+final class HomePlaceholderController extends CoreController
 {
     public function show(): TemplateResponse
     {

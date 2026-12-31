@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace YTassy\Tycms\CoreExts\Core\JobQueue;
 
 use Throwable;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\UserGroups;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\UserGroups;
+use YTassy\Tycms\CoreExts\Core\Helper\BaseHelper;
 
 /**
  * Compte de service système de la file.

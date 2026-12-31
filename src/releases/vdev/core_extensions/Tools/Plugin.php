@@ -4,9 +4,9 @@ namespace YTassy\Tycms\CoreExts\Tools;
 
 use Override;
 use YTassy\Tycms\Extensions\BasePlugin;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\BasePermissions;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\IExtensionEvents;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Menu\MenuItemDef;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\BasePermissions;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\IExtensionEvents;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Menu\MenuItemDef;
 use YTassy\Tycms\Response\Response;
 use YTassy\Tycms\CoreExts\Core\Controllers\Admin\AdminController;
 
@@ -38,7 +38,7 @@ class Plugin extends BasePlugin implements IExtensionEvents
 	{
 		return [
             //'1.0.0' => [ Mig_1_0_0_p1::class, Mig_1_0_0_p2::class],
-            //'1.0.2' => [ Mig_1_0_2::class ] 
+            //'1.0.2' => [ Mig_1_0_2::class ]
         ];
 	}
 
@@ -51,7 +51,7 @@ class Plugin extends BasePlugin implements IExtensionEvents
 
     public function onBeforeSendResponse(Response $response)
     {
-        
+
     }
 
     /**

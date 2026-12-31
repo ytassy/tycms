@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Core\Event;
 
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Event\Event;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Event\EventListenerDefinition;
+
 use Throwable;
 use YTassy\Tycms\Application;
 use YTassy\Tycms\BaseApplicationItem;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Event\IEventListener;
+use YTassy\Tycms\CoreExts\Core\Helper\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Event\IEventListener;
 use YTassy\Tycms\Exceptions\TechException;
 
 /**

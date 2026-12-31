@@ -2,7 +2,7 @@
 
 namespace YTassy\Tycms\CoreExts\Core\Controllers\Admin;
 
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseController;
+use YTassy\Tycms\CoreExts\Core\Controllers\CoreController;
 use YTassy\Tycms\CoreExts\Core\WF\TraitWF;
 use YTassy\Tycms\CoreExts\Security\ExtensionApi\V1\AnnotationsController\SecurityDoNotCheckPatterns;
 use YTassy\Tycms\Request\RequestMethod;
@@ -17,7 +17,7 @@ use YTassy\Tycms\Routing\Annotation\Doc\ControllerParam4;
 use YTassy\Tycms\Routing\Annotation\Doc\VarType;
 
 #[Controller(name: 'administrator_api_medias_', isApi: true, path: 'administrator/api/medias')]
-class AdminMediaController extends BaseController
+class AdminMediaController extends CoreController
 {
     use TraitWF;
 

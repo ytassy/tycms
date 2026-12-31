@@ -6,8 +6,8 @@ namespace YTassy\Tycms\CoreExts\Core\Helper\Page;
 
 use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\Services\AutomationServices;
 use YTassy\Tycms\CoreExts\Core\Automation\CoreAutomationTriggers;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageRenderContext;
+use YTassy\Tycms\CoreExts\Core\Helper\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\PageRenderContext;
 use YTassy\Tycms\Lib\HtmlSanitizer\HtmlSanitizer;
 
 /**
@@ -60,7 +60,7 @@ final class PageScenarioHtmlHelper extends BaseHelper
         // Le visiteur n'est qu'une donnée d'entrée : le scénario s'exécute avec
         // les droits de son auteur, comme la préparation d'affichage des formulaires.
         $payload = [
-            'page' => ['id' => (int) $context->page->id],
+            'page' => ['id' => (int) $context->pageId],
             'component' => ['id' => (string) $node->id],
             'locale' => $context->locale,
             'actor' => [

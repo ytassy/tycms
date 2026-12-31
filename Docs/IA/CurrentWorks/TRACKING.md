@@ -74,7 +74,7 @@ stockage est journalisée puis ignorée.
 | Geo | Fichier `var/geoip/GeoLite2-City.mmdb`, compte et clé dans la configuration du Space racine, clé chiffrée. Lecture locale pays/région/ville/coordonnées selon `geo_detail`. |
 | IP client | `ip_source` : `remote` par défaut, `cloudflare` (`CF-Connecting-IP`) ou `x_forwarded_for` avec une liste de proxys de confiance. Le préfixe 0 est refusé. |
 | Signaux de refus | DNT et Global Privacy Control sont respectés par défaut. Deux options par Space permettent de les ignorer ; le cookie d’opt-out reste toujours prioritaire. |
-| Événements navigateur | Tag fourni par `Page\IPageScriptProvider` et injecté par MainTemplate ; asset Core `ASSETS_CORE_PATH . '/plg_tracking/client.js'` ; endpoint `/tracking/api/event` sans CSRF, avec clé de session, page, origine, bornes et limite de débit. |
+| Événements navigateur | Tag fourni par `V1\Page\IPageScriptProvider` et injecté par MainTemplate ; asset Core `ASSETS_CORE_PATH . '/plg_tracking/client.js'` ; endpoint `/tracking/api/event` sans CSRF, avec clé de session, page, origine, bornes et limite de débit. |
 | UI | Aucune visualisation. Seule la vue de configuration de l’extension est autorisée. |
 | Datasets | Reportés à un lot séparé, après stabilisation du stockage. |
 | Non-suivi | Composant de page serveur, routes techniques `optout`/`optin`, cookie HttpOnly. |

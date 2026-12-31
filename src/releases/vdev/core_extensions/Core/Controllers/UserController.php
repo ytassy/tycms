@@ -4,14 +4,14 @@ namespace YTassy\Tycms\CoreExts\Core\Controllers;
 
 use YTassy\Tycms\CoreExts\Core\Views\Login;
 use YTassy\Tycms\CoreExts\Core\WF\TraitWF;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseController;
+use YTassy\Tycms\CoreExts\Core\Controllers\CoreController;
 use YTassy\Tycms\Request\{Request, RequestMethod};
 use YTassy\Tycms\Response\{RedirectResponse, ExceptionResponse};
 use YTassy\Tycms\Routing\Annotation\Doc\{Controller, ControllerMethod, ControllerParam1, ControllerParam2, ControllerParam3, ControllerParam4, VarType};
 use YTassy\Tycms\Routing\Annotation\NoTransaction;
 
 #[Controller(name: 'User', isApi: false, path: '')]
-class UserController extends BaseController
+class UserController extends CoreController
 {
     use TraitWF;
     use \YTassy\Tycms\CoreExts\Core\Helper\TraitCoreAdditionalHelpers;

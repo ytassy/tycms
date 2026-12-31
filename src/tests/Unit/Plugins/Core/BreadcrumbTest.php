@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\Tests\Unit\Plugins\Core;
 
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Template\Breadcrumb;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Template\BreadcrumbItem;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Template\ContentTemplate;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Template\VueMode;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Template\Breadcrumb;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Template\BreadcrumbItem;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Template\ContentTemplate;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Template\VueMode;
 use YTassy\Tycms\Tests\Support\FrameworkTestCase;
 
 final class BreadcrumbTest extends FrameworkTestCase

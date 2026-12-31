@@ -7,7 +7,7 @@ use YTassy\Tycms\CoreExts\Core\Controllers\HomePlaceholderController;
 use YTassy\Tycms\CoreExts\Core\Helper\TraitAllHelpers;
 use YTassy\Tycms\CoreExts\Core\Models\Menu;
 use YTassy\Tycms\CoreExts\Core\Models\MenuItem;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Menu\MenuItemDef;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Menu\MenuItemDef;
 use YTassy\Tycms\Exceptions\AccessDeniedException;
 use YTassy\Tycms\Request\RequestMethod;
 use YTassy\Tycms\Routing\Route;
@@ -16,7 +16,7 @@ use YTassy\Tycms\WF\BaseHelper;
 
 class MenuRouteHelper extends BaseHelper
 {
-    
+
     use TraitAllHelpers;
 
     /**
@@ -47,7 +47,7 @@ class MenuRouteHelper extends BaseHelper
         return $this->menuDefs;
     }
 
-    
+
     public function registerRoutes(Router $router)
     {
         $menus = $this->coreMenuHelper->getMenusAnItemsOfSpace();
@@ -102,10 +102,10 @@ class MenuRouteHelper extends BaseHelper
                 if ($menuDef == null) continue; //Def Introuvable
 
                 // No Controller => No route
-                if ($menuDef->controller == null) continue; 
+                if ($menuDef->controller == null) continue;
 
                 // No Controller => Route defined By Controller.
-                if ($menuDef->controllerUrlDefined != null) continue; 
+                if ($menuDef->controllerUrlDefined != null) continue;
 
                 $i++;
                 $path = $this->getMenuItemPath($menu, $menuItem, $menuItemsById);
@@ -174,7 +174,7 @@ class MenuRouteHelper extends BaseHelper
             $this->routeNameByMenuItemId[$menuItem->id][strtolower($httpMethod)] = $routeName;
             $this->menuItemIdByRouteName[$routeName][strtolower($httpMethod)] = $menuItem->id;
 
-            $this->router->registerRoute($routeName, RequestMethod::from($httpMethod), 
+            $this->router->registerRoute($routeName, RequestMethod::from($httpMethod),
                 $publicPath, $menuDef->controller, $method, [], false, [
                     'menu' => $menu,
                     'menu_item' => $menuItem,
@@ -204,7 +204,7 @@ class MenuRouteHelper extends BaseHelper
         return $this->getMenuItemDef($menuItem);
     }
 
-    
+
 
     public function getRouteNameFromMenuItem(int $menuItemId, string $method = 'GET'): ?string{
         $p1 = $this->routeNameByMenuItemId[$menuItemId] ?? null;
@@ -216,8 +216,8 @@ class MenuRouteHelper extends BaseHelper
             if ($def == null) return null;
             return $def->controllerRouteName;
         }
-    
-        return $p1[strtolower($method)] ?? null;  
+
+        return $p1[strtolower($method)] ?? null;
     }
 
     public function getUrlFromMenuItem(int $menuItemId, string $method = 'GET'): ?string{

@@ -4,7 +4,7 @@ namespace YTassy\Tycms\CoreExts\Core\Helper\Space;
 
 use YTassy\Tycms\Exceptions\TechException;
 use YTassy\Tycms\CoreExts\Core\Models\SpaceLanguage;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\Helper\BaseHelper;
 
 class SpaceLanguageHelper extends BaseHelper
 {

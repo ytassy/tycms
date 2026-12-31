@@ -7,11 +7,14 @@ use YTassy\Tycms\CoreExts\Core\Controllers\HomeController;
 use YTassy\Tycms\CoreExts\Core\Event\CoreEventDefinitions;
 use YTassy\Tycms\CoreExts\Core\Event\EventDefinitionRegistry;
 use YTassy\Tycms\CoreExts\Core\Event\EventJournalListener;
-use YTassy\Tycms\CoreExts\Core\Event\EventListenerDefinition;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Event\EventListenerDefinition;
 use YTassy\Tycms\CoreExts\Core\Event\EventListenerRegistry;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Event\IEventListenerProvider;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Event\IEventProvider;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Notification\INotificationChannelProvider;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Event\IEventListenerProvider;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Event\EventRegistry;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Event\EventListenerCatalog;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Event\IEventProvider;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Notification\INotificationChannelProvider;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Notification\NotificationChannelCatalog;
 use YTassy\Tycms\CoreExts\Core\Notification\CoreNotificationChannels;
 use YTassy\Tycms\CoreExts\Core\Notification\NotificationChannelRegistry;
 use YTassy\Tycms\CoreExts\Core\Notification\NotificationDeliveryJobHandler;
@@ -24,9 +27,10 @@ use YTassy\Tycms\Lib\Forms\Form;
 use YTassy\Tycms\Lib\Forms\FormFactory;
 use YTassy\Tycms\Lib\Forms\FormFieldType;
 use YTassy\Tycms\CoreExts\Core\Controller\ControllerManager;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\IPageComponentProvider;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\IPageScriptProvider;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Security\SecurityCheckRegistry;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\PageComponentCatalog;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\IPageComponentProvider;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\IPageScriptProvider;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Security\SecurityCheckRegistry;
 use YTassy\Tycms\CoreExts\Core\Security\Checks\ApiTokensCheck;
 use YTassy\Tycms\CoreExts\Core\Security\Checks\CronTokenCheck;
 use YTassy\Tycms\CoreExts\Core\Security\Checks\DebugModeCheck;
@@ -103,19 +107,20 @@ use YTassy\Tycms\CoreExts\Core\Migration\Mig_1_2_3;
 use YTassy\Tycms\CoreExts\Core\Migration\Mig_1_2_3_Telegram;
 use YTassy\Tycms\CoreExts\Core\Notification\NotificationFanoutJobHandler;
 use YTassy\Tycms\CoreExts\Core\Notification\NotificationFanoutListener;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Job\IJobProvider;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Job\JobType;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Job\IJobProvider;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Job\JobRegistry;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Job\JobType;
 use YTassy\Tycms\CoreExts\Core\JobQueue\JobQueue;
 use YTassy\Tycms\CoreExts\Core\JobQueue\JobTypeRegistry;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Mail\IEmailTemplateProvider;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Mail\IEmailTemplateProvider;
 use YTassy\Tycms\CoreExts\Core\Mail\CoreEmailTemplates;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\BasePermissions;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\Permissions;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\IExtensionEvents;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\ICronProvider;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Traits\TraitCronProvider;
-use YTassy\Tycms\CoreExts\Core\Cron\CronTick;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Menu\MenuItemDef;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\BasePermissions;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\Permissions;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\IExtensionEvents;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Cron\ICronProvider;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Cron\TraitCronProvider;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Cron\CronTick;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Menu\MenuItemDef;
 use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationTriggers;
 use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\IAutomationProvider;
 use YTassy\Tycms\CoreExts\Automation\Language\Action\AutomationLanguageActions;
@@ -181,7 +186,7 @@ class Plugin extends BasePlugin implements IExtensionEvents, IEmailTemplateProvi
     }
 
     /** Types d’événements métier émis par le Core, déclarés dans leur catalogue. */
-    public function coreOnRegisterEventTypes(EventDefinitionRegistry $registry): void
+    public function coreOnRegisterEventTypes(EventRegistry $registry): void
     {
         $definitions = CoreEventDefinitions::all(
             fn (string $page): ?string => $this->administratorPagePath($page),
@@ -210,14 +215,14 @@ class Plugin extends BasePlugin implements IExtensionEvents, IEmailTemplateProvi
     }
 
     /** Canaux intégrés fournis par Core. */
-    public function coreOnRegisterNotificationChannels(NotificationChannelRegistry $registry): void
+    public function coreOnRegisterNotificationChannels(NotificationChannelCatalog $registry): void
     {
         foreach (CoreNotificationChannels::all() as $channel) {
             $registry->register($channel);
         }
     }
 
-    public function coreOnRegisterEventListeners(EventListenerRegistry $registry): void
+    public function coreOnRegisterEventListeners(EventListenerCatalog $registry): void
     {
         // Le registre n’accepte pas de joker : l’écouteur de journal couvre
         // explicitement tous les types déclarés par les extensions chargées.
@@ -247,7 +252,7 @@ class Plugin extends BasePlugin implements IExtensionEvents, IEmailTemplateProvi
         ));
     }
 
-    public function coreOnRegisterJobTypes(JobTypeRegistry $registry): void
+    public function coreOnRegisterJobTypes(JobRegistry $registry): void
     {
         // Bienvenues qui ne portent aucun secret. L'accueil d'un compte créé
         // par un administrateur contient le mot de passe initial et reste
@@ -697,7 +702,7 @@ class Plugin extends BasePlugin implements IExtensionEvents, IEmailTemplateProvi
         return $this->coreAppConfigurationHelper->prepareForEditor($spaceId, $params);
     }
 
-    public function coreOnRegisterPageComponents(PageComponentRegistry $registry): void
+    public function coreOnRegisterPageComponents(PageComponentCatalog $registry): void
     {
         $registry->register(\YTassy\Tycms\CoreExts\Core\PageComponents\Row::class);
         $registry->register(\YTassy\Tycms\CoreExts\Core\PageComponents\Tabs::class);

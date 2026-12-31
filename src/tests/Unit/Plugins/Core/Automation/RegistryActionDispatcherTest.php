@@ -208,7 +208,7 @@ final class RegistryActionDispatcherTest extends FrameworkTestCase
     {
         $app = $this->applicationWithAccount();
         $acl = $this->createMock(AclHelper::class);
-        $acl->expects(self::once())->method('userHasGlobalPermission')
+        $acl->expects(self::once())->method('userHasPermission')
             ->with(42, 'plg_test__EXECUTE', 7)->willReturn(false);
         new ReflectionProperty(Application::class, 'sharedExtensionsClasses')->setValue($app, [AclHelper::class => $acl]);
 

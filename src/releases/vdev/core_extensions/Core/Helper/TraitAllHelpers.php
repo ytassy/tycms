@@ -6,7 +6,7 @@ use YTassy\Tycms\CoreExts\Core\Helper\Forms\FormTypesHelper;
 use YTassy\Tycms\CoreExts\Core\Helper\Menu\FormsHelper as MenuFormsHelper;
 use YTassy\Tycms\CoreExts\Core\Helper\Space\FormsHelper as SpaceFormsHelper;
 use YTassy\Tycms\CoreExts\Core\Helper\SsoProvider\FormsHelper as SsoProviderFormsHelper;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Traits\TraitCoreSharedHelpers;
+use YTassy\Tycms\CoreExts\Core\Helper\TraitCoreSharedHelpers;
 use YTassy\Tycms\CoreExts\Core\Helper\UserAdminHelper;
 
 trait TraitAllHelpers

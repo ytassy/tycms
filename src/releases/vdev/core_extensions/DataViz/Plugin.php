@@ -5,8 +5,9 @@ declare(strict_types=1);
 namespace YTassy\Tycms\CoreExts\DataViz;
 
 use Override;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\BasePermissions;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\IPageComponentProvider;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\BasePermissions;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\PageComponentCatalog;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\IPageComponentProvider;
 use YTassy\Tycms\CoreExts\Core\Helper\Page\PageComponentRegistry;
 use YTassy\Tycms\CoreExts\DataViz\Controller\DataVizAdminController;
 use YTassy\Tycms\CoreExts\DataViz\Controller\DataVizPublicController;
@@ -81,7 +82,7 @@ final class Plugin extends BasePlugin implements IPageComponentProvider
         return [];
     }
 
-    /** @return array<\YTassy\Tycms\CoreExts\Core\ExtensionApi\Menu\MenuItemDef> */
+    /** @return array<\YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Menu\MenuItemDef> */
     public function coreOnRegisterMenuTypes(): array
     {
         return [];
@@ -107,7 +108,7 @@ final class Plugin extends BasePlugin implements IPageComponentProvider
         }
     }
 
-    public function coreOnRegisterPageComponents(PageComponentRegistry $registry): void
+    public function coreOnRegisterPageComponents(PageComponentCatalog $registry): void
     {
         $registry->withOwner('plg_dataviz', static function () use ($registry): void {
             $registry->register(DashboardPageComponent::class);

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Core\Controllers;
 
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseController;
+use YTassy\Tycms\CoreExts\Core\Controllers\CoreController;
 use YTassy\Tycms\CoreExts\Core\WF\TraitWF;
 use YTassy\Tycms\Request\RequestMethod;
 use YTassy\Tycms\Response\ApiResponse;
@@ -19,7 +19,7 @@ use YTassy\Tycms\Routing\Annotation\NoTransaction;
  * gardent une, le temps de mettre à jour la ligne et de relire les compteurs.
  */
 #[Controller(name: 'Notification', isApi: true, path: 'notifications/api')]
-final class NotificationController extends BaseController
+final class NotificationController extends CoreController
 {
     use TraitWF;
 

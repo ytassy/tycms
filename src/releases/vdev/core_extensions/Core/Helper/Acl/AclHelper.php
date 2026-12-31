@@ -9,11 +9,12 @@ use YTassy\Tycms\CoreExts\Core\Models\AclObject;
 use YTassy\Tycms\CoreExts\Core\Models\AclPermission;
 use YTassy\Tycms\CoreExts\Core\Models\AclRole;
 use YTassy\Tycms\CoreExts\Core\Models\Space;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\PermDef;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\PermissionRequirements;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\Permissions;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\PermDef;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\PermissionRequirements;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\Permissions;
+use YTassy\Tycms\CoreExts\Core\Helper\BaseHelper;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Services\Acl as AclContract;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\Role;
 use YTassy\Tycms\Tools\ArrayTools;
 
 class AclHelper extends BaseHelper implements AclContract
@@ -52,6 +53,22 @@ class AclHelper extends BaseHelper implements AclContract
 
     public function getAllRoles(){
         return $this->allRoles;
+    }
+
+    /** @return array<int, Role> */
+    public function getRoles(): array
+    {
+        $roles = [];
+        foreach ($this->allRoles as $id => $role) {
+            $roles[$id] = new Role(
+                (int) $role->id,
+                (string) $role->name,
+                (int) $role->space_id,
+                isset($role->space_title) ? (string) $role->space_title : null,
+            );
+        }
+
+        return $roles;
     }
 
     /** @return array<string, array<string, PermDef>> */
@@ -198,6 +215,13 @@ class AclHelper extends BaseHelper implements AclContract
     public function userHasGlobalPermission(int $userId, string $permissionFullName, int|Space $space): bool
     {
         return $this->contextHasGlobalPermission($this->getUserContext($userId), $permissionFullName, $space);
+    }
+
+    public function userHasPermission(int $userId, string $permissionFullName, ?int $spaceId = null): bool
+    {
+        $spaceId ??= $this->coreSpaceHelper->getCurrentSpace()->id;
+
+        return $this->userHasGlobalPermission($userId, $permissionFullName, $spaceId);
     }
 
     public function hasGlobalPermission(string $permissionFullName, int|Space|null $space = null): bool

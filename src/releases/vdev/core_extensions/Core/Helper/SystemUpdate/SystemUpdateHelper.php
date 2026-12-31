@@ -6,7 +6,7 @@ namespace YTassy\Tycms\CoreExts\Core\Helper\SystemUpdate;
 
 use JsonException;
 use RuntimeException;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\Helper\BaseHelper;
 
 /** Consultation bornée et sans écriture : ni ZIP, ni activation, ni persistance d'opération. */
 class SystemUpdateHelper extends BaseHelper

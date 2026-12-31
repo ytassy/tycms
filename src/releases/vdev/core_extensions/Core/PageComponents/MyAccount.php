@@ -2,7 +2,7 @@
 
 namespace YTassy\Tycms\CoreExts\Core\PageComponents;
 
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\{PageRenderContext, PageRenderMode};
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\{PageRenderContext, PageRenderMode};
 
 final class MyAccount extends CorePageComponent
 {

@@ -7,7 +7,7 @@ namespace YTassy\Tycms\Tests\Unit\Plugins\DataViz;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\Roles;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\Roles;
 use YTassy\Tycms\CoreExts\DataViz\Dashboard\Dashboard;
 
 /**

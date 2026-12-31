@@ -6,14 +6,15 @@ namespace YTassy\Tycms\CoreExts\Tracking;
 
 use Override;
 use Throwable;
-use YTassy\Tycms\CoreExts\Core\Cron\CronTick;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\BasePermissions;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\ICronProvider;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\IExtensionEvents;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Menu\MenuItemDef;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\IPageComponentProvider;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\IPageScriptProvider;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Traits\TraitCronProvider;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Cron\CronTick;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\BasePermissions;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Cron\ICronProvider;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\IExtensionEvents;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Menu\MenuItemDef;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\PageComponentCatalog;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\IPageComponentProvider;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\IPageScriptProvider;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Cron\TraitCronProvider;
 use YTassy\Tycms\CoreExts\Core\Helper\Page\PageComponentRegistry;
 use YTassy\Tycms\CoreExts\DataViz\Dataset\DatasetDefinition;
 use YTassy\Tycms\CoreExts\DataViz\Dataset\IDatasetProvider;
@@ -189,7 +190,7 @@ final class Plugin extends BasePlugin implements IExtensionEvents, IPageComponen
         return $context === null ? '' : TrackingScriptTag::render($context);
     }
 
-    public function coreOnRegisterPageComponents(PageComponentRegistry $registry): void
+    public function coreOnRegisterPageComponents(PageComponentCatalog $registry): void
     {
         $registry->withOwner('plg_tracking', static function () use ($registry): void {
             $registry->register(OptOutButton::class);

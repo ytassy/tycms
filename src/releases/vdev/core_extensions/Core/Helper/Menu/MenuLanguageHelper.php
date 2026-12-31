@@ -3,7 +3,7 @@
 namespace YTassy\Tycms\CoreExts\Core\Helper\Menu;
 
 use YTassy\Tycms\CoreExts\Core\Models\MenuItem;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\Helper\BaseHelper;
 
 class MenuLanguageHelper extends BaseHelper
 {

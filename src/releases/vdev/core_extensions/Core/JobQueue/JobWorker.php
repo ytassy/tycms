@@ -6,10 +6,10 @@ namespace YTassy\Tycms\CoreExts\Core\JobQueue;
 
 use Throwable;
 use YTassy\Tycms\Application;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Job\JobContext;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Job\JobResult;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Job\JobType;
+use YTassy\Tycms\CoreExts\Core\Helper\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Job\JobContext;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Job\JobResult;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Job\JobType;
 use YTassy\Tycms\DB\FormatIn;
 use YTassy\Tycms\Session\RunSession;
 

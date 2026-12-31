@@ -10,8 +10,8 @@ use YTassy\Tycms\Application;
 use YTassy\Tycms\CoreExts\Core\Controllers\PageController;
 use YTassy\Tycms\DB\Database;
 use YTassy\Tycms\Routing\Route;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\Permissions;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageRenderMode;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\Permissions;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\PageRenderMode;
 use YTassy\Tycms\CoreExts\Core\Helper\Acl\AclHelper;
 use YTassy\Tycms\CoreExts\Core\Helper\Page\PageHelper;
 use YTassy\Tycms\CoreExts\Core\Helper\Page\Renderer\PageRenderer;
@@ -179,7 +179,7 @@ class PageStatusWorkflowStub extends WFPage
         string $type,
         Page $page,
         array $data = [],
-        ?\YTassy\Tycms\CoreExts\Core\Event\EventAudience $audience = null,
+        ?\YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Event\EventAudience $audience = null,
     ): void {
     }
 }

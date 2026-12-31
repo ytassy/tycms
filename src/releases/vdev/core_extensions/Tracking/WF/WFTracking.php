@@ -5,11 +5,10 @@ declare(strict_types=1);
 namespace YTassy\Tycms\CoreExts\Tracking\WF;
 
 use Throwable;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Traits\TraitCoreSharedHelpers;
 use YTassy\Tycms\CoreExts\Tracking\Traits\TraitTrackingHelpers;
 use YTassy\Tycms\Exceptions\AccessDeniedException;
 use YTassy\Tycms\Response\ExceptionResponse;
-use YTassy\Tycms\WF\BaseWF;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\BaseWF;
 
 /**
  * Workflow d'administration du suivi.
@@ -20,7 +19,6 @@ use YTassy\Tycms\WF\BaseWF;
  */
 final class WFTracking extends BaseWF
 {
-    use TraitCoreSharedHelpers;
     use TraitTrackingHelpers;
 
     /** @return array<string, mixed> */
@@ -47,7 +45,7 @@ final class WFTracking extends BaseWF
 
     private function assertRoot(): void
     {
-        if (!$this->coreAclHelper->isRoot()) {
+        if (!$this->coreServices->acl()->isRoot()) {
             throw new AccessDeniedException();
         }
     }

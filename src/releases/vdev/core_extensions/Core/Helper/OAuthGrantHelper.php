@@ -2,7 +2,7 @@
 
 namespace YTassy\Tycms\CoreExts\Core\Helper;
 
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\Helper\BaseHelper;
 
 /** SQL writes keep OAuth credentials separate from SSO identity links. */
 final class OAuthGrantHelper extends BaseHelper

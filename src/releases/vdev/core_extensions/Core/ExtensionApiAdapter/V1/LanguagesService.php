@@ -6,6 +6,9 @@ namespace YTassy\Tycms\CoreExts\Core\ExtensionApiAdapter\V1;
 
 use YTassy\Tycms\BaseApplicationItem;
 use YTassy\Tycms\CoreExts\Core\Helper\Language\PublicLocaleHelper;
+use YTassy\Tycms\CoreExts\Core\Helper\Language\LanguageTranslator;
+use YTassy\Tycms\CoreExts\Core\Helper\Language\LanguageProjectionHelper;
+use YTassy\Tycms\CoreExts\Core\Helper\Space\SpaceHelper;
 use YTassy\Tycms\CoreExts\Core\Helper\Space\SpaceLanguageHelper;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Languages\SpaceLanguage;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Services\Languages;
@@ -35,6 +38,26 @@ final class LanguagesService extends BaseApplicationItem implements Languages
     public function getDefaultLocale(int $spaceId): string
     {
         return $this->helper()->getDefaultLocale($spaceId);
+    }
+
+    public function translate(?string $code = null): string
+    {
+        if ($code === null || trim($code) === '') {
+            return '';
+        }
+
+        $spaceId = (int) $this->getSharedExtensionsClass(SpaceHelper::class)
+            ->getCurrentSpace()->id;
+        $locale = $this->locale() ?? $this->getDefaultLocale($spaceId);
+
+        return $this->getSharedExtensionsClass(LanguageTranslator::class)
+            ->resolve($code, $locale, $spaceId);
+    }
+
+    public function projectText(mixed $value, string $locale, int $spaceId): string
+    {
+        return $this->getSharedExtensionsClass(LanguageProjectionHelper::class)
+            ->projectLocalizedTextValue($value, $locale, $spaceId);
     }
 
     private function helper(): SpaceLanguageHelper

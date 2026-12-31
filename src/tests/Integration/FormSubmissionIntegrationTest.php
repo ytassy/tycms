@@ -9,8 +9,8 @@ use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
 use YTassy\Tycms\Application;
 use YTassy\Tycms\CoreExts\Form\Helper\FormRateLimiter;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageRenderContext;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageRenderMode;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\PageRenderContext;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\PageRenderMode;
 use YTassy\Tycms\CoreExts\Core\Models\Page;
 use YTassy\Tycms\CoreExts\Form\Runtime\FormSubmissionToken;
 use YTassy\Tycms\CoreExts\Form\PageComponents\UserForm;
@@ -360,7 +360,8 @@ final class FormSubmissionIntegrationTest extends TestCase
         $page->space_id = 2;
 
         $context = new PageRenderContext(
-            page: $page,
+            pageId: (int) $page->id,
+            spaceId: (int) $page->space_id,
             locale: 'fr',
             mode: PageRenderMode::PUBLIC,
             renderChildren: static fn (): string => '',

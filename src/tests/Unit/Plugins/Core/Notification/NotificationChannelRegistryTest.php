@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace YTassy\Tycms\Tests\Unit\Plugins\Core\Notification;
 
 use PHPUnit\Framework\Attributes\Test;
-use YTassy\Tycms\CoreExts\Core\Notification\NotificationChannelDefinition;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Notification\NotificationChannelDefinition;
 use YTassy\Tycms\CoreExts\Core\Notification\NotificationChannelRegistry;
 use YTassy\Tycms\Exceptions\TechException;
 use YTassy\Tycms\Tests\Support\FrameworkTestCase;

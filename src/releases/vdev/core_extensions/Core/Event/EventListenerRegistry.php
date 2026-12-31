@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Core\Event;
 
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Event\EventListenerDefinition;
+
+use YTassy\Tycms\CoreExts\Core\Helper\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Event\EventListenerCatalog;
 use YTassy\Tycms\Exceptions\TechException;
 
 /**
@@ -14,7 +17,7 @@ use YTassy\Tycms\Exceptions\TechException;
  * croissante. À priorité égale, l'ordre d'enregistrement est conservé : la
  * déclaration reste lisible sans dépendre d'un tri instable.
  */
-final class EventListenerRegistry extends BaseHelper
+final class EventListenerRegistry extends BaseHelper implements EventListenerCatalog
 {
     /** @var array<string, EventListenerDefinition> */
     private array $definitions = [];

@@ -13,7 +13,7 @@ use YTassy\Tycms\CoreExts\Automation\ExtensionApiAdapter\V1\AutomationTriggerReg
 use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\IAutomationProvider;
 use YTassy\Tycms\CoreExts\Automation\Language\LanguageVersion;
 use YTassy\Tycms\CoreExts\Core\Event\EventDefinitionRegistry;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Event\IEventProvider;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Event\IEventProvider;
 use YTassy\Tycms\CoreExts\Form\Plugin;
 use YTassy\Tycms\Tests\Support\FrameworkTestCase;
 

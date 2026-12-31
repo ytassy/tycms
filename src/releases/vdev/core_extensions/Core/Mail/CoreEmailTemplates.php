@@ -2,8 +2,8 @@
 
 namespace YTassy\Tycms\CoreExts\Core\Mail;
 
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Mail\EmailTemplateDefinition;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Mail\EmailTemplateVariable;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Mail\EmailTemplateDefinition;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Mail\EmailTemplateVariable;
 
 /** Modèles métier livrés par Core ; leurs textes peuvent être surchargés par Space. */
 final class CoreEmailTemplates

@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace YTassy\Tycms\CoreExts\Core\WF;
 
 use DateTimeImmutable;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Job\JobType;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Job\JobType;
 use YTassy\Tycms\CoreExts\Core\JobQueue\JobPayload;
 use YTassy\Tycms\CoreExts\Core\JobQueue\JobWorker;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\Permissions;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\Permissions;
 use YTassy\Tycms\CoreExts\Core\Helper\TraitAllHelpers;
 use YTassy\Tycms\Exceptions\AccessDeniedException;
 use YTassy\Tycms\Response\ExceptionResponse;

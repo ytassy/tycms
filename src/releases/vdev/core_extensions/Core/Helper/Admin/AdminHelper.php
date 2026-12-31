@@ -9,8 +9,8 @@ use YTassy\Tycms\Lib\Forms\Form;
 use YTassy\Tycms\CoreExts\Core\Models\Config;
 use YTassy\Tycms\CoreExts\Core\Models\Menu;
 use YTassy\Tycms\CoreExts\Core\Models\Page;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\Permissions;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\Permissions;
+use YTassy\Tycms\CoreExts\Core\Helper\BaseHelper;
 use YTassy\Tycms\Tools\ArrayTools;
 
 class AdminHelper extends BaseHelper

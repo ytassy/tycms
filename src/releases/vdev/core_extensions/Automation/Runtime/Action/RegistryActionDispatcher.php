@@ -15,7 +15,7 @@ use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\SourceSpan;
 use YTassy\Tycms\CoreExts\Automation\Runtime\ExecutionException;
 use YTassy\Tycms\CoreExts\Automation\Runtime\RuntimeServices;
 use YTassy\Tycms\CoreExts\Automation\Runtime\ValueTools;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\BaseHelper;
 
 /** Répartiteur qui exécute les actions déclarées par les extensions. */
 final class RegistryActionDispatcher extends BaseHelper implements ActionDispatcher
@@ -72,13 +72,13 @@ final class RegistryActionDispatcher extends BaseHelper implements ActionDispatc
         // déclarée et même si le contexte ACL du run est déjà en mémoire.
         if ($isAccountPrincipal && (!is_int($principalId)
             || $principalId <= 0
-            || !$this->sessionManager->isUserActive($principalId))) {
+            || !$this->coreServices->users()->isActive($principalId))) {
             throw ValueTools::error(DiagnosticCode::ACCESS_DENIED, 'Compte d’exécution indisponible.', $span);
         }
 
         foreach ($definition->requiredPermissions as $permission) {
             if (!$isAccountPrincipal
-                || !$this->coreAclHelper->userHasGlobalPermission($principalId, $permission, $spaceId)) {
+                || !$this->coreServices->acl()->userHasPermission($principalId, $permission, $spaceId)) {
                 throw ValueTools::error(
                     DiagnosticCode::ACCESS_DENIED,
                     'Permission requise pour « ' . $identifier . ' » : ' . $permission . '.',

@@ -3,7 +3,7 @@
 namespace YTassy\Tycms\CoreExts\Core\Controllers;
 
 use RuntimeException;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseController;
+use YTassy\Tycms\CoreExts\Core\Controllers\CoreController;
 use YTassy\Tycms\Response\Response;
 use YTassy\Tycms\Routing\Annotation\Doc\Controller;
 use YTassy\Tycms\Routing\Annotation\Doc\ControllerMethod;
@@ -13,7 +13,7 @@ use YTassy\Tycms\Routing\Annotation\Doc\ControllerParam3;
 use YTassy\Tycms\Routing\Annotation\Doc\VarType;
 
 #[Controller(name: 'secure_video_', path: 'secure-video', isApi: false)]
-final class SecureVideoController extends BaseController
+final class SecureVideoController extends CoreController
 {
     #[ControllerMethod(name: 'stream', path: 'stream')]
     #[ControllerParam1(name: 'spaceId', required: true, varType: VarType::INT)]

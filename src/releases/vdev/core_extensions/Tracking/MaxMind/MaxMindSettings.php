@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace YTassy\Tycms\CoreExts\Tracking\MaxMind;
 
 use RuntimeException;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\BaseHelper;
 use YTassy\Tycms\CoreExts\Tracking\Configuration;
 use YTassy\Tycms\CoreExts\Tracking\Traits\TraitTrackingHelpers;
 
@@ -70,7 +70,7 @@ final class MaxMindSettings extends BaseHelper
         }
 
         try {
-            return $this->coreCryptHelper->decrypt($stored, Configuration::MAXMIND_LICENSE_PURPOSE);
+            return $this->coreServices->crypt()->decrypt($stored, Configuration::MAXMIND_LICENSE_PURPOSE);
         } catch (\Throwable $exception) {
             throw new RuntimeException(
                 'La clé MaxMind enregistrée ne peut pas être déchiffrée. Enregistrez-la à nouveau.',

@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\DataViz;
 
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\BasePermissions;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\PermDef;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\RoleCrudManageable;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\RequiresPermissions;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\UiGroup;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\BasePermissions;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\PermDef;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\RoleCrudManageable;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\RequiresPermissions;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\UiGroup;
 
 /**
  * Permissions de Dataviz.

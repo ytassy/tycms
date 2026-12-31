@@ -6,7 +6,7 @@ namespace YTassy\Tycms\Tests\Unit\Plugins\Core\Event;
 
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use YTassy\Tycms\CoreExts\Core\Event\EventAudience;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Event\EventAudience;
 use YTassy\Tycms\CoreExts\Core\Helper\Acl\AclUserResolver;
 
 /**

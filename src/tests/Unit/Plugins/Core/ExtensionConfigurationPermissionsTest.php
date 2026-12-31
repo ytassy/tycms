@@ -14,7 +14,7 @@ use YTassy\Tycms\CoreExts\Core\Helper\Acl\AclHelper;
 use YTassy\Tycms\CoreExts\Core\Helper\Admin\ExtensionsHelper;
 use YTassy\Tycms\CoreExts\Core\Helper\Space\SpaceHelper;
 use YTassy\Tycms\CoreExts\Core\Models\Space;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\Permissions;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\Permissions;
 use YTassy\Tycms\CoreExts\Core\WF\Admin\WFExtensions;
 use YTassy\Tycms\CoreExts\Core\Plugin as AppPlugin;
 use YTassy\Tycms\CoreExts\Security\Plugin as SecurityPlugin;

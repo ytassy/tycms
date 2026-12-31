@@ -120,12 +120,12 @@ sa configuration et la limitation des demandes.
 
 ### Déclarer et envoyer un modèle depuis une extension
 
-Implémenter `Core\ExtensionApi\Mail\IEmailTemplateProvider` sur le point
+Implémenter `Core\ExtensionApi\V1\Mail\IEmailTemplateProvider` sur le point
 d'entrée de l'extension. Ce contrat optionnel est distinct de `IExtensionEvents`.
 
 ```php
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Mail\EmailTemplateDefinition;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Mail\EmailTemplateVariable;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Mail\EmailTemplateDefinition;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Mail\EmailTemplateVariable;
 
 public function emailTemplates(): array
 {

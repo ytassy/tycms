@@ -1,15 +1,15 @@
 # Chiffrement applicatif
 
 `Core\Helper\Crypt\CryptHelper` est le service partagé de chiffrement de Core.
-Une classe métier qui compose `TraitCoreSharedHelpers` ou `TraitAllHelpers`
-utilise `$this->coreCryptHelper`.
+Les extensions utilisent le service public `$this->coreServices->crypt()` ; le
+code Core interne passe par `Core\Helper\BaseHelper`.
 
 ```php
-$encrypted = $this->coreCryptHelper->encrypt('secret', 'mon-extension:jeton:v1');
-$plainText = $this->coreCryptHelper->decrypt($encrypted, 'mon-extension:jeton:v1');
+$encrypted = $this->coreServices->crypt()->encrypt('secret', 'mon-extension:jeton:v1');
+$plainText = $this->coreServices->crypt()->decrypt($encrypted, 'mon-extension:jeton:v1');
 
 // Clé fournie explicitement pour un besoin indépendant de Configuration.secret.
-$encrypted = $this->coreCryptHelper->encrypt('secret', 'mon-extension:jeton:v1', password: $key);
+$encrypted = $this->coreServices->crypt()->encrypt('secret', 'mon-extension:jeton:v1', password: $key);
 ```
 
 Le deuxième argument est un usage stable et distinct pour chaque type de donnée.

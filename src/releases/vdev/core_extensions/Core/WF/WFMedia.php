@@ -7,7 +7,7 @@ use YTassy\Tycms\Logging\LogEventException;
 use YTassy\Tycms\CoreExts\Core\Helper\Page\PageFileList;
 use YTassy\Tycms\CoreExts\Core\Helper\TraitAllHelpers;
 use YTassy\Tycms\CoreExts\Core\Models\Space;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\Permissions;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\Permissions;
 use YTassy\Tycms\Request\WebRequest;
 use YTassy\Tycms\Response\ExceptionResponse;
 use YTassy\Tycms\Tools\CriticalSection;

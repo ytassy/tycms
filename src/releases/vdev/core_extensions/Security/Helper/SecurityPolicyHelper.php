@@ -2,8 +2,8 @@
 
 namespace YTassy\Tycms\CoreExts\Security\Helper;
 
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\Permissions;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\Permissions;
 use YTassy\Tycms\CoreExts\Core\Models\Config;
 use YTassy\Tycms\CoreExts\Security\SecurityPolicy;
 use YTassy\Tycms\CoreExts\Security\Configuration;
@@ -52,19 +52,14 @@ class SecurityPolicyHelper extends BaseHelper
         // Avant résolution d’une route, aucune réponse HTML ne peut porter le formulaire SSO.
         if ($this->app->getRoute() === null) return [];
 
-        $space = $this->coreSpaceHelper->getCurrentSpace();
+        $space = $this->coreServices->spaces()->getCurrentSpace();
 
         if (!isset($this->formActions[$space->id])) {
             $origins = [];
-            foreach ($this->coreSsoProviderHelper->getLoginProviders($space) as $provider) {
-                $config = json_decode($provider->config, true);
-                if (!is_array($config)) continue;
-
-                // Google utilise l’URL fixe du client OAuth ; le pilote générique expose la sienne.
-                $endpoint = ($config['driver'] ?? null) === 'google'
-                    ? 'https://accounts.google.com/o/oauth2/v2/auth'
-                    : ($config['authorization_endpoint'] ?? null);
-                $origin = is_string($endpoint) ? SecurityPolicy::httpsOrigin($endpoint) : null;
+            foreach ($this->coreServices->sso()->getLoginProviders($space->id) as $provider) {
+                $origin = $provider->authorizationEndpoint === null
+                    ? null
+                    : SecurityPolicy::httpsOrigin($provider->authorizationEndpoint);
                 if ($origin !== null) $origins[$origin] = $origin;
             }
             $this->formActions[$space->id] = array_values($origins);
@@ -97,7 +92,7 @@ class SecurityPolicyHelper extends BaseHelper
         if ($administration) {
             // Un srcdoc hérite aussi de la CSP du parent : permettre les ressources des pages accessibles.
             // Chaque aperçu reçoit ensuite la politique précise du Space réel de la page.
-            foreach ($this->coreAclHelper->getSpacesHavingGlobalPermission([Permissions::PAGE_READ, Permissions::PAGE_CRUD]) as $id) {
+            foreach ($this->coreServices->acl()->getSpacesHavingGlobalPermission([Permissions::PAGE_READ, Permissions::PAGE_CRUD]) as $id) {
                 foreach ($this->forSpace($id)->previewSources() as $resource => $allowed) {
                     $sources[$resource] = array_values(array_unique([...$sources[$resource], ...$allowed]));
                 }

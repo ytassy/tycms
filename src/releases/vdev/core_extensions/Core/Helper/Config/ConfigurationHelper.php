@@ -3,8 +3,8 @@
 namespace YTassy\Tycms\CoreExts\Core\Helper\Config;
 
 use RuntimeException;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\Permissions;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\Permissions;
+use YTassy\Tycms\CoreExts\Core\Helper\BaseHelper;
 use YTassy\Tycms\CoreExts\Core\Helper\MfaTelegramSettingsHelper;
 use YTassy\Tycms\CoreExts\Core\Helper\Notification\NotificationSiteSettingsHelper;
 use YTassy\Tycms\CoreExts\Core\Helper\TraitCoreAdditionalHelpers;

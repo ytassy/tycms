@@ -2,8 +2,8 @@
 
 namespace YTassy\Tycms\CoreExts\Core\PageComponents;
 
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageNormalizationContext;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageRenderContext;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\PageNormalizationContext;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\PageRenderContext;
 use YTassy\Tycms\CoreExts\Core\Helper\Page\PageAccordion;
 use YTassy\Tycms\Tools\HtmlTools;
 
@@ -90,7 +90,7 @@ final class Accordion extends CorePageComponent
         $panels = array_filter($item->zones->panels, fn ($panel) => $context->isVisible($panel->props));
         if ($panels === []) return '';
 
-        $group = 'page-' . $context->page->id . '-accordion-' . $item->id;
+        $group = 'page-' . $context->pageId . '-accordion-' . $item->id;
         $html = '<div class="page-accordion page-accordion--' . HtmlTools::escape($item->props->mode ?? 'bootstrap')
             . ' page-accordion--arrow-' . HtmlTools::escape($item->props->arrow_position ?? 'right') . '">';
         foreach ($panels as $panel) {

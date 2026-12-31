@@ -2,12 +2,10 @@
 
 namespace YTassy\Tycms\CoreExts\MainTemplate\Helpers;
 
-use YTassy\Tycms\CoreExts\Core\Helper\TraitAllHelpers;
-use YTassy\Tycms\WF\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\BaseHelper;
 
 class CssHelper extends BaseHelper
 {
-    use TraitAllHelpers;
 
     private const BOX_SHADOWS = [
         'none' => [
@@ -38,16 +36,16 @@ class CssHelper extends BaseHelper
 
     public function getCss(): string
     {
-        $space = $this->coreSpaceHelper->getCurrentSpace();
-        $config = $this->coreTemplateHelper->getTemplateConf('tpl_main', $space->id);
+        $space = $this->coreServices->spaces()->getCurrentSpace();
+        $params = $this->coreServices->templates()->getParams('tpl_main', $space->id);
 
         // Les imports locaux doivent précéder toutes les règles CSS.
-        return $this->coreFontHelper->css([
-            $config->params->theme_font_family ?? 'arial',
-            $config->params->theme_heading_font_family ?? 'georgia',
-        ]) . "\n" . $this->renderThemeCss($config->params)
+        return $this->coreServices->fonts()->css([
+            $params->theme_font_family ?? 'arial',
+            $params->theme_heading_font_family ?? 'georgia',
+        ]) . "\n" . $this->renderThemeCss($params)
             . "\n\n"
-            . $this->getStringParam($config->params, 'theme_custom_compiled_css', '');
+            . $this->getStringParam($params, 'theme_custom_compiled_css', '');
     }
 
     public function renderThemeCss(object $params): string
@@ -90,8 +88,8 @@ class CssHelper extends BaseHelper
         $footerBackground = $this->getColorParam($params, 'theme_footer_bg', $surfaceBackground);
         $footerColor = $this->getColorParam($params, 'theme_footer_color', '#212529');
 
-        $bodyFontFamily = $this->coreFontHelper->stack($params->theme_font_family ?? 'arial');
-        $headingFontFamily = $this->coreFontHelper->stack($params->theme_heading_font_family ?? 'georgia', 'georgia');
+        $bodyFontFamily = $this->coreServices->fonts()->stack($params->theme_font_family ?? 'arial');
+        $headingFontFamily = $this->coreServices->fonts()->stack($params->theme_heading_font_family ?? 'georgia', 'georgia');
         $fontSize = $this->getNumberParam($params, 'theme_font_size', 16, 12, 24);
         $headerHeight = $this->getNumberParam($params, 'theme_header_height', 80, 40, 200);
         $logoHeight = $this->getNumberParam($params, 'theme_logo_height', 40, 20, 200);

@@ -20,4 +20,18 @@ interface CoreServices
     public function shortcodes(): Shortcodes;
 
     public function extensionConfig(): ExtensionConfig;
+
+    public function pages(): Pages;
+
+    public function templates(): Templates;
+
+    public function crypt(): Crypt;
+
+    public function events(): Events;
+
+    public function fonts(): Fonts;
+
+    public function frontend(): Frontend;
+
+    public function sso(): Sso;
 }

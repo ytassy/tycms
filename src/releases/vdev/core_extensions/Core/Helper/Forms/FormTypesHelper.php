@@ -7,7 +7,7 @@ use YTassy\Tycms\Lib\Forms\FormFieldType;
 use YTassy\Tycms\Lib\Forms\FormOptionContext;
 use YTassy\Tycms\Lib\Forms\CallbackFormOptionsProvider;
 use YTassy\Tycms\CoreExts\Core\Helper\TraitCoreAdditionalHelpers;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\Helper\BaseHelper;
 use YTassy\Tycms\Tools\ArrayTools;
 
 class FormTypesHelper extends BaseHelper

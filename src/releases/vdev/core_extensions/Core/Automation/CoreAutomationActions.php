@@ -60,7 +60,7 @@ use YTassy\Tycms\CoreExts\Core\Automation\Actions\SendTelegramAction;
 use YTassy\Tycms\CoreExts\Core\Automation\Actions\SessionReadAction;
 use YTassy\Tycms\CoreExts\Core\Automation\Actions\SessionRemoveAction;
 use YTassy\Tycms\CoreExts\Core\Automation\Actions\SessionWriteAction;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\Permissions as CorePermissions;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\Permissions as CorePermissions;
 
 /** Actions Core exposées au langage de scénarios. */
 final class CoreAutomationActions

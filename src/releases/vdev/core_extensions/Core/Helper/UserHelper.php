@@ -4,7 +4,7 @@ namespace YTassy\Tycms\CoreExts\Core\Helper;
 
 use YTassy\Tycms\Exceptions\TechException;
 use YTassy\Tycms\CoreExts\Core\Models\User;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\Helper\BaseHelper;
 
 class UserHelper extends BaseHelper
 {
@@ -52,10 +52,10 @@ class UserHelper extends BaseHelper
             "SELECT * FROM users WHERE id = %", [ $id ]);
 
         if ($returnNull == false && $user == null) throw new TechException('User not found');
-        
+
         return $user;
     }
 
-    
+
 
 }

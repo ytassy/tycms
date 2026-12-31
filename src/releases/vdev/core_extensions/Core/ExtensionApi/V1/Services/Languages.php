@@ -20,4 +20,10 @@ interface Languages
     public function getDefaultForSpace(int $spaceId): SpaceLanguage;
 
     public function getDefaultLocale(int $spaceId): string;
+
+    /** Traduit une clé dans la langue publique du Space courant. */
+    public function translate(?string $code = null): string;
+
+    /** Projette une valeur localisée dans la langue demandée. */
+    public function projectText(mixed $value, string $locale, int $spaceId): string;
 }

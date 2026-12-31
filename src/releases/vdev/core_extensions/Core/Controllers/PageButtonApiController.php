@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Core\Controllers;
 
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseController;
+use YTassy\Tycms\CoreExts\Core\Controllers\CoreController;
 use YTassy\Tycms\CoreExts\Core\WF\TraitWF;
 use YTassy\Tycms\Request\RequestMethod;
 use YTassy\Tycms\Response\ApiResponse;
@@ -23,7 +23,7 @@ use YTassy\Tycms\Routing\Annotation\Doc\VarType;
  * est vérifié par le runner dans l'en-tête, puis réutilisé pour le HMAC.
  */
 #[Controller(name: 'page_button', isApi: true, path: 'page/button')]
-final class PageButtonApiController extends BaseController
+final class PageButtonApiController extends CoreController
 {
     use TraitWF;
 

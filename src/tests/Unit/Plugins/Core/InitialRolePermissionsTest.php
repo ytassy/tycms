@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\Tests\Unit\Plugins\Core;
 
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\PermissionRequirements;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\Permissions;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\Roles;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\PermissionRequirements;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\Permissions;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\Roles;
 use YTassy\Tycms\CoreExts\Core\Helper\Acl\InitialRolePermissions;
 use YTassy\Tycms\Tests\Support\FrameworkTestCase;
 

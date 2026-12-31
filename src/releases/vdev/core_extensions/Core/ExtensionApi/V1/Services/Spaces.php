@@ -27,6 +27,8 @@ interface Spaces
     /** @return array<int, Space> */
     public function getAllSpacesByIds(): array;
 
+    public function getMediasDir(int $spaceId): ?string;
+
     /** @return list<int> */
     public function getAllSpaceIds(): array;
 }

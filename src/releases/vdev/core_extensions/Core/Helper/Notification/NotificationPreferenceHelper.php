@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace YTassy\Tycms\CoreExts\Core\Helper\Notification;
 
 use Throwable;
-use YTassy\Tycms\CoreExts\Core\Event\EventDefinition;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Event\EventDefinition;
 use YTassy\Tycms\CoreExts\Core\Event\EventDefinitionRegistry;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\Helper\BaseHelper;
 use YTassy\Tycms\CoreExts\Core\Notification\CoreNotificationChannels;
-use YTassy\Tycms\CoreExts\Core\Notification\NotificationChannelDefinition;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Notification\NotificationChannelDefinition;
 use YTassy\Tycms\DB\FormatIn;
 use YTassy\Tycms\Response\ExceptionResponse;
 

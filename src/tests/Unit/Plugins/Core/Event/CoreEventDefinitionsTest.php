@@ -7,8 +7,8 @@ namespace YTassy\Tycms\Tests\Unit\Plugins\Core\Event;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use YTassy\Tycms\CoreExts\Core\Event\CoreEventDefinitions;
-use YTassy\Tycms\CoreExts\Core\Event\Event;
-use YTassy\Tycms\CoreExts\Core\Event\EventDefinition;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Event\Event;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Event\EventDefinition;
 
 final class CoreEventDefinitionsTest extends TestCase
 {

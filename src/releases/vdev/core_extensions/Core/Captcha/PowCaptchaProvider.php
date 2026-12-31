@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Core\Captcha;
 
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Captcha\CaptchaChallenge;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Captcha\CaptchaException;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Captcha\CaptchaVerificationResult;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Captcha\ICaptchaProvider;
+use YTassy\Tycms\CoreExts\Core\Helper\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Captcha\CaptchaChallenge;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Captcha\CaptchaException;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Captcha\CaptchaVerificationResult;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Captcha\ICaptchaProvider;
 use YTassy\Tycms\CoreExts\Core\Helper\TraitCoreAdditionalHelpers;
 
 /**

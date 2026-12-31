@@ -4,8 +4,7 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Form\WF;
 
-use YTassy\Tycms\CoreExts\Core\Event\EventAudience;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Traits\TraitCoreSharedHelpers;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Event\EventAudience;
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Question\FormRendererMode;
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Runtime\FormRuntimeContext;
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Runtime\FormRuntimeException;
@@ -17,7 +16,7 @@ use YTassy\Tycms\CoreExts\Form\Plugin;
 use YTassy\Tycms\CoreExts\Form\Traits\TraitFormHelpers;
 use YTassy\Tycms\Lib\HtmlSanitizer\HtmlSanitizer;
 use YTassy\Tycms\Response\ExceptionResponse;
-use YTassy\Tycms\WF\BaseWF;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\BaseWF;
 
 /**
  * Administration des réponses.
@@ -27,7 +26,6 @@ use YTassy\Tycms\WF\BaseWF;
  */
 final class WFFormResponse extends BaseWF
 {
-    use TraitCoreSharedHelpers;
     use TraitFormHelpers;
 
     private const MAX_PER_PAGE = 100;
@@ -145,8 +143,8 @@ final class WFFormResponse extends BaseWF
         $projected = $plugin->getContentProjector()->project(
             $content,
             $locale,
-            fn (mixed $value, string $target): string => $this->coreLanguageProjectionHelper
-                ->projectLocalizedTextValue(is_array($value) ? (object) $value : $value, $target, $definition->space_id),
+            fn (mixed $value, string $target): string => $this->coreServices->languages()
+                ->projectText(is_array($value) ? (object) $value : $value, $target, $definition->space_id),
         );
 
         $rawAnswers = $this->decodeAnswers($response->answers);
@@ -286,7 +284,7 @@ final class WFFormResponse extends BaseWF
         $actorId = $this->session->getUserId();
         $plugin->getResponseService()->updateAnswers($response->id, $result->answers(), $actorId);
 
-        $this->coreEventEmitter->emit(
+        $this->coreServices->events()->emit(
             type: 'form.response.updated',
             spaceId: $response->space_id,
             data: [
@@ -326,7 +324,7 @@ final class WFFormResponse extends BaseWF
         $this->formResponseHelper->delete($response->id);
 
         if ($definition !== null) {
-            $this->coreEventEmitter->emit(
+            $this->coreServices->events()->emit(
                 type: 'form.response.deleted',
                 spaceId: $response->space_id,
                 data: [
@@ -526,7 +524,7 @@ final class WFFormResponse extends BaseWF
             return 'Anonyme';
         }
 
-        $user = $this->coreUserHelper->getUser($userId);
+        $user = $this->coreServices->users()->getUser($userId);
         $name = trim(($user->first_name ?? '') . ' ' . ($user->last_name ?? ''));
 
         return $name !== '' ? $name : 'Compte #' . $userId;
@@ -600,12 +598,12 @@ final class WFFormResponse extends BaseWF
 
     private function can(string $permission, int $spaceId): bool
     {
-        return $this->coreAclHelper->hasGlobalPermission($permission, $spaceId);
+        return $this->coreServices->acl()->hasGlobalPermission($permission, $spaceId);
     }
 
     private function defaultLocale(int $spaceId): string
     {
-        $locale = $this->coreSpaceLanguageHelper->getDefaultLocale($spaceId);
+        $locale = $this->coreServices->languages()->getDefaultLocale($spaceId);
 
         return $locale !== '' ? $locale : 'fr';
     }

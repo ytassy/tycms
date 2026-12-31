@@ -19,7 +19,7 @@ use YTassy\Tycms\CoreExts\Automation\Plugin;
 use YTassy\Tycms\CoreExts\Automation\Runtime\Action\RegistryActionDispatcher;
 use YTassy\Tycms\CoreExts\Automation\Runtime\Builtin\BuiltinFunctionRegistry;
 use YTassy\Tycms\CoreExts\Automation\Traits\TraitAutomationHelpers;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\BaseHelper;
 use YTassy\Tycms\Session\RunSession;
 
 /** Orchestration synchrone d'un run publié. */
@@ -506,7 +506,7 @@ final class AutomationRunExecutor extends BaseHelper
     private function executionApplication(int $userId, int $spaceId, bool $asAuthor): ?Application
     {
         // Vérifier le compte avant de créer un run ou d'ouvrir son contexte.
-        if ($userId <= 0 || !$this->sessionManager->isUserActive($userId)) {
+        if ($userId <= 0 || !$this->coreServices->users()->isActive($userId)) {
             return null;
         }
 
@@ -619,29 +619,16 @@ final class AutomationRunExecutor extends BaseHelper
     /** @return array<string, mixed> */
     private function loadSpace(int $spaceId): array
     {
-        $space = $this->coreSpaceHelper->getSpace($spaceId);
+        $space = $this->coreServices->spaces()->getSpace($spaceId);
 
         if ($space === null) {
             throw new \RuntimeException('Space introuvable.');
         }
 
-        $params = $space->params;
-
-        if (is_string($params)) {
-            $decoded = json_decode($params, true);
-            $params = is_array($decoded) ? $decoded : [];
-        }
-
-        if (!is_array($params)) {
-            $params = [];
-        }
-
         return [
             'id' => $spaceId,
             'name' => (string) $space->title,
-            'timezone' => is_string($params['timezone'] ?? null)
-                ? $params['timezone']
-                : date_default_timezone_get(),
+            'timezone' => $space->timezone ?? date_default_timezone_get(),
         ];
     }
 

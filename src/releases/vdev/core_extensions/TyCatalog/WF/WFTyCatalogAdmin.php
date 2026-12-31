@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\TyCatalog\WF;
 
-use YTassy\Tycms\CoreExts\Core\Helper\TraitAllHelpers;
 use YTassy\Tycms\CoreExts\TyCatalog\Models\Catalog;
 use YTassy\Tycms\CoreExts\TyCatalog\Models\CatalogLink;
 use YTassy\Tycms\CoreExts\TyCatalog\Models\CatalogToken;
@@ -12,7 +11,7 @@ use YTassy\Tycms\CoreExts\TyCatalog\Permissions;
 use YTassy\Tycms\CoreExts\TyCatalog\Traits\TraitTyCatalogHelpers;
 use YTassy\Tycms\Exceptions\AccessDeniedException;
 use YTassy\Tycms\Response\ExceptionResponse;
-use YTassy\Tycms\WF\BaseWF;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\BaseWF;
 
 /**
  * Administration des catalogues hébergés.
@@ -25,7 +24,6 @@ use YTassy\Tycms\WF\BaseWF;
  */
 final class WFTyCatalogAdmin extends BaseWF
 {
-    use TraitAllHelpers;
     use TraitTyCatalogHelpers;
 
     private const MAX_LINKS = 50;
@@ -33,11 +31,11 @@ final class WFTyCatalogAdmin extends BaseWF
     /** @return array<string, mixed> */
     public function getOverview(): array
     {
-        $space = $this->coreSpaceHelper->getCurrentSpace();
+        $space = $this->coreServices->spaces()->getCurrentSpace();
         $spaceId = (int) $space->id;
-        $isRoot = $this->coreAclHelper->isRoot();
+        $isRoot = $this->coreServices->acl()->isRoot();
 
-        if (!$isRoot && !$this->coreAclHelper->hasGlobalPermission(Permissions::VIEW, $spaceId)) {
+        if (!$isRoot && !$this->coreServices->acl()->hasGlobalPermission(Permissions::VIEW, $spaceId)) {
             throw new AccessDeniedException();
         }
 
@@ -47,7 +45,7 @@ final class WFTyCatalogAdmin extends BaseWF
             ? $this->tyCatalogAdminHelper->linksForAll()
             : $this->tyCatalogAdminHelper->linksForSpace($spaceId);
         $spaceTitles = [];
-        foreach ($this->coreSpaceHelper->getAllSpacesByIds() as $knownSpace) {
+        foreach ($this->coreServices->spaces()->getAllSpacesByIds() as $knownSpace) {
             $spaceTitles[$knownSpace->id] = $knownSpace->title;
         }
 
@@ -65,13 +63,13 @@ final class WFTyCatalogAdmin extends BaseWF
 
         // La racine privée et les clés de confiance restent sous contrôle ROOT.
         $canManageKeys = $isRoot
-            || $this->coreAclHelper->hasGlobalPermission(Permissions::ADMIN, $spaceId);
+            || $this->coreServices->acl()->hasGlobalPermission(Permissions::ADMIN, $spaceId);
         $canEdit = $isRoot
-            || $this->coreAclHelper->hasGlobalPermission(Permissions::EDIT, $spaceId);
+            || $this->coreServices->acl()->hasGlobalPermission(Permissions::EDIT, $spaceId);
 
         $spaces = [];
         if ($isRoot) {
-            foreach ($this->coreSpaceHelper->getAllSpacesByIds() as $knownSpace) {
+            foreach ($this->coreServices->spaces()->getAllSpacesByIds() as $knownSpace) {
                 $spaces[] = ['id' => $knownSpace->id, 'title' => $knownSpace->title];
             }
             usort($spaces, static fn (array $first, array $second): int => strcasecmp($first['title'], $second['title']));
@@ -99,9 +97,9 @@ final class WFTyCatalogAdmin extends BaseWF
      */
     public function save(object $data): array
     {
-        $currentSpace = $this->coreSpaceHelper->getCurrentSpace();
+        $currentSpace = $this->coreServices->spaces()->getCurrentSpace();
         $currentSpaceId = (int) $currentSpace->id;
-        $isRoot = $this->coreAclHelper->isRoot();
+        $isRoot = $this->coreServices->acl()->isRoot();
 
         $catalogId = isset($data->id) ? (int) $data->id : null;
         $catalog = $catalogId !== null ? $this->tyCatalogAdminHelper->get($catalogId) : null;
@@ -114,7 +112,7 @@ final class WFTyCatalogAdmin extends BaseWF
         $sourceSpaceId = $catalog->space_id ?? $currentSpaceId;
         if (!$isRoot) {
             if ($sourceSpaceId !== $currentSpaceId
-                || !$this->coreAclHelper->hasGlobalPermission(Permissions::EDIT, $currentSpaceId)) {
+                || !$this->coreServices->acl()->hasGlobalPermission(Permissions::EDIT, $currentSpaceId)) {
                 throw new AccessDeniedException();
             }
         }
@@ -126,7 +124,7 @@ final class WFTyCatalogAdmin extends BaseWF
         }
 
         // Un changement d'Espace doit désigner un Espace existant.
-        $destination = $this->coreSpaceHelper->getSpacesByIds([$targetSpaceId])[$targetSpaceId] ?? null;
+        $destination = $this->coreServices->spaces()->getSpacesByIds([$targetSpaceId])[$targetSpaceId] ?? null;
         if ($targetSpaceId !== $sourceSpaceId && $destination === null) {
             ExceptionResponse::throwWarning('L’Espace de destination est introuvable.');
         }
@@ -279,9 +277,9 @@ final class WFTyCatalogAdmin extends BaseWF
 
     private function editableCatalog(int $catalogId): Catalog
     {
-        $spaceId = (int) $this->coreSpaceHelper->getCurrentSpace()->id;
-        $isRoot = $this->coreAclHelper->isRoot();
-        if (!$isRoot && !$this->coreAclHelper->hasGlobalPermission(Permissions::EDIT, $spaceId)) {
+        $spaceId = (int) $this->coreServices->spaces()->getCurrentSpace()->id;
+        $isRoot = $this->coreServices->acl()->isRoot();
+        if (!$isRoot && !$this->coreServices->acl()->hasGlobalPermission(Permissions::EDIT, $spaceId)) {
             throw new AccessDeniedException();
         }
 
@@ -296,9 +294,9 @@ final class WFTyCatalogAdmin extends BaseWF
     /** Création et révocation des jetons : configuration sensible, ADMIN sur l’Espace ou ROOT. */
     private function managedCatalog(int $catalogId): Catalog
     {
-        $spaceId = (int) $this->coreSpaceHelper->getCurrentSpace()->id;
-        $isRoot = $this->coreAclHelper->isRoot();
-        if (!$isRoot && !$this->coreAclHelper->hasGlobalPermission(Permissions::ADMIN, $spaceId)) {
+        $spaceId = (int) $this->coreServices->spaces()->getCurrentSpace()->id;
+        $isRoot = $this->coreServices->acl()->isRoot();
+        if (!$isRoot && !$this->coreServices->acl()->hasGlobalPermission(Permissions::ADMIN, $spaceId)) {
             throw new AccessDeniedException();
         }
 
@@ -479,8 +477,8 @@ final class WFTyCatalogAdmin extends BaseWF
     {
         // ROOT gère les clés de tous les Espaces ; les autres comptes gardent
         // le contrôle ADMIN sur l’Espace cible.
-        if (!$this->coreAclHelper->isRoot()
-            && !$this->coreAclHelper->hasGlobalPermission(Permissions::ADMIN, $spaceId)) {
+        if (!$this->coreServices->acl()->isRoot()
+            && !$this->coreServices->acl()->hasGlobalPermission(Permissions::ADMIN, $spaceId)) {
             return null;
         }
 

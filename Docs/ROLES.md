@@ -130,7 +130,7 @@ Une constante peut déclarer des prérequis dans son catalogue PHP :
 public const MENU_CRUD = 'plg_core__MENU_CRUD';
 ```
 
-Importer `RequiresPermissions` depuis `Core\ExtensionApi\Acl`. Tous les noms
+Importer `RequiresPermissions` depuis `Core\ExtensionApi\V1\Acl`. Tous les noms
 sont qualifiés par leur extension. Les prérequis sont cumulés et transitifs :
 le rôle doit contenir explicitement chaque permission requise. Aucun droit
 d’un autre rôle, de l’utilisateur qui édite ou d’un Space parent ne complète

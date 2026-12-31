@@ -27,7 +27,12 @@ abstract class FrameworkTestCase extends TestCase
         $configuration->session_handler = 'php';
         $configuration->fonts_root = sys_get_temp_dir() . '/tycms-unit-fonts-' . bin2hex(random_bytes(8));
 
-        return new Application($configuration);
+        $app = new Application($configuration);
+        // Core lie toujours la façade au démarrage ; les tests unitaires qui
+        // exercent du code d’extension doivent bénéficier du même contrat.
+        $app->bindExtensionService(CoreServices::class, CoreExtensionServices::class);
+
+        return $app;
     }
 
     /**

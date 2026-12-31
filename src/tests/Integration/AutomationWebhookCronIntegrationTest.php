@@ -12,7 +12,7 @@ use YTassy\Tycms\CoreExts\Automation\Runtime\Identity\SystemIdGenerator;
 use YTassy\Tycms\CoreExts\Automation\Webhook\WebhookConfig;
 use YTassy\Tycms\CoreExts\Automation\Webhook\WebhookReceiver;
 use YTassy\Tycms\CoreExts\Core\Cron\CronDispatcher;
-use YTassy\Tycms\CoreExts\Core\Cron\CronTick;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Cron\CronTick;
 use YTassy\Tycms\CoreExts\Core\Helper\Crypt\CryptHelper;
 use YTassy\Tycms\DB\Database;
 use YTassy\Tycms\Request\Request;

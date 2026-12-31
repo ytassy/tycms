@@ -12,7 +12,7 @@ use YTassy\Tycms\Application;
 use YTassy\Tycms\Session\Session;
 use YTassy\Tycms\Request\Request;
 use YTassy\Tycms\Tests\Support\PageFixtures;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\{PageRenderContext, PageRenderMode};
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\{PageRenderContext, PageRenderMode};
 use YTassy\Tycms\Response\ExceptionResponse;
 
 final class MyAccountTest extends TestCase
@@ -105,7 +105,7 @@ final class MyAccountTest extends TestCase
     {
         $component = new MyAccount(PageFixtures::application());
         $public = PageFixtures::renderContext();
-        $context = new PageRenderContext($public->page, 'fr', PageRenderMode::CANVAS,
+        $context = new PageRenderContext($public->pageId, $public->spaceId, 'fr', PageRenderMode::CANVAS,
             static fn (array $items): string => '', static fn (object $props): bool => true,
             static fn (object $props): string => '', static fn (mixed $value): string => (string) $value);
 

@@ -4,11 +4,10 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\Plugins\Lms\PageComponents;
 
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageComponent;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageEditContext;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageNormalizationContext;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageRenderContext;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Traits\TraitCoreServices;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\PageComponent;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\PageEditContext;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\PageNormalizationContext;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\PageRenderContext;
 use YTassy\Tycms\Lib\Forms\Form;
 use YTassy\Tycms\Plugins\Lms\Helpers\TraitLmsHelpers;
 use YTassy\Tycms\Tools\HtmlTools;
@@ -22,7 +21,6 @@ use YTassy\Tycms\Tools\HtmlTools;
  */
 class CourseList extends PageComponent
 {
-    use TraitCoreServices;
     use TraitLmsHelpers;
 
     private const DEFAULT_EMPTY_TEXT = 'Aucun cours trouvé.';

@@ -62,6 +62,11 @@ final class SpacesService extends BaseApplicationItem implements Spaces
         return $spaces;
     }
 
+    public function getMediasDir(int $spaceId): ?string
+    {
+        return $this->helper()->getSpace($spaceId)?->getMediasDir();
+    }
+
     public function getAllSpaceIds(): array
     {
         return $this->helper()->getAllSpaceIds();
@@ -75,13 +80,22 @@ final class SpacesService extends BaseApplicationItem implements Spaces
     private function toSpace(object $space): Space
     {
         $data = get_object_vars($space);
+        $params = $data['params'] ?? [];
+        if (is_string($params)) {
+            $decoded = json_decode($params, true);
+            $params = is_array($decoded) ? $decoded : [];
+        }
+        $timezone = $data['timezone'] ?? (is_array($params) ? ($params['timezone'] ?? null) : null);
+        if (!is_string($timezone) || !in_array($timezone, timezone_identifiers_list(), true)) {
+            $timezone = null;
+        }
 
         return new Space(
             (int) ($data['id'] ?? 0),
             (string) ($data['title'] ?? ''),
             isset($data['parent_id']) ? (int) $data['parent_id'] : null,
             isset($data['template']) ? (string) $data['template'] : null,
-            isset($data['timezone']) ? (string) $data['timezone'] : null,
+            $timezone,
         );
     }
 

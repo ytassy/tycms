@@ -6,8 +6,8 @@ namespace YTassy\Tycms\Tests\Integration;
 
 use PHPUnit\Framework\TestCase;
 use YTassy\Tycms\Application;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageRenderContext;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageRenderMode;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\PageRenderContext;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\PageRenderMode;
 use YTassy\Tycms\CoreExts\Core\Models\Page;
 use YTassy\Tycms\DB\Database;
 use YTassy\Tycms\Plugins\Lms\Helpers\LmsPublicHelper;
@@ -195,7 +195,8 @@ final class LmsPublicListIntegrationTest extends TestCase
         $page->space_id = $this->spaceId;
 
         return new PageRenderContext(
-            $page,
+            (int) $page->id,
+            (int) $page->space_id,
             'fr',
             PageRenderMode::PUBLIC,
             static fn (array $items): string => '',

@@ -8,7 +8,7 @@ use PHPUnit\Framework\TestCase;
 use YTassy\Tycms\BaseApplicationItem;
 use YTassy\Tycms\CoreExts\Core\Helper\Acl\AclHelper;
 use YTassy\Tycms\CoreExts\Core\Helper\Menu\MenuAdminHelper;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\Permissions;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\Permissions;
 use YTassy\Tycms\CoreExts\Core\Models\Menu;
 use YTassy\Tycms\CoreExts\Core\WF\WFMenu;
 use YTassy\Tycms\Response\ExceptionResponse;
@@ -83,7 +83,7 @@ class MenuDeleteWorkflowStub extends WFMenu
         string $type,
         Menu $menu,
         array $data = [],
-        ?\YTassy\Tycms\CoreExts\Core\Event\EventAudience $audience = null,
+        ?\YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Event\EventAudience $audience = null,
     ): void {
     }
 }

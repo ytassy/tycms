@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Core\Controllers\Admin;
 
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseController;
+use YTassy\Tycms\CoreExts\Core\Controllers\CoreController;
 use YTassy\Tycms\CoreExts\Core\WF\TraitWF;
 use YTassy\Tycms\Request\RequestMethod;
 use YTassy\Tycms\Response\ApiResponse;
@@ -17,7 +17,7 @@ use YTassy\Tycms\Routing\Annotation\Doc\ControllerParam4;
 use YTassy\Tycms\Routing\Annotation\Doc\VarType;
 
 #[Controller(name: 'administrator_api_service_accounts_', isApi: true, path: 'administrator/api/service-accounts')]
-class AdminServiceAccountController extends BaseController
+class AdminServiceAccountController extends CoreController
 {
     use TraitWF;
 

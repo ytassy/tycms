@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Core\WF;
 
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Security\SecurityCheckRegistry;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Traits\TraitCoreSharedHelpers;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Security\SecurityCheckRegistry;
+use YTassy\Tycms\CoreExts\Core\Helper\TraitCoreSharedHelpers;
 use YTassy\Tycms\Response\ExceptionResponse;
 use YTassy\Tycms\WF\BaseWF;
 

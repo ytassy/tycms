@@ -4,8 +4,7 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Form\WF;
 
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Traits\TraitCoreSharedHelpers;
-use YTassy\Tycms\CoreExts\Core\Event\EventAudience;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Event\EventAudience;
 use YTassy\Tycms\CoreExts\Form\Definition\FormVersionContentCanonicalizer;
 use YTassy\Tycms\CoreExts\Form\Definition\FormVersionContentDefaults;
 use YTassy\Tycms\CoreExts\Form\Definition\FormVersionContentValidator;
@@ -17,7 +16,7 @@ use YTassy\Tycms\CoreExts\Form\Permissions;
 use YTassy\Tycms\CoreExts\Form\Plugin;
 use YTassy\Tycms\CoreExts\Form\Traits\TraitFormHelpers;
 use YTassy\Tycms\Response\ExceptionResponse;
-use YTassy\Tycms\WF\BaseWF;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\BaseWF;
 
 /**
  * Cycle administratif d'un formulaire.
@@ -28,7 +27,6 @@ use YTassy\Tycms\WF\BaseWF;
  */
 final class WFFormDefinition extends BaseWF
 {
-    use TraitCoreSharedHelpers;
     use TraitFormHelpers;
 
     public const MAX_ADMIN_TITLE_LENGTH = 255;
@@ -40,10 +38,10 @@ final class WFFormDefinition extends BaseWF
      */
     public function getDirectory(): array
     {
-        $spaceIds = array_values(array_map(
+        $spaceIds = array_map(
             static fn (mixed $id): int => (int) $id,
-            $this->coreAclHelper->getSpacesHavingGlobalPermission(Permissions::VIEW),
-        ));
+            $this->coreServices->acl()->getSpacesHavingGlobalPermission(Permissions::VIEW),
+        );
 
         if ($spaceIds === []) {
             ExceptionResponse::throwDanger('Vous ne disposez pas des droits pour consulter les formulaires.');
@@ -52,7 +50,7 @@ final class WFFormDefinition extends BaseWF
         $spaces = [];
 
         foreach ($spaceIds as $spaceId) {
-            $space = $this->coreSpaceHelper->getSpace($spaceId);
+            $space = $this->coreServices->spaces()->getSpace($spaceId);
 
             if ($space === null) {
                 continue;
@@ -64,7 +62,7 @@ final class WFFormDefinition extends BaseWF
                 'can_create' => $this->can(Permissions::EDIT, $spaceId),
                 'languages' => array_map(
                     static fn ($language): string => (string) $language->locale,
-                    $this->coreSpaceLanguageHelper->listActiveForSpace($spaceId),
+                    $this->coreServices->languages()->listActiveForSpace($spaceId),
                 ),
                 'default_locale' => $this->defaultLocale($spaceId),
             ];
@@ -171,7 +169,7 @@ final class WFFormDefinition extends BaseWF
         $created = $this->formDefinitionHelper->findById($definitionId);
         $this->assertNotNull($created);
 
-        $this->coreEventEmitter->emit(
+        $this->coreServices->events()->emit(
             type: 'form.definition.created',
             spaceId: $spaceId,
             data: [
@@ -500,7 +498,7 @@ final class WFFormDefinition extends BaseWF
         $this->formVersionHelper->publish($draft->id, $userId);
         $this->formDefinitionHelper->setPointers($formId, $draft->id, null, $userId);
 
-        $this->coreEventEmitter->emit(
+        $this->coreServices->events()->emit(
             type: 'form.definition.published',
             spaceId: $definition->space_id,
             data: [
@@ -553,7 +551,7 @@ final class WFFormDefinition extends BaseWF
             $userId = $this->currentUserId();
             $this->formDefinitionHelper->archive($formId, $userId);
 
-            $this->coreEventEmitter->emit(
+            $this->coreServices->events()->emit(
                 type: 'form.definition.archived',
                 spaceId: $definition->space_id,
                 data: [
@@ -673,7 +671,7 @@ final class WFFormDefinition extends BaseWF
 
     private function assertAnySpace(string $permission): void
     {
-        if ($this->coreAclHelper->getSpacesHavingGlobalPermission($permission) === []) {
+        if ($this->coreServices->acl()->getSpacesHavingGlobalPermission($permission) === []) {
             ExceptionResponse::throwDanger('Vous ne disposez pas des droits pour consulter les formulaires.');
         }
     }
@@ -694,7 +692,7 @@ final class WFFormDefinition extends BaseWF
 
     private function can(string $permission, int $spaceId): bool
     {
-        return $this->coreAclHelper->hasGlobalPermission($permission, $spaceId);
+        return $this->coreServices->acl()->hasGlobalPermission($permission, $spaceId);
     }
 
     private function currentUserId(): int
@@ -710,7 +708,7 @@ final class WFFormDefinition extends BaseWF
 
     private function defaultLocale(int $spaceId): string
     {
-        $locale = $this->coreSpaceLanguageHelper->getDefaultLocale($spaceId);
+        $locale = $this->coreServices->languages()->getDefaultLocale($spaceId);
 
         return $locale !== '' ? $locale : 'fr';
     }

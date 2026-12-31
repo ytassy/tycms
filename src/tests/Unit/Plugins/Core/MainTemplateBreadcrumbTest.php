@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\Tests\Unit\Plugins\Core;
 
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Template\Breadcrumb;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Template\BreadcrumbItem;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Template\Breadcrumb;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Template\BreadcrumbItem;
 use YTassy\Tycms\CoreExts\MainTemplate\Template;
 use YTassy\Tycms\Tests\Support\FrameworkTestCase;
 

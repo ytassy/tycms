@@ -9,7 +9,7 @@ use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationScenarios;
 use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationTrigger;
 use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\Services\AutomationServices;
 use YTassy\Tycms\CoreExts\Core\Automation\CoreAutomationTriggers;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Traits\TraitCoreSharedHelpers;
+use YTassy\Tycms\CoreExts\Core\Helper\TraitCoreSharedHelpers;
 use YTassy\Tycms\CoreExts\Core\Helper\Page\PageDocument;
 use YTassy\Tycms\CoreExts\Core\Helper\TraitCoreAdditionalHelpers;
 use YTassy\Tycms\WF\BaseWF;

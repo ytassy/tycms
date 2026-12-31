@@ -6,8 +6,7 @@ namespace YTassy\Tycms\CoreExts\Tracking\Helper;
 
 use InvalidArgumentException;
 use RuntimeException;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
-use YTassy\Tycms\CoreExts\Core\Helper\TraitCoreAdditionalHelpers;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\BaseHelper;
 use YTassy\Tycms\CoreExts\Tracking\Configuration;
 use YTassy\Tycms\CoreExts\Tracking\Traits\TraitTrackingHelpers;
 
@@ -20,7 +19,6 @@ use YTassy\Tycms\CoreExts\Tracking\Traits\TraitTrackingHelpers;
  */
 final class TrackingConfigHelper extends BaseHelper
 {
-    use TraitCoreAdditionalHelpers;
     use TraitTrackingHelpers;
 
     /** @var array<int, array<string, mixed>> */
@@ -47,14 +45,7 @@ final class TrackingConfigHelper extends BaseHelper
      */
     public function rawParams(int $spaceId): array
     {
-        $configs = $this->coreExtensionsHelper->getExtensionsConfForSpaces([$spaceId]);
-        $config = $configs['plg_tracking'][$spaceId] ?? null;
-        $params = $config->params ?? [];
-
-        if (is_string($params)) {
-            $decoded = json_decode($params, true);
-            $params = is_array($decoded) ? $decoded : [];
-        }
+        $params = $this->coreServices->extensionConfig()->getParams('plg_tracking', $spaceId);
 
         $normalized = $this->normalizeJsonValue($params);
 
@@ -133,7 +124,7 @@ final class TrackingConfigHelper extends BaseHelper
             // d'administration peut renvoyer l'objet complet sans le corrompre.
             $configuration['maxmind_license_key'] = str_starts_with($submitted, 'tycmscrypt:v1:')
                 ? $submitted
-                : $this->coreCryptHelper->encrypt(
+                : $this->coreServices->crypt()->encrypt(
                     $submitted,
                     Configuration::MAXMIND_LICENSE_PURPOSE,
                 );
@@ -141,7 +132,7 @@ final class TrackingConfigHelper extends BaseHelper
             // Une ancienne valeur en clair est chiffrée au premier passage.
             $configuration['maxmind_license_key'] = str_starts_with($stored, 'tycmscrypt:v1:')
                 ? $stored
-                : $this->coreCryptHelper->encrypt($stored, Configuration::MAXMIND_LICENSE_PURPOSE);
+                : $this->coreServices->crypt()->encrypt($stored, Configuration::MAXMIND_LICENSE_PURPOSE);
         } else {
             $configuration['maxmind_license_key'] = '';
         }
@@ -173,7 +164,7 @@ final class TrackingConfigHelper extends BaseHelper
     /** Seul ROOT, sur le Space racine, gère la clé d'installation MaxMind. */
     public function canManageMaxMind(int $spaceId): bool
     {
-        return $spaceId === Configuration::ROOT_SPACE_ID && $this->coreAclHelper->isRoot();
+        return $spaceId === Configuration::ROOT_SPACE_ID && $this->coreServices->acl()->isRoot();
     }
 
     /** Oublier une configuration après un enregistrement dans la même requête. */

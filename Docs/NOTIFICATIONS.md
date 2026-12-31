@@ -27,19 +27,19 @@ Les chemins sont relatifs à
 
 | Élément | Emplacement | Rôle |
 | --- | --- | --- |
-| `Event` | `Event/Event.php` | Occurrence : type, Space, acteur, objet, données, audience, lien |
-| `EventActorType` | `Event/EventActorType.php` | `user`, `system`, `anonymous` |
-| `EventDefinition` | `Event/EventDefinition.php` | Catalogue et textes d’un type d’événement |
+| `Event` | `ExtensionApi/V1/Event/Event.php` | Occurrence : type, Space, acteur, objet, données, audience, lien |
+| `EventActorType` | `ExtensionApi/V1/Event/EventActorType.php` | `user`, `system`, `anonymous` |
+| `EventDefinition` | `ExtensionApi/V1/Event/EventDefinition.php` | Catalogue et textes d’un type d’événement |
 | `EventDefinitionRegistry` | `Event/EventDefinitionRegistry.php` | Enregistrement des définitions, refus des doublons |
-| `EventListenerDefinition` | `Event/EventListenerDefinition.php` | Écouteur : types, classe, priorité, criticité |
+| `EventListenerDefinition` | `ExtensionApi/V1/Event/EventListenerDefinition.php` | Écouteur : types, classe, priorité, criticité |
 | `EventListenerRegistry` | `Event/EventListenerRegistry.php` | Index des écouteurs par type, tri par priorité |
 | `EventDispatcher` | `Event/EventDispatcher.php` | Exécution synchrone, profondeur bornée |
 | `EventEmitter` | `Event/EventEmitter.php` | Point d’émission ; résout l’audience et applique le plafond |
-| `EventAudience` | `Event/EventAudience.php` | Spécification d’audience : permission, rôle, objet ou liste directe |
+| `EventAudience` | `ExtensionApi/V1/Event/EventAudience.php` | Spécification d’audience : permission, rôle, objet ou liste directe |
 | `CoreEventDefinitions` | `Event/CoreEventDefinitions.php` | Catalogue des types émis par le Core |
 | `EventJournalListener` | `Event/EventJournalListener.php` | Écrit la ligne `event_log`, affecte `Event::$logId` |
-| `IEventProvider` | `ExtensionApi/Event/IEventProvider.php` | Déclaration des types par une extension |
-| `IEventListenerProvider` | `ExtensionApi/Event/IEventListenerProvider.php` | Déclaration des écouteurs par une extension |
+| `IEventProvider` | `ExtensionApi/V1/Event/IEventProvider.php` | Déclaration des types par une extension |
+| `IEventListenerProvider` | `ExtensionApi/V1/Event/IEventListenerProvider.php` | Déclaration des écouteurs par une extension |
 | `IEventListener` | `ExtensionApi/Event/IEventListener.php` | Contrat d’un écouteur |
 | `EventLogHelper` | `Helper/Event/EventLogHelper.php` | Écriture, relecture et purge du journal par Space |
 | `AclUserResolver` | `Helper/Acl/AclUserResolver.php` | Résolution inverse d’audience, bornée par `limit` |
@@ -52,8 +52,8 @@ Les chemins sont relatifs à
 | `NtfyChannel`, `GenericWebhookChannel` | `Notification/Transport/` | ntfy et webhook générique, destination libre gardée |
 | `WebhookUrlGuard` | `Notification/Transport/WebhookUrlGuard.php` | HTTPS et adresse publique, résolution épinglée |
 | `WebhookTemplateRenderer` | `Notification/Transport/WebhookTemplateRenderer.php` | Rendu des placeholders `@@TEXT@@`, `@@TITLE@@`, `@@BODY@@`, `@@URL@@` |
-| `INotificationSender` | `ExtensionApi/Notification/INotificationSender.php` | Classe d’envoi d’un canal d’extension |
-| `NotificationChannelField` | `ExtensionApi/Notification/NotificationChannelField.php` | Champ déclaratif d’une connexion d’extension |
+| `INotificationSender` | `ExtensionApi/V1/Notification/INotificationSender.php` | Classe d’envoi d’un canal d’extension |
+| `NotificationChannelField` | `ExtensionApi/V1/Notification/NotificationChannelField.php` | Champ déclaratif d’une connexion d’extension |
 | `NotificationTextRenderer` | `Notification/NotificationTextRenderer.php` | Rend le titre commun et le corps self/others |
 | `NotificationHelper` | `Helper/Notification/NotificationHelper.php` | Boîte de réception : écriture, liste, compteurs, marquage |
 | `NotificationConnectionHelper` | `Helper/Notification/NotificationConnectionHelper.php` | Connexions personnelles, secrets chiffrés, diagnostic |
@@ -68,12 +68,14 @@ Les chemins sont relatifs à
 | `WFAdminJournal` | `WF/WFAdminJournal.php` | Contexte, listes et détail du journal par Space |
 | `AdminJournalController` | `Controllers/Admin/AdminJournalController.php` | API d’administration `administrator/api/journal` |
 | `NotificationPreferences` | `PageComponents/NotificationPreferences.php` | Composant d’éditeur de page |
-| `NotificationChannelDefinition` | `Notification/NotificationChannelDefinition.php` | Type de canal, longueur de message, permission |
+| `NotificationChannelDefinition` | `ExtensionApi/V1/Notification/NotificationChannelDefinition.php` | Type de canal, longueur de message, permission |
 | `NotificationChannelRegistry` | `Notification/NotificationChannelRegistry.php` | Catalogue des canaux |
-| `INotificationChannelProvider` | `ExtensionApi/Notification/INotificationChannelProvider.php` | Déclaration des canaux par une extension |
+| `INotificationChannelProvider` | `ExtensionApi/V1/Notification/INotificationChannelProvider.php` | Déclaration des canaux par une extension |
 | `NotificationChannelAccessHelper` | `Helper/Notification/NotificationChannelAccessHelper.php` | Vérifie qu’un compte peut utiliser un canal |
 
-Accès typés disponibles pour les workflows et écouteurs :
+Les extensions utilisent la façade (`$this->coreServices->events()->emit(...)`,
+`$this->coreServices->users()`, etc.) ; les accès typés internes suivants restent
+disponibles pour le code Core et ses workflows :
 `$this->coreEventEmitter`, `$this->coreEventLogHelper`,
 `$this->coreAclUserResolver`, `$this->coreNotificationHelper`,
 `$this->coreNotificationConnectionHelper`, `$this->coreNotificationPreferenceHelper`,
@@ -134,14 +136,13 @@ Une extension implémente `IEventProvider` et enregistre ses définitions pendan
 `onPrepareExtensions`.
 
 ```php
-use YTassy\Tycms\CoreExts\Core\Event\Event;
-use YTassy\Tycms\CoreExts\Core\Event\EventDefinition;
-use YTassy\Tycms\CoreExts\Core\Event\EventDefinitionRegistry;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Event\IEventProvider;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Event\EventDefinition;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Event\EventRegistry;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Event\IEventProvider;
 
 final class Plugin extends BasePlugin implements IEventProvider
 {
-    public function coreOnRegisterEventTypes(EventDefinitionRegistry $registry): void
+    public function coreOnRegisterEventTypes(EventRegistry $registry): void
     {
         $registry->register(new EventDefinition(
             id: 'core.user.role.assigned',
@@ -189,7 +190,7 @@ Un workflow appelle l’émetteur après ses écritures et **avant le commit**. 
 métier.
 
 ```php
-$this->coreEventEmitter->emit(
+$this->coreServices->events()->emit(
     type: 'core.user.role.assigned',
     spaceId: $spaceId,
     data: [
@@ -238,15 +239,15 @@ l’émission enfant est refusée et `EVENT_DEPTH_EXCEEDED` est journalisé.
 ## Écouter un événement
 
 ```php
-use YTassy\Tycms\CoreExts\Core\Event\Event;
-use YTassy\Tycms\CoreExts\Core\Event\EventListenerDefinition;
-use YTassy\Tycms\CoreExts\Core\Event\EventListenerRegistry;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Event\IEventListener;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Event\IEventListenerProvider;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Event\Event;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Event\EventListenerCatalog;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Event\EventListenerDefinition;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Event\IEventListener;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Event\IEventListenerProvider;
 
 final class Plugin extends BasePlugin implements IEventListenerProvider
 {
-    public function coreOnRegisterEventListeners(EventListenerRegistry $registry): void
+    public function coreOnRegisterEventListeners(EventListenerCatalog $registry): void
     {
         $registry->register(new EventListenerDefinition(
             id: 'catalog.listener.publish_mail',

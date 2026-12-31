@@ -3,7 +3,7 @@
 namespace YTassy\Tycms\CoreExts\Core\Helper\Language;
 
 use YTassy\Tycms\DB\FormatIn;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\Helper\BaseHelper;
 
 /** Projection explicite des clés ; les données ORM restent brutes. */
 final class LanguageTranslator extends BaseHelper

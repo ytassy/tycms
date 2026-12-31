@@ -5,11 +5,9 @@ declare(strict_types=1);
 namespace YTassy\Tycms\Tests\Unit\Plugins\Core;
 
 use PHPUnit\Framework\Attributes\DataProvider;
-use ReflectionProperty;
-use YTassy\Tycms\Application;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\Permissions;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\AnnotationsOrm\Acl;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseOrmObject;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\Permissions;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\AnnotationsOrm\Acl;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\BaseOrmObject;
 use YTassy\Tycms\CoreExts\Core\Helper\Acl\AclHelper;
 use YTassy\Tycms\CoreExts\Core\Models\User;
 use YTassy\Tycms\Tests\Support\FrameworkTestCase;
@@ -29,7 +27,7 @@ final class RootOrmSerializationTest extends FrameworkTestCase
         $acl = $this->createMock(AclHelper::class);
         $acl->expects(self::never())->method('hasGlobalRole');
         $acl->expects(self::atLeastOnce())->method('hasGlobalPermission')->with(Permissions::ROOT, 1)->willReturn($root);
-        new ReflectionProperty(Application::class, 'sharedExtensionsClasses')->setValue($app, [AclHelper::class => $acl]);
+        $this->installExtensionServices($app, [AclHelper::class => $acl]);
         $user = new User($app);
         $user->id = 12;
         $user->password = 'secret-hash';
@@ -49,7 +47,7 @@ final class RootOrmSerializationTest extends FrameworkTestCase
         $acl = $this->createStub(AclHelper::class);
         $acl->method('hasGlobalPermission')->willReturn(true);
         $acl->method('hasGlobalRole')->willReturn(false);
-        new ReflectionProperty(Application::class, 'sharedExtensionsClasses')->setValue($app, [AclHelper::class => $acl]);
+        $this->installExtensionServices($app, [AclHelper::class => $acl]);
 
         $data = (new OrmAclSample($app))->jsonSerialize();
         self::assertArrayHasKey('permissionOnly', $data);

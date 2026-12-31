@@ -17,7 +17,7 @@ use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\SourceSpan;
 use YTassy\Tycms\CoreExts\Automation\Runtime\Action\RegistryActionDispatcher;
 use YTassy\Tycms\CoreExts\Automation\Runtime\Builtin\BuiltinFunctionRegistry;
 use YTassy\Tycms\CoreExts\Automation\Runtime\ExecutionStatus;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\BaseHelper;
 use YTassy\Tycms\Session\RunSession;
 
 /**
@@ -255,29 +255,16 @@ final class McpCodeRunner extends BaseHelper
     /** @return array<string, mixed> */
     private function loadSpace(int $spaceId): array
     {
-        $space = $this->coreSpaceHelper->getSpace($spaceId);
+        $space = $this->coreServices->spaces()->getSpace($spaceId);
 
         if ($space === null) {
             throw new \RuntimeException('Space introuvable.');
         }
 
-        $params = $space->params;
-
-        if (is_string($params)) {
-            $decoded = json_decode($params, true);
-            $params = is_array($decoded) ? $decoded : [];
-        }
-
-        if (!is_array($params)) {
-            $params = [];
-        }
-
         return [
             'id' => $spaceId,
             'name' => (string) $space->title,
-            'timezone' => is_string($params['timezone'] ?? null)
-                ? $params['timezone']
-                : date_default_timezone_get(),
+            'timezone' => $space->timezone ?? date_default_timezone_get(),
         ];
     }
 

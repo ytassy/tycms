@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace YTassy\Tycms\Plugins\Lms\Views;
 
 use YTassy\Tycms\BaseApplicationItem;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseView;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\BaseView;
 
 /**
  * Page leçon publique.

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Core\Controllers;
 
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseController;
+use YTassy\Tycms\CoreExts\Core\Controllers\CoreController;
 use YTassy\Tycms\CoreExts\Core\JobQueue\JobWorker;
 use YTassy\Tycms\Request\RequestMethod;
 use YTassy\Tycms\Response\ApiResponse;
@@ -26,7 +26,7 @@ use YTassy\Tycms\Routing\Annotation\NoTransaction;
  * contrairement aux routes appelées par un CRON externe.
  */
 #[Controller(name: 'jobs_ping', isApi: true, path: 'api/jobs/ping', withoutCsrf: true)]
-final class JobPingController extends BaseController
+final class JobPingController extends CoreController
 {
     #[ControllerMethod(name: 'ping', path: '', methods: [RequestMethod::POST])]
     #[NoTransaction]

@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace YTassy\Tycms\Tests\Unit\Plugins\Core\Security;
 
 use PHPUnit\Framework\Attributes\Test;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Security\ISecurityCheck;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Security\SecurityCheckRegistry;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Security\SecurityFinding;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Security\ISecurityCheck;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Security\SecurityCheckRegistry;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Security\SecurityFinding;
 use YTassy\Tycms\Tests\Support\FrameworkTestCase;
 
 /**

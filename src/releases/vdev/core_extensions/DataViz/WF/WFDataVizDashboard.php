@@ -6,7 +6,6 @@ namespace YTassy\Tycms\CoreExts\DataViz\WF;
 
 use InvalidArgumentException;
 use Throwable;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Traits\TraitCoreSharedHelpers;
 use YTassy\Tycms\CoreExts\DataViz\Dashboard\Dashboard;
 use YTassy\Tycms\CoreExts\DataViz\Dashboard\DashboardConfig;
 use YTassy\Tycms\CoreExts\DataViz\Dataset\DatasetParameter;
@@ -14,7 +13,7 @@ use YTassy\Tycms\CoreExts\DataViz\Permissions;
 use YTassy\Tycms\CoreExts\DataViz\Traits\TraitDataVizHelpers;
 use YTassy\Tycms\Exceptions\AccessDeniedException;
 use YTassy\Tycms\Response\ExceptionResponse;
-use YTassy\Tycms\WF\BaseWF;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\BaseWF;
 
 /**
  * Édition et consultation des dashboards.
@@ -25,7 +24,6 @@ use YTassy\Tycms\WF\BaseWF;
  */
 final class WFDataVizDashboard extends BaseWF
 {
-    use TraitCoreSharedHelpers;
     use TraitDataVizHelpers;
 
     private const MAX_TITLE_LENGTH = 255;
@@ -42,10 +40,10 @@ final class WFDataVizDashboard extends BaseWF
             $this->datavizDashboardRepository->listForSpace($spaceId),
         );
 
-        $spaceIds = $this->coreSpaceHelper->getSpaceIdsWithParents($spaceId);
+        $spaceIds = $this->coreServices->spaces()->getSpaceIdsWithParents($spaceId);
         $roles = [];
 
-        foreach ($this->coreAclHelper->getAllRoles() as $role) {
+        foreach ($this->coreServices->acl()->getRoles() as $role) {
             if (!in_array((int) $role->space_id, $spaceIds, true)) {
                 continue;
             }
@@ -60,7 +58,7 @@ final class WFDataVizDashboard extends BaseWF
 
         return [
             'dashboards' => $dashboards,
-            'can_edit' => $this->coreAclHelper->hasGlobalPermission(Permissions::EDIT, $spaceId),
+            'can_edit' => $this->coreServices->acl()->hasGlobalPermission(Permissions::EDIT, $spaceId),
             'roles' => $roles,
         ];
     }
@@ -268,7 +266,7 @@ final class WFDataVizDashboard extends BaseWF
         // L’aperçu dans l’éditeur de page reste possible pour les comptes qui
         // éditent Dataviz, quel que soit le statut ou le rôle requis.
         if ($allowAdminPreview
-            && $this->coreAclHelper->hasGlobalPermission(Permissions::VIEW, $dashboard->spaceId)) {
+            && $this->coreServices->acl()->hasGlobalPermission(Permissions::VIEW, $dashboard->spaceId)) {
             return true;
         }
 
@@ -281,11 +279,11 @@ final class WFDataVizDashboard extends BaseWF
             return true;
         }
 
-        if ($this->coreAclHelper->isRoot()) {
+        if ($this->coreServices->acl()->isRoot()) {
             return true;
         }
 
-        return $this->coreAclHelper->hasGlobalRole($dashboard->requiredRoleId, $dashboard->spaceId);
+        return $this->coreServices->acl()->hasGlobalRole($dashboard->requiredRoleId, $dashboard->spaceId);
     }
 
     /**
@@ -335,19 +333,19 @@ final class WFDataVizDashboard extends BaseWF
 
     private function currentSpaceId(): int
     {
-        return (int) $this->coreSpaceHelper->getCurrentSpace()->id;
+        return (int) $this->coreServices->spaces()->getCurrentSpace()->id;
     }
 
     private function assertView(int $spaceId): void
     {
-        if (!$this->coreAclHelper->hasGlobalPermission(Permissions::VIEW, $spaceId)) {
+        if (!$this->coreServices->acl()->hasGlobalPermission(Permissions::VIEW, $spaceId)) {
             ExceptionResponse::throwDanger('Vous ne disposez pas des droits pour consulter Dataviz.');
         }
     }
 
     private function assertEdit(int $spaceId): void
     {
-        if (!$this->coreAclHelper->hasGlobalPermission(Permissions::EDIT, $spaceId)) {
+        if (!$this->coreServices->acl()->hasGlobalPermission(Permissions::EDIT, $spaceId)) {
             ExceptionResponse::throwDanger('Vous ne disposez pas des droits pour modifier un dashboard.');
         }
     }
@@ -436,8 +434,8 @@ final class WFDataVizDashboard extends BaseWF
             ExceptionResponse::throwWarning('Rôle requis invalide.');
         }
 
-        $spaceIds = $this->coreSpaceHelper->getSpaceIdsWithParents($spaceId);
-        $role = $this->coreAclHelper->getAllRoles()[$roleId] ?? null;
+        $spaceIds = $this->coreServices->spaces()->getSpaceIdsWithParents($spaceId);
+        $role = $this->coreServices->acl()->getRoles()[$roleId] ?? null;
 
         if ($role === null || !in_array((int) $role->space_id, $spaceIds, true)) {
             ExceptionResponse::throwWarning('Le rôle requis n’appartient pas à ce Space.');
@@ -630,16 +628,16 @@ final class WFDataVizDashboard extends BaseWF
             return;
         }
 
-        if ($this->coreAclHelper->isRoot()) {
+        if ($this->coreServices->acl()->isRoot()) {
             return;
         }
 
         // Les éditeurs peuvent prévisualiser un dashboard hors rôle.
-        if ($this->coreAclHelper->hasGlobalPermission(Permissions::EDIT, $spaceId)) {
+        if ($this->coreServices->acl()->hasGlobalPermission(Permissions::EDIT, $spaceId)) {
             return;
         }
 
-        if ($this->coreAclHelper->hasGlobalRole($dashboard->requiredRoleId, $spaceId)) {
+        if ($this->coreServices->acl()->hasGlobalRole($dashboard->requiredRoleId, $spaceId)) {
             return;
         }
 

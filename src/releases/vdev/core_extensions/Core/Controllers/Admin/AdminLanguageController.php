@@ -2,7 +2,7 @@
 
 namespace YTassy\Tycms\CoreExts\Core\Controllers\Admin;
 
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseController;
+use YTassy\Tycms\CoreExts\Core\Controllers\CoreController;
 use YTassy\Tycms\CoreExts\Core\WF\TraitWF;
 use YTassy\Tycms\Request\RequestMethod;
 use YTassy\Tycms\Response\ApiResponse;
@@ -14,7 +14,7 @@ use YTassy\Tycms\Routing\Annotation\Doc\VarType;
 
 /** Adapte les requêtes HTTP et délègue les droits et règles métier au workflow. */
 #[Controller(name: 'administrator_api_languages_', isApi: true, path: 'administrator/api/languages')]
-final class AdminLanguageController extends BaseController
+final class AdminLanguageController extends CoreController
 {
     use TraitWF;
 

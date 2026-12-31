@@ -6,10 +6,9 @@ namespace YTassy\Tycms\CoreExts\Automation\WF;
 
 use YTassy\Tycms\CoreExts\Automation\Mcp\McpProtocol;
 use YTassy\Tycms\CoreExts\Automation\Traits\TraitAutomationHelpers;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Traits\TraitCoreSharedHelpers;
 use YTassy\Tycms\Request\Request;
 use YTassy\Tycms\Response\Response;
-use YTassy\Tycms\WF\BaseWF;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\BaseWF;
 
 /**
  * Point d'entrée métier du serveur MCP.
@@ -20,7 +19,6 @@ use YTassy\Tycms\WF\BaseWF;
  */
 final class WFAutomationMcp extends BaseWF
 {
-    use TraitCoreSharedHelpers;
     use TraitAutomationHelpers;
 
     public function endpoint(Request $request): Response
@@ -85,7 +83,7 @@ final class WFAutomationMcp extends BaseWF
     private function isRootSession(): bool
     {
         try {
-            return $this->coreAclHelper->isRoot();
+            return $this->coreServices->acl()->isRoot();
         } catch (\Throwable) {
             // Aucune session utilisable : on passe au mode jeton, sans exposer
             // la cause au client.

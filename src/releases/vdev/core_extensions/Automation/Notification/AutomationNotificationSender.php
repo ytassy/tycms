@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Automation\Notification;
 
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\BaseHelper;
 use YTassy\Tycms\CoreExts\Core\Notification\Transport\DiscordChannel;
 use YTassy\Tycms\CoreExts\Core\Notification\Transport\NotificationChannel;
 use YTassy\Tycms\CoreExts\Core\Notification\Transport\NotificationException;
@@ -266,7 +266,7 @@ final class AutomationNotificationSender extends BaseHelper
         }
 
         try {
-            $json = $this->coreCryptHelper->decrypt($raw, NotificationSecrets::TARGETS_PURPOSE);
+            $json = $this->coreServices->crypt()->decrypt($raw, NotificationSecrets::TARGETS_PURPOSE);
         } catch (\Throwable $exception) {
             $this->logWarning(
                 'Les profils de notification sont illisibles.',
@@ -317,7 +317,7 @@ final class AutomationNotificationSender extends BaseHelper
         }
 
         try {
-            return $this->coreCryptHelper->decrypt($value, NotificationSecrets::PURPOSE);
+            return $this->coreServices->crypt()->decrypt($value, NotificationSecrets::PURPOSE);
         } catch (\Throwable) {
             $this->logWarning(
                 'Le secret de notification est illisible.',

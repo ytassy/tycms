@@ -6,8 +6,8 @@ use ReflectionProperty;
 use YTassy\Tycms\CoreExts\Core\Helper\Template\TemplateHelper;
 use YTassy\Tycms\Application;
 use YTassy\Tycms\CoreExts\Core\Models\Page;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageRenderContext;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageRenderMode;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\PageRenderContext;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\PageRenderMode;
 use YTassy\Tycms\CoreExts\Core\Plugin;
 use YTassy\Tycms\CoreExts\Core\Helper\Page\PageComponentRegistry;
 use YTassy\Tycms\CoreExts\Core\Helper\Page\PageDocument;
@@ -112,7 +112,7 @@ final class PageFixtures
         $page = new Page(self::application());
         $page->space_id = $spaceId;
         return new PageRenderContext(
-            $page, 'fr', PageRenderMode::PUBLIC,
+            (int) ($page->id ?? 0), $spaceId, 'fr', PageRenderMode::PUBLIC,
             static fn (array $items): string => '', static fn (object $props): bool => true,
             static fn (object $props): string => '', static fn (mixed $value): string => (string) $value,
         );

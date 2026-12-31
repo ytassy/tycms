@@ -36,19 +36,18 @@ use YTassy\Tycms\CoreExts\Automation\Runtime\Interpreter;
 use YTassy\Tycms\CoreExts\Automation\Runtime\ValueTools;
 use YTassy\Tycms\CoreExts\Automation\Maintenance\MaintenancePolicy;
 use YTassy\Tycms\CoreExts\Automation\Schedule\ScheduleCalculator;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Spaces\Space;
 use YTassy\Tycms\CoreExts\Automation\Schedule\ScheduleConfig;
 use YTassy\Tycms\CoreExts\Automation\Traits\TraitAutomationHelpers;
 use YTassy\Tycms\CoreExts\Automation\Webhook\WebhookAuthMode;
 use YTassy\Tycms\CoreExts\Automation\Webhook\WebhookConfig;
 use YTassy\Tycms\CoreExts\Automation\Webhook\WebhookReceiver;
 use YTassy\Tycms\CoreExts\Automation\Webhook\WebhookSecrets;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Traits\TraitCoreSharedHelpers;
 use YTassy\Tycms\Response\ExceptionResponse;
-use YTassy\Tycms\WF\BaseWF;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\BaseWF;
 
 final class WFAutomation extends BaseWF
 {
-    use TraitCoreSharedHelpers;
     use TraitAutomationHelpers;
 
     private const SCHEDULE_TRIGGER = 'automation.schedule.tick';
@@ -84,7 +83,7 @@ TXT;
 
         $spaceId = (int) $scenario->space_id;
 
-        if (!$this->coreAclHelper->hasGlobalPermission(Permissions::RUN, $spaceId)) {
+        if (!$this->coreServices->acl()->hasGlobalPermission(Permissions::RUN, $spaceId)) {
             ExceptionResponse::throwDanger('Vous ne pouvez pas exécuter ce scénario.');
         }
 
@@ -233,10 +232,10 @@ TXT;
     /** @return array<string, mixed> */
     public function getDirectory(): array
     {
-        $spaceIds = array_values(array_map(
+        $spaceIds = array_map(
             static fn (mixed $id): int => (int) $id,
-            $this->coreAclHelper->getSpacesHavingGlobalPermission(Permissions::VIEW),
-        ));
+            $this->coreServices->acl()->getSpacesHavingGlobalPermission(Permissions::VIEW),
+        );
 
         if ($spaceIds === []) {
             ExceptionResponse::throwDanger('Vous ne disposez pas des droits pour consulter les automatisations.');
@@ -245,7 +244,7 @@ TXT;
         $spaces = [];
 
         foreach ($spaceIds as $spaceId) {
-            $space = $this->coreSpaceHelper->getSpace($spaceId);
+            $space = $this->coreServices->spaces()->getSpace($spaceId);
 
             if ($space === null) {
                 continue;
@@ -254,7 +253,7 @@ TXT;
             $spaces[] = [
                 'id' => $spaceId,
                 'title' => (string) $space->title,
-                'timezone' => ScheduleCalculator::spaceTimezone($space->params ?? null),
+                'timezone' => $space->timezone ?? date_default_timezone_get(),
                 'can_create' => $this->can(Permissions::EDIT, $spaceId),
                 'can_publish' => $this->can(Permissions::PUBLISH, $spaceId),
                 'can_run' => $this->can(Permissions::RUN, $spaceId),
@@ -317,7 +316,7 @@ TXT;
             : ($published !== null
                 ? $this->languageVersionOfVersion($published)
                 : LanguageVersion::CURRENT);
-        $space = $this->coreSpaceHelper->getSpace($spaceId);
+        $space = $this->coreServices->spaces()->getSpace($spaceId);
         $presentedTrigger = $trigger !== null
             ? $this->presentTrigger($trigger, $scenario, $space)
             : null;
@@ -1029,7 +1028,7 @@ TXT;
     /** Référence Markdown téléchargeable du langage et des actions. */
     public function referenceDocument(int $languageVersion = LanguageVersion::CURRENT): string
     {
-        if ($this->coreAclHelper->getSpacesHavingGlobalPermission(Permissions::VIEW) === []) {
+        if ($this->coreServices->acl()->getSpacesHavingGlobalPermission(Permissions::VIEW) === []) {
             ExceptionResponse::throwDanger('Vous ne disposez pas des droits pour consulter la référence.');
         }
 
@@ -1296,7 +1295,7 @@ TXT;
             }
 
             foreach ($definition->requiredPermissions as $permission) {
-                if (!$this->coreAclHelper->userHasGlobalPermission($publisherId, $permission, $spaceId)) {
+                if (!$this->coreServices->acl()->userHasPermission($publisherId, $permission, $spaceId)) {
                     ExceptionResponse::throwDanger(
                         'Vous ne pouvez pas publier ce scénario : l’action « ' . $definition->label
                         . ' » exige la permission « ' . $permission . ' ».',
@@ -1306,7 +1305,7 @@ TXT;
         }
 
         if ($principalMode === AutomationPrincipalMode::AUTHOR
-            && !$this->coreAclHelper->hasGlobalPermission(Permissions::RUN_AS_AUTHOR, $spaceId)) {
+            && !$this->coreServices->acl()->hasGlobalPermission(Permissions::RUN_AS_AUTHOR, $spaceId)) {
             ExceptionResponse::throwDanger(
                 'La permission RUN_AS_AUTHOR est requise pour publier un scénario exécuté avec vos droits.',
             );
@@ -1538,9 +1537,9 @@ TXT;
         return array_replace($presented, ['config' => $config]);
     }
 
-    private function spaceTimezone(?object $space): string
+    private function spaceTimezone(?Space $space): string
     {
-        return ScheduleCalculator::spaceTimezone($space->params ?? null);
+        return $space->timezone ?? date_default_timezone_get();
     }
 
     /** @return array<string, mixed> */
@@ -1661,7 +1660,7 @@ TXT;
     /** @return array<string, mixed>|null */
     private function presentUser(int $userId): ?array
     {
-        $user = $this->coreUserHelper->getUser($userId, true);
+        $user = $this->coreServices->users()->getUser($userId, true);
 
         if ($user === null) {
             return null;
@@ -1782,7 +1781,7 @@ TXT;
 
     private function requireSpace(int $spaceId): object
     {
-        $space = $this->coreSpaceHelper->getSpace($spaceId);
+        $space = $this->coreServices->spaces()->getSpace($spaceId);
 
         if ($space === null) {
             ExceptionResponse::throwWarning('Espace introuvable.');
@@ -1804,7 +1803,7 @@ TXT;
 
     private function can(string $permission, int $spaceId): bool
     {
-        return $this->coreAclHelper->hasGlobalPermission($permission, $spaceId);
+        return $this->coreServices->acl()->hasGlobalPermission($permission, $spaceId);
     }
 
     /** Lecture du scénario et de son historique : VIEW, ou un droit d'édition. */

@@ -4,7 +4,7 @@ namespace YTassy\Tycms\Tests\Unit\Plugins\Core;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use YTassy\Tycms\CoreExts\Core\PageComponents\Iframe;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageEditContext;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\PageEditContext;
 use YTassy\Tycms\Response\ExceptionResponse;
 use YTassy\Tycms\CoreExts\Core\Helper\Page\PageComponentRegistry;
 use YTassy\Tycms\Tests\Support\FrameworkTestCase;

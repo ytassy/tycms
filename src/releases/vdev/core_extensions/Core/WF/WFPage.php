@@ -15,10 +15,10 @@ use YTassy\Tycms\CoreExts\Core\Helper\Page\PageTabs;
 use YTassy\Tycms\CoreExts\Core\Helper\Page\PageAccordion;
 use YTassy\Tycms\CoreExts\Core\Helper\Page\Renderer\PageRenderer;
 use YTassy\Tycms\CoreExts\Core\Helper\TraitAllHelpers;
-use YTassy\Tycms\CoreExts\Core\Event\EventActorType;
-use YTassy\Tycms\CoreExts\Core\Event\EventAudience;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Event\EventActorType;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Event\EventAudience;
 use YTassy\Tycms\CoreExts\Core\Models\Page;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\Permissions;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\Permissions;
 use YTassy\Tycms\Response\ExceptionResponse;
 use YTassy\Tycms\WF\BaseWF;
 
@@ -78,7 +78,7 @@ class WFPage extends BaseWF
             'raw_html' => $page->raw_html,
             'raw_scss' => $page->raw_scss,
             // Les pages des migrations historiques demandent encore une conversion de structure.
-            'data' => $page->type === 2 ? $this->corePageComponentRegistry->normalizeDocument($page->data, $page->space_id, \YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageDataMode::EDITOR) : null,
+            'data' => $page->type === 2 ? $this->corePageComponentRegistry->normalizeDocument($page->data, $page->space_id, \YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\PageDataMode::EDITOR) : null,
             'revision' => $this->revision($page),
             'roles' => array_values($this->coreSpaceHelper->getRolesForSpace($page->space_id)),
         ]];

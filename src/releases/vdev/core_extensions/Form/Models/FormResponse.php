@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Form\Models;
 
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseOrmObject;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\BaseOrmObject;
 use YTassy\Tycms\DB\ORM\Annotation\Field;
 use YTassy\Tycms\DB\ORM\Annotation\FieldType;
 use YTassy\Tycms\DB\ORM\Annotation\Hidden;

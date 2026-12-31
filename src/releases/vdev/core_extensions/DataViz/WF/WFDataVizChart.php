@@ -6,14 +6,13 @@ namespace YTassy\Tycms\CoreExts\DataViz\WF;
 
 use InvalidArgumentException;
 use Throwable;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Traits\TraitCoreSharedHelpers;
 use YTassy\Tycms\CoreExts\DataViz\Chart\Chart;
 use YTassy\Tycms\CoreExts\DataViz\Chart\ChartConfig;
 use YTassy\Tycms\CoreExts\DataViz\Permissions;
 use YTassy\Tycms\CoreExts\DataViz\Traits\TraitDataVizHelpers;
 use YTassy\Tycms\Exceptions\AccessDeniedException;
 use YTassy\Tycms\Response\ExceptionResponse;
-use YTassy\Tycms\WF\BaseWF;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\BaseWF;
 
 /**
  * Édition et aperçu des graphiques.
@@ -25,7 +24,6 @@ use YTassy\Tycms\WF\BaseWF;
  */
 final class WFDataVizChart extends BaseWF
 {
-    use TraitCoreSharedHelpers;
     use TraitDataVizHelpers;
 
     private const MAX_TITLE_LENGTH = 255;
@@ -45,7 +43,7 @@ final class WFDataVizChart extends BaseWF
 
         return [
             'charts' => $charts,
-            'can_edit' => $this->coreAclHelper->hasGlobalPermission(Permissions::EDIT, $spaceId),
+            'can_edit' => $this->coreServices->acl()->hasGlobalPermission(Permissions::EDIT, $spaceId),
         ];
     }
 
@@ -167,19 +165,19 @@ final class WFDataVizChart extends BaseWF
 
     private function currentSpaceId(): int
     {
-        return (int) $this->coreSpaceHelper->getCurrentSpace()->id;
+        return (int) $this->coreServices->spaces()->getCurrentSpace()->id;
     }
 
     private function assertView(int $spaceId): void
     {
-        if (!$this->coreAclHelper->hasGlobalPermission(Permissions::VIEW, $spaceId)) {
+        if (!$this->coreServices->acl()->hasGlobalPermission(Permissions::VIEW, $spaceId)) {
             ExceptionResponse::throwDanger('Vous ne disposez pas des droits pour consulter Dataviz.');
         }
     }
 
     private function assertEdit(int $spaceId): void
     {
-        if (!$this->coreAclHelper->hasGlobalPermission(Permissions::EDIT, $spaceId)) {
+        if (!$this->coreServices->acl()->hasGlobalPermission(Permissions::EDIT, $spaceId)) {
             ExceptionResponse::throwDanger('Vous ne disposez pas des droits pour modifier un graphique.');
         }
     }

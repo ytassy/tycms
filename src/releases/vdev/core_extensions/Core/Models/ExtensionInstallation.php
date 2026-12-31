@@ -7,7 +7,7 @@ namespace YTassy\Tycms\CoreExts\Core\Models;
 use YTassy\Tycms\DB\ORM\Annotation\Field;
 use YTassy\Tycms\DB\ORM\Annotation\FieldType;
 use YTassy\Tycms\DB\ORM\Annotation\Table;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseOrmObject;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\BaseOrmObject;
 
 /** Provenance persistante d'une extension installée depuis un catalogue. */
 #[Table('extension_installations', 'id')]

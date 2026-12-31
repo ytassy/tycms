@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace YTassy\Tycms\Tests\Unit\Plugins\DataViz;
 
 use PHPUnit\Framework\Attributes\Test;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\PermDef;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\PermDef;
 use YTassy\Tycms\CoreExts\DataViz\Permissions;
 use YTassy\Tycms\Tests\Support\FrameworkTestCase;
 

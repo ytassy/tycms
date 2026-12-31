@@ -4,7 +4,7 @@ namespace YTassy\Tycms\Tests\Unit\Plugins\Security;
 
 use ReflectionProperty;
 use YTassy\Tycms\Application;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseController;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\BaseController;
 use YTassy\Tycms\CoreExts\Core\Helper\Acl\AclHelper;
 use YTassy\Tycms\CoreExts\Core\Controllers\Admin\AdminExtensionsController;
 use YTassy\Tycms\CoreExts\Security\Configuration;

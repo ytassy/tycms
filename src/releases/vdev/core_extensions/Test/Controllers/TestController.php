@@ -4,7 +4,7 @@ namespace YTassy\Tycms\CoreExts\Test\Controllers;
 
 use YTassy\Tycms\CoreExts\Test\Views\Test;
 use YTassy\Tycms\CoreExts\Test\Views\FormDemo;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseController;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\BaseController;
 use YTassy\Tycms\Routing\Annotation\Doc\Controller;
 use YTassy\Tycms\Routing\Annotation\Doc\ControllerMethod;
 
@@ -31,7 +31,7 @@ class TestController extends BaseController
     {
         //dd($id, $id2, $id3, $request);
 
-        
+
 
         return $this->getViewResponse(new Test($this, $id) );
     }

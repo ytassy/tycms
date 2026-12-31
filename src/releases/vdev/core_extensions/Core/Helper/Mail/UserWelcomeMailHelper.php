@@ -4,7 +4,7 @@ namespace YTassy\Tycms\CoreExts\Core\Helper\Mail;
 
 use Throwable;
 use YTassy\Tycms\Logging\LogEventException;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\Helper\BaseHelper;
 use YTassy\Tycms\CoreExts\Core\Models\Space;
 
 /** Envoie les messages de bienvenue sans rendre l'inscription dépendante du SMTP. */

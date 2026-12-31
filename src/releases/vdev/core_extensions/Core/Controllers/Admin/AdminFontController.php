@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Core\Controllers\Admin;
 
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseController;
+use YTassy\Tycms\CoreExts\Core\Controllers\CoreController;
 use YTassy\Tycms\CoreExts\Core\WF\TraitWF;
 use YTassy\Tycms\Request\RequestMethod;
 use YTassy\Tycms\Response\ApiResponse;
@@ -16,7 +16,7 @@ use YTassy\Tycms\Routing\Annotation\Doc\VarType;
 use YTassy\Tycms\Routing\Annotation\NoTransaction;
 
 #[Controller(name: 'AdminFonts', isApi: true, path: '/administrator/api/fonts')]
-class AdminFontController extends BaseController
+class AdminFontController extends CoreController
 {
     use TraitWF;
 

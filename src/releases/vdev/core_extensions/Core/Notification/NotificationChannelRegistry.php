@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Core\Notification;
 
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Notification\NotificationChannelDefinition;
+
+use YTassy\Tycms\CoreExts\Core\Helper\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Notification\NotificationChannelCatalog;
 use YTassy\Tycms\Exceptions\TechException;
 
 /**
@@ -14,7 +17,7 @@ use YTassy\Tycms\Exceptions\TechException;
  * reste unique et résout le canal à l'exécution à partir de l'identifiant
  * stocké. Un identifiant dupliqué est refusé au démarrage.
  */
-final class NotificationChannelRegistry extends BaseHelper
+final class NotificationChannelRegistry extends BaseHelper implements NotificationChannelCatalog
 {
     /** @var array<string, NotificationChannelDefinition> */
     private array $channels = [];

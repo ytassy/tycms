@@ -5,7 +5,7 @@ namespace YTassy\Tycms\CoreExts\Core\Helper\Space;
 use YTassy\Tycms\Application;
 use YTassy\Tycms\BaseApplicationItem;
 use YTassy\Tycms\CoreExts\Core\Models\Space;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\Helper\BaseHelper;
 
 class SpaceAdminHelper extends BaseHelper
 {

@@ -3,7 +3,7 @@
 namespace YTassy\Tycms\CoreExts\Core\Views\Admin;
 
 use YTassy\Tycms\BaseApplicationItem;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\RiaView;
+use YTassy\Tycms\CoreExts\Core\Views\RiaView;
 
 class AdminView extends RiaView
 {

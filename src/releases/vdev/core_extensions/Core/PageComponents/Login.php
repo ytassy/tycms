@@ -2,7 +2,7 @@
 
 namespace YTassy\Tycms\CoreExts\Core\PageComponents;
 
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageEditContext;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\PageEditContext;
 use YTassy\Tycms\Lib\Forms\Form;
 
 final class Login extends AuthenticationComponent

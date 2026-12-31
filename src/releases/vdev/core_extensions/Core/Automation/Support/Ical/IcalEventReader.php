@@ -13,7 +13,7 @@ use Sabre\VObject\Recur\EventIterator;
 use Sabre\VObject\Recur\NoInstancesException;
 use Sabre\VObject\Settings;
 use Sabre\VObject\TimeZoneUtil;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\Helper\BaseHelper;
 
 /**
  * Lecture d'un flux iCal et expansion des occurrences dans une fenêtre.

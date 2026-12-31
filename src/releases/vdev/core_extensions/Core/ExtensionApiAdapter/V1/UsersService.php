@@ -8,6 +8,7 @@ use YTassy\Tycms\BaseApplicationItem;
 use YTassy\Tycms\CoreExts\Core\Helper\UserHelper;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Services\Users;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Users\User;
+use YTassy\Tycms\Session\SessionManager;
 
 final class UsersService extends BaseApplicationItem implements Users
 {
@@ -19,6 +20,11 @@ final class UsersService extends BaseApplicationItem implements Users
     public function getByEmail(?string $email = null, bool $returnNull = true): ?User
     {
         return $this->toUser($this->helper()->getByEmail($email, $returnNull));
+    }
+
+    public function isActive(int $userId): bool
+    {
+        return $this->getSharedExtensionsClass(SessionManager::class)->isUserActive($userId);
     }
 
     private function helper(): UserHelper

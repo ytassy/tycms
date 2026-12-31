@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace YTassy\Tycms\CoreExts\Core\Controllers;
 
 use YTassy\Tycms\CoreExts\Core\Cron\CronDispatcher;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseController;
+use YTassy\Tycms\CoreExts\Core\Controllers\CoreController;
 use YTassy\Tycms\CoreExts\Security\ExtensionApi\V1\AnnotationsController\SecurityDoNotCheckPatterns;
 use YTassy\Tycms\Request\RequestMethod;
 use YTassy\Tycms\Response\ApiResponse;
@@ -21,7 +21,7 @@ use YTassy\Tycms\Routing\Annotation\NoTransaction;
  */
 #[Controller(name: 'cron', isApi: true, path: 'cron', withoutCsrf: true)]
 #[SecurityDoNotCheckPatterns]
-final class CronController extends BaseController
+final class CronController extends CoreController
 {
     // Le routeur indexe les routes par nom : GET et POST doivent avoir deux
     // noms distincts. Infomaniak déclenche les CRON en GET.

@@ -3,10 +3,10 @@
 namespace YTassy\Tycms\CoreExts\Core\Helper\Acl;
 
 use YTassy\Tycms\CoreExts\Core\Models\AclRole;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\Permissions;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\Roles;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\RootPermissionPolicy;
+use YTassy\Tycms\CoreExts\Core\Helper\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\Permissions;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\Roles;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\RootPermissionPolicy;
 use YTassy\Tycms\DB\FormatIn;
 use YTassy\Tycms\Exceptions\AccessDeniedException;
 use InvalidArgumentException;

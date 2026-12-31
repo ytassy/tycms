@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Core\Controllers\Admin;
 
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\Permissions;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\AnnotationsController\Acl;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseController;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\Permissions;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\AnnotationsController\Acl;
+use YTassy\Tycms\CoreExts\Core\Controllers\CoreController;
 use YTassy\Tycms\CoreExts\Core\WF\WFJobs;
 use YTassy\Tycms\Request\RequestMethod;
 use YTassy\Tycms\Response\ApiResponse;
@@ -21,7 +21,7 @@ use YTassy\Tycms\Routing\Annotation\NoTransaction;
  * dans `WFJobs`. Les actions POST héritent du contrôle CSRF des routes API.
  */
 #[Controller(name: 'administrator_api_jobs_', isApi: true, path: 'administrator/api/jobs')]
-final class AdminJobsController extends BaseController
+final class AdminJobsController extends CoreController
 {
     #[ControllerMethod(name: 'list', path: '', methods: [RequestMethod::GET])]
     #[Acl(globalPermission: Permissions::ROOT, spaceId: 1)]

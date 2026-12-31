@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\Plugins\Lms\Controllers;
 
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\AnnotationsController\Acl;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseController;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\AnnotationsController\Acl;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\BaseController;
 use YTassy\Tycms\CoreExts\Security\ExtensionApi\V1\AnnotationsController\SecurityDoNotCheckPatterns;
 use YTassy\Tycms\Plugins\Lms\Permissions;
 use YTassy\Tycms\Plugins\Lms\WF\TraitLmsWF;

@@ -3,7 +3,7 @@
 namespace YTassy\Tycms\CoreExts\Security\Helper;
 
 use ReflectionClass;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\BaseHelper;
 use YTassy\Tycms\CoreExts\Security\ExtensionApi\V1\AnnotationsController\SecurityDoNotCheckPatterns;
 use YTassy\Tycms\CoreExts\Security\Traits\TraitSecurityHelpers;
 use YTassy\Tycms\CoreExts\Security\Waf\BlockedResponse;
@@ -36,7 +36,7 @@ class WafHelper extends BaseHelper
         if ($values['waf_mode'] === 'off') return;
 
         // Ne jamais déduire ROOT d’un champ HTTP ou de la simple présence d’un utilisateur connecté.
-        if ($values['waf_skip_root'] && $this->session->getUserId() !== null && $this->coreAclHelper->isRoot()) return;
+        if ($values['waf_skip_root'] && $this->session->getUserId() !== null && $this->coreServices->acl()->isRoot()) return;
         $patterns = WafConfiguration::patterns($values['waf_patterns']);
         if ($patterns->strings === [] && get_object_vars($patterns->regexes) === []) return;
 

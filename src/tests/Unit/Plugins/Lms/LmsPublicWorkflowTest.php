@@ -8,7 +8,7 @@ use ReflectionMethod;
 use ReflectionProperty;
 use YTassy\Tycms\Application;
 use YTassy\Tycms\BaseApplicationItem;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Template\Breadcrumb;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Template\Breadcrumb;
 use YTassy\Tycms\CoreExts\Core\Helper\Acl\AclHelper;
 use YTassy\Tycms\CoreExts\Core\Helper\Language\PublicLocaleHelper;
 use YTassy\Tycms\CoreExts\Core\Helper\Menu\MenuHelper;

@@ -3,7 +3,7 @@
 namespace YTassy\Tycms\CoreExts\Core\Helper\Ai;
 
 use YTassy\Tycms\CoreExts\Core\Models\AiProvider;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\Helper\BaseHelper;
 
 class AiProviderHelper extends BaseHelper
 {

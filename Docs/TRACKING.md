@@ -395,7 +395,7 @@ Contrôles ciblés utiles :
 ## Fichiers de référence
 
 - `src/releases/vdev/core_extensions/Tracking/` : extension ;
-- `src/releases/vdev/core_extensions/Core/ExtensionApi/Page/IPageScriptProvider.php` :
+- `src/releases/vdev/core_extensions/Core/ExtensionApi/V1/Page/IPageScriptProvider.php` :
   contrat du tag global ;
 - `src/releases/vdev/core_extensions/MainTemplate/Template.php` et `base.php` :
   insertion des tags ;

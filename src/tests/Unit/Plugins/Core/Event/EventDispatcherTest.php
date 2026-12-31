@@ -8,13 +8,13 @@ use PHPUnit\Framework\Attributes\Test;
 use RuntimeException;
 use YTassy\Tycms\Application;
 use YTassy\Tycms\BaseApplicationItem;
-use YTassy\Tycms\CoreExts\Core\Event\Event;
-use YTassy\Tycms\CoreExts\Core\Event\EventDefinition;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Event\Event;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Event\EventDefinition;
 use YTassy\Tycms\CoreExts\Core\Event\EventDefinitionRegistry;
 use YTassy\Tycms\CoreExts\Core\Event\EventDispatcher;
-use YTassy\Tycms\CoreExts\Core\Event\EventListenerDefinition;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Event\EventListenerDefinition;
 use YTassy\Tycms\CoreExts\Core\Event\EventListenerRegistry;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Event\IEventListener;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Event\IEventListener;
 use YTassy\Tycms\Tests\Support\FrameworkTestCase;
 
 final class EventDispatcherTest extends FrameworkTestCase

@@ -6,7 +6,7 @@ namespace YTassy\Tycms\CoreExts\Core\Helper\Extension;
 
 use RuntimeException;
 use Throwable;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\Helper\BaseHelper;
 use YTassy\Tycms\CoreExts\Core\Models\ExtensionInstallation;
 use YTassy\Tycms\Extensions\ExtensionMetadata;
 use YTassy\Tycms\Tools\CriticalSection;

@@ -7,22 +7,22 @@ use YTassy\Tycms\Application;
 use Override;
 use YTassy\Tycms\CoreExts\Core\Models\Menu;
 use YTassy\Tycms\CoreExts\Core\Models\Page;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\Permissions;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Template\ContentTemplate;
-use YTassy\Tycms\CoreExts\Core\Helper\Page\Renderer\PageRenderResult;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\Permissions;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Template\ContentTemplate;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\PageRenderResult;
 use YTassy\Tycms\Tools\HtmlTools;
 use YTassy\Tycms\CoreExts\Core\Models\MenuItem;
 use YTassy\Tycms\CoreExts\Core\Views\Login;
 use YTassy\Tycms\Response\HtmlResponse;
 use YTassy\Tycms\Exceptions\NotFoundException;
 use YTassy\Tycms\Response\RedirectResponse;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseController;
+use YTassy\Tycms\CoreExts\Core\Controllers\CoreController;
 use YTassy\Tycms\CoreExts\Core\Views\Admin\Home;
 use YTassy\Tycms\Routing\Annotation\Doc\Controller;
 use YTassy\Tycms\Routing\Annotation\Doc\ControllerMethod;
 use YTassy\Tycms\Routing\Route;
 
-class PageController extends BaseController
+class PageController extends CoreController
 {
     
     public function page(Route $_route, array $_route_data)

@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\DataViz\PageComponents;
 
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageComponent;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageEditContext;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageNormalizationContext;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageRenderContext;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageRenderMode;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\PageComponent;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\PageEditContext;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\PageNormalizationContext;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\PageRenderContext;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\PageRenderMode;
 use YTassy\Tycms\CoreExts\DataViz\Permissions;
 use YTassy\Tycms\CoreExts\DataViz\Traits\TraitDataVizHelpers;
 use YTassy\Tycms\CoreExts\DataViz\Traits\TraitDataVizWF;
@@ -124,7 +124,7 @@ final class DashboardPageComponent extends PageComponent
 
         $public = $context->mode === PageRenderMode::PUBLIC;
         $allowAdminPreview = !$public
-            && $this->coreAclHelper->hasGlobalPermission(Permissions::VIEW, $spaceId);
+            && $this->coreServices->acl()->hasGlobalPermission(Permissions::VIEW, $spaceId);
 
         if ($public && !$dashboard->isPublished()) {
             return (object) [

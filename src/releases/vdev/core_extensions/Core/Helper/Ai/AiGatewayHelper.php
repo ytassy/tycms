@@ -5,7 +5,7 @@ namespace YTassy\Tycms\CoreExts\Core\Helper\Ai;
 use RuntimeException;
 use YTassy\Tycms\Logging\LogEventException;
 use YTassy\Tycms\CoreExts\Core\Models\AiProvider;
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\Helper\BaseHelper;
 
 /** Technical HTTP adapters. No browser-supplied URL, key or model reaches this class. */
 class AiGatewayHelper extends BaseHelper
