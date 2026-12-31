@@ -271,8 +271,8 @@ export default {
 					order: 20,
 					defaultOpen: true,
 					items: [
+						{ page: 'admin_extensions', label: 'Configurations', icon: 'fa-solid fa-plug', permission: 'ROOT' },
 						{ page: 'spaces', label: 'Espaces', icon: 'fa-solid fa-building', permission: 'SPACE_EDIT' },
-						{ page: 'admin_extensions', label: 'Extensions', icon: 'fa-solid fa-plug', permission: 'ROOT' },
 						{ page: 'languages', label: 'Traductions', icon: 'fa-solid fa-language', permission: 'LANG_OVERRIDE_CRUD' },
 						{ page: 'email_templates', label: 'Modèles d’e-mails', icon: 'fa-solid fa-envelope-open-text', permission: 'EMAIL_TEMPLATE_EDIT' },
 						{ page: 'ai', label: 'Assistance IA', icon: 'fa-solid fa-wand-magic-sparkles', permission: 'SPACE_ADMIN' },
