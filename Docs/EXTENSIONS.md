@@ -185,6 +185,52 @@ autorisée par un nonce CSP propre à la réponse, sans `unsafe-inline` pour les
 scripts. Une template personnalisée doit rendre ce même contrat ; une réponse
 qui définit sa propre CSP doit aussi y autoriser ce nonce.
 
+## API d’extension versionnée (V1)
+
+Chaque extension possède son API publique. Pour Core, le paquet
+`src/releases/vdev/core_extensions/Core/ExtensionApi/V1`, sous le namespace
+`YTassy\Tycms\CoreExts\Core\ExtensionApi\V1`, porte la surface versionnée. Les
+contrats ne doivent dépendre ni des helpers, ni des modèles ORM, ni d’une
+classe d’implémentation de Core ; un test d’architecture du dépôt contrôle
+cette règle.
+
+Le lot pilote expose les helpers et workflows par `BaseHelper` et `BaseWF`
+versionnés. Une classe qui étend `BaseApplicationItem` peut aussi composer
+`TraitExtensionServices`. La façade est portée par
+`$this->extensionServices` :
+
+```php
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\BaseHelper;
+
+class MonHelper extends BaseHelper
+{
+    public function monSpace(): int
+    {
+        return $this->extensionServices->spaces()->getCurrentSpace()->id;
+    }
+}
+```
+
+Les domaines disponibles dans ce lot sont `acl()`, `spaces()`, `languages()`,
+`menus()`, `users()`, `shortcodes()` et `extensionConfig()`. Ils renvoient des
+interfaces `V1` et des DTO (`Space`, `Role`, `SpaceLanguage`, `Menu`,
+`MenuItem`, `User`). Par exemple :
+
+```php
+$params = $this->extensionServices
+    ->extensionConfig()
+    ->getParams('plg_exemple', $spaceId);
+```
+
+Les helpers concrets (`AclHelper`, `SpaceHelper`, etc.) restent internes. Ne
+pas les obtenir par `getSharedExtensionsClass()` : ce localisateur générique
+reste destiné aux services propres à une extension et à l’infrastructure
+interne. Les anciennes classes `ExtensionApi` et `TraitCoreSharedHelpers`
+restent en place pour le code Core et les extensions non migrées ; les bases
+`BaseController`, `BaseView`, `BaseOrmObject` et `PageComponent` suivront dans
+les lots suivants. L’inventaire et la suite du découpage sont décrits dans le
+[chantier API d’extension](IA/CurrentWorks/EXTENSION_API.md).
+
 ## Accès aux services frontend du Core
 
 `@tycms/api` expose :

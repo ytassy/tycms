@@ -178,11 +178,13 @@ Après un changement de namespace, régénérer l'autoload Composer dans
 l'environnement PHP. Utiliser les namespaces actuels ; aucun alias des anciens
 `CoreExts\Main` ou `Provide` n'est fourni.
 
-`Core/ExtensionApi` regroupe les classes de base, interfaces, traits, attributs
-et définitions exposés aux autres extensions. C'est le point d'entrée pour
-étendre Core. Certaines signatures publiques utilisent aussi des types situés
-dans `Core/Helper`, comme `PageComponentRegistry` ; ce dossier ne constitue donc
-pas une frontière technique étanche.
+`Core/ExtensionApi` contient l’API historique et, sous `V1`, la surface
+versionnée : classes de base, interfaces, traits, attributs et définitions
+exposés aux autres extensions. C’est le point d’entrée pour étendre Core.
+Certaines signatures de l’API historique utilisent aussi des types situés dans
+`Core/Helper`, comme `PageComponentRegistry` ; ce dossier ne constitue donc pas
+une frontière technique étanche. Les nouveaux contrats publics passent par
+`V1` et ne doivent pas dépendre de ces implémentations.
 
 Les helpers génériques, réutilisés par plusieurs domaines, restent dans
 `Core/Helper`. Un module fonctionnel regroupe en revanche ses propres classes
@@ -734,8 +736,9 @@ propriété ou un trait, vérifier ce que la classe parente expose.
 
 | Surface | Accès / règle |
 | --- | --- |
+| `Core/ExtensionApi/V1/Traits/TraitExtensionServices` | Façade versionnée `$this->extensionServices` pour les extensions : ACL, espaces, langues, menus, utilisateurs, shortcodes et configuration d’extension. Les helpers concrets restent internes. Voir [Extensions](EXTENSIONS.md#api-dextension-versionnée-v1). |
 | `TraitFrameworkSharedExtensions` | `formFactory`, `sharedObjectValidator`, `sessionManager`. |
-| `TraitCoreSharedHelpers` | Services Core réutilisables : ACL/Space, langues, mail, chiffrement, polices, pages, shortcodes, HLS, IA et SSO. Lire les propriétés du trait avant d'en créer. |
+| `TraitCoreSharedHelpers` | Surface historique des helpers Core : ACL/Space, langues, mail, chiffrement, polices, pages, shortcodes, HLS, IA et SSO. Conservée pour le code interne et les extensions non migrées ; les nouvelles extensions passent par la façade V1. Lire les propriétés du trait avant d'en créer côté Core. |
 | `TraitCoreAdditionalHelpers` | Helpers internes Core : administration, médias, configuration, SMTP administratif, récupération et autres opérations spécialisées. |
 | `TraitAllHelpers` | Compose les deux surfaces Core et ajoute les helpers internes de formulaires et d'administration des utilisateurs. |
 | `TraitWF` | Accès typés aux workflows ; un helper ne s'en sert pas pour déplacer l'autorisation hors du WF. |

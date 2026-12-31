@@ -575,6 +575,7 @@ final class LmsPublicWorkflowTest extends FrameworkTestCase
             UserHelper::class => $users,
             ...$services,
         ];
+        $this->installExtensionServices($app, $workflow->services);
 
         return $workflow;
     }

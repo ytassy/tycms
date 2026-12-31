@@ -139,6 +139,7 @@ final class LmsOrdersWorkflowTest extends FrameworkTestCase
             SpaceHelper::class => $spaces,
             AclHelper::class => $acl,
         ];
+        $this->installExtensionServices($app, $workflow->services);
 
         return $workflow;
     }

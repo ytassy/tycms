@@ -27,8 +27,10 @@ final class LmsListApiShapeTest extends FrameworkTestCase
             ['id' => 8, 'user' => 'Cli Ent', 'email' => 'client@example.test'],
         ]);
 
-        $controller = new LmsAdminApiControllerStub($this->createApplication());
+        $app = $this->createApplication();
+        $controller = new LmsAdminApiControllerStub($app);
         $controller->services = [WFLmsCatalogue::class => $catalogue];
+        $this->installExtensionServices($app, $controller->services);
 
         $payload = json_decode($controller->acceptances()->body, true);
 
@@ -42,8 +44,10 @@ final class LmsListApiShapeTest extends FrameworkTestCase
         $orders = $this->createMock(WFLmsOrders::class);
         $orders->method('listOrders')->willReturn([['id' => 12, 'status' => 'paid']]);
 
-        $controller = new LmsOrdersApiControllerStub($this->createApplication());
+        $app = $this->createApplication();
+        $controller = new LmsOrdersApiControllerStub($app);
         $controller->services = [WFLmsOrders::class => $orders];
+        $this->installExtensionServices($app, $controller->services);
 
         $payload = json_decode($controller->list()->body, true);
 

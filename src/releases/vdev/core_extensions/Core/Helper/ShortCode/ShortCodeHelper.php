@@ -8,9 +8,10 @@ use DOMNode;
 use RuntimeException;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
 use YTassy\Tycms\CoreExts\Core\Models\Config;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Services\Shortcodes;
 use YTassy\Tycms\Tools\HtmlTools;
 
-class ShortCodeHelper extends BaseHelper
+class ShortCodeHelper extends BaseHelper implements Shortcodes
 {
     private array $configurations = [];
 

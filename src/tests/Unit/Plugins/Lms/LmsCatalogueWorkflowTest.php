@@ -669,6 +669,7 @@ final class LmsCatalogueWorkflowTest extends FrameworkTestCase
             SpaceHelper::class => $spaces ?? $this->spaceHelper(),
             ...$services,
         ];
+        $this->installExtensionServices($app, $workflow->services);
 
         return $workflow;
     }

@@ -8,6 +8,7 @@ use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageComponent;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageEditContext;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageNormalizationContext;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageRenderContext;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Traits\TraitExtensionServices;
 use YTassy\Tycms\Lib\Forms\Form;
 use YTassy\Tycms\Plugins\Lms\Helpers\TraitLmsHelpers;
 use YTassy\Tycms\Tools\HtmlTools;
@@ -21,6 +22,7 @@ use YTassy\Tycms\Tools\HtmlTools;
  */
 class CourseList extends PageComponent
 {
+    use TraitExtensionServices;
     use TraitLmsHelpers;
 
     private const DEFAULT_EMPTY_TEXT = 'Aucun cours trouvé.';
@@ -92,7 +94,7 @@ class CourseList extends PageComponent
     public function getGeneralForm(PageEditContext $context): ?Form
     {
         // L'éditeur ne porte pas de langue : les libellés suivent la langue publique du moment.
-        $locale = $this->corePublicLocaleHelper->locale() ?? 'fr';
+        $locale = $this->extensionServices->languages()->locale() ?? 'fr';
 
         $categories = [];
         foreach ($this->lmsCatalogueHelper->categoriesForSpace($context->spaceId) as $category) {

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace YTassy\Tycms\Plugins\Lms\Helpers;
 
 use YTassy\Tycms\Plugins\Lms\Models\LmsOrder;
-use YTassy\Tycms\WF\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\BaseHelper;
 
 /**
  * Commandes LMS d'un Space.

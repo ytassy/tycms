@@ -115,6 +115,7 @@ final class LmsCourseListComponentTest extends FrameworkTestCase
             LmsCatalogueHelper::class => $catalogue,
             PublicLocaleHelper::class => new PublicLocaleHelper($app),
         ];
+        $this->installExtensionServices($app, $component->services);
 
         return $component;
     }

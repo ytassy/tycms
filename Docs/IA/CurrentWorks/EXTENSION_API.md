@@ -9,7 +9,8 @@ interfaces et le découpage restent à valider.
 La direction retenue est une API d’extension explicite, composée d’interfaces
 pour les services, de contrats d’extension et de types de données, rangée sous
 une génération versionnée. Le point de départ est l’actuel dossier
-`ExtensionApi` de chaque extension Core.
+`ExtensionApi` de chaque extension Core. Le cadrage complet des contraintes est
+dans [Cadre et contraintes](EXTENSION_API_CADRAGE.md).
 
 Deux constats motivent l’inventaire :
 
@@ -140,12 +141,13 @@ framework, le paquet de contrats publics et les implémentations internes. Une
 extension installée ne dépendrait que du paquet de contrats et du noyau. Le
 code interne de Core garderait ses helpers et ses services.
 
-### 4.1 Un paquet de contrats séparé
+### 4.1 Un paquet de contrats par extension
 
-Je propose de sortir l’API des extensions Core et d’en faire un paquet unique :
+Décision retenue : chaque extension possède ses contrats publics. Le lot
+pilote Core se trouve dans `core_extensions/Core/ExtensionApi/V1` :
 
 ```text
-src/releases/vdev/extension_api/V1/
+src/releases/vdev/core_extensions/Core/ExtensionApi/V1/
   BaseHelper.php
   BaseController.php
   Acl/
@@ -154,28 +156,24 @@ src/releases/vdev/extension_api/V1/
     ExtensionServices.php
     Acl.php
     Spaces.php
-  Form/
-  Automation/
-  Security/
 ```
 
-Le namespace devient `YTassy\Tycms\ExtensionApi\V1`. Une génération contient tout
-ce qui est public : interfaces de hooks et de services, DTO, énumérations,
-attributs, exceptions, classes de base et traits publics. Elle ne contient ni
-helper, ni registre concret, ni accès à la base ou au routeur.
+Le namespace est `YTassy\Tycms\CoreExts\Core\ExtensionApi\V1`. Les futures
+API Form, Automation et Security vivront dans leur propre
+`<extension>/ExtensionApi/V1`. Le framework ne garde que le mécanisme générique
+de résolution et le noyau ; il ne porte pas les contrats métier de Core.
+
+Une génération contient tout ce qui est public : interfaces de hooks et de
+services, DTO, énumérations, attributs, exceptions, classes de base et traits
+publics. Elle ne contient ni helper, ni registre concret, ni accès à la base ou
+au routeur.
 
 Un test d’architecture refuse qu’un type `V1` importe une implémentation de
 `CoreExts\Core\Helper` ou d’une autre extension. Le paquet ne peut dépendre que
-de PHP, de lui-même et d’un noyau autorisé. Le déplacement des 96 contrats
-actuels est mécanique ; les classes concrètes qui sont aujourd’hui dans
-`ExtensionApi` n’y vont pas, elles deviennent des interfaces ou restent des
+de PHP, des contrats V1 autorisés et d’un noyau déclaré. Le déplacement des 96
+contrats actuels est mécanique ; les classes concrètes qui sont aujourd’hui
+dans `ExtensionApi` n’y vont pas, elles deviennent des interfaces ou restent des
 implémentations internes.
-
-Je recommande ce paquet central plutôt que quatre dossiers `ExtensionApi\V1`
-dans les extensions : la frontière devient physique, le test de dépendance vise
-un seul dossier, et aucune implémentation ne se trouve dans le même arbre que
-son contrat. Les sous-namespaces `Form`, `Automation` et `Security` gardent la
-propriété des contrats.
 
 ### 4.2 Un noyau stable, pas un noyau d’interfaces
 
@@ -242,6 +240,11 @@ rupture de l’API d’extension.
 La façade concrète `CoreExtensionServices` est interne. Elle compose les helpers
 et n’est jamais publiée. Un adaptateur n’est nécessaire que lorsqu’un helper
 renvoie un type interne ou une forme qui ne convient pas au contrat.
+
+Le lot pilote a aussi découvert un besoin hors des six domaines initiaux : la
+lecture de la configuration d’une extension par `ExtensionsHelper` dans LMS.
+Il est exposé par `extensionConfig()->getParams($extension, $spaceId)` plutôt que
+par un accès direct au helper.
 
 ### 4.4 Résolution des services
 
@@ -331,7 +334,7 @@ globaux vers les exports explicites.
 
 ### 4.9 Ordre de migration proposé
 
-1. Créer `extension_api/V1`, le contrat `ExtensionServices` et le test
+1. Créer `core_extensions/Core/ExtensionApi/V1`, le contrat `ExtensionServices` et le test
    d’architecture ; déplacer les contrats existants.
 2. Prendre un lot pilote correspondant à ce que LMS consomme : ACL, espaces,
    menu, langues, utilisateur, shortcodes. Écrire les interfaces, les
@@ -344,21 +347,40 @@ globaux vers les exports explicites.
 6. Créer les tests de dépendance et de signature avant la première release
    publiée avec `V1`.
 
-## 5. Décisions à prendre
+## 5. Décisions retenues
 
-1. **Paquet** : créer un paquet central `ExtensionApi\V1`, ou conserver un
-   `ExtensionApi\V1` par famille. Je recommande le paquet central.
-2. **Accès aux services** : une façade `$this->services->acl()` avec des
-   contrats par domaine, ou une interface par helper conservée derrière les
-   propriétés actuelles. Je recommande la façade.
-3. **Données** : des DTO `V1` en sortie des services, ou les modèles ORM
-   déclarés comme classes `V1`. Je recommande les DTO.
-4. **Noyau** : geler le noyau framework par génération, ou convertir aussi ses
-   services en interfaces. Je recommande de le geler pour `V1`.
-5. **Frontend** : créer l’entrée `@tycms/api/v1` en même temps que le socle PHP,
-   ou après le lot pilote. Je recommande après le lot PHP.
-6. **Premier lot** : commencer par la tranche verticale LMS décrite plus haut,
-   ou déplacer d’abord tous les contrats sans changer les services.
+1. **Paquet** : chaque extension possède son API. Core V1 est dans
+   `core_extensions/Core/ExtensionApi/V1` ; les futures API Form, Automation et
+   Security seront dans leur propre `ExtensionApi/V1`.
+2. **Versionnement** : une génération de plateforme commune pour les quatre
+   familles livrées avec le CMS (Core, Form, Automation, Security). Les API des
+   extensions installées ont leur propre numéro.
+3. **Accès aux services** : façade `$this->extensionServices` avec des contrats
+   par domaine. Le nom `services` est écarté car il entre en collision avec des
+   propriétés existantes des extensions et des tests.
+4. **Données** : DTO `V1` en sortie des services ; les modèles ORM restent
+   internes.
+5. **Noyau** : noyau framework gelé par génération, pas converti en interfaces.
+6. **Frontend** : entrée `@tycms/api/v1` traitée après le lot PHP.
+7. **Premier lot** : tranche verticale LMS, avec ACL, espaces, langues, menus,
+   utilisateurs, shortcodes et configuration d’extension.
+
+## 5.1 État du lot pilote
+
+Sont en place : le paquet `core_extensions/Core/ExtensionApi/V1`, la liaison
+`Application::bindExtensionService()`, la façade `CoreExtensionServices`, les
+interfaces et DTO des sept domaines, `TraitExtensionServices`, les bases
+`BaseHelper` et `BaseWF`, la migration des helpers, workflows et composants de
+page LMS, ainsi que les tests de résolution, de dépendance et d’absence
+d’accès concrets dans LMS.
+
+Ne sont pas encore déplacés ou fournis : les 96 contrats historiques non versionnés restent
+dans `CoreExts\*\ExtensionApi` (hors `V1`) ; `BaseController`, `BaseView`,
+`BaseOrmObject`, `RiaView`, `PageComponent`, les autres bases et les contrats
+de page restent historiques ; les classes internes de Core continuent
+d’utiliser `TraitCoreSharedHelpers`. La suite consiste à étendre la façade aux
+autres domaines, à déplacer les contrats par famille et à séparer les bases
+publiques et internes.
 
 ## Annexe A : contrats déclarés
 

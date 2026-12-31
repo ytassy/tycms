@@ -13,9 +13,10 @@ use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\PermDef;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\PermissionRequirements;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\Permissions;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Services\Acl as AclContract;
 use YTassy\Tycms\Tools\ArrayTools;
 
-class AclHelper extends BaseHelper
+class AclHelper extends BaseHelper implements AclContract
 {
     // *********** Global
 

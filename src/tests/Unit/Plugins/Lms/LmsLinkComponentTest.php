@@ -75,6 +75,7 @@ final class LmsLinkComponentTest extends FrameworkTestCase
 
         $component = new LmsLinkStub($app);
         $component->services = [LmsPublicHelper::class => $helper];
+        $this->installExtensionServices($app, $component->services);
 
         return $component;
     }

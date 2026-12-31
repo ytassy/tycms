@@ -45,7 +45,6 @@ use YTassy\Tycms\Session\PhpSession;
 use YTassy\Tycms\Session\Session;
 use YTassy\Tycms\Tools\StringTools;
 use YTassy\Tycms\User\PendingMessageQueue;
-use YTassy\Tycms\WF\BaseHelper;
 
 class Application
 {
@@ -64,9 +63,16 @@ class Application
     private ObjectValidator $objectValidator;
 
     /**
-     * @var array<BaseHelper>
+     * @var array<class-string, BaseApplicationItem>
      */
     private array $sharedExtensionsClasses = [];
+
+    /**
+     * Liaisons des contrats publics de l’API d’extension vers leur implémentation.
+     *
+     * @var array<class-string, class-string<BaseApplicationItem>>
+     */
+    private array $extensionServiceBindings = [];
     
     public function __construct(Configuration $conf)
     {
@@ -472,6 +478,57 @@ class Application
         }
     }
     
+    /**
+     * Associer un contrat public à son implémentation interne.
+     *
+     * Le framework ne connaît pas les types de l’API : le contrat et
+     * l’implémentation restent des noms de classes fournis par l’amorçage.
+     *
+     * @param class-string $contract
+     * @param class-string<BaseApplicationItem> $implementation
+     */
+    public function bindExtensionService(string $contract, string $implementation): void
+    {
+        if (!interface_exists($contract)) {
+            throw new TechException('Contrat d’extension inconnu : ' . $contract);
+        }
+
+        if (!class_exists($implementation)
+            || !is_subclass_of($implementation, BaseApplicationItem::class)
+            || !is_subclass_of($implementation, $contract)) {
+            throw new TechException('Implémentation invalide pour le contrat d’extension : ' . $contract);
+        }
+
+        $current = $this->extensionServiceBindings[$contract] ?? null;
+        if ($current !== null && $current !== $implementation) {
+            throw new TechException('Contrat d’extension déjà lié à une autre implémentation : ' . $contract);
+        }
+
+        $this->extensionServiceBindings[$contract] = $implementation;
+    }
+
+    /**
+     * Résoudre un service public, sans exposer sa classe concrète à l’appelant.
+     *
+     * L’instance est partagée pour la requête, comme les autres services.
+     *
+     * @param class-string $contract
+     */
+    public function getExtensionService(string $contract): object
+    {
+        $implementation = $this->extensionServiceBindings[$contract] ?? null;
+        if ($implementation === null) {
+            throw new TechException('Service d’extension non lié : ' . $contract);
+        }
+
+        $service = $this->getOrAddSharedExtensionsClass($implementation);
+        if (!$service instanceof $contract) {
+            throw new TechException('Le service résolu ne correspond pas au contrat demandé : ' . $contract);
+        }
+
+        return $service;
+    }
+
     /**
      * @template T of BaseApplicationItem
      * @param class-string<T> $classeName

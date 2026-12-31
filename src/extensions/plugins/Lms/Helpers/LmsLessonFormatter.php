@@ -7,8 +7,7 @@ namespace YTassy\Tycms\Plugins\Lms\Helpers;
 use DateTimeImmutable;
 use DateTimeZone;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Acl\Roles;
-use YTassy\Tycms\CoreExts\Core\Helper\TraitAllHelpers;
-use YTassy\Tycms\WF\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\BaseHelper;
 
 /**
  * Rend les anciens marqueurs de leçon au moment de l'affichage.
@@ -20,7 +19,6 @@ use YTassy\Tycms\WF\BaseHelper;
  */
 class LmsLessonFormatter extends BaseHelper
 {
-    use TraitAllHelpers;
     use TraitLmsHelpers;
 
     /**
@@ -104,7 +102,7 @@ class LmsLessonFormatter extends BaseHelper
             return $html;
         }
 
-        $user = $this->coreUserHelper->getUser();
+        $user = $this->extensionServices->users()->getUser();
         $firstName = trim((string) ($user->first_name ?? ''));
         $lastName = trim((string) ($user->last_name ?? ''));
         $values = [
@@ -200,7 +198,7 @@ class LmsLessonFormatter extends BaseHelper
             return true;
         }
 
-        return $this->coreAclHelper->hasGlobalRole((int) $roleId, $spaceId);
+        return $this->extensionServices->acl()->hasGlobalRole((int) $roleId, $spaceId);
     }
 
     protected function roleForViewlevel(int $viewlevelId, int $spaceId): ?int
@@ -212,7 +210,7 @@ class LmsLessonFormatter extends BaseHelper
             return Roles::ROLE_USER;
         }
 
-        $spaceIds = $this->coreSpaceHelper->getSpaceIdsWithParents($spaceId);
+        $spaceIds = $this->extensionServices->spaces()->getSpaceIdsWithParents($spaceId);
         if ($spaceIds === []) {
             return null;
         }
@@ -239,7 +237,7 @@ class LmsLessonFormatter extends BaseHelper
 
         $roleId = $this->roleForViewlevel($viewlevelId, $spaceId);
 
-        return $roleId !== null && $this->coreAclHelper->hasGlobalRole($roleId, $spaceId);
+        return $roleId !== null && $this->extensionServices->acl()->hasGlobalRole($roleId, $spaceId);
     }
 
     private function applyAccessFilters(string $html, int $ownerSpaceId): string
@@ -491,7 +489,7 @@ class LmsLessonFormatter extends BaseHelper
 
     private function spaceTimezone(int $spaceId): DateTimeZone
     {
-        $user = $this->coreUserHelper->getUser();
+        $user = $this->extensionServices->users()->getUser();
         if (is_object($user) && isset($user->timezone) && (string) $user->timezone !== '') {
             try {
                 return new DateTimeZone((string) $user->timezone);
@@ -500,7 +498,7 @@ class LmsLessonFormatter extends BaseHelper
             }
         }
 
-        $space = $this->coreSpaceHelper->getSpace($spaceId);
+        $space = $this->extensionServices->spaces()->getSpace($spaceId);
         $timezone = is_object($space) && isset($space->timezone) && (string) $space->timezone !== ''
             ? (string) $space->timezone : 'UTC';
 
@@ -830,7 +828,7 @@ class LmsLessonFormatter extends BaseHelper
                     }
                 }
 
-                $titleTag = $match[2] ?? 'h3';
+                $titleTag = $match[2];
                 $options = array_values(array_filter(array_map('trim', explode(',', $match[3]))));
 
                 return $this->buildSection($match[4], $titleTag, $options, $insideAllLessons, $filter);

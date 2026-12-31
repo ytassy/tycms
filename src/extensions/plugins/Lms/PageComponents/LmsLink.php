@@ -8,6 +8,7 @@ use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageComponent;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageEditContext;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageNormalizationContext;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\Page\PageRenderContext;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Traits\TraitExtensionServices;
 use YTassy\Tycms\Lib\Forms\Form;
 use YTassy\Tycms\Plugins\Lms\Helpers\TraitLmsHelpers;
 use YTassy\Tycms\Tools\HtmlTools;
@@ -22,6 +23,7 @@ use YTassy\Tycms\Tools\HtmlTools;
  */
 class LmsLink extends PageComponent
 {
+    use TraitExtensionServices;
     use TraitLmsHelpers;
 
     public static function getId(): string { return 'lms.link'; }
@@ -50,7 +52,7 @@ class LmsLink extends PageComponent
 
     public function getGeneralForm(PageEditContext $context): ?Form
     {
-        $locale = $this->corePublicLocaleHelper->locale() ?? 'fr';
+        $locale = $this->extensionServices->languages()->locale() ?? 'fr';
 
         $courses = [];
         $courseTitles = [];

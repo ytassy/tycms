@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\Plugins\Lms\Helpers;
 
-use YTassy\Tycms\WF\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\BaseHelper;
 
 /**
  * Écriture de la progression et des acceptations d'un compte.

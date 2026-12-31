@@ -147,6 +147,7 @@ final class LmsLessonProgressWorkflowTest extends FrameworkTestCase
             LmsProgressHelper::class => $progress,
             PublicLocaleHelper::class => $locales,
         ];
+        $this->installExtensionServices($app, $workflow->services);
 
         return $workflow;
     }

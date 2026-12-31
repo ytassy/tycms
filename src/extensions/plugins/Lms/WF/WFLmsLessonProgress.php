@@ -4,11 +4,10 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\Plugins\Lms\WF;
 
-use YTassy\Tycms\CoreExts\Core\Helper\TraitAllHelpers;
 use YTassy\Tycms\Exceptions\NotFoundException;
 use YTassy\Tycms\Plugins\Lms\Helpers\TraitLmsHelpers;
 use YTassy\Tycms\Response\ExceptionResponse;
-use YTassy\Tycms\WF\BaseWF;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\BaseWF;
 
 /**
  * Validation et acceptation d'une leçon.
@@ -19,7 +18,6 @@ use YTassy\Tycms\WF\BaseWF;
  */
 class WFLmsLessonProgress extends BaseWF
 {
-    use TraitAllHelpers;
     use TraitLmsHelpers;
     use TraitLmsWF;
 

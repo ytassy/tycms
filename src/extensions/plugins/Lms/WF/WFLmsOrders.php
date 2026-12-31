@@ -4,12 +4,11 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\Plugins\Lms\WF;
 
-use YTassy\Tycms\CoreExts\Core\Helper\TraitAllHelpers;
 use YTassy\Tycms\Plugins\Lms\Helpers\TraitLmsHelpers;
 use YTassy\Tycms\Plugins\Lms\Models\LmsOrder;
 use YTassy\Tycms\Plugins\Lms\Permissions;
 use YTassy\Tycms\Response\ExceptionResponse;
-use YTassy\Tycms\WF\BaseWF;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\BaseWF;
 
 /**
  * Commandes LMS du Space courant.
@@ -19,7 +18,6 @@ use YTassy\Tycms\WF\BaseWF;
  */
 class WFLmsOrders extends BaseWF
 {
-    use TraitAllHelpers;
     use TraitLmsHelpers;
     use TraitLmsWF;
 
@@ -159,12 +157,12 @@ class WFLmsOrders extends BaseWF
 
     private function currentSpace(): object
     {
-        return $this->coreSpaceHelper->getCurrentSpace();
+        return $this->extensionServices->spaces()->getCurrentSpace();
     }
 
     private function assertCanManageOrders(int $spaceId): void
     {
-        if (!$this->coreAclHelper->hasGlobalPermission(Permissions::ORDERS, $spaceId)) {
+        if (!$this->extensionServices->acl()->hasGlobalPermission(Permissions::ORDERS, $spaceId)) {
             ExceptionResponse::throwDanger('Vous ne pouvez pas gérer les commandes de cet espace.');
         }
     }

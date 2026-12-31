@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\Plugins\Lms\Helpers;
 
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\BaseHelper;
 use YTassy\Tycms\CoreExts\Core\Models\AclRole;
 use YTassy\Tycms\Plugins\Lms\Models\LmsCategory;
 use YTassy\Tycms\Plugins\Lms\Models\LmsCourse;
@@ -507,7 +507,7 @@ class LmsCatalogueHelper extends BaseHelper
     {
         $result = [];
 
-        foreach ($this->coreMenuHelper->getMenusAnItemsOfSpace($spaceId) as $menu) {
+        foreach ($this->extensionServices->menus()->getMenusAnItemsOfSpace($spaceId) as $menu) {
             foreach ($menu->items as $item) {
                 if ($item->status !== 1) continue;
                 if ($item->extension === 'plg_core' && in_array($item->type, ['text', 'separator'], true)) continue;
@@ -521,17 +521,17 @@ class LmsCatalogueHelper extends BaseHelper
     /** @return list<array{id:int,title:string,categories:list<array{id:int,title:mixed}>,roles:list<array{id:int,name:string}>}> */
     public function publicationSpaces(): array
     {
-        $spaceIds = $this->coreAclHelper->getSpacesHavingGlobalPermission(Permissions::EDIT);
+        $spaceIds = $this->extensionServices->acl()->getSpacesHavingGlobalPermission(Permissions::EDIT);
         $result = [];
 
-        foreach ($this->coreSpaceHelper->getSpacesByIds($spaceIds) as $space) {
+        foreach ($this->extensionServices->spaces()->getSpacesByIds($spaceIds) as $space) {
             $categories = [];
             foreach ($this->categoriesForSpace($space->id) as $category) {
                 $categories[] = ['id' => $category->id, 'title' => $category->title];
             }
 
             $roles = [];
-            foreach ($this->coreSpaceHelper->getRolesForSpace($space->id) as $role) {
+            foreach ($this->extensionServices->spaces()->getRolesForSpace($space->id) as $role) {
                 /** @var AclRole $role */
                 $roles[] = ['id' => $role->id, 'name' => $role->name];
             }

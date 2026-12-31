@@ -133,4 +133,14 @@ class BaseApplicationItem  implements \JsonSerializable
         return $this->app->getOrAddSharedExtensionsClass($className);
     }
 
+    /**
+     * Résoudre un contrat public de l’API d’extension.
+     *
+     * @param class-string $contract
+     */
+    protected function getExtensionService(string $contract): object
+    {
+        return $this->app->getExtensionService($contract);
+    }
+
 }

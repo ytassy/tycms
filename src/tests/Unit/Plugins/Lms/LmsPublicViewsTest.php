@@ -112,6 +112,7 @@ final class LmsPublicViewsTest extends FrameworkTestCase
 
         $controller = new LmsPublicControllerStub($app);
         $controller->services = [WFLmsPublic::class => $workflow];
+        $this->installExtensionServices($app, $controller->services);
 
         return $controller;
     }

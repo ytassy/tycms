@@ -246,6 +246,7 @@ final class LmsLessonFormatterTest extends FrameworkTestCase
             LmsPublicHelper::class => $public,
             AclHelper::class => $acl,
         ];
+        $this->installExtensionServices($app, $formatter->services);
         $formatter->legacyLessons = $legacyLessons;
         $formatter->legacyCourses = $legacyCourses;
 

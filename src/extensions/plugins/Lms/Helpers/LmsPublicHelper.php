@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\Plugins\Lms\Helpers;
 
-use YTassy\Tycms\CoreExts\Core\ExtensionApi\Traits\TraitCoreSharedHelpers;
-use YTassy\Tycms\CoreExts\Core\Helper\TraitCoreAdditionalHelpers;
-use YTassy\Tycms\WF\BaseHelper;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\BaseHelper;
 
 /**
  * Lectures publiques du LMS : cours publiés d'un Space, programme et accès.
@@ -17,8 +15,6 @@ use YTassy\Tycms\WF\BaseHelper;
  */
 class LmsPublicHelper extends BaseHelper
 {
-    use TraitCoreSharedHelpers;
-    use TraitCoreAdditionalHelpers;
 
     /** Nombre maximal de cours lus pour une liste : garde le tri en PHP borné. */
     public const MAX_COURSES = 500;
@@ -301,8 +297,7 @@ class LmsPublicHelper extends BaseHelper
         }
 
         if ($message === '' || $lessonTemplate === '') {
-            $config = $this->coreExtensionsHelper->getExtensionsConfForSpaces([$spaceId])['plg_lms'][$spaceId] ?? null;
-            $params = is_object($config) ? (array) ($config->params ?? []) : [];
+            $params = $this->extensionServices->extensionConfig()->getParams('plg_lms', $spaceId);
             if ($message === '') {
                 $message = trim((string) ($params['acceptance_message'] ?? ''));
             }
@@ -584,7 +579,7 @@ class LmsPublicHelper extends BaseHelper
             return ['accessible' => true, 'reason' => null];
         }
 
-        return $this->coreAclHelper->hasGlobalRole((int) $roleId, $spaceId)
+        return $this->extensionServices->acl()->hasGlobalRole((int) $roleId, $spaceId)
             ? ['accessible' => true, 'reason' => null]
             : ['accessible' => false, 'reason' => 'role'];
     }
@@ -660,7 +655,7 @@ class LmsPublicHelper extends BaseHelper
                 continue;
             }
 
-            if (!$this->coreAclHelper->hasGlobalRole((int) $roleId, $spaceId)) {
+            if (!$this->extensionServices->acl()->hasGlobalRole((int) $roleId, $spaceId)) {
                 return false;
             }
         }
