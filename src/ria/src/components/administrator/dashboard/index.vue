@@ -17,6 +17,16 @@
 					<p v-if="result.available_update" class="alert alert-info">
 						{{ result.dev_preview ? 'Version disponible pour essai' : 'Mise à jour disponible' }} : <strong>{{ result.available_update.version }}</strong>.
 					</p>
+					<div v-if="result.extension_warnings?.length" class="alert alert-warning" role="alert">
+						<p class="mb-1"><strong>Extensions à vérifier avant la mise à jour du Core :</strong></p>
+						<ul class="mb-0">
+							<li v-for="extension in result.extension_warnings" :key="extension.name">
+								<strong>{{ extension.title || extension.name }}</strong>
+								<span v-if="extension.version" class="text-body-secondary small"> v{{ extension.version }}</span>
+								<span> — {{ extension.reason }}</span>
+							</li>
+						</ul>
+					</div>
 					<p v-if="result.failures?.length" class="alert alert-warning">Certains serveurs de mise à jour sont indisponibles. Consultez les détails dans la rubrique Système.</p>
 				</template>
 			</template>

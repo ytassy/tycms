@@ -72,6 +72,20 @@ final class ExtensionCompatibility
             return 'Cette extension cible l’API ' . $target . ' ; ce Core sert l’API ' . $supported . '.';
         }
 
+        return self::boundsUnavailabilityReason($metadata, $appVersion, $phpVersion);
+    }
+
+    /**
+     * Motif lié uniquement aux bornes CMS/PHP. Utilisé par le préflight d’une
+     * mise à jour système, dont le manifeste ne déclare pas encore l’API cible.
+     *
+     * @param array<string, mixed> $metadata
+     */
+    public static function boundsUnavailabilityReason(
+        array $metadata,
+        string $appVersion,
+        string $phpVersion,
+    ): ?string {
         if ($appVersion === 'dev') {
             return null;
         }

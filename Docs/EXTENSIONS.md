@@ -959,7 +959,10 @@ catalogue) à partir des seules données locales. Le tableau de bord ROOT
 présente une synthèse des extensions à mettre à jour ; une source indisponible
 y est signalée sans bloquer les autres vérifications. Il mentionne aussi les
 extensions installées qui n’ont pas été chargées et renvoie vers Gestion pour
-leur motif.
+leur motif. Lors d’une vérification de mise à jour du Core, le préflight
+signale les extensions installées dont les bornes CMS/PHP ne couvrent pas la
+version cible, sans bloquer la mise à jour. Le manifeste système ne déclare pas
+encore la génération d’API cible ; elle est vérifiée au chargement.
 
 La mise à jour se déroule en deux requêtes, pour que la nouvelle classe PHP soit
 chargée dans un processus neuf :

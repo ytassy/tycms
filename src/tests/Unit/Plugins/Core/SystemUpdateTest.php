@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace YTassy\Tycms\Tests\Unit\Plugins\Core;
 
 use RuntimeException;
+use ReflectionProperty;
 use YTassy\Tycms\Application;
 use YTassy\Tycms\BaseApplicationItem;
 use YTassy\Tycms\CoreExts\Core\Helper\Acl\AclHelper;
@@ -103,6 +104,43 @@ final class SystemUpdateTest extends FrameworkTestCase
         self::assertSame(['1.2.0', '1.1.0'], $result['compatible_versions']);
         self::assertSame($notes, $result['notes']);
         self::assertSame([self::FIRST . '?action=releases&channel=prod', self::FIRST . '?action=notes&version=1.2.0'], $helper->requests);
+    }
+
+    public function testPreflightWarnsAboutInstalledExtensionsIncompatibleWithTargetCore(): void
+    {
+        $metadata = [
+            'schema_version' => 1,
+            'id' => 'plg_demo',
+            'type' => 'plugin',
+            'folder' => 'Demo',
+            'version' => '0.1.0',
+            'api_version' => 1,
+            'source_versions' => '*',
+            'cms_min' => '1.1.3',
+            'cms_max_exclusive' => '1.2.0',
+            'php_min' => '8.4.1',
+            'php_max_exclusive' => '8.6.0',
+        ];
+
+        $helper = $this->helper([$this->catalogue([$this->envelope('1.2.0')])]);
+        $this->setInstalledExtensionMetadata($helper->getApp(), ['plg_demo' => $metadata]);
+        $result = $helper->check('1.0.0', '8.4.27');
+
+        self::assertSame('1.2.0', $result['available_update']['version']);
+        self::assertCount(1, $result['extension_warnings']);
+        self::assertSame('plg_demo', $result['extension_warnings'][0]['name']);
+        self::assertStringContainsString('TyCMS >= 1.1.3 et < 1.2.0', $result['extension_warnings'][0]['reason']);
+
+        $compatible = $this->helper([$this->catalogue([$this->envelope('1.1.5')])]);
+        $this->setInstalledExtensionMetadata($compatible->getApp(), ['plg_demo' => $metadata]);
+        self::assertSame([], $compatible->check('1.0.0', '8.4.27')['extension_warnings']);
+    }
+
+    /** @param array<string, array<string, mixed>> $metadata */
+    private function setInstalledExtensionMetadata(Application $app, array $metadata): void
+    {
+        $property = new ReflectionProperty(Application::class, 'installedExtensionMetadata');
+        $property->setValue($app, $metadata);
     }
 
     public function testOnlyTransportFailureAllowsTheNextCatalogue(): void

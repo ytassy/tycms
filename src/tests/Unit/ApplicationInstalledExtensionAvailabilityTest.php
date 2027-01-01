@@ -60,6 +60,7 @@ PHP);
         $this->loadInstalledExtensions();
 
         self::assertArrayHasKey($id, $this->application->getExtensions());
+        self::assertSame(1, $this->application->getInstalledExtensionMetadata()[$id]['api_version']);
         self::assertSame([], $this->application->getUnavailableExtensions());
     }
 
@@ -100,6 +101,8 @@ PHP);
         $this->loadInstalledExtensions();
 
         self::assertSame([], $this->application->getExtensions());
+        self::assertArrayHasKey($unsupportedId, $this->application->getInstalledExtensionMetadata());
+        self::assertArrayNotHasKey($invalidId, $this->application->getInstalledExtensionMetadata());
         self::assertStringContainsString('API V2', $this->application->getUnavailableExtensions()[$unsupportedId]['reason']);
         self::assertStringContainsString('Métadonnées invalides', $this->application->getUnavailableExtensions()[$invalidId]['reason']);
     }

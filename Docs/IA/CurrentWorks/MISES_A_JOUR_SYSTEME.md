@@ -39,7 +39,7 @@ La première version met à jour uniquement le système : `framework`,
 sous `public/assets_core_v<version_string>`.
 Les plugins, modules et templates installés dans `extensions` sont préservés.
 Les configurations, secrets, médias et autres données locales sont conservés.
-Le chargeur écarte les extensions locales dont l’API, les bornes ou le motif déclaré ne couvrent pas la version courante ; l’avertissement préalable dans l’écran de mise à jour du Core reste à faire.
+Le chargeur écarte les extensions locales dont l’API, les bornes ou le motif déclaré ne couvrent pas la version courante. Le contrôle d’une mise à jour du Core signale aussi les extensions dont les bornes CMS/PHP ne couvrent pas la version cible, sans bloquer la mise à jour ; le manifeste système ne déclare pas encore la génération d’API cible.
 
 ## Décisions retenues
 

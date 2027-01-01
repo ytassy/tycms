@@ -52,6 +52,16 @@
 			<template v-if="store.result.available_update">
 				<h2 class="h4">{{ store.result.dev_preview ? 'Version à tester' : 'Dernière version compatible' }} : {{ store.result.available_update.version }}</h2>
 				<p>PHP requis : au moins {{ store.result.available_update.php_min }}, strictement inférieur à {{ store.result.available_update.php_max_exclusive }}.</p>
+				<div v-if="store.result.extension_warnings?.length" class="alert alert-warning" role="alert">
+					<p class="mb-1"><strong>Extensions à vérifier avant la mise à jour du Core :</strong></p>
+					<ul class="mb-0">
+						<li v-for="extension in store.result.extension_warnings" :key="extension.name">
+							<strong>{{ extension.title || extension.name }}</strong>
+							<span v-if="extension.version" class="text-body-secondary small"> v{{ extension.version }}</span>
+							<span> — {{ extension.reason }}</span>
+						</li>
+					</ul>
+				</div>
 				<p v-if="!store.result.dev_preview && store.result.compatible_versions.length > 1">Versions compatibles : {{ store.result.compatible_versions.join(', ') }}.</p>
 				<div v-if="store.context.download_error" class="alert alert-warning" role="alert">{{ store.context.download_error }}</div>
 				<div v-if="store.result.dev_preview && !store.result.php_compatible" class="alert alert-warning" role="alert">

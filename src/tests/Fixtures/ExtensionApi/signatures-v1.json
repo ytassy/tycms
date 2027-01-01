@@ -122,6 +122,15 @@
                 "returnType": "array",
                 "parameters": []
             },
+            "getInstalledExtensionMetadata": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "array",
+                "parameters": []
+            },
             "getLogContext": {
                 "visibility": "public",
                 "static": false,

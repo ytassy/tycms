@@ -56,6 +56,9 @@ class Application
     /** @var array<string, array{identifier:string, metadata:?array<string,mixed>, reason:string, type:string, folder:string}> */
     private array $unavailableExtensions = [];
 
+    /** @var array<string, array<string, mixed>> */
+    private array $installedExtensionMetadata = [];
+
     /** Identifiants livrés avec la release, distincts des extensions installées. */
     private array $coreExtensionIds = [];
     private ?Request $request = null;
@@ -84,6 +87,7 @@ class Application
     {
         $this->extensions = [];
         $this->unavailableExtensions = [];
+        $this->installedExtensionMetadata = [];
         $this->coreExtensionIds = [];
         $this->request = null;
         $this->router = null;
@@ -110,6 +114,16 @@ class Application
     public function getUnavailableExtensions(): array
     {
         return $this->unavailableExtensions;
+    }
+
+    /**
+     * Métadonnées valides de toutes les extensions installées, chargées ou non.
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    public function getInstalledExtensionMetadata(): array
+    {
+        return $this->installedExtensionMetadata;
     }
 
     /**
@@ -386,6 +400,13 @@ class Application
 
         $records = $this->discoverInstalledExtensions($definitions, $extensionsRoot);
         $candidates = [];
+        $this->installedExtensionMetadata = [];
+
+        foreach ($records as $identifier => $record) {
+            if ($record['metadata'] !== null) {
+                $this->installedExtensionMetadata[$identifier] = $record['metadata'];
+            }
+        }
 
         // Le Core contrôle d’abord les bornes globales ; une extension qui ne les
         // respecte pas n’est jamais instanciée.

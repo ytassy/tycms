@@ -7,6 +7,7 @@ namespace YTassy\Tycms\CoreExts\Core\Helper\SystemUpdate;
 use JsonException;
 use RuntimeException;
 use YTassy\Tycms\CoreExts\Core\Helper\BaseHelper;
+use YTassy\Tycms\Extensions\ExtensionCompatibility;
 
 /** Consultation bornée et sans écriture : ni ZIP, ni activation, ni persistance d'opération. */
 class SystemUpdateHelper extends BaseHelper
@@ -96,6 +97,9 @@ class SystemUpdateHelper extends BaseHelper
 
             return ['source_version' => $source, 'php_version' => $php, 'server' => $server,
                 'failures' => $failures, 'available_update' => $update, 'notes' => $notes,
+                'extension_warnings' => $update === null
+                    ? []
+                    : $this->extensionWarnings($update['version'], $php),
                 'compatible_versions' => array_column($compatible, 'version'),
                 'dev_preview' => $devPreview, 'php_compatible' => $update !== null
                     && version_compare($php, $update['php_min'], '>=')
@@ -103,6 +107,40 @@ class SystemUpdateHelper extends BaseHelper
         }
 
         throw new RuntimeException('Aucun serveur de mise à jour ne répond. Réessayez ultérieurement.');
+    }
+
+    /**
+     * Signale les extensions installées dont les bornes CMS/PHP ne couvrent pas
+     * la version cible du Core. Le manifeste système ne déclare pas encore la
+     * génération d’API cible : ce préflight ne la contrôle donc pas.
+     *
+     * @return list<array{name:string, title:string, version:?string, reason:string}>
+     */
+    private function extensionWarnings(string $targetVersion, string $phpVersion): array
+    {
+        $warnings = [];
+
+        foreach ($this->app->getInstalledExtensionMetadata() as $identifier => $metadata) {
+            $reason = ExtensionCompatibility::boundsUnavailabilityReason($metadata, $targetVersion, $phpVersion);
+            if ($reason === null) {
+                continue;
+            }
+
+            $extension = $this->app->getExtensions()[$identifier] ?? null;
+            $warnings[] = [
+                'name' => $identifier,
+                'title' => $extension?->getName() ?? (string) ($metadata['folder'] ?? $identifier),
+                'version' => is_string($metadata['version'] ?? null) ? $metadata['version'] : null,
+                'reason' => $reason,
+            ];
+        }
+
+        usort($warnings, static fn (array $left, array $right): int => strcmp(
+            mb_strtolower($left['title']),
+            mb_strtolower($right['title']),
+        ));
+
+        return $warnings;
     }
 
     public function manifestForDownload(string $source, string $php, string $version, string $sha256, bool $devPreview = false): array
