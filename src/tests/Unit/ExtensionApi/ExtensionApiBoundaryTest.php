@@ -9,30 +9,10 @@ use PHPUnit\Framework\TestCase;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use SplFileInfo;
+use YTassy\Tycms\Tests\Support\ExtensionApiSignatures;
 
 final class ExtensionApiBoundaryTest extends TestCase
 {
-    /** Types du noyau que les bases publiques ont le droit d’étendre. */
-    private const KERNEL_TYPES = [
-        'YTassy\\Tycms\\BaseApplicationItem',
-        'YTassy\\Tycms\\DB\\ORM\\Annotation\\Hidden',
-        'YTassy\\Tycms\\DB\\ORM\\BaseOrmObject',
-        'YTassy\\Tycms\\DB\\ORM\\FieldDef',
-        'YTassy\\Tycms\\Exceptions\\TechException',
-        'YTassy\\Tycms\\Extensions\\BaseTemplate',
-        'YTassy\\Tycms\\Lib\\Forms\\Form',
-        'YTassy\\Tycms\\Lib\\Forms\\FormJson',
-        'YTassy\\Tycms\\Response\\HtmlResponse',
-        'YTassy\\Tycms\\Response\\ExceptionResponse',
-        'YTassy\\Tycms\\Response\\RedirectResponse',
-        'YTassy\\Tycms\\Routing\\Controller\\BaseController',
-        'YTassy\\Tycms\\Tools\\StringTools',
-        'YTassy\\Tycms\\Tools\\HtmlTools',
-        'YTassy\\Tycms\\TraitFrameworkSharedExtensions',
-        'YTassy\\Tycms\\WF\\BaseHelper',
-        'YTassy\\Tycms\\WF\\BaseWF',
-    ];
-
     /** Classes PHP globales autorisées dans un contrat. */
     private const PHP_IMPORTS = [
         'Attribute',
@@ -92,7 +72,7 @@ final class ExtensionApiBoundaryTest extends TestCase
                         continue;
                     }
 
-                    if (in_array($import, self::KERNEL_TYPES, true)
+                    if (in_array($import, ExtensionApiSignatures::KERNEL_TYPES, true)
                         || in_array($import, self::PHP_IMPORTS, true)) {
                         continue;
                     }

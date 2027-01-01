@@ -12,7 +12,7 @@ code de sortie, avec ou sans terminal.
 | --- | --- |
 | Documentation seule | Cohérence avec le code touché, existence des chemins/liens et contrôle du diff. Aucun build ni accès SQL nécessaire. |
 | PHP | Syntaxe des fichiers modifiés, analyse statique et tests unitaires du contrat concerné. |
-| API d’extension et frontières | `tests/Unit/ExtensionApi` (contrats V1, adapters, imports internes cross-extension) et tests du fournisseur concerné ; PHPStan. |
+| API d’extension et frontières | `tests/Unit/ExtensionApi` (contrats V1, adapters, imports internes cross-extension, signature de référence) et tests du fournisseur concerné ; PHPStan. |
 | Routage, ACL, transaction, session ou données croisées | Tests ciblés puis intégration si le comportement demande réellement MySQL et le démarrage de l'application. |
 | JS / store / règles d'arbre | Tests Node existants du domaine, puis build si le bundle a changé. |
 | Vue / styles | Build Vite ; essai visuel ciblé avec le mainteneur si nécessaire. |
@@ -39,6 +39,14 @@ template inclus dans `Template`, utilitaire hérité `FileTools`). Élever le ni
 se fait dans cette configuration après traitement des constats ; ne pas masquer
 une nouvelle catégorie de constats par une baseline ou un `ignoreErrors` sans
 décision explicite.
+
+Pour une évolution volontaire de la surface publique, régénérer la référence
+des signatures puis relire le diff avant de le committer :
+
+```bash
+./docker/dev/php.sh tools/extension_api_signatures.php
+./docker/dev/test.sh tests/Unit/ExtensionApi/ExtensionApiSignatureTest.php
+```
 
 Les tests restent partagés sous `src/tests` ; Composer et PHPUnit sont dans
 `src/releases/vdev`. Après une modification de l’autoload, le régénérer depuis

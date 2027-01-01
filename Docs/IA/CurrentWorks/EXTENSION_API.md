@@ -320,7 +320,13 @@ Les contrôles deviennent des tests du dépôt :
   mise à jour de la signature de référence ;
 - une mise à jour du Core vérifie les bornes des extensions installées.
 
-Les scripts d’inventaire de ce document peuvent servir de base au premier test.
+La référence des signatures est
+`src/tests/Fixtures/ExtensionApi/signatures-v1.json` ; elle couvre les types
+`ExtensionApi/V1` et les types du noyau déclarés dans le test de frontière.
+`ExtensionApiSignatureTest` échoue sur tout ajout, retrait ou changement de
+signature publique ou protégée. Après une évolution volontaire du contrat, la
+régénérer avec `./docker/dev/php.sh tools/extension_api_signatures.php` et
+relire le diff.
 
 ### 4.8 Frontend Vue
 
@@ -352,8 +358,8 @@ globaux vers les exports explicites.
 4. Extraire les modèles ORM des signatures vers les DTO `V1`, famille par
    famille.
 5. Ajouter l’entrée frontend `V1`, puis convertir les extensions.
-6. Créer les tests de dépendance et de signature avant la première release
-   publiée avec `V1`.
+6. Tests de dépendance et de signature : les tests de frontière et la référence
+   de signatures sont en place avant la première release publiée avec `V1`.
 
 ## 5. Décisions retenues
 
@@ -438,7 +444,8 @@ workflows des extensions hors Core consomment la façade et les bases V1 ; les
 classes internes Core utilisent `Core/Helper/BaseHelper` et ses traits. Côté
 frontend, `@tycms/api/v1` expose les registres, `useApplication()`, `useUi()` et
 les composants publics ; LMS l’utilise intégralement, sans mixin ni composant
-global implicite.
+global implicite. Les signatures publiques et protégées des 143 types V1 et des
+17 types du noyau déclaré sont figées par la référence de signatures.
 
 ## Annexe A : contrats déclarés
 
