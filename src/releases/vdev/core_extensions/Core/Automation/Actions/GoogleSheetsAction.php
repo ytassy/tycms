@@ -22,7 +22,7 @@ abstract class GoogleSheetsAction extends GoogleApiAction
     /** @param array<string, mixed> $params */
     protected function spreadsheetId(array $params, ActionContext $context): string
     {
-        $spreadsheetId = ActionArguments::assertString($params['spreadsheet_id'] ?? null, $context->span);
+        $spreadsheetId = ActionArguments::assertString($params['spreadsheetId'] ?? null, $context->span);
         $this->client()->assertSpreadsheetId($spreadsheetId);
 
         return $spreadsheetId;
@@ -31,7 +31,7 @@ abstract class GoogleSheetsAction extends GoogleApiAction
     /** @param array<string, mixed> $params */
     protected function sheetId(array $params, ActionContext $context): int|string|null
     {
-        $sheetId = $params['sheet_id'] ?? null;
+        $sheetId = $params['sheetId'] ?? null;
 
         if ($sheetId === null || $sheetId === '') {
             return null;

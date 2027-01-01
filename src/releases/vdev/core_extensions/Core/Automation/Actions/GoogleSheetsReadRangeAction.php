@@ -22,7 +22,7 @@ final class GoogleSheetsReadRangeAction extends GoogleSheetsAction
                 $range,
                 true,
             );
-            $render = $this->client()->valueRenderOption($params['value_render_option'] ?? null);
+            $render = $this->client()->valueRenderOption($params['valueRenderOption'] ?? null);
             $response = $this->client()->service($context->spaceId)->spreadsheets_values->get(
                 $spreadsheetId,
                 $range,

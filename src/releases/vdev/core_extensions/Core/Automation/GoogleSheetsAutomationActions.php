@@ -37,7 +37,7 @@ final class GoogleSheetsAutomationActions
                     ...self::rangeParams(false),
                     new AutomationParameterDefinition(
                         'values',
-                        'array',
+                        'list',
                         true,
                         label: 'Valeurs',
                         description: 'Une ligne de cellules, dans l’ordre des colonnes.',
@@ -60,7 +60,7 @@ final class GoogleSheetsAutomationActions
                     ...self::rangeParams(false),
                     new AutomationParameterDefinition(
                         'rows',
-                        'array',
+                        'list',
                         true,
                         label: 'Lignes',
                         description: 'Liste de lignes, chaque ligne étant une liste de cellules.',
@@ -81,7 +81,7 @@ final class GoogleSheetsAutomationActions
                     ...self::spreadsheetParams(),
                     ...self::sheetParams(true),
                     new AutomationParameterDefinition(
-                        'row_index',
+                        'rowIndex',
                         'int',
                         true,
                         label: 'Position',
@@ -89,7 +89,7 @@ final class GoogleSheetsAutomationActions
                     ),
                     new AutomationParameterDefinition(
                         'values',
-                        'array',
+                        'list',
                         true,
                         label: 'Valeurs',
                         description: 'Une ligne de cellules. Les chaînes restent littérales, sans formule.',
@@ -111,7 +111,7 @@ final class GoogleSheetsAutomationActions
                     ...self::rangeParams(true),
                     ...self::renderOptionParam(),
                 ],
-                returnType: 'array',
+                returnType: 'list',
                 effect: FunctionEffect::READ,
                 requiredPermissions: [AutomationPermissions::PUBLISH],
                 timeoutSeconds: 15,
@@ -126,7 +126,7 @@ final class GoogleSheetsAutomationActions
                     ...self::sheetParams(true),
                     ...self::renderOptionParam(),
                 ],
-                returnType: 'array',
+                returnType: 'list',
                 effect: FunctionEffect::READ,
                 requiredPermissions: [AutomationPermissions::PUBLISH],
                 timeoutSeconds: 15,
@@ -142,7 +142,7 @@ final class GoogleSheetsAutomationActions
                     ...self::rangeParams(true),
                     new AutomationParameterDefinition(
                         'values',
-                        'array',
+                        'list',
                         true,
                         label: 'Valeurs',
                         description: 'Une ligne ou une liste de lignes à écrire.',
@@ -160,7 +160,7 @@ final class GoogleSheetsAutomationActions
                 handlerClass: GoogleSheetsListSheetsAction::class,
                 description: 'Liste les onglets d’un classeur avec leur identifiant et leur titre.',
                 parameters: [...self::spreadsheetParams()],
-                returnType: 'array',
+                returnType: 'list',
                 effect: FunctionEffect::READ,
                 requiredPermissions: [AutomationPermissions::PUBLISH],
                 timeoutSeconds: 15,
@@ -174,14 +174,14 @@ final class GoogleSheetsAutomationActions
                     ...self::spreadsheetParams(),
                     ...self::sheetParams(true),
                     new AutomationParameterDefinition(
-                        'key_column',
+                        'keyColumn',
                         'string',
                         true,
                         label: 'Colonne clé',
                         description: 'Lettre de colonne, par exemple A.',
                     ),
                     new AutomationParameterDefinition(
-                        'key_value',
+                        'keyValue',
                         'mixed',
                         true,
                         label: 'Valeur clé',
@@ -197,7 +197,7 @@ final class GoogleSheetsAutomationActions
                     ),
                     ...self::renderOptionParam(),
                 ],
-                returnType: 'array',
+                returnType: 'list',
                 effect: FunctionEffect::READ,
                 requiredPermissions: [AutomationPermissions::PUBLISH],
                 timeoutSeconds: 15,
@@ -211,14 +211,14 @@ final class GoogleSheetsAutomationActions
                     ...self::spreadsheetParams(),
                     ...self::sheetParams(true),
                     new AutomationParameterDefinition(
-                        'key_column',
+                        'keyColumn',
                         'string',
                         true,
                         label: 'Colonne clé',
                         description: 'Lettre de colonne, par exemple A.',
                     ),
                     new AutomationParameterDefinition(
-                        'key_value',
+                        'keyValue',
                         'mixed',
                         true,
                         label: 'Valeur clé',
@@ -226,7 +226,7 @@ final class GoogleSheetsAutomationActions
                     ),
                     new AutomationParameterDefinition(
                         'values',
-                        'array',
+                        'list',
                         true,
                         label: 'Valeurs',
                         description: 'Une ligne de cellules à écrire.',
@@ -234,7 +234,7 @@ final class GoogleSheetsAutomationActions
                     ...self::inputOptionParam(),
                     ...self::renderOptionParam(),
                 ],
-                returnType: 'array',
+                returnType: 'map',
                 effect: FunctionEffect::EXTERNAL,
                 requiredPermissions: [AutomationPermissions::PUBLISH],
                 timeoutSeconds: 15,
@@ -262,7 +262,7 @@ final class GoogleSheetsAutomationActions
     {
         return [
             new AutomationParameterDefinition(
-                'spreadsheet_id',
+                'spreadsheetId',
                 'string',
                 true,
                 label: 'Classeur',
@@ -276,7 +276,7 @@ final class GoogleSheetsAutomationActions
     {
         return [
             new AutomationParameterDefinition(
-                'sheet_id',
+                'sheetId',
                 'int|string|null',
                 $required,
                 null,
@@ -296,7 +296,7 @@ final class GoogleSheetsAutomationActions
                 $required,
                 null,
                 'Plage',
-                'Plage A1, par exemple Inscriptions!A:Z. Préfixée par le titre si sheet_id est fourni.',
+                'Plage A1, par exemple Inscriptions!A:Z. Préfixée par le titre si sheetId est fourni.',
             ),
         ];
     }
@@ -306,7 +306,7 @@ final class GoogleSheetsAutomationActions
     {
         return [
             new AutomationParameterDefinition(
-                'value_input_option',
+                'valueInputOption',
                 'string',
                 false,
                 'RAW',
@@ -321,7 +321,7 @@ final class GoogleSheetsAutomationActions
     {
         return [
             new AutomationParameterDefinition(
-                'value_render_option',
+                'valueRenderOption',
                 'string',
                 false,
                 'FORMATTED_VALUE',

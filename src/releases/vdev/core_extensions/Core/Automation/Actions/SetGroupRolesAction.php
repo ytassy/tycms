@@ -6,6 +6,7 @@ namespace YTassy\Tycms\CoreExts\Core\Automation\Actions;
 
 use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionContext;
 use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionArguments;
+use YTassy\Tycms\CoreExts\Core\Automation\Support\GroupPayload;
 use YTassy\Tycms\CoreExts\Core\WF\WFUserGroup;
 
 /**
@@ -26,7 +27,9 @@ final class SetGroupRolesAction extends CoreAutomationAction
             /** @var WFUserGroup $workflow */
             $workflow = $this->getSharedExtensionsClass(WFUserGroup::class);
 
-            return $workflow->updateRoleAssignments($groupId, $roleIds);
+            $group = $workflow->updateRoleAssignments($groupId, $roleIds);
+
+            return GroupPayload::map($group);
         } catch (\Throwable $exception) {
             throw $this->actionException($exception, $context);
         }

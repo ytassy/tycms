@@ -13,7 +13,7 @@ final class GoogleCalendarDeleteEventAction extends GoogleCalendarAction
         try {
             $calendarId = $this->calendarId($params, $context);
             $eventId = $this->eventId($params, $context);
-            $sendUpdates = $this->client()->sendUpdates($params['send_updates'] ?? null);
+            $sendUpdates = $this->client()->sendUpdates($params['sendUpdates'] ?? null);
             $this->client()->service($context->spaceId)->events->delete(
                 $calendarId,
                 $eventId,

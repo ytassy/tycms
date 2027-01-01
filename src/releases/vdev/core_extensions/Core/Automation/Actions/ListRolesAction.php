@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace YTassy\Tycms\CoreExts\Core\Automation\Actions;
 
 use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionContext;
+use YTassy\Tycms\CoreExts\Core\Automation\Support\RolePayload;
 use YTassy\Tycms\CoreExts\Core\WF\WFRole;
 
 /**
@@ -24,7 +25,10 @@ final class ListRolesAction extends CoreAutomationAction
             $directory = $workflow->getDirectory();
 
             return [
-                'roles' => $directory['roles'] ?? [],
+                'roles' => array_map(
+                    static fn (array $role): array => RolePayload::map($role),
+                    $directory['roles'] ?? [],
+                ),
                 'count' => count($directory['roles'] ?? []),
             ];
         } catch (\Throwable $exception) {

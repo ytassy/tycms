@@ -6,6 +6,7 @@ namespace YTassy\Tycms\CoreExts\Core\Automation\Actions;
 
 use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionContext;
 use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionArguments;
+use YTassy\Tycms\CoreExts\Core\Automation\Support\RolePayload;
 use YTassy\Tycms\CoreExts\Core\WF\WFRole;
 
 /**
@@ -29,11 +30,13 @@ final class UpdateRoleAction extends CoreAutomationAction
             /** @var WFRole $workflow */
             $workflow = $this->getSharedExtensionsClass(WFRole::class);
 
-            return $workflow->updateRole($roleId, (object) [
+            $role = $workflow->updateRole($roleId, (object) [
                 'name' => $name,
                 'description' => $description,
                 'permissions' => $permissions,
             ]);
+
+            return RolePayload::map($role);
         } catch (\Throwable $exception) {
             throw $this->actionException($exception, $context);
         }

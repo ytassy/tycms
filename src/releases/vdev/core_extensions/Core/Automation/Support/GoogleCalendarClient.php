@@ -101,7 +101,7 @@ final class GoogleCalendarClient extends BaseHelper
             'id' => (string) $event->getId(),
             'summary' => (string) $event->getSummary(),
             'status' => (string) $event->getStatus(),
-            'html_link' => $event->getHtmlLink(),
+            'htmlLink' => $event->getHtmlLink(),
             'location' => $event->getLocation(),
             'start' => $start !== null ? ($start->getDateTime() ?? $start->getDate()) : null,
             'end' => $end !== null ? ($end->getDateTime() ?? $end->getDate()) : null,

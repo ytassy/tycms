@@ -50,7 +50,7 @@ final class IcalEventReader extends BaseHelper
      *     location:string,
      *     start:DateTimeImmutable,
      *     end:DateTimeImmutable,
-     *     all_day:bool,
+     *     allDay:bool,
      *     recurring:bool
      * }>
      *
@@ -380,7 +380,7 @@ final class IcalEventReader extends BaseHelper
             'location' => (string) ($event->LOCATION ?? ''),
             'start' => $start,
             'end' => $end,
-            'all_day' => $allDay,
+            'allDay' => $allDay,
             'recurring' => $recurring,
         ];
 

@@ -14,7 +14,7 @@ final class GoogleCalendarUpdateEventAction extends GoogleCalendarAction
             $calendarId = $this->calendarId($params, $context);
             $eventId = $this->eventId($params, $context);
             $event = $this->event($params, $context, false);
-            $sendUpdates = $this->client()->sendUpdates($params['send_updates'] ?? null);
+            $sendUpdates = $this->client()->sendUpdates($params['sendUpdates'] ?? null);
             $updated = $this->client()->service($context->spaceId)->events->patch(
                 $calendarId,
                 $eventId,

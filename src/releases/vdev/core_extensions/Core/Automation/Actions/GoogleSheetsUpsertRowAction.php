@@ -21,11 +21,11 @@ final class GoogleSheetsUpsertRowAction extends GoogleSheetsAction
                 ExceptionResponse::throwWarning('La feuille Google est obligatoire pour upsertRow.');
             }
 
-            $keyColumn = ActionArguments::assertString($params['key_column'] ?? null, $context->span);
+            $keyColumn = ActionArguments::assertString($params['keyColumn'] ?? null, $context->span);
             $keyIndex = $this->client()->columnIndex($keyColumn);
-            $keyValue = $this->client()->cellString($params['key_value'] ?? null);
+            $keyValue = $this->client()->cellString($params['keyValue'] ?? null);
             $values = $this->rowValues($params['values'] ?? null, $context);
-            $input = $this->client()->valueInputOption($params['value_input_option'] ?? null);
+            $input = $this->client()->valueInputOption($params['valueInputOption'] ?? null);
             $service = $this->client()->service($context->spaceId);
             $sheetRange = $this->client()->rangeFor(
                 $context->spaceId,
@@ -34,7 +34,7 @@ final class GoogleSheetsUpsertRowAction extends GoogleSheetsAction
                 null,
                 false,
             );
-            $render = $this->client()->valueRenderOption($params['value_render_option'] ?? null);
+            $render = $this->client()->valueRenderOption($params['valueRenderOption'] ?? null);
             $existing = $service->spreadsheets_values->get(
                 $spreadsheetId,
                 $sheetRange,

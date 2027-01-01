@@ -30,11 +30,11 @@ final class IcalListEventsAction extends CoreAutomationAction
         try {
             $url = $this->calendarUrl($params, $context);
             $timeZone = $this->timeZone($params, $context);
-            $daysMax = $this->daysParam($params, 'days_max', 30, $context);
-            $daysMin = $this->daysParam($params, 'days_min', 0, $context);
-            $maxResults = $this->intParam($params, 'max_results', 100, 1, 500, $context);
-            $filterKeyword = $this->keyword($params, 'filter_keyword', $context);
-            $filterKeywordNo = $this->keyword($params, 'filter_keyword_no', $context);
+            $daysMax = $this->daysParam($params, 'daysMax', 30, $context);
+            $daysMin = $this->daysParam($params, 'daysMin', 0, $context);
+            $maxResults = $this->intParam($params, 'maxResults', 100, 1, 500, $context);
+            $filterKeyword = $this->keyword($params, 'filterKeyword', $context);
+            $filterKeywordNo = $this->keyword($params, 'filterKeywordNo', $context);
 
             $now = new DateTimeImmutable('now', new DateTimeZone($timeZone));
             $from = $now->modify('-' . $daysMin . ' days');
@@ -116,7 +116,7 @@ final class IcalListEventsAction extends CoreAutomationAction
                 . ($exception->httpStatus > 0 ? ' (HTTP ' . $exception->httpStatus . ').' : '.'),
             'too_large' => 'Le flux iCal dépasse la taille maximale autorisée.',
             'invalid_feed' => 'Le flux iCal est illisible.',
-            'too_many_occurrences' => 'Le flux iCal contient trop d’occurrences sur la période ; réduisez days_min ou days_max.',
+            'too_many_occurrences' => 'Le flux iCal contient trop d’occurrences sur la période ; réduisez daysMin ou daysMax.',
             default => 'L’URL du calendrier est invalide.',
         };
     }
@@ -136,7 +136,7 @@ final class IcalListEventsAction extends CoreAutomationAction
     /** @param array<string, mixed> $params */
     private function timeZone(array $params, ActionContext $context): string
     {
-        $value = $params['time_zone'] ?? null;
+        $value = $params['timeZone'] ?? null;
 
         if ($value === null || $value === '') {
             return in_array($context->timezone, timezone_identifiers_list(), true)

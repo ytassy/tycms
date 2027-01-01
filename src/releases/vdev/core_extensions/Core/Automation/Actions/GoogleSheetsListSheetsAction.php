@@ -30,8 +30,8 @@ final class GoogleSheetsListSheetsAction extends GoogleSheetsAction
                     'id' => (int) $properties->getSheetId(),
                     'title' => (string) $properties->getTitle(),
                     'index' => (int) $properties->getIndex(),
-                    'row_count' => $grid !== null ? (int) $grid->getRowCount() : null,
-                    'column_count' => $grid !== null ? (int) $grid->getColumnCount() : null,
+                    'rowCount' => $grid !== null ? (int) $grid->getRowCount() : null,
+                    'columnCount' => $grid !== null ? (int) $grid->getColumnCount() : null,
                 ];
             }
 

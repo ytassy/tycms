@@ -23,7 +23,7 @@ final class GoogleSheetsAppendRowAction extends GoogleSheetsAction
                 false,
             );
             $values = $this->rowValues($params['values'] ?? null, $context);
-            $input = $this->client()->valueInputOption($params['value_input_option'] ?? null);
+            $input = $this->client()->valueInputOption($params['valueInputOption'] ?? null);
             $response = $this->client()->service($context->spaceId)->spreadsheets_values->append(
                 $spreadsheetId,
                 $range,

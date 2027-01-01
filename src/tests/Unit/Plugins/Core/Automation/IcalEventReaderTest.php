@@ -32,7 +32,7 @@ ICS);
         self::assertSame('utc-1@example.test', $events[0]['uid']);
         self::assertSame('Visio', $events[0]['summary']);
         self::assertSame('Salle 2', $events[0]['location']);
-        self::assertFalse($events[0]['all_day']);
+        self::assertFalse($events[0]['allDay']);
         self::assertFalse($events[0]['recurring']);
     }
 
@@ -103,7 +103,7 @@ ICS);
         self::assertCount(1, $events);
         self::assertSame('2026-04-01T00:00:00+02:00', $events[0]['start']->format(DATE_ATOM));
         self::assertSame('2026-04-02T00:00:00+02:00', $events[0]['end']->format(DATE_ATOM));
-        self::assertTrue($events[0]['all_day']);
+        self::assertTrue($events[0]['allDay']);
     }
 
     #[Test]
@@ -124,7 +124,7 @@ ICS, from: '2026-03-26', to: '2026-04-02');
             ['2026-03-27', '2026-03-28', '2026-03-29', '2026-03-30'],
             array_map(static fn (array $event): string => $event['start']->format('Y-m-d'), $events),
         );
-        self::assertTrue($events[3]['all_day']);
+        self::assertTrue($events[3]['allDay']);
         self::assertSame('2026-03-31', $events[3]['end']->format('Y-m-d'));
     }
 

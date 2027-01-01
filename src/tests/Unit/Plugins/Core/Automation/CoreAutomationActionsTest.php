@@ -106,19 +106,19 @@ final class CoreAutomationActionsTest extends FrameworkTestCase
         self::assertSame('int', $append->returnType);
         self::assertSame('external', $append->effect);
         self::assertContains('plg_automation__PUBLISH', $append->requiredPermissions);
-        self::assertSame(['spreadsheet_id', 'sheet_id', 'range', 'values', 'value_input_option'],
+        self::assertSame(['spreadsheetId', 'sheetId', 'range', 'values', 'valueInputOption'],
             array_map(static fn ($parameter): string => $parameter->name, $append->parameters));
 
         $read = $definitions['google_sheets::readSheet'];
-        self::assertSame('array', $read->returnType);
+        self::assertSame('list', $read->returnType);
         self::assertSame('read', $read->effect);
-        self::assertSame(['spreadsheet_id', 'sheet_id', 'value_render_option'],
+        self::assertSame(['spreadsheetId', 'sheetId', 'valueRenderOption'],
             array_map(static fn ($parameter): string => $parameter->name, $read->parameters));
 
         $insert = $definitions['google_sheets::insertRow'];
         self::assertSame('bool', $insert->returnType);
         self::assertSame(
-            ['spreadsheet_id', 'sheet_id', 'row_index', 'values'],
+            ['spreadsheetId', 'sheetId', 'rowIndex', 'values'],
             array_map(static fn ($parameter): string => $parameter->name, $insert->parameters),
         );
         self::assertSame('google_sheets::upsertRow', $definitions['google_sheets::upsertRow']->id);
@@ -131,12 +131,12 @@ final class CoreAutomationActionsTest extends FrameworkTestCase
         $definitions = array_column(CoreAutomationActions::definitions(), null, 'id');
 
         $create = $definitions['google_calendar::createEvent'];
-        self::assertSame('array', $create->returnType);
+        self::assertSame('map', $create->returnType);
         self::assertSame('external', $create->effect);
         self::assertContains('plg_automation__PUBLISH', $create->requiredPermissions);
         self::assertSame(
-            ['calendar_id', 'summary', 'start', 'end', 'description', 'location', 'time_zone',
-                'attendees', 'send_updates'],
+            ['calendarId', 'summary', 'start', 'end', 'description', 'location', 'timeZone',
+                'attendees', 'sendUpdates'],
             array_map(static fn ($parameter): string => $parameter->name, $create->parameters),
         );
         self::assertSame('read', $definitions['google_calendar::listEvents']->effect);
@@ -148,11 +148,11 @@ final class CoreAutomationActionsTest extends FrameworkTestCase
         $definitions = array_column(CoreAutomationActions::definitions(), null, 'id');
 
         $list = $definitions['ical::listEvents'];
-        self::assertSame('array', $list->returnType);
+        self::assertSame('list', $list->returnType);
         self::assertSame('read', $list->effect);
         self::assertContains('plg_automation__PUBLISH', $list->requiredPermissions);
         self::assertSame(
-            ['url', 'days_max', 'days_min', 'filter_keyword', 'filter_keyword_no', 'time_zone', 'max_results'],
+            ['url', 'daysMax', 'daysMin', 'filterKeyword', 'filterKeywordNo', 'timeZone', 'maxResults'],
             array_map(static fn ($parameter): string => $parameter->name, $list->parameters),
         );
     }

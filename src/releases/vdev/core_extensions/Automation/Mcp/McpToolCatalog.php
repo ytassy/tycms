@@ -85,12 +85,6 @@ final class McpToolCatalog
             'targetSpace' => $definition->targetSpace,
         ];
 
-        $returnSchema = McpActionReturnSchemas::for($definition->id);
-
-        if ($returnSchema !== null) {
-            $payload['returnSchema'] = $returnSchema;
-        }
-
         // Le catalogue peut annoncer les actions exécutables par le compte
         // courant. Sans compte (document générique), ces champs restent absents.
         // L'exécution revérifie toujours les permissions dans le dispatcher.
@@ -144,7 +138,7 @@ final class McpToolCatalog
             'int' => '0 /* ' . $name . ' */',
             'float' => '0.0 /* ' . $name . ' */',
             'bool' => 'true /* ' . $name . ' */',
-            'array' => '[] /* ' . $name . ' */',
+            'array', 'list', 'map' => '[] /* ' . $name . ' */',
             default => '"' . $name . '"',
         };
     }

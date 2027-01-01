@@ -6,6 +6,7 @@ namespace YTassy\Tycms\CoreExts\Core\Automation\Actions;
 
 use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionArguments;
 use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionContext;
+use YTassy\Tycms\CoreExts\Core\Automation\Support\PagePayload;
 use YTassy\Tycms\CoreExts\Core\WF\WFPage;
 
 /** Mise à jour complète d’une page, sous contrôle de la révision lue. */
@@ -36,7 +37,12 @@ final class UpdatePageAction extends AbstractPageSaveAction
             /** @var WFPage $workflow */
             $workflow = $this->getSharedExtensionsClass(WFPage::class);
 
-            return $workflow->save($pageId, $input);
+            $result = $workflow->save($pageId, $input);
+
+            return [
+                'page' => PagePayload::map($result['page'] ?? []),
+                'revision' => $result['revision'] ?? '',
+            ];
         } catch (\Throwable $exception) {
             throw $this->actionException($exception, $context);
         }

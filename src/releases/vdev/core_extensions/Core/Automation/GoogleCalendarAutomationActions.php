@@ -28,11 +28,11 @@ final class GoogleCalendarAutomationActions
                 description: 'Liste les événements d’un agenda sur une période.',
                 parameters: [
                     ...self::calendarParams(),
-                    self::stringParam('time_min', 'Début', 'Date ISO 8601 minimale, par exemple 2026-11-19T00:00:00+01:00.'),
-                    self::stringParam('time_max', 'Fin', 'Date ISO 8601 maximale.'),
+                    self::stringParam('timeMin', 'Début', 'Date ISO 8601 minimale, par exemple 2026-11-19T00:00:00+01:00.'),
+                    self::stringParam('timeMax', 'Fin', 'Date ISO 8601 maximale.'),
                     self::stringParam('query', 'Recherche', 'Texte recherché dans les événements.'),
                     new AutomationParameterDefinition(
-                        'max_results',
+                        'maxResults',
                         'int',
                         false,
                         50,
@@ -41,7 +41,7 @@ final class GoogleCalendarAutomationActions
                     ),
                     self::timezoneParam(),
                 ],
-                returnType: 'array',
+                returnType: 'list',
                 effect: FunctionEffect::READ,
                 requiredPermissions: [AutomationPermissions::PUBLISH],
                 timeoutSeconds: 15,
@@ -55,7 +55,7 @@ final class GoogleCalendarAutomationActions
                     ...self::calendarParams(),
                     ...self::eventParams(),
                 ],
-                returnType: 'array',
+                returnType: 'map',
                 effect: FunctionEffect::READ,
                 requiredPermissions: [AutomationPermissions::PUBLISH],
                 timeoutSeconds: 15,
@@ -76,7 +76,7 @@ final class GoogleCalendarAutomationActions
                     self::attendeesParam(),
                     self::sendUpdatesParam(),
                 ],
-                returnType: 'array',
+                returnType: 'map',
                 effect: FunctionEffect::EXTERNAL,
                 requiredPermissions: [AutomationPermissions::PUBLISH],
                 timeoutSeconds: 15,
@@ -98,7 +98,7 @@ final class GoogleCalendarAutomationActions
                     self::attendeesParam(),
                     self::sendUpdatesParam(),
                 ],
-                returnType: 'array',
+                returnType: 'map',
                 effect: FunctionEffect::EXTERNAL,
                 requiredPermissions: [AutomationPermissions::PUBLISH],
                 timeoutSeconds: 15,
@@ -126,7 +126,7 @@ final class GoogleCalendarAutomationActions
     {
         return [
             new AutomationParameterDefinition(
-                'calendar_id',
+                'calendarId',
                 'string',
                 true,
                 label: 'Agenda',
@@ -140,7 +140,7 @@ final class GoogleCalendarAutomationActions
     {
         return [
             new AutomationParameterDefinition(
-                'event_id',
+                'eventId',
                 'string',
                 true,
                 label: 'Événement',
@@ -157,7 +157,7 @@ final class GoogleCalendarAutomationActions
     private static function timezoneParam(): AutomationParameterDefinition
     {
         return new AutomationParameterDefinition(
-            'time_zone',
+            'timeZone',
             'string',
             false,
             null,
@@ -170,7 +170,7 @@ final class GoogleCalendarAutomationActions
     {
         return new AutomationParameterDefinition(
             'attendees',
-            'array',
+            'list',
             false,
             null,
             'Participants',
@@ -181,7 +181,7 @@ final class GoogleCalendarAutomationActions
     private static function sendUpdatesParam(): AutomationParameterDefinition
     {
         return new AutomationParameterDefinition(
-            'send_updates',
+            'sendUpdates',
             'string',
             false,
             'none',

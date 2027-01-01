@@ -25,13 +25,13 @@ abstract class GoogleCalendarAction extends GoogleApiAction
     /** @param array<string, mixed> $params */
     protected function calendarId(array $params, ActionContext $context): string
     {
-        return $this->client()->calendarId($params['calendar_id'] ?? null);
+        return $this->client()->calendarId($params['calendarId'] ?? null);
     }
 
     /** @param array<string, mixed> $params */
     protected function eventId(array $params, ActionContext $context): string
     {
-        $eventId = ActionArguments::assertString($params['event_id'] ?? null, $context->span);
+        $eventId = ActionArguments::assertString($params['eventId'] ?? null, $context->span);
 
         if (trim($eventId) === '' || strlen($eventId) > 1024) {
             ExceptionResponse::throwWarning('Identifiant d’événement Google invalide.');
@@ -95,7 +95,7 @@ abstract class GoogleCalendarAction extends GoogleApiAction
             ExceptionResponse::throwWarning('Les dates de début et de fin sont obligatoires.');
         }
 
-        $timezone = $this->client()->timezone($params['time_zone'] ?? null);
+        $timezone = $this->client()->timezone($params['timeZone'] ?? null);
 
         if ($start !== null) {
             $data['start'] = $this->client()->eventDateTime($start, $timezone);

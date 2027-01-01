@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace YTassy\Tycms\CoreExts\Core\Automation\Actions;
 
 use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionContext;
+use YTassy\Tycms\CoreExts\Core\Automation\Support\GroupPayload;
 use YTassy\Tycms\CoreExts\Core\WF\WFUserGroup;
 
 /**
@@ -24,9 +25,12 @@ final class ListGroupsAction extends CoreAutomationAction
             $directory = $workflow->getDirectory();
 
             return [
-                'groups' => $directory['groups'] ?? [],
+                'groups' => array_map(
+                    static fn (array $group): array => GroupPayload::map($group),
+                    $directory['groups'] ?? [],
+                ),
                 'count' => count($directory['groups'] ?? []),
-                'spaces' => $directory['spaces'] ?? [],
+                'spaces' => GroupPayload::spaces($directory['spaces'] ?? []),
             ];
         } catch (\Throwable $exception) {
             throw $this->actionException($exception, $context);

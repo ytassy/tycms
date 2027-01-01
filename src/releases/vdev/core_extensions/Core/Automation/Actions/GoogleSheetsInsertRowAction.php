@@ -28,7 +28,7 @@ final class GoogleSheetsInsertRowAction extends GoogleSheetsAction
                 ExceptionResponse::throwWarning('La feuille Google est obligatoire pour insérer une ligne.');
             }
 
-            $rowNumber = $this->requiredInt($params['row_index'] ?? null, $context);
+            $rowNumber = $this->requiredInt($params['rowIndex'] ?? null, $context);
 
             if ($rowNumber < 1 || $rowNumber > 1_000_000) {
                 ExceptionResponse::throwWarning('La position de ligne doit être comprise entre 1 et 1 000 000.');

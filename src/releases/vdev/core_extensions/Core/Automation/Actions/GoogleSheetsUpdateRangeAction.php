@@ -24,7 +24,7 @@ final class GoogleSheetsUpdateRangeAction extends GoogleSheetsAction
                 true,
             );
             $rows = $this->flexibleRows($params['values'] ?? null, $context);
-            $input = $this->client()->valueInputOption($params['value_input_option'] ?? null);
+            $input = $this->client()->valueInputOption($params['valueInputOption'] ?? null);
             $response = $this->client()->service($context->spaceId)->spreadsheets_values->update(
                 $spreadsheetId,
                 $range,

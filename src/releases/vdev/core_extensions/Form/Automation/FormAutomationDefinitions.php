@@ -61,7 +61,7 @@ final class FormAutomationDefinitions
                         label: 'Questions (UUID ou noms techniques)',
                     ),
                 ],
-                returnType: 'object',
+                returnType: 'map',
                 effect: FunctionEffect::READ,
                 requiredPermissions: [Permissions::RESPONSE_READ],
                 timeoutSeconds: 5,

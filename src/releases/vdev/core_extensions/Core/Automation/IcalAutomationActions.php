@@ -31,7 +31,7 @@ final class IcalAutomationActions
                         description: 'Adresse HTTPS ou HTTP d’un flux iCal public, ou alias webcal://.',
                     ),
                     new AutomationParameterDefinition(
-                        'days_max',
+                        'daysMax',
                         'int',
                         false,
                         30,
@@ -39,7 +39,7 @@ final class IcalAutomationActions
                         'Nombre de jours à parcourir après maintenant. 0 s’arrête à l’instant présent.',
                     ),
                     new AutomationParameterDefinition(
-                        'days_min',
+                        'daysMin',
                         'int',
                         false,
                         0,
@@ -47,7 +47,7 @@ final class IcalAutomationActions
                         'Nombre de jours à parcourir avant maintenant. 0 part de l’instant présent.',
                     ),
                     new AutomationParameterDefinition(
-                        'filter_keyword',
+                        'filterKeyword',
                         'string',
                         false,
                         '',
@@ -55,7 +55,7 @@ final class IcalAutomationActions
                         'Ne garde que les événements dont le titre contient ce texte, sans tenir compte de la casse.',
                     ),
                     new AutomationParameterDefinition(
-                        'filter_keyword_no',
+                        'filterKeywordNo',
                         'string',
                         false,
                         '',
@@ -63,7 +63,7 @@ final class IcalAutomationActions
                         'Exclut les événements dont le titre contient ce texte, sans tenir compte de la casse.',
                     ),
                     new AutomationParameterDefinition(
-                        'time_zone',
+                        'timeZone',
                         'string',
                         false,
                         null,
@@ -71,7 +71,7 @@ final class IcalAutomationActions
                         'Fuseau IANA d’affichage, par exemple Europe/Paris. Par défaut, celui du Space.',
                     ),
                     new AutomationParameterDefinition(
-                        'max_results',
+                        'maxResults',
                         'int',
                         false,
                         100,
@@ -79,7 +79,7 @@ final class IcalAutomationActions
                         'Nombre maximal d’événements, de 1 à 500.',
                     ),
                 ],
-                returnType: 'array',
+                returnType: 'list',
                 effect: FunctionEffect::READ,
                 requiredPermissions: [AutomationPermissions::PUBLISH],
                 timeoutSeconds: 15,

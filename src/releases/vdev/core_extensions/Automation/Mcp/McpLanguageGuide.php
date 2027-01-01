@@ -153,9 +153,10 @@ final class McpLanguageGuide
                 . 'contient une fonction main() et appelle des actions du registre avec des arguments '
                 . 'strictement positionnels. Le langage n’est ni PHP, ni JavaScript, ni SQL : il n’a '
                 . 'pas accès au shell, au système de fichiers ni à eval.',
-            'Chaque action du catalogue porte returnType et, pour les actions exposées, returnSchema : '
-                . 'un schéma JSON simplifié du retour (object = map, array = liste). '
-                . 'tycms.reference accepte aussi une section pour limiter la taille de la réponse.',
+            'Dans les signatures d’action, map et list décrivent deux usages d’un tableau du langage : '
+                . 'une map a des clés nommées, une list des éléments ordonnés. À l’exécution, la valeur '
+                . 'reste de type array.',
+            'tycms.reference accepte une section pour limiter la taille de la réponse.',
             'Le programme s’exécute avec l’identité d’un compte de service : ses droits et le Space '
                 . 'courant s’appliquent, et chaque action revérifie ses permissions. Le catalogue '
                 . 'indique pour chaque action allowed et missingPermissions pour ce compte et ce '
@@ -263,6 +264,9 @@ final class McpLanguageGuide
                 'array' => 'Liste ou map, ordre d’insertion conservé',
                 'date' => 'Créée par date::parse / date::now, formée par date::format',
             ],
+            'contractTypes' => 'Dans les signatures d’action, map et list désignent des tableaux du '
+                . 'langage : une map a des clés nommées, une list des éléments ordonnés. Le type runtime '
+                . 'reste array.',
             'functions' => 'Vous pouvez déclarer vos propres fonctions au niveau racine : '
                 . 'function displayName($user) { return $user->firstName . " " . $user->lastName; } '
                 . 'Elles sont hoistées et ne lisent pas les variables locales de main().',
@@ -279,10 +283,10 @@ final class McpLanguageGuide
                 'exempleListUsers' => 'core::listUsers(1, 20, "", "user") renvoie une MAP : users '
                     . '(une liste d’utilisateurs), total, page, perPage. On lit $result->users, '
                     . 'et on boucle dessus avec foreach ($result->users as $user).',
-                'avertissement' => 'La forme exacte de chaque action est donnée par '
-                    . 'tycms.list_actions dans son champ returnType et son exemple d’appel. En cas '
-                    . 'de doute, écrivez un premier programme qui renvoie simplement le résultat '
-                    . 'brut pour voir sa forme.',
+                'avertissement' => 'Le type général de chaque action (map ou list) est donné par '
+                    . 'tycms.list_actions dans son champ returnType. En cas de doute sur ses champs, '
+                    . 'écrivez un premier programme qui renvoie simplement le résultat brut pour voir '
+                    . 'sa forme.',
             ],
             'examples' => [
                 [

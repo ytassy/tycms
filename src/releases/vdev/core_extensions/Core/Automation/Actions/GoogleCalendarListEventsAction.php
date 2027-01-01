@@ -16,10 +16,10 @@ final class GoogleCalendarListEventsAction extends GoogleCalendarAction
             $options = [
                 'singleEvents' => true,
                 'orderBy' => 'startTime',
-                'maxResults' => $this->optionalInt($params['max_results'] ?? null, $context, 50, 1, 250),
+                'maxResults' => $this->optionalInt($params['maxResults'] ?? null, $context, 50, 1, 250),
             ];
 
-            foreach (['time_min' => 'timeMin', 'time_max' => 'timeMax', 'query' => 'q'] as $input => $option) {
+            foreach (['timeMin' => 'timeMin', 'timeMax' => 'timeMax', 'query' => 'q'] as $input => $option) {
                 $value = $params[$input] ?? null;
 
                 if ($value === null || $value === '') {
@@ -29,7 +29,7 @@ final class GoogleCalendarListEventsAction extends GoogleCalendarAction
                 $options[$option] = ActionArguments::assertString($value, $context->span);
             }
 
-            $timezone = $this->client()->timezone($params['time_zone'] ?? null);
+            $timezone = $this->client()->timezone($params['timeZone'] ?? null);
 
             if ($timezone !== null) {
                 $options['timeZone'] = $timezone;

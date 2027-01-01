@@ -16,10 +16,12 @@ Ce document présente uniquement les changements utiles aux utilisateurs de Tycm
 - Assistance IA : un onglet « MCP » explique comment brancher une IA externe au serveur MCP (compte de service, jeton, adresse, configuration DeepSeek Harness, outils et dépannage).
 - Serveur MCP : consignes de démarrage transmises à l’IA à la connexion et catalogue signalant pour chaque action si le compte a les permissions requises, avec les permissions manquantes.
 - Serveur MCP : actions de pages (liste, lecture, création, modification, statut, suppression), budgets configurables dans `configuration.php` (`mcp_max_*`) et plafond de sortie réellement appliqué et annoncé à l’IA.
+- Serveur MCP : actions de modification, de changement de statut et de déplacement des entrées de menu ; `dataJson` accepte une map TyCMS en plus de la chaîne JSON ; `listMedia` limite l’arbre au dossier demandé ; `tycms.reference` accepte une section.
 
 
 ## Changements
 
+- Automatisation : les noms des paramètres et des champs de retour des actions sont harmonisés en `camelCase` ; les types de contrat utilisent `map` et `list` au lieu de `array` et `object`. Les API HTTP d’administration sont inchangées ; les scénarios et appels MCP qui utilisaient les anciens noms doivent être adaptés.
 - Serveur MCP : `core::listMenus` expose le nombre de menus dans `count` et le nombre de Spaces dans `spaceCount` ; `core::listPages` expose `count` et `spaceCount`.
 - Extensions : l’alias de transition `@tycms/api` n’est plus servi ; les frontends d’extension importent `@tycms/api/v1`.
 - Extensions : une extension installée dont la génération d’API, les bornes ou une dépendance déclarée ne conviennent pas n’est plus chargée ; le tableau de bord la signale et l’administration explique pourquoi et permet de la mettre à jour. La vérification d’une mise à jour du Core signale aussi les extensions dont la génération d’API ou les bornes CMS/PHP ne conviennent pas à la version cible.

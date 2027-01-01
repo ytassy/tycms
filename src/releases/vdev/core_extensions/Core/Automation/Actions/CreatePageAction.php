@@ -6,6 +6,7 @@ namespace YTassy\Tycms\CoreExts\Core\Automation\Actions;
 
 use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionArguments;
 use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionContext;
+use YTassy\Tycms\CoreExts\Core\Automation\Support\PagePayload;
 use YTassy\Tycms\CoreExts\Core\WF\WFPage;
 
 /** Création d’une page, avec le même parcours que l’éditeur. */
@@ -35,7 +36,12 @@ final class CreatePageAction extends AbstractPageSaveAction
             /** @var WFPage $workflow */
             $workflow = $this->getSharedExtensionsClass(WFPage::class);
 
-            return $workflow->save(null, $input);
+            $result = $workflow->save(null, $input);
+
+            return [
+                'page' => PagePayload::map($result['page'] ?? []),
+                'revision' => $result['revision'] ?? '',
+            ];
         } catch (\Throwable $exception) {
             throw $this->actionException($exception, $context);
         }

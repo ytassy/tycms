@@ -88,6 +88,15 @@ final class PageActionsIntegrationTest extends TestCase
             $this->pageId,
             array_map(static fn (array $page): int => (int) $page['id'], $listed['pages']),
         );
+        $pageId = $this->pageId;
+        $listedPage = array_values(array_filter(
+            $listed['pages'],
+            static fn (array $page): bool => (int) $page['id'] === $pageId,
+        ))[0];
+        self::assertArrayHasKey('spaceId', $listedPage);
+        self::assertArrayHasKey('userDefined', $listedPage);
+        self::assertArrayHasKey('accessEditRoleId', $listedPage);
+        self::assertArrayNotHasKey('space_id', $listedPage);
 
         $read = (new GetPageAction($this->app))->execute($this->context(), ['pageId' => $this->pageId]);
 

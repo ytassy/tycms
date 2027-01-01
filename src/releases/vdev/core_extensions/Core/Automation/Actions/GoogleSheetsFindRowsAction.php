@@ -20,9 +20,9 @@ final class GoogleSheetsFindRowsAction extends GoogleSheetsAction
                 ExceptionResponse::throwWarning('La feuille Google est obligatoire pour la recherche.');
             }
 
-            $keyColumn = ActionArguments::assertString($params['key_column'] ?? null, $context->span);
+            $keyColumn = ActionArguments::assertString($params['keyColumn'] ?? null, $context->span);
             $keyIndex = $this->client()->columnIndex($keyColumn);
-            $keyValue = $this->client()->cellString($params['key_value'] ?? null);
+            $keyValue = $this->client()->cellString($params['keyValue'] ?? null);
             $limit = $this->optionalInt($params['limit'] ?? null, $context, 50, 1, 500);
             $range = $this->client()->rangeFor(
                 $context->spaceId,
@@ -31,7 +31,7 @@ final class GoogleSheetsFindRowsAction extends GoogleSheetsAction
                 null,
                 false,
             );
-            $render = $this->client()->valueRenderOption($params['value_render_option'] ?? null);
+            $render = $this->client()->valueRenderOption($params['valueRenderOption'] ?? null);
             $response = $this->client()->service($context->spaceId)->spreadsheets_values->get(
                 $spreadsheetId,
                 $range,

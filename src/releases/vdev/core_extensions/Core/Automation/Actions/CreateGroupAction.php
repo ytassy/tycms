@@ -6,6 +6,7 @@ namespace YTassy\Tycms\CoreExts\Core\Automation\Actions;
 
 use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionContext;
 use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionArguments;
+use YTassy\Tycms\CoreExts\Core\Automation\Support\GroupPayload;
 use YTassy\Tycms\CoreExts\Core\WF\WFUserGroup;
 
 /**
@@ -29,13 +30,15 @@ final class CreateGroupAction extends CoreAutomationAction
             /** @var WFUserGroup $workflow */
             $workflow = $this->getSharedExtensionsClass(WFUserGroup::class);
 
-            return $workflow->createGroup((object) [
+            $group = $workflow->createGroup((object) [
                 'space_id' => $spaceId,
                 'parent_id' => $parentId,
                 'name' => $name,
                 'description' => $description,
                 'role_ids' => $roleIds,
             ]);
+
+            return GroupPayload::map($group);
         } catch (\Throwable $exception) {
             throw $this->actionException($exception, $context);
         }

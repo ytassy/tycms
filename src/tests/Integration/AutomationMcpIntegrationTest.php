@@ -214,9 +214,6 @@ final class AutomationMcpIntegrationTest extends TestCase
             self::assertSame($action['missingPermissions'] === [], $action['allowed']);
         }
 
-        $byId = array_column($payload['actions'], null, 'id');
-        self::assertSame('object', $byId['core::listPages']['returnSchema']['type'] ?? null);
-        self::assertArrayHasKey('dataJson', $byId['core::getPage']['returnSchema']['properties'] ?? []);
     }
 
     #[Test]

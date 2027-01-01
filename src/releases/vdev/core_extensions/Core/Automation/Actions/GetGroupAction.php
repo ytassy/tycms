@@ -6,6 +6,7 @@ namespace YTassy\Tycms\CoreExts\Core\Automation\Actions;
 
 use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionContext;
 use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionArguments;
+use YTassy\Tycms\CoreExts\Core\Automation\Support\GroupPayload;
 use YTassy\Tycms\CoreExts\Core\WF\WFUserGroup;
 
 /**
@@ -25,7 +26,7 @@ final class GetGroupAction extends CoreAutomationAction
 
             foreach ($workflow->getDirectory()['groups'] ?? [] as $group) {
                 if ((int) $group['id'] === $groupId) {
-                    return $group;
+                    return GroupPayload::map($group);
                 }
             }
 

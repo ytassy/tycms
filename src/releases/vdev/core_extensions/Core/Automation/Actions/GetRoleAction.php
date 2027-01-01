@@ -6,6 +6,7 @@ namespace YTassy\Tycms\CoreExts\Core\Automation\Actions;
 
 use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionContext;
 use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionArguments;
+use YTassy\Tycms\CoreExts\Core\Automation\Support\RolePayload;
 use YTassy\Tycms\CoreExts\Core\WF\WFRole;
 
 /**
@@ -26,7 +27,7 @@ final class GetRoleAction extends CoreAutomationAction
 
             foreach ($workflow->getDirectory()['roles'] ?? [] as $role) {
                 if ((int) $role['id'] === $roleId) {
-                    return $role;
+                    return RolePayload::map($role);
                 }
             }
 

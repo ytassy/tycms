@@ -13,7 +13,7 @@ final class GoogleCalendarCreateEventAction extends GoogleCalendarAction
         try {
             $calendarId = $this->calendarId($params, $context);
             $event = $this->event($params, $context, true);
-            $sendUpdates = $this->client()->sendUpdates($params['send_updates'] ?? null);
+            $sendUpdates = $this->client()->sendUpdates($params['sendUpdates'] ?? null);
             $created = $this->client()->service($context->spaceId)->events->insert(
                 $calendarId,
                 $event,

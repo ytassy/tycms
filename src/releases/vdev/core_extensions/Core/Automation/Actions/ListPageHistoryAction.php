@@ -6,6 +6,7 @@ namespace YTassy\Tycms\CoreExts\Core\Automation\Actions;
 
 use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionContext;
 use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionArguments;
+use YTassy\Tycms\CoreExts\Core\Automation\Support\PagePayload;
 use YTassy\Tycms\CoreExts\Core\WF\WFPage;
 
 /**
@@ -25,7 +26,10 @@ final class ListPageHistoryAction extends CoreAutomationAction
             /** @var WFPage $workflow */
             $workflow = $this->getSharedExtensionsClass(WFPage::class);
 
-            return $workflow->history($pageId);
+            $history = $workflow->history($pageId);
+            $history['page'] = PagePayload::map($history['page'] ?? []);
+
+            return $history;
         } catch (\Throwable $exception) {
             throw $this->actionException($exception, $context);
         }

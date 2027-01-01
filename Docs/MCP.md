@@ -43,7 +43,7 @@ doit se reconnecter pour recevoir une version modifiée.
 | Outil | Rôle |
 | --- | --- |
 | `tycms.run` | Exécute un programme du langage TyCMS (`source`, `input` facultatif) et renvoie `status`, `output`, `message` et `diagnostics`. |
-| `tycms.list_actions` | Catalogue des actions non externes, avec paramètres, permissions, effet, type de retour, schéma de retour (`returnSchema`) et exemple d’appel. |
+| `tycms.list_actions` | Catalogue des actions non externes, avec paramètres, permissions, effet, type de retour et exemple d’appel. |
 | `tycms.list_context` | Variables `$input`, `$principal`, `$space` et `$run`, style d’appel, Space courant et budgets effectifs. |
 | `tycms.reference` | Référence complète du langage, des fonctions, des actions et du modèle du site ; le paramètre facultatif `section` en limite la réponse. |
 | `tycms.ping` | Vérifie la connexion. |
@@ -54,6 +54,13 @@ SQL ; il n’a ni shell, ni système de fichiers, ni `eval`. Les données
 volumineuses passent par `input` plutôt que par le source. Les noms d’outils
 peuvent être préfixés ou normalisés par le client MCP ; leurs descriptions
 restent la référence.
+
+Les paramètres et retours d’action utilisent le vocabulaire du langage :
+`map` et `list` désignent des tableaux, le type d’exécution restant `array`.
+Les noms du contrat d’action sont en `camelCase`. Les payloads partagés avec
+l’administration sont projetés par les actions (`PagePayload`, `RolePayload`,
+`GroupPayload`, `UserPayload`) ; les API HTTP d’administration conservent
+leurs noms internes.
 
 ## Catalogue et effets externes
 
@@ -135,9 +142,7 @@ jamais une session ordinaire. La référence est construite depuis le catalogue
 réel des actions et reflète les budgets effectifs.
 
 Le même contenu est disponible pour l’agent par `tycms.reference`,
-`tycms.list_actions` et `tycms.list_context`. Les actions exposées portent un
-`returnSchema` en JSON Schema simplifié : `object` désigne une map du langage,
-`array` une liste. `returnType` reste le résumé scalaire.
+`tycms.list_actions` et `tycms.list_context`.
 
 ## Transaction et effets persistants
 
