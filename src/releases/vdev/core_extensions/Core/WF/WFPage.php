@@ -95,7 +95,12 @@ class WFPage extends BaseWF
             }
         }
 
-        return ['spaces' => $spaces, 'pages' => $pages];
+        return [
+            'spaces' => $spaces,
+            'pages' => $pages,
+            'count' => count($pages),
+            'spaceCount' => count($spaces),
+        ];
     }
 
     public function read(int $pageId, bool $withEditorContext = true): array

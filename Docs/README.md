@@ -48,6 +48,7 @@ documentée ou une piste de travail ne constitue pas une fonctionnalité livrée
 | Conception et lots du serveur TyCatalog et du client Core de catalogues | [Chantier TyCatalog](IA/CurrentWorks/TYCATALOG.md) |
 | Concevoir l’extension LMS, ses pages publiques et son fil d’Ariane | [Chantier LMS](IA/CurrentWorks/LMS.md) |
 | Concevoir le moteur d'automatisation, le langage de scénarios et son registre d'actions | [Chantier Automatisation](IA/CurrentWorks/AUTOMATION.md) |
+| Suivre les corrections du serveur MCP après les tests IA | [Revue MCP](IA/CurrentWorks/MCP_REVUE.md) |
 | Concevoir la file de jobs différés, son worker et ses déclencheurs | [Chantier Job Queue](IA/CurrentWorks/JOB_QUEUE.md) |
 | Concevoir le journal d’événements et les notifications utilisateur | [Chantier Journal et notifications](IA/ArchivedWorks/EVENT_LOG_NOTIFICATIONS.md) |
 | Concevoir la double authentification, la page `/mfa` et le composant de compte | [Chantier MFA](IA/ArchivedWorks/MFA.md) |

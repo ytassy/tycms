@@ -11,6 +11,7 @@ use YTassy\Tycms\Request\RequestMethod;
 use YTassy\Tycms\Response\Response;
 use YTassy\Tycms\Routing\Annotation\Doc\Controller;
 use YTassy\Tycms\Routing\Annotation\Doc\ControllerMethod;
+use YTassy\Tycms\Routing\Annotation\NoTransaction;
 
 /**
  * Endpoint du serveur MCP (JSON-RPC 2.0, transport Streamable HTTP).
@@ -25,6 +26,13 @@ final class AutomationMcpController extends BaseController
 {
     use TraitAutomationWF;
 
+    /**
+     * La route ne doit pas ouvrir de transaction : l'exécution possède sa
+     * propre transaction dans une Application isolée. Une transaction de route
+     * retiendrait les verrous de l'audit (FK vers le Space) et bloquerait les
+     * actions qui verrouillent le Space, notamment dans le Space racine.
+     */
+    #[NoTransaction]
     #[ControllerMethod(name: 'endpoint', path: '', methods: [RequestMethod::POST])]
     public function endpoint(): Response
     {

@@ -364,7 +364,8 @@ final class CoreAutomationActions
                 handlerClass: ListPagesAction::class,
                 description: 'Renvoie l’index des pages lisibles avec leur Space, leur statut, leur type, '
                     . 'leur révision et la possibilité de les modifier. Le paramètre spaceId limite à un '
-                    . 'Space ; 0 liste tous les Spaces accessibles.',
+                    . 'Space ; 0 liste tous les Spaces accessibles. Le retour porte count (pages) et '
+                    . 'spaceCount (Spaces).',
                 parameters: [
                     new AutomationParameterDefinition(
                         'spaceId',
@@ -890,7 +891,7 @@ final class CoreAutomationActions
                 label: 'Lister les menus',
                 handlerClass: ListMenusAction::class,
                 description: 'Renvoie les menus des Spaces lisibles, avec leurs entrées et la hiérarchie '
-                    . 'par parentId.',
+                    . 'par parentId. count compte les menus et spaceCount les Spaces.',
                 parameters: [],
                 returnType: 'array',
                 effect: FunctionEffect::READ,

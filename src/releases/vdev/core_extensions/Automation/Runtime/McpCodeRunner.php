@@ -122,9 +122,9 @@ final class McpCodeRunner extends BaseHelper
 
         // Application isolée : sa connexion est distincte de celle de la route.
         // Les actions écrivent donc sur `$database` ; c'est CETTE connexion que
-        // la transaction unique encadre. La transaction de la route (ouverte par
-        // le runner) ne voit que la ligne d'audit, écrite sur la connexion
-        // courante, et reste indépendante.
+        // la transaction unique encadre. La route est `#[NoTransaction]` : la
+        // ligne d'audit est validée sur la connexion courante avant l'exécution,
+        // sans verrou de transaction susceptible de bloquer l'application isolée.
         $database = $executionApp->getDatabase();
         $database->execute('START TRANSACTION');
 

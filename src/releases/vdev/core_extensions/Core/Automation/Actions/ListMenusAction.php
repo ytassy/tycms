@@ -24,6 +24,7 @@ final class ListMenusAction extends CoreAutomationAction
             $workflow = $this->getSharedExtensionsClass(WFMenu::class);
 
             $spaces = [];
+            $menuCount = 0;
 
             foreach ($workflow->getMenus() as $spaceId => $menus) {
                 $projected = [];
@@ -41,12 +42,13 @@ final class ListMenusAction extends CoreAutomationAction
                         'name' => (string) $menu->name,
                         'items' => $items,
                     ];
+                    $menuCount++;
                 }
 
                 $spaces[] = ['spaceId' => (int) $spaceId, 'menus' => $projected];
             }
 
-            return ['spaces' => $spaces, 'count' => count($spaces)];
+            return ['spaces' => $spaces, 'count' => $menuCount, 'spaceCount' => count($spaces)];
         } catch (\Throwable $exception) {
             throw $this->actionException($exception, $context);
         }

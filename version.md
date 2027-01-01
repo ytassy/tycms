@@ -20,6 +20,7 @@ Ce document présente uniquement les changements utiles aux utilisateurs de Tycm
 
 ## Changements
 
+- Serveur MCP : `core::listMenus` expose le nombre de menus dans `count` et le nombre de Spaces dans `spaceCount` ; `core::listPages` expose `count` et `spaceCount`.
 - Extensions : l’alias de transition `@tycms/api` n’est plus servi ; les frontends d’extension importent `@tycms/api/v1`.
 - Extensions : une extension installée dont la génération d’API, les bornes ou une dépendance déclarée ne conviennent pas n’est plus chargée ; le tableau de bord la signale et l’administration explique pourquoi et permet de la mettre à jour. La vérification d’une mise à jour du Core signale aussi les extensions dont la génération d’API ou les bornes CMS/PHP ne conviennent pas à la version cible.
 - Les moyens de double authentification autorisés par un espace peuvent inclure Telegram ; le composant « Double authentification » propose l'option d'affichage Telegram.
@@ -42,6 +43,7 @@ Ce document présente uniquement les changements utiles aux utilisateurs de Tycm
 
 ## Corrections
 
+- Serveur MCP : la création de rôles et de groupes dans le Space racine n’échoue plus sur un verrou entre l’audit de la route et l’exécution isolée.
 - Administration : un échec d’action signalé par le serveur n’est plus présenté comme une réussite ; les migrations n’annoncent leur succès qu’après confirmation de l’état par le serveur.
 - Un compte bloqué ou dont la version d'autorisation change (mot de passe, réinitialisation, blocage, reset MFA) ne peut plus terminer une session MFA en attente.
 - Les facteurs Telegram liés à un ancien bot ne sont plus proposés ; ils restent visibles comme inutilisables pour être retirés.

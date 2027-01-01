@@ -81,6 +81,8 @@ final class McpLanguageGuide
                 'L’exécution est encadrée par une transaction unique : un succès valide les '
                     . 'écritures, un échec (fail ou erreur) les annule. Un programme ne doit '
                     . 'donc pas supposer qu’un effet partiel survit.',
+                'Les opérations média écrivent sur le disque : elles ne sont pas annulées par le '
+                    . 'rollback de la transaction. Faites-les en dernier ou dans un run séparé.',
                 'Certaines actions produisent un EFFET EXTERNE : elles sortent du CMS (envoi '
                     . 'd’e-mail, message Telegram/Slack/Discord, écriture dans Google Sheets ou '
                     . 'Google Agenda). Le serveur MCP les refuse : elles sont absentes du catalogue, '
@@ -166,6 +168,8 @@ final class McpLanguageGuide
                 . 'refusée, dites-le au lieu de contourner.',
             'La sortie de main() est limitée à ' . self::formatBytes($limits->maxOutputBytes)
                 . '. Les budgets effectifs sont rappelés dans le contexte et la référence.',
+            'Les écritures de médias (fichiers et dossiers) ne sont pas annulées par un échec : '
+                . 'isolez-les en fin de programme ou dans un run séparé.',
         ]);
     }
 

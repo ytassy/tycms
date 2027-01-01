@@ -33,7 +33,8 @@ final class McpDomainGuide
                     . 'les autres sont des sites de contenu.',
                 'Un utilisateur est rattaché à un Space, et peut appartenir à d’autres Spaces par ses groupes.',
                 'Un MENU appartient à un seul Space et contient des ENTRÉES organisées en arbre.',
-                'Une PAGE appartient à un Space. Elle est atteinte par une entrée de menu, pas directement.',
+                'Une PAGE appartient à un Space. L’accès public passe par une entrée de menu, mais une '
+                    . 'page peut exister sans entrée (footer, page secondaire).',
             ],
             'space' => [
                 'id' => 'Identifiant.',
@@ -49,7 +50,7 @@ final class McpDomainGuide
                 'spaceId' => 'Space propriétaire ; une entrée de menu ne peut viser qu’une page de son Space.',
                 'name' => 'Nom interne de la page.',
                 'description' => 'Description libre.',
-                'status' => '1 publiée, 0 dépubliée, -1 et -2 dans la corbeille. Seul un statut -2 permet la '
+                'status' => '1 publiée, 0 dépubliée, -1 archivée, -2 corbeille. Seul un statut -2 permet la '
                     . 'suppression définitive.',
                 'type' => '1 page en HTML brut, réservée aux comptes ROOT ; 2 page composée de corps typés.',
                 'data' => 'Document JSON des corps, pour une page de type 2.',
@@ -71,7 +72,7 @@ final class McpDomainGuide
                         [
                             'id' => 'row_1',
                             'type' => 'core.row',
-                            'props' => [],
+                            'props' => new \stdClass(),
                             'zones' => [
                                 'columns' => [
                                     [
@@ -79,7 +80,7 @@ final class McpDomainGuide
                                         'sizes' => ['xs' => 12, 'md' => 6],
                                         'label' => '',
                                         'icon' => '',
-                                        'props' => [],
+                                        'props' => new \stdClass(),
                                         'items' => [],
                                     ],
                                 ],
@@ -88,7 +89,8 @@ final class McpDomainGuide
                     ],
                 ],
                 'regle' => 'Appelez core::listPageComponents() avant de composer : le catalogue donne les types '
-                    . 'disponibles, leurs zones et leurs propriétés. Ne devinez jamais un `type` ni une `props`.',
+                    . 'disponibles, leurs zones et leurs propriétés. Ne devinez jamais un `type` ni une `props`. '
+                    . 'Dans dataJson, une map vide s’écrit {} et non [].',
             ],
             'menu' => [
                 'id' => 'Identifiant.',
@@ -114,14 +116,17 @@ final class McpDomainGuide
                 'id' => 'Identifiant.',
                 'spaceId' => 'Space de rattachement.',
                 'type' => '`user` pour un compte ordinaire, `service` pour un compte technique sans connexion.',
-                'firstName', 'lastName', 'email', 'timezone' => 'Identité du compte.',
+                'firstName' => 'Prénom.',
+                'lastName' => 'Nom.',
+                'email' => 'Adresse e-mail.',
+                'timezone' => 'Fuseau IANA.',
                 'blocked' => 'Compte bloqué : il ne peut plus se connecter.',
                 'groups' => 'Groupes d’appartenance.',
                 'roles' => 'Rôles attribués directement.',
             ],
             'acl' => [
-                'principe' => 'Un compte n’a pas de droits directs. Il appartient à des GROUPES, qui portent des '
-                    . 'RÔLES, qui portent des PERMISSIONS. Les groupes parents comptent.',
+                'principe' => 'Un compte ne reçoit pas de PERMISSIONS directes. Il reçoit des RÔLES, directement '
+                    . 'ou par ses GROUPES, et les rôles portent les permissions. Les groupes parents comptent.',
                 'permission' => 'Droit nommé, par exemple `plg_core__PAGE_CRUD`. Une permission peut en exiger '
                     . 'd’autres : le rôle doit les contenir toutes.',
                 'role' => 'Ensemble de permissions, propre à un Space ou global. Les rôles système ne sont pas '
@@ -136,8 +141,9 @@ final class McpDomainGuide
                     . 'racine.',
                 'editable' => 'Seuls `.txt` et `.scss` sont éditables comme texte. Les autres formats demandent '
                     . 'un envoi binaire, hors du langage.',
-                'rootOnly' => 'Les extensions réservées par la configuration (par défaut `scss` et `js`) ne sont '
-                    . 'modifiables que par un compte ROOT : elles changent le comportement du site après coup.',
+                'rootOnly' => 'Les extensions de media_root_only_extensions (par défaut `scss` et `js`) exigent '
+                    . 'ROOT pour le téléversement, le renommage et l’édition. `scss` est donc aussi éditable '
+                    . 'comme texte, mais seul ROOT peut y toucher ; `js` n’est pas éditable comme texte.',
                 'svg' => 'Un SVG est contrôlé à l’envoi : script, référence externe et gestionnaire d’événement '
                     . 'sont refusés.',
             ],
@@ -175,7 +181,8 @@ final class McpDomainGuide
                     'Lire les rôles avec core::listRoles() et les groupes avec core::listGroups().',
                     'Créer ou modifier le rôle avec les permissions de core::listPermissions().',
                     'Attribuer le rôle au groupe, puis le compte au groupe.',
-                    'Un compte n’a jamais de droit direct : toujours passer par groupe et rôle.',
+                    'Un compte reçoit des rôles directs ou par ses groupes ; les permissions sont portées par '
+                        . 'les rôles.',
                 ],
             ],
             [

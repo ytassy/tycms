@@ -7,12 +7,14 @@ namespace YTassy\Tycms\Tests\Integration;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use YTassy\Tycms\Application;
+use YTassy\Tycms\CoreExts\Automation\Controller\AutomationMcpController;
 use YTassy\Tycms\CoreExts\Automation\Mcp\McpProtocol;
 use YTassy\Tycms\CoreExts\Core\Helper\ServiceAccountTokenHelper;
 use YTassy\Tycms\DB\Database;
 use YTassy\Tycms\Request\Request;
 use YTassy\Tycms\Request\RequestMethod;
 use YTassy\Tycms\Response\Response;
+use YTassy\Tycms\Routing\Router;
 use YTassy\Tycms\Session\Session;
 use YTassy\Tycms\Tests\Support\Integration\TestDatabase;
 use YTassy\Tycms\Tests\Support\Integration\TestEnvironment;
@@ -88,6 +90,22 @@ final class AutomationMcpIntegrationTest extends TestCase
         );
 
         self::assertSame(401, $response->code);
+    }
+
+    #[Test]
+    public function theEndpointRouteDoesNotOpenATransaction(): void
+    {
+        $router = new Router($this->app);
+        (new \ReflectionMethod(Router::class, 'registerController'))
+            ->invoke($router, new AutomationMcpController($this->app));
+
+        $route = $router->resolve(new Request(
+            method: RequestMethod::POST,
+            uri: '/ai/mcp',
+        ));
+
+        self::assertNotNull($route);
+        self::assertTrue($route->noTransaction);
     }
 
     #[Test]

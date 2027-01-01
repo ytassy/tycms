@@ -136,6 +136,17 @@ réel des actions et reflète les budgets effectifs.
 Le même contenu est disponible pour l’agent par `tycms.reference`,
 `tycms.list_actions` et `tycms.list_context`.
 
+## Transaction et effets persistants
+
+Un run exécute son code dans une transaction propre à son Application isolée :
+un succès valide les écritures en base, `fail()` ou une erreur les annule. La
+route MCP elle-même est `#[NoTransaction]` ; l’audit est validé sur une autre
+connexion et ne doit pas retenir de verrou pendant l’exécution.
+
+Les opérations médias écrivent sur le disque : elles ne sont pas annulées par
+le rollback. Un programme qui crée ou déplace des fichiers doit donc les isoler
+en fin d’exécution, ou dans un run séparé, et prévoir un nettoyage.
+
 ## Audit et limites
 
 Chaque exécution `tycms.run` est inscrite dans `mcp_executions` avec le
