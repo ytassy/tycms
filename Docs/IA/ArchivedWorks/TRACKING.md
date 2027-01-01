@@ -1,5 +1,9 @@
 # Chantier Suivi d’audience — `plg_tracking`
 
+> **Document archivé.** Le chantier est terminé. Ce document conserve les
+> décisions et les lots livrés ; les contrats actifs sont dans les guides et les
+> limites restantes dans [Travaux restants](../TRAVAUX_RESTANTS.md).
+
 ## Statut et mode d’emploi
 
 Ce document fixe la conception de l’extension Core `plg_tracking`. Il sert de

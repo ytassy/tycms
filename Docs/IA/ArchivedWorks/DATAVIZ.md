@@ -1,5 +1,9 @@
 # Chantier Dataviz
 
+> **Document archivé.** Le chantier est terminé. Ce document conserve les
+> décisions et les lots livrés ; les contrats actifs sont dans les guides et les
+> limites restantes dans [Travaux restants](../TRAVAUX_RESTANTS.md).
+
 Extension Core de visualisation de données : datasets, graphiques et tableaux
 de bord. Le contrat d’usage est dans [le guide Dataviz](../../DATAVIZ.md) ;
 ce document garde les décisions, les lots et les points encore ouverts.

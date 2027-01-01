@@ -1,7 +1,7 @@
 # Dataviz
 
 Extension Core `plg_dataviz` : datasets, graphiques et tableaux de bord. Elle
-suit les décisions et les lots du [chantier Dataviz](IA/CurrentWorks/DATAVIZ.md).
+suit les décisions et les lots du [chantier Dataviz](IA/ArchivedWorks/DATAVIZ.md).
 
 ## État livré
 

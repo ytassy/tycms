@@ -1,13 +1,18 @@
 # Chantier MFA — double authentification
 
+> **Document archivé.** Le périmètre initial du chantier MFA (lots A à E) est
+> terminé. WebAuthn/passkeys (lot F), l’outil local de récupération ROOT et les
+> essais réels des transports SMS et SMTP restent suivis dans
+> [Travaux restants](../TRAVAUX_RESTANTS.md).
+
 Conception de la double authentification des comptes TyCMS, de la politique
 par Space, de la page de vérification après connexion et du composant de page
 « Double authentification ». Ce document fixe les décisions proposées, les
 parcours, le schéma et les limites. Il inclut le traitement des constats
 d'audit SEC-019 et SEC-022.
 
-Le lot Telegram, non implémenté à ce jour, est décrit séparément dans
-[MFA_TELEGRAM.md](MFA_TELEGRAM.md).
+Le lot Telegram est décrit dans l’archive du chantier
+[MFA Telegram](../ArchivedWorks/MFA_TELEGRAM.md).
 
 ## Objectif
 

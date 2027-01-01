@@ -1,5 +1,9 @@
 # Chantier Journal d’événements et notifications
 
+> **Document archivé.** Le chantier est terminé. Ce document conserve les
+> décisions et les lots livrés ; les contrats actifs sont dans les guides et les
+> limites restantes dans [Travaux restants](../TRAVAUX_RESTANTS.md).
+
 Conception du journal d’activité centralisé et du système de notifications de
 TyCMS. Ce document fixe le périmètre, les frontières avec les mécanismes
 existants, le modèle de données, les arbitrages actés et les points restant à

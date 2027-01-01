@@ -245,8 +245,8 @@ pas les obtenir par `getSharedExtensionsClass()` : ce localisateur générique
 reste destiné aux services propres à une extension et à l’infrastructure
 interne. Tous les contrats historiques de `Core/ExtensionApi` sont passés en V1 ;
 les helpers Core encore nécessaires au code interne vivent dans `Core/Helper`.
-L’inventaire et le bilan de la migration sont décrits dans le
-[chantier API d’extension](IA/CurrentWorks/EXTENSION_API.md).
+L’inventaire et le bilan de la migration sont conservés dans
+[l’archive du chantier API d’extension](IA/ArchivedWorks/EXTENSION_API.md).
 
 Un adapter ou un namespace interne d’une autre extension ne s’importe pas :
 passer par son API publique ou sa façade. Les tests d’architecture refusent ces
@@ -565,7 +565,7 @@ return $this->getViewResponse($view, true, 'Nourrir la vie', $breadcrumb);
 
 - La route publique porte `{locale}` en premier segment et compare cette valeur
   à `corePublicLocaleHelper->locale()` dans le WF ; voir
-  [Contrôleurs](../CONTROLLERS.md#route-publique-dextension-avec-la-langue).
+  [Contrôleurs](CONTROLLERS.md#route-publique-dextension-avec-la-langue).
 - `BreadcrumbItem` refuse un libellé vide et une URL qui n'est pas interne.
   Le dernier élément est la page courante et n'a pas d'URL.
 - Le titre du contenu prime sur celui de l'entrée de menu ; sans titre ni fil,
@@ -1298,7 +1298,7 @@ Aucun écran de visualisation n’est fourni par `plg_tracking` : ses datasets
 
 Le contrat d’usage est dans le [guide Suivi d’audience](TRACKING.md) ; la
 conception, les décisions et les lots restants sont dans le
-[chantier Suivi d’audience](IA/CurrentWorks/TRACKING.md).
+[chantier Suivi d’audience](IA/ArchivedWorks/TRACKING.md).
 
 ## Dataviz (`plg_dataviz`)
 
@@ -1320,7 +1320,7 @@ protégée par le jeton de sécurité de `configuration.php`. Les tableaux de bo
 ne sont pas encore livrés.
 
 Le contrat d’usage est dans le [guide Dataviz](DATAVIZ.md) ; la conception et
-les lots sont dans le [chantier Dataviz](IA/CurrentWorks/DATAVIZ.md).
+les lots sont dans le [chantier Dataviz](IA/ArchivedWorks/DATAVIZ.md).
 
 ## Périmètre restant
 

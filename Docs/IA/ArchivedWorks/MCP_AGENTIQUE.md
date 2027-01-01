@@ -1,5 +1,9 @@
 # Conception du serveur MCP et du CMS agentique
 
+> **Document archivé.** Le chantier est terminé. Ce document conserve les
+> décisions et les lots livrés ; les contrats actifs sont dans les guides et les
+> limites restantes dans [Travaux restants](../TRAVAUX_RESTANTS.md).
+
 ## Statut et reprise du chantier
 
 Ce document fixe la conception du « CMS agentique » de TyCMS : un serveur MCP
@@ -106,7 +110,7 @@ idempotente et ajoute les index `users(type, space_id)` et
 
 Le socle
 `plg_automation` (langage, interpréteur, registre d'actions, budgets, journal)
-et son chantier [AUTOMATION](AUTOMATION.md) restent la référence. Le présent
+et son chantier [AUTOMATION](../CurrentWorks/AUTOMATION.md) restent la référence. Le présent
 document réutilise cette couche d'exécution et ne décrit que ce qui s'y ajoute.
 
 ## Objectif
@@ -464,7 +468,7 @@ fichiers (`Mig_1_1_9.php` est le fichier consolidé de `plg_core` pour ce chanti
 ## Références
 
 - [Architecture](../../ARCHITECTURE.md)
-- [Automatisation](AUTOMATION.md)
+- [Automatisation](../CurrentWorks/AUTOMATION.md)
 - [Contrôleurs](../../CONTROLLERS.md)
 - [Sécurité](../../PLUGIN_SECURITE.md)
 - [Chiffrement](../../CRYPTO.md)

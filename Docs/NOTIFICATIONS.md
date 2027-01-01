@@ -2,7 +2,7 @@
 
 Ce guide décrit le journal d’événements métier et les contrats PHP des
 notifications utilisateur. La conception, les lots et les schémas de tables sont
-dans le [chantier Journal et notifications](IA/CurrentWorks/EVENT_LOG_NOTIFICATIONS.md).
+dans le [chantier Journal et notifications](IA/ArchivedWorks/EVENT_LOG_NOTIFICATIONS.md).
 
 **État : lots 0 à 5 livrés.** Les registres sont branchés dans `Core\Plugin`,
 les tables `event_log`, `notifications`, `user_notification_channels`,

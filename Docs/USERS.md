@@ -327,7 +327,7 @@ conservent leur contrat de fiche et d'appartenances calculées.
 Un compte de service est une ligne `users` de type `service`. Il n'a pas de mot
 de passe et n'ouvre aucune session interactive : son seul moyen
 d'authentification est un jeton d'API (voir
-[le chantier MCP](IA/CurrentWorks/MCP_AGENTIQUE.md)). Ses groupes, rôles et
+[le chantier MCP](IA/ArchivedWorks/MCP_AGENTIQUE.md)). Ses groupes, rôles et
 permissions s'administrent comme ceux d'un compte ordinaire, notamment par le
 tableau des attributions.
 

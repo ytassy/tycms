@@ -168,7 +168,7 @@ sa remise en cohérence. Cette règle s’applique également au rôle système 
 dont les prérequis couvrent explicitement les permissions Core.
 
 Le graphe retenu et les lots suivants sont décrits dans le
-[chantier de cohérence des permissions](IA/CurrentWorks/ACL_PERMISSIONS.md).
+[chantier de cohérence des permissions](IA/ArchivedWorks/ACL_PERMISSIONS.md).
 `GROUP_ROLES_ASSIGN` protège l'attribution des rôles aux groupes, séparément
 de `USER_GROUPS_CRUD`. Les WF de comptes et de groupes appliquent la délégation
 des permissions aux attributions qu'ils écrivent ; les lectures de comptes

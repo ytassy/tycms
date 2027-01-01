@@ -1,5 +1,10 @@
 # API d’extension : inventaire et architecture cible
 
+> **Document archivé.** Le chantier public V1 est clos. Les conventions
+> actives sont dans [Extensions](../../EXTENSIONS.md) et
+> [Frontend](../../FRONTEND.md) ; les limites résiduelles sont dans
+> [Travaux restants](../TRAVAUX_RESTANTS.md).
+
 État au 31 décembre 2026. Document de travail : il décrit la surface exposée
 aujourd’hui, puis une architecture cible pour l’API d’extension. La liste des
 interfaces et le découpage restent à valider.

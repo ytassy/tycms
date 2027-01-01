@@ -12,8 +12,7 @@ documentée ou une piste de travail ne constitue pas une fonctionnalité livrée
 | Comprendre les dossiers, le démarrage, les couches PHP, les transactions et la sécurité | [Architecture](ARCHITECTURE.md) |
 | Réutiliser les mixins, modales, raccourcis `ctrl-s` / `esc`, stores et composants Vue | [Frontend et conventions d'interface](FRONTEND.md) |
 | Développer une extension PHP/Vue, son build ESM et son Vite Docker | [Extensions](EXTENSIONS.md) |
-| Concevoir l’API d’extension versionnée et la frontière avec ses implémentations | [Chantier API d’extension](IA/CurrentWorks/EXTENSION_API.md) |
-| Cadrer la propriété, les versions et les contraintes de l’API d’extension | [Cadre et contraintes de l’API](IA/CurrentWorks/EXTENSION_API_CADRAGE.md) |
+| Explorer l’historique des chantiers archivés | [Archives des chantiers](IA/ArchivedWorks/README.md) |
 | Ajouter une route, des paramètres, une vue ou une réponse | [Contrôleurs](CONTROLLERS.md) |
 | Créer, résoudre ou importer une redirection d’URL interne | [Redirections](REDIRECTS.md) |
 | Planifier un traitement récurrent avec la route CRON et ses hooks | [CRON](CRON.md) |
@@ -38,7 +37,7 @@ documentée ou une piste de travail ne constitue pas une fonctionnalité livrée
 | Gérer les comptes et leurs attributions | [Utilisateurs](USERS.md) |
 | Gérer les groupes et leurs rôles | [Groupes](USER_GROUPS.md) |
 | Déléguer et administrer les permissions | [Rôles](ROLES.md) |
-| Suivre la cohérence des permissions, les prérequis des rôles et l’unification des accès | [Chantier des permissions](IA/CurrentWorks/ACL_PERMISSIONS.md) |
+| Suivre la cohérence des permissions, les prérequis des rôles et l’unification des accès | [Chantier des permissions](IA/ArchivedWorks/ACL_PERMISSIONS.md) |
 | Modifier la récupération d'un compte | [Mot de passe oublié](PASSWORD_RESET.md) |
 | Choisir les vérifications et lancer les commandes | [Vérification](IA/VERIFICATION.md) |
 | Installer et utiliser l'environnement local | [Docker](../docker/dev/README.md) |
@@ -49,10 +48,10 @@ documentée ou une piste de travail ne constitue pas une fonctionnalité livrée
 | Concevoir l’extension LMS, ses pages publiques et son fil d’Ariane | [Chantier LMS](IA/CurrentWorks/LMS.md) |
 | Concevoir le moteur d'automatisation, le langage de scénarios et son registre d'actions | [Chantier Automatisation](IA/CurrentWorks/AUTOMATION.md) |
 | Concevoir la file de jobs différés, son worker et ses déclencheurs | [Chantier Job Queue](IA/CurrentWorks/JOB_QUEUE.md) |
-| Concevoir le journal d’événements et les notifications utilisateur | [Chantier Journal et notifications](IA/CurrentWorks/EVENT_LOG_NOTIFICATIONS.md) |
-| Concevoir la double authentification, la page `/mfa` et le composant de compte | [Chantier MFA](IA/CurrentWorks/MFA.md) |
-| Concevoir le suivi d’audience, son score et ses futurs datasets | [Chantier Suivi d’audience](IA/CurrentWorks/TRACKING.md) |
-| Concevoir les datasets, graphiques et tableaux de bord | [Chantier Dataviz](IA/CurrentWorks/DATAVIZ.md) |
+| Concevoir le journal d’événements et les notifications utilisateur | [Chantier Journal et notifications](IA/ArchivedWorks/EVENT_LOG_NOTIFICATIONS.md) |
+| Concevoir la double authentification, la page `/mfa` et le composant de compte | [Chantier MFA](IA/ArchivedWorks/MFA.md) |
+| Concevoir le suivi d’audience, son score et ses futurs datasets | [Chantier Suivi d’audience](IA/ArchivedWorks/TRACKING.md) |
+| Concevoir les datasets, graphiques et tableaux de bord | [Chantier Dataviz](IA/ArchivedWorks/DATAVIZ.md) |
 | Fournir un dataset ou utiliser le moteur de lecture Dataviz | [Dataviz](DATAVIZ.md) |
 | Déclarer un type d’événement, un écouteur ou un canal de notification | [Journal et notifications](NOTIFICATIONS.md) |
 | Organiser les branches, la publication et les workflows GitHub Actions | [Chantier branches et CI](IA/CurrentWorks/BRANCHES_ET_CI.md) |
@@ -60,7 +59,7 @@ documentée ou une piste de travail ne constitue pas une fonctionnalité livrée
 | Connecter un compte de service Google Sheets et utiliser les actions de classeur | [Google Sheets](GOOGLE_SHEETS.md) |
 | Gérer des événements Google Agenda avec le même compte de service | [Google Agenda](GOOGLE_CALENDAR.md) |
 | Lire un flux iCal public (Google Agenda, Outlook, etc.) dans un scénario | [Calendriers iCal](ICAL.md) |
-| Écrire des logs, régler leur rotation et les consulter avec ROOT | [Journaux applicatifs](LOGGING.md), [Chantier Journaux](IA/CurrentWorks/LOGS.md) |
+| Écrire des logs, régler leur rotation et les consulter avec ROOT | [Journaux applicatifs](LOGGING.md), [Chantier Journaux](IA/ArchivedWorks/LOGS.md) |
 | Fabriquer le ZIP autonome de production | [Fabrication](../build/README.md) |
 | Publier un ZIP signé et déployer le serveur PHP de distribution | [Serveur de distribution](../update_server/README.md), [Publication locale](../build/README.md#publication-séparée) |
 | Consulter les mises à jour depuis Core, télécharger et préparer un ZIP, obtenir le lien secret vers updater et simuler une source en DEV | [Consultation et téléchargement des mises à jour](SYSTEM_UPDATES.md) |

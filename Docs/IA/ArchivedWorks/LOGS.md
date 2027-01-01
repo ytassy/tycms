@@ -1,5 +1,9 @@
 # Journaux applicatifs : conception et réalisation
 
+> **Document archivé.** Le chantier est terminé. Ce document conserve les
+> décisions et les lots livrés ; les contrats actifs sont dans les guides et les
+> limites restantes dans [Travaux restants](../TRAVAUX_RESTANTS.md).
+
 ## État du chantier
 
 Le moteur de journalisation est dans `framework/Logging` et la consultation

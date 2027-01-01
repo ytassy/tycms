@@ -6,8 +6,8 @@ preuve primaire, et le composant `core.mfa` permet au propriétaire de gérer se
 moyens.
 
 La conception, les lots et les limites détaillées sont dans le
-[chantier MFA](IA/CurrentWorks/MFA.md).
-Le lot Telegram est décrit dans [MFA Telegram](IA/CurrentWorks/MFA_TELEGRAM.md).
+[archive du chantier MFA](IA/ArchivedWorks/MFA.md).
+Le lot Telegram est décrit dans [MFA Telegram](IA/ArchivedWorks/MFA_TELEGRAM.md).
 
 ## Moyens
 

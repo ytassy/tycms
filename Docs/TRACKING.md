@@ -2,7 +2,7 @@
 
 Ce guide décrit le contrat du code livré pour l’extension Core **Suivi
 d’audience**. La conception, les décisions et les lots restants sont dans le
-[chantier Suivi d’audience](IA/CurrentWorks/TRACKING.md). Les datasets destinés
+[chantier Suivi d’audience](IA/ArchivedWorks/TRACKING.md). Les datasets destinés
 à la future extension de visualisation ne sont pas encore livrés : leur
 définition est volontairement séparée de ce contrat.
 
@@ -401,4 +401,4 @@ Contrôles ciblés utiles :
   insertion des tags ;
 - `src/public/assets_core_vdev/plg_tracking/client.js` : script client ;
 - `Docs/EXTENSIONS.md#scripts-globaux-de-page` : contrat `IPageScriptProvider` ;
-- `Docs/IA/CurrentWorks/TRACKING.md` : conception, décisions et lots restants.
+- `Docs/IA/ArchivedWorks/TRACKING.md` : conception, décisions et lots restants.

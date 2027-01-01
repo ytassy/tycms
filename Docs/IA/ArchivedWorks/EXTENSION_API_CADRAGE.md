@@ -1,5 +1,10 @@
 # API d’extension — cadre et contraintes
 
+> **Document archivé.** Le chantier public V1 est clos. Les conventions
+> actives sont dans [Extensions](../../EXTENSIONS.md) et
+> [Frontend](../../FRONTEND.md) ; les limites résiduelles sont dans
+> [Travaux restants](../TRAVAUX_RESTANTS.md).
+
 Ce document est la référence de cadrage de l’API d’extension : propriété des
 contrats, versionnement, résolution, coexistence, build et frontend. Il ne
 remplace pas les guides de développement ; l’inventaire chiffré et l’état du lot

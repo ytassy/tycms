@@ -1,10 +1,14 @@
 # MFA Telegram — conception du lot
 
+> **Document archivé.** Le chantier est terminé. Ce document conserve les
+> décisions et les lots livrés ; les contrats actifs sont dans les guides et les
+> limites restantes dans [Travaux restants](../TRAVAUX_RESTANTS.md).
+
 État : **implémenté dans la version 1.2.3**. Les décisions ci-dessous sont
 appliquées. L'essai avec un bot Telegram réel reste à faire par le mainteneur,
 avec un jeton saisi dans la configuration ROOT.
 
-Il complète le [chantier MFA](MFA.md), qui décrit les moyens existants (TOTP,
+Il complète le [guide MFA](../../MFA.md), qui décrit les moyens existants (TOTP,
 SMS, e-mail, codes de secours). Le lot Telegram ajoute un moyen `choice`
 distinct ; Discord et Web Push restent hors périmètre de cette version, Slack
 est abandonné.

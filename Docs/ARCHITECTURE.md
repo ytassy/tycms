@@ -524,7 +524,7 @@ Conventions :
   contrôle l’absence d’import cross-extension d’adapter ou d’interne.
 
 Les décisions détaillées et les points ouverts sont dans le
-[cadrage de l’API d’extension](IA/CurrentWorks/EXTENSION_API_CADRAGE.md).
+[cadrage archivé de l’API d’extension](IA/ArchivedWorks/EXTENSION_API_CADRAGE.md).
 
 ## Lisibilité du code
 
