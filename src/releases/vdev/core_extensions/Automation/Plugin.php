@@ -42,6 +42,7 @@ use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Cron\ICronProvider;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Cron\TraitCronProvider;
 use YTassy\Tycms\CoreExts\Core\Helper\Crypt\CryptHelper;
 use YTassy\Tycms\Extensions\BasePlugin;
+use YTassy\Tycms\Extensions\ExtensionRuntimeContext;
 use YTassy\Tycms\Lib\Forms\Form;
 use YTassy\Tycms\Response\ExceptionResponse;
 use YTassy\Tycms\Routing\Route;
@@ -55,6 +56,11 @@ use YTassy\Tycms\Routing\Route;
  */
 final class Plugin extends BasePlugin implements IAutomationProvider, IAutomationLanguageProvider, ICronProvider
 {
+    public function getUnavailabilityReason(ExtensionRuntimeContext $context): ?string
+    {
+        return null;
+    }
+
     use TraitAutomationHelpers;
     use TraitCronProvider;
 

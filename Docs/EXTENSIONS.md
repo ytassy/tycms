@@ -730,10 +730,12 @@ locaux. Les anciennes sorties générées ne sont pas reprises.
 
 Chaque extension porte `version.json` et `version.md` à côté de son point
 d’entrée. `ExtensionMetadata` valide le schéma, le type, le dossier,
-l’identifiant, les versions sources et les bornes CMS/PHP. Par défaut,
+l’identifiant, `api_version`, les versions sources et les bornes CMS/PHP. Par défaut,
 `BaseExtension::getVersion()` lit ce fichier ; les extensions système gardent
-leur surcharge utilisant `APP_VERSION`. Les bornes sont déclarées par l’auteur,
-sans résolution des dépendances entre extensions dans cette première version.
+leur surcharge utilisant `APP_VERSION`. `api_version` est la génération d’API
+ciblée par l’extension ; cette release sert la génération `1`. Le schéma reste
+`schema_version: 1` et le champ est obligatoire : aucun `version.json` sans
+`api_version` n’est accepté.
 Pour `source_versions`, la première installation reste toujours permise ; le
 champ ne restreint que les mises à jour. `"*"` est la valeur recommandée par
 défaut : elle couvre la première installation et toute mise à jour depuis une
@@ -742,6 +744,45 @@ réserve l’extension à une première installation uniquement ; une liste expl
 autorise la première installation et les versions listées. Une incompatibilité
 réelle se règle par une nouvelle extension, pas par une matrice de versions
 sources.
+
+### Disponibilité d’une extension installée
+
+Avant d’instancier une extension installée, le chargeur lit les `version.json`
+de tout le dossier `extensions/` et construit une carte des métadonnées. Il
+refuse d’abord une extension dont `api_version` n’est pas servie par le Core,
+ou dont les bornes CMS/PHP ne couvrent pas la version courante. En release
+`dev`, les bornes CMS/PHP ne sont pas évaluées, mais la génération d’API reste
+contrôlée.
+
+Chaque extension implémente ensuite :
+
+```php
+abstract public function getUnavailabilityReason(
+    ExtensionRuntimeContext $context,
+): ?string;
+```
+
+`null` autorise le chargement ; une chaîne explique refus. Le contexte est
+construit par le Core et contient la version exacte de TyCMS, la version et
+l’identifiant de version de PHP, l’indicateur de release `dev`, les générations
+d’API servies, les métadonnées de l’extension elle-même, les métadonnées des
+autres extensions encore candidates et les identifiants des extensions Core
+actives. Cette méthode doit être déterministe et sans effet de bord : le
+chargeur la rappelle après l’exclusion d’une dépendance.
+
+Une extension dont le motif n’est pas `null` n’est pas ajoutée à
+`Application::$extensions` : ni migration, ni événement, ni route. Elle reste
+disponible dans `Application::getUnavailableExtensions()` avec ses métadonnées
+et son motif, journalisée sous `EXTENSION_UNAVAILABLE`, et affichée dans
+l’onglet **Gestion**. Si A dépend de B et que B est exclue, A est réévaluée et
+exclue à son tour. Une extension exclue reste visible dans **Mises à jour** afin
+de pouvoir être remplacée par une version compatible ; sa désinstallation par
+le hook n’est pas proposée tant que son code n’est pas chargé.
+
+Les dépendances entre extensions ne sont pas déclarées dans `version.json` :
+elles sont exprimées par cette méthode. Le chargeur ne résout pas
+l’installation d’une dépendance manquante ; il constate simplement que
+l’extension ne peut pas s’exécuter.
 
 La compilation ne reçoit aucune clé privée. La signature Ed25519 se fait sur
 l’hôte après l’arrêt du conteneur et vérifie le plan figé avant npm. Une paire
@@ -759,13 +800,16 @@ et les quatre artefacts livrés sous `build_extensions/dist/` : ZIP, notes,
 
 L’onglet **Gestion** de l’écran Extensions est réservé à ROOT. Il liste les
 extensions chargées avec leur version, leur origine Core ou installée et
-l’état de leurs migrations. Une version est en attente lorsqu’elle est déclarée
+l’état de leurs migrations. Les extensions installées qui n’ont pas pu être
+chargées y figurent aussi avec le motif du refus ; elles ne participent ni aux
+migrations ni aux routes. Une version est en attente lorsqu’elle est déclarée
 par `getMigrations()` mais absente de la table `migrations` pour cette
 extension. La comparaison ignore la casse et conserve l’ordre déclaré.
 
 Le bouton **Lancer les migrations** n’apparaît que pour une extension Core
-active ayant des versions en attente. Les extensions installées sont déjà
-listées mais leur gestion sera branchée plus tard. Une extension désactivée
+active ayant des versions en attente. Une extension installée bloquée n’est
+pas chargée et ne propose donc pas ce bouton ; elle peut être mise à jour par
+**Mises à jour**. Une extension désactivée
 n’est pas chargée : ni ses migrations ni ses routes n’existent dans la requête ;
 il faut l’activer avant de pouvoir les exécuter.
 
@@ -834,9 +878,11 @@ navigateur. En production, HTTPS est requis.
 La consultation récupère le descripteur, les amis déclarés, les extensions et
 les versions publiées. Pour chaque extension, le client télécharge la dernière
 version, vérifie son enveloppe avec la clé de la source, compare la version
-locale et contrôle les bornes CMS/PHP du manifeste signé. `source_versions`
-détermine si une mise à jour est autorisée (`"*"`, liste explicite ou vide). En
-release `dev`, la compatibilité n’est pas évaluée et reste affichée comme telle.
+locale et contrôle la génération d’API ainsi que les bornes CMS/PHP du
+manifeste signé. `source_versions` détermine si une mise à jour est autorisée
+(`"*"`, liste explicite ou vide). En release `dev`, les bornes CMS/PHP ne sont
+pas évaluées, mais `api_version` reste contrôlée ; l’incertitude CMS/PHP est
+affichée comme telle.
 
 La licence est chiffrée par `CryptHelper` et n’est jamais renvoyée à
 l’interface. Elle est envoyée uniquement aux endpoints de base du catalogue
@@ -896,11 +942,12 @@ n’est proposé par ce chemin.
 
 Le client vérifie la signature de la version cible, son identité (même
 identifiant, même type et même dossier que l’extension installée) et sa
-compatibilité CMS/PHP. Le champ `source_versions` de la **version cible**
+compatibilité API, CMS et PHP. Le champ `source_versions` de la **version cible**
 détermine si la mise à jour est autorisée depuis la version locale : `"*"`
 autorise toute version antérieure, une liste explicite n’autorise que les
 versions listées, et `[]` bloque la mise à jour. En release `dev`, la
-compatibilité n’est pas évaluée et l’interface affiche un avertissement.
+compatibilité CMS/PHP n’est pas évaluée et l’interface affiche un avertissement ;
+`api_version` reste contrôlée.
 
 L’interface dédiée est l’onglet **Mises à jour**. Il interroge les catalogues
 à son ouverture et via le bouton **Vérifier les mises à jour**, puis après
@@ -910,12 +957,16 @@ catalogues et ne dépend donc pas de la disponibilité de leurs URLs. Ses
 extensions peuvent être filtrées par provenance (Core, catalogue ou hors
 catalogue) à partir des seules données locales. Le tableau de bord ROOT
 présente une synthèse des extensions à mettre à jour ; une source indisponible
-y est signalée sans bloquer les autres vérifications.
+y est signalée sans bloquer les autres vérifications. Il mentionne aussi les
+extensions installées qui n’ont pas été chargées et renvoie vers Gestion pour
+leur motif.
 
 La mise à jour se déroule en deux requêtes, pour que la nouvelle classe PHP soit
 chargée dans un processus neuf :
 
-1. **Préparation** : téléchargement, vérification SHA-256/signature/structure,
+1. **Préparation** : la version locale est lue dans `version.json`, ce qui
+   permet aussi de remplacer une extension que le Core ne charge pas ;
+   téléchargement, vérification SHA-256/signature/structure,
    contrôle de syntaxe des fichiers PHP, extraction privée, sauvegarde de
    l’ancienne extension et de ses assets dans `var/extensions/.update-<op>`,
    puis pose des nouveaux fichiers. Un état `var/extensions/update-<id>.json`
@@ -1228,7 +1279,9 @@ les lots sont dans le [chantier Dataviz](IA/CurrentWorks/DATAVIZ.md).
 TyCatalog fournit le catalogue fonctionnel : administration, publication,
 rétention, jetons, API publique et client Core pour les sources, la confiance,
 la licence, la consultation, l’installation neuve et la mise à jour. Restent la
-résolution des dépendances entre extensions et la rotation des clés. Les
+résolution automatique des dépendances entre extensions — le chargeur constate
+un refus mais n’installe ni ne met à jour une dépendance — et la rotation des
+clés. Les
 compatibilités sont déclarées dans les métadonnées et contrôlées à
 l’installation comme à la mise à jour. Installer du PHP revient à lui donner les
 droits de l’application ; l’installateur contrôle donc signature, structure,

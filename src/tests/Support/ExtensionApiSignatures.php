@@ -61,6 +61,14 @@ final class ExtensionApiSignatures
         'YTassy\\Tycms\\User\\PendingMessageQueue',
     ];
 
+    /** Classes de base et contexte du cycle de vie des extensions installées. */
+    public const EXTENSION_LIFECYCLE_TYPES = [
+        'YTassy\\Tycms\\Extensions\\BaseExtension',
+        'YTassy\\Tycms\\Extensions\\BaseModule',
+        'YTassy\\Tycms\\Extensions\\BasePlugin',
+        'YTassy\\Tycms\\Extensions\\ExtensionRuntimeContext',
+    ];
+
     public static function referencePath(): string
     {
         return dirname(__DIR__) . '/Fixtures/ExtensionApi/signatures-v1.json';
@@ -85,6 +93,7 @@ final class ExtensionApiSignatures
             ...self::v1Types(),
             ...self::KERNEL_TYPES,
             ...self::INFRASTRUCTURE_TYPES,
+            ...self::EXTENSION_LIFECYCLE_TYPES,
         ]));
         sort($types);
 

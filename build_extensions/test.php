@@ -33,7 +33,7 @@ function extensionTestDelete(string $path): void
     rmdir($path);
 }
 
-$metadata = ['schema_version' => 1, 'id' => 'plg_demo', 'type' => 'plugin', 'folder' => 'Demo', 'version' => '0.1.0',
+$metadata = ['schema_version' => 1, 'id' => 'plg_demo', 'type' => 'plugin', 'folder' => 'Demo', 'version' => '0.1.0', 'api_version' => 1,
     'source_versions' => [], 'cms_min' => '1.1.3', 'cms_max_exclusive' => '1.2.0', 'php_min' => '8.4.1', 'php_max_exclusive' => '8.6.0'];
 extensionCheck(ExtensionMetadata::validate($metadata) === $metadata, 'Métadonnées valides refusées.');
 extensionCheck(ExtensionMetadata::validate(array_replace($metadata, ['source_versions' => '*']))['source_versions'] === '*',
@@ -41,9 +41,13 @@ extensionCheck(ExtensionMetadata::validate(array_replace($metadata, ['source_ver
 foreach ([['folder' => '../Demo'], ['folder' => '/Demo'], ['id' => 'plg_core'], ['type' => []],
     ['version' => '01.1.0'], ['source_versions' => ['0.1.0']], ['source_versions' => ['0.0.1', '0.0.1']],
     ['source_versions' => '*foo'], ['source_versions' => '1.0.0'], ['source_versions' => ['*']],
+    ['api_version' => 0], ['api_version' => '1'],
     ['cms_max_exclusive' => '1.0.0'], ['php_min' => '8.6.0'], ['extra' => 'secret']] as $changes) {
     extensionReject(fn () => ExtensionMetadata::validate(array_replace($metadata, $changes)));
 }
+$withoutApiVersion = $metadata;
+unset($withoutApiVersion['api_version']);
+extensionReject(fn () => ExtensionMetadata::validate($withoutApiVersion));
 foreach (['../outside', '/root/file', 'assets/../../file', 'extension/.env', 'extension/a\\b', 'assets/a%2fb'] as $path) {
     extensionReject(fn () => Protocol::safePath($path));
 }

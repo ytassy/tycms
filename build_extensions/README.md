@@ -113,6 +113,7 @@ son point d’entrée PHP. Exemple pour `src/extensions/plugins/Lms/version.json
     "type": "plugin",
     "folder": "Lms",
     "version": "0.1.0",
+    "api_version": 1,
     "source_versions": "*",
     "cms_min": "1.1.3",
     "cms_max_exclusive": "1.2.0",
@@ -126,6 +127,9 @@ son point d’entrée PHP. Exemple pour `src/extensions/plugins/Lms/version.json
   réservés sont refusés.
 - `version` est la version stable `X.Y.Z` de l’extension. Le suffixe de fichier
   `0_1_0` est calculé, sans champ supplémentaire à maintenir.
+- `api_version` est la génération d’API ciblée (`1` pour la génération
+  courante). Une génération non servie par le Core bloque le chargement de
+  l’extension, même si les bornes CMS/PHP sont satisfaites.
 - `source_versions` ne restreint que les mises à jour : la première
   installation reste toujours permise. `"*"` est la valeur recommandée par
   défaut : première installation et toute mise à jour depuis une version

@@ -45,6 +45,7 @@ use YTassy\Tycms\CoreExts\Form\ExtensionApiAdapter\V1\FormResponseService as For
 use YTassy\Tycms\CoreExts\Form\ExtensionApiAdapter\V1\FormRuntimeEngine as FormRuntimeEngineImplementation;
 use YTassy\Tycms\CoreExts\Form\ExtensionApiAdapter\V1\FormVersionReader;
 use YTassy\Tycms\Extensions\BasePlugin;
+use YTassy\Tycms\Extensions\ExtensionRuntimeContext;
 
 /**
  * Extension Core des formulaires destinés aux visiteurs et aux utilisateurs.
@@ -55,6 +56,11 @@ use YTassy\Tycms\Extensions\BasePlugin;
  */
 final class Plugin extends BasePlugin implements IPageComponentProvider, IEventProvider, IAutomationProvider, IAutomationLanguageProvider
 {
+    public function getUnavailabilityReason(ExtensionRuntimeContext $context): ?string
+    {
+        return null;
+    }
+
     private ?FormQuestionTypeRegistry $questionTypeRegistry = null;
     private ?FormVersionContentValidator $contentValidator = null;
     private ?FormVersionContentProjector $contentProjector = null;

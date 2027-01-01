@@ -24,13 +24,26 @@
 			<router-link :to="{ path: '/system/updates' }">Voir les mises à jour du système</router-link>
 		</section>
 
+		<section v-if="canCheckUpdates && unavailableExtensions.length" class="update-status mb-4" aria-live="polite">
+			<h2 class="h5 text-danger">Extensions non chargées</h2>
+			<p class="alert alert-danger mb-2">
+				{{ unavailableExtensions.length }} extension{{ unavailableExtensions.length > 1 ? 's' : '' }}
+				installée{{ unavailableExtensions.length > 1 ? 's' : '' }}
+				non chargée{{ unavailableExtensions.length > 1 ? 's' : '' }} :
+				<strong>{{ unavailableExtensionNames }}</strong>.
+				<router-link :to="{ path: '/system/extensions', query: { tab: 'management' } }">
+					Voir le motif dans Gestion
+				</router-link>
+			</p>
+		</section>
+
 		<section v-if="canCheckUpdates" class="update-status mb-4" aria-live="polite">
 			<h2 class="h5">Mises à jour des extensions</h2>
 			<p v-if="extensionsLoading" class="mb-2">Vérification en cours…</p>
 			<p v-else-if="extensionsError" class="alert alert-warning">{{ extensionsError }}</p>
 			<template v-else-if="extensionUpdates">
 				<div v-if="extensionsToUpdate.length === 0" class="alert alert-success">
-					Toutes les extensions installées sont à jour.
+					Aucune mise à jour d’extension disponible.
 				</div>
 				<template v-else>
 					<p class="mb-2">
@@ -108,6 +121,18 @@ export default {
 			return Object.values(this.extensionUpdates ?? {})
 				.filter((extension) => ['error', 'source_unavailable', 'inconsistent'].includes(extension.status))
 				.length
+		},
+
+		unavailableExtensions() {
+			return Object.values(this.extensionUpdates ?? {})
+				.filter((extension) => extension.unavailable_reason)
+				.sort((first, second) => (first.title || first.name).localeCompare(second.title || second.name))
+		},
+
+		unavailableExtensionNames() {
+			return this.unavailableExtensions
+				.map((extension) => extension.title || extension.name)
+				.join(', ')
 		},
 	},
 

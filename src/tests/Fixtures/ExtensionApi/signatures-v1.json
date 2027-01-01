@@ -219,6 +219,15 @@
                 "returnType": "\\YTassy\\Tycms\\Session\\Session",
                 "parameters": []
             },
+            "getUnavailableExtensions": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "array",
+                "parameters": []
+            },
             "initialise": {
                 "visibility": "public",
                 "static": false,
@@ -14017,6 +14026,422 @@
         "constants": [],
         "cases": []
     },
+    "YTassy\\Tycms\\Extensions\\BaseExtension": {
+        "kind": "class",
+        "abstract": true,
+        "final": false,
+        "readonly": false,
+        "parent": "YTassy\\Tycms\\BaseApplicationItem",
+        "interfaces": [
+            "JsonSerializable",
+            "YTassy\\Tycms\\DB\\Migrations\\IMigration"
+        ],
+        "traits": [],
+        "enumBackingType": null,
+        "methods": {
+            "_getMigrations": {
+                "visibility": "protected",
+                "static": false,
+                "abstract": true,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "array",
+                "parameters": []
+            },
+            "assertConfigSubmissionAllowed": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "void",
+                "parameters": [
+                    {
+                        "name": "spaceId",
+                        "type": "int",
+                        "byReference": false,
+                        "variadic": false
+                    },
+                    {
+                        "name": "params",
+                        "type": "object",
+                        "byReference": false,
+                        "variadic": false
+                    }
+                ]
+            },
+            "getConfigEditPermissions": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "array",
+                "parameters": []
+            },
+            "getConfigHiddenSections": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "array",
+                "parameters": [
+                    {
+                        "name": "spaceId",
+                        "type": "int",
+                        "byReference": false,
+                        "variadic": false
+                    }
+                ]
+            },
+            "getConfigViewComponentName": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "?string",
+                "parameters": []
+            },
+            "getControllers": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "array",
+                "parameters": []
+            },
+            "getDescription": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "string",
+                "parameters": []
+            },
+            "getFrontendEntry": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "?string",
+                "parameters": []
+            },
+            "getIconClass": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "string",
+                "parameters": []
+            },
+            "getMigrations": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "array",
+                "parameters": []
+            },
+            "getName": {
+                "visibility": "public",
+                "static": false,
+                "abstract": true,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "string",
+                "parameters": []
+            },
+            "getUnavailabilityReason": {
+                "visibility": "public",
+                "static": false,
+                "abstract": true,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "?string",
+                "parameters": [
+                    {
+                        "name": "context",
+                        "type": "\\YTassy\\Tycms\\Extensions\\ExtensionRuntimeContext",
+                        "byReference": false,
+                        "variadic": false
+                    }
+                ]
+            },
+            "getVersion": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "string",
+                "parameters": []
+            },
+            "onAfterLoadExtensions": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": null,
+                "parameters": []
+            },
+            "onAfterResolveRoute": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": null,
+                "parameters": [
+                    {
+                        "name": "route",
+                        "type": "\\YTassy\\Tycms\\Routing\\Route",
+                        "byReference": false,
+                        "variadic": false
+                    }
+                ]
+            },
+            "onBeforeExecuteController": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": null,
+                "parameters": [
+                    {
+                        "name": "route",
+                        "type": "\\YTassy\\Tycms\\Routing\\Route",
+                        "byReference": false,
+                        "variadic": false
+                    },
+                    {
+                        "name": "controller",
+                        "type": "\\YTassy\\Tycms\\Routing\\Controller\\BaseController",
+                        "byReference": false,
+                        "variadic": false
+                    },
+                    {
+                        "name": "controllerMethod",
+                        "type": "string",
+                        "byReference": false,
+                        "variadic": false
+                    },
+                    {
+                        "name": "params",
+                        "type": "array",
+                        "byReference": false,
+                        "variadic": false
+                    }
+                ]
+            },
+            "onBeforeResolveRoute": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": null,
+                "parameters": []
+            },
+            "onBeforeSendResponse": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": null,
+                "parameters": [
+                    {
+                        "name": "response",
+                        "type": "\\YTassy\\Tycms\\Response\\Response",
+                        "byReference": false,
+                        "variadic": false
+                    }
+                ]
+            },
+            "onPrepareExtensions": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "void",
+                "parameters": []
+            },
+            "onRegisterFormTypes": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "void",
+                "parameters": [
+                    {
+                        "name": "formFactory",
+                        "type": "\\YTassy\\Tycms\\Lib\\Forms\\FormFactory",
+                        "byReference": false,
+                        "variadic": false
+                    }
+                ]
+            },
+            "onRegisterRoutes": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": null,
+                "parameters": [
+                    {
+                        "name": "router",
+                        "type": "\\YTassy\\Tycms\\Routing\\Router",
+                        "byReference": false,
+                        "variadic": false
+                    }
+                ]
+            },
+            "onRouteNotFound": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "?\\YTassy\\Tycms\\Response\\Response",
+                "parameters": []
+            },
+            "prepareConfigForEditor": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "array",
+                "parameters": [
+                    {
+                        "name": "spaceId",
+                        "type": "int",
+                        "byReference": false,
+                        "variadic": false
+                    },
+                    {
+                        "name": "params",
+                        "type": "array",
+                        "byReference": false,
+                        "variadic": false
+                    }
+                ]
+            },
+            "prepareConfigForStorage": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "array",
+                "parameters": [
+                    {
+                        "name": "spaceId",
+                        "type": "int",
+                        "byReference": false,
+                        "variadic": false
+                    },
+                    {
+                        "name": "params",
+                        "type": "array",
+                        "byReference": false,
+                        "variadic": false
+                    }
+                ]
+            },
+            "runMigration": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "array",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "type": "string",
+                        "byReference": false,
+                        "variadic": false
+                    }
+                ]
+            },
+            "uninstallExtension": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "void",
+                "parameters": []
+            }
+        },
+        "properties": [],
+        "constants": [],
+        "cases": []
+    },
+    "YTassy\\Tycms\\Extensions\\BaseModule": {
+        "kind": "class",
+        "abstract": true,
+        "final": false,
+        "readonly": false,
+        "parent": "YTassy\\Tycms\\Extensions\\BaseExtension",
+        "interfaces": [
+            "JsonSerializable",
+            "YTassy\\Tycms\\DB\\Migrations\\IMigration"
+        ],
+        "traits": [],
+        "enumBackingType": null,
+        "methods": [],
+        "properties": [],
+        "constants": [],
+        "cases": []
+    },
+    "YTassy\\Tycms\\Extensions\\BasePlugin": {
+        "kind": "class",
+        "abstract": true,
+        "final": false,
+        "readonly": false,
+        "parent": "YTassy\\Tycms\\Extensions\\BaseExtension",
+        "interfaces": [
+            "JsonSerializable",
+            "YTassy\\Tycms\\DB\\Migrations\\IMigration"
+        ],
+        "traits": [],
+        "enumBackingType": null,
+        "methods": {
+            "onApplicationPrepare": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": null,
+                "parameters": [
+                    {
+                        "name": "app",
+                        "type": "\\YTassy\\Tycms\\Application",
+                        "byReference": false,
+                        "variadic": false
+                    }
+                ]
+            }
+        },
+        "properties": [],
+        "constants": [],
+        "cases": []
+    },
     "YTassy\\Tycms\\Extensions\\BaseTemplate": {
         "kind": "class",
         "abstract": true,
@@ -14106,6 +14531,128 @@
             }
         },
         "properties": [],
+        "constants": [],
+        "cases": []
+    },
+    "YTassy\\Tycms\\Extensions\\ExtensionRuntimeContext": {
+        "kind": "class",
+        "abstract": false,
+        "final": true,
+        "readonly": true,
+        "parent": null,
+        "interfaces": [],
+        "traits": [],
+        "enumBackingType": null,
+        "methods": {
+            "__construct": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": null,
+                "parameters": [
+                    {
+                        "name": "cmsVersion",
+                        "type": "string",
+                        "byReference": false,
+                        "variadic": false
+                    },
+                    {
+                        "name": "phpVersion",
+                        "type": "string",
+                        "byReference": false,
+                        "variadic": false
+                    },
+                    {
+                        "name": "phpVersionId",
+                        "type": "int",
+                        "byReference": false,
+                        "variadic": false
+                    },
+                    {
+                        "name": "isDevRelease",
+                        "type": "bool",
+                        "byReference": false,
+                        "variadic": false
+                    },
+                    {
+                        "name": "supportedApiVersions",
+                        "type": "array",
+                        "byReference": false,
+                        "variadic": false
+                    },
+                    {
+                        "name": "ownMetadata",
+                        "type": "array",
+                        "byReference": false,
+                        "variadic": false
+                    },
+                    {
+                        "name": "extensions",
+                        "type": "array",
+                        "byReference": false,
+                        "variadic": false
+                    },
+                    {
+                        "name": "coreExtensions",
+                        "type": "array",
+                        "byReference": false,
+                        "variadic": false
+                    }
+                ]
+            }
+        },
+        "properties": {
+            "cmsVersion": {
+                "visibility": "public",
+                "static": false,
+                "readonly": true,
+                "type": "string"
+            },
+            "coreExtensions": {
+                "visibility": "public",
+                "static": false,
+                "readonly": true,
+                "type": "array"
+            },
+            "extensions": {
+                "visibility": "public",
+                "static": false,
+                "readonly": true,
+                "type": "array"
+            },
+            "isDevRelease": {
+                "visibility": "public",
+                "static": false,
+                "readonly": true,
+                "type": "bool"
+            },
+            "ownMetadata": {
+                "visibility": "public",
+                "static": false,
+                "readonly": true,
+                "type": "array"
+            },
+            "phpVersion": {
+                "visibility": "public",
+                "static": false,
+                "readonly": true,
+                "type": "string"
+            },
+            "phpVersionId": {
+                "visibility": "public",
+                "static": false,
+                "readonly": true,
+                "type": "int"
+            },
+            "supportedApiVersions": {
+                "visibility": "public",
+                "static": false,
+                "readonly": true,
+                "type": "array"
+            }
+        },
         "constants": [],
         "cases": []
     },

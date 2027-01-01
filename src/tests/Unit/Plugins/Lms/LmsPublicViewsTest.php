@@ -16,6 +16,7 @@ use YTassy\Tycms\Plugins\Lms\WF\WFLmsPublic;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Template\ContentTemplate;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Template\TemplateResponse;
 use YTassy\Tycms\Extensions\BaseTemplate;
+use YTassy\Tycms\Extensions\ExtensionRuntimeContext;
 use YTassy\Tycms\Response\RedirectResponse;
 use YTassy\Tycms\Session\Session;
 use YTassy\Tycms\Tests\Support\FrameworkTestCase;
@@ -180,6 +181,11 @@ final class LmsPublicControllerStub extends LmsPublicController
 final class LmsPublicViewsTemplateStub extends BaseTemplate
 {
     public function getName(): string { return 'stub'; }
+
+    public function getUnavailabilityReason(ExtensionRuntimeContext $context): ?string
+    {
+        return null;
+    }
 
     public function getDescription(): string { return 'Template de test.'; }
 

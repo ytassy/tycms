@@ -289,6 +289,33 @@ class WFExtensions extends BaseWF
                 'source_name' => $isCore
                     ? 'Core'
                     : ($installation->source_name ?? 'Hors catalogue'),
+                'status' => 'loaded',
+                'unavailable_reason' => null,
+            ];
+        }
+
+        // Une extension installée incompatible ou refusée n’est pas chargée,
+        // mais elle reste visible pour que ROOT puisse comprendre et corriger.
+        foreach ($this->app->getUnavailableExtensions() as $name => $unavailable) {
+            $installation = $installations[$name] ?? null;
+            $metadata = $unavailable['metadata'];
+
+            $extensions[$name] = [
+                'name' => $name,
+                'title' => is_string($metadata['folder'] ?? null) ? $metadata['folder'] : $name,
+                'version' => $metadata['version'] ?? null,
+                'description' => '',
+                'icon' => 'fa-solid fa-ban',
+                'core' => false,
+                'migrations_managed' => false,
+                'pending_migrations' => [],
+                'provenance' => $installation !== null ? 'catalog' : 'unmanaged',
+                'source_id' => $installation?->source_id,
+                'source_name' => $installation !== null
+                    ? ($installation->source_name ?? 'Hors catalogue')
+                    : 'Hors catalogue',
+                'status' => 'unavailable',
+                'unavailable_reason' => $unavailable['reason'],
             ];
         }
 
@@ -313,15 +340,25 @@ class WFExtensions extends BaseWF
             $extensions[$name] = $this->extensionUpdateStatus($name, $extension);
         }
 
+        foreach ($this->app->getUnavailableExtensions() as $name => $unavailable) {
+            $status = $this->extensionUpdateStatus($name, null, $unavailable['metadata']);
+            $status['unavailable_reason'] = $unavailable['reason'];
+            $extensions[$name] = $status;
+        }
+
         return ['extensions' => $extensions];
     }
 
-    /** @return array<string, mixed> */
-    private function extensionUpdateStatus(string $name, BaseExtension $extension): array
+    /**
+     * @param array<string, mixed>|null $metadata
+     * @return array<string, mixed>
+     */
+    private function extensionUpdateStatus(string $name, ?BaseExtension $extension, ?array $metadata = null): array
     {
         $status = [
             'name' => $name,
-            'title' => $extension->getName(),
+            'title' => $extension?->getName()
+                ?? (is_string($metadata['folder'] ?? null) ? $metadata['folder'] : $name),
             'version' => null,
             'latest_version' => null,
             'source_id' => null,
@@ -330,11 +367,17 @@ class WFExtensions extends BaseWF
             'pending_update' => null,
             'warning' => null,
             'error' => null,
+            'unavailable_reason' => null,
             'status' => 'unmanaged',
         ];
 
         try {
-            $status['version'] = $extension->getVersion();
+            $status['version'] = $extension !== null
+                ? $extension->getVersion()
+                : ($metadata['version'] ?? null);
+            if (!is_string($status['version'])) {
+                throw new RuntimeException('Version locale absente des métadonnées.');
+            }
         } catch (Throwable $exception) {
             $status['status'] = 'error';
             $status['error'] = 'Version locale illisible : ' . $exception->getMessage();

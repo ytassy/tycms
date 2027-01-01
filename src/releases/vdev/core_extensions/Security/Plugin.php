@@ -4,6 +4,7 @@ namespace YTassy\Tycms\CoreExts\Security;
 
 use Override;
 use YTassy\Tycms\Extensions\BasePlugin;
+use YTassy\Tycms\Extensions\ExtensionRuntimeContext;
 use YTassy\Tycms\Lib\Forms\Form;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\BasePermissions;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\Permissions;
@@ -20,6 +21,11 @@ use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Traits\TraitCoreServices;
 
 class Plugin extends BasePlugin implements IExtensionEvents
 {
+    public function getUnavailabilityReason(ExtensionRuntimeContext $context): ?string
+    {
+        return null;
+    }
+
     use TraitCoreServices;
     use TraitSecurityHelpers;
 

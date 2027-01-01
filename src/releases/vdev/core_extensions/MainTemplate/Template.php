@@ -5,6 +5,7 @@ namespace YTassy\Tycms\CoreExts\MainTemplate;
 use Configuration;
 use Override;
 use YTassy\Tycms\Extensions\EmailRenderContext;
+use YTassy\Tycms\Extensions\ExtensionRuntimeContext;
 use YTassy\Tycms\Lib\Forms\Form;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\PageRenderResult;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\BasePermissions;
@@ -20,6 +21,10 @@ use YTassy\Tycms\Tools\HtmlTools;
 
 class Template extends BaseTemplate implements IExtensionEvents
 {
+    public function getUnavailabilityReason(ExtensionRuntimeContext $context): ?string
+    {
+        return null;
+    }
 
     public function getName(): string
     {

@@ -5,9 +5,15 @@ namespace YTassy\Tycms\CoreExts\Test;
 use Override;
 use YTassy\Tycms\CoreExts\Test\Controllers\TestController;
 use YTassy\Tycms\Extensions\BasePlugin;
+use YTassy\Tycms\Extensions\ExtensionRuntimeContext;
 
 class Plugin extends BasePlugin
 {
+    public function getUnavailabilityReason(ExtensionRuntimeContext $context): ?string
+    {
+        return null;
+    }
+
 
     public function getName(): string
     {

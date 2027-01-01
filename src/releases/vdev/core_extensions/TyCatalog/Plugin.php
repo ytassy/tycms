@@ -15,10 +15,16 @@ use YTassy\Tycms\CoreExts\TyCatalog\Migration\Mig_1_0_3;
 use YTassy\Tycms\CoreExts\TyCatalog\Migration\Mig_1_0_4;
 use YTassy\Tycms\CoreExts\TyCatalog\Migration\Mig_1_0_5;
 use YTassy\Tycms\Extensions\BasePlugin;
+use YTassy\Tycms\Extensions\ExtensionRuntimeContext;
 
 /** Serveur de catalogues d'extensions ; le client d'installation reste dans Core. */
 final class Plugin extends BasePlugin
 {
+    public function getUnavailabilityReason(ExtensionRuntimeContext $context): ?string
+    {
+        return null;
+    }
+
     public function getName(): string
     {
         return 'TyCatalog';

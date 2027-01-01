@@ -19,6 +19,7 @@ use YTassy\Tycms\CoreExts\Core\Notification\CoreNotificationChannels;
 use YTassy\Tycms\CoreExts\Core\Notification\NotificationChannelRegistry;
 use YTassy\Tycms\CoreExts\Core\Notification\NotificationDeliveryJobHandler;
 use YTassy\Tycms\Extensions\BasePlugin;
+use YTassy\Tycms\Extensions\ExtensionRuntimeContext;
 use YTassy\Tycms\Application;
 use YTassy\Tycms\BaseApplicationItem;
 use YTassy\Tycms\CoreExts\Core\ExtensionApiAdapter\V1\CoreExtensionServices;
@@ -137,6 +138,11 @@ use YTassy\Tycms\Routing\Router;
 
 class Plugin extends BasePlugin implements IExtensionEvents, IEmailTemplateProvider, IPageComponentProvider, IPageScriptProvider, IAutomationProvider, IAutomationLanguageProvider, IJobProvider, ICronProvider, IEventProvider, IEventListenerProvider, INotificationChannelProvider
 {
+    public function getUnavailabilityReason(ExtensionRuntimeContext $context): ?string
+    {
+        return null;
+    }
+
     use TraitAllHelpers;
     use TraitCronProvider;
 

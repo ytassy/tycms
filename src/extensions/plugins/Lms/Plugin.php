@@ -11,6 +11,7 @@ use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\PageComponentCatalog;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\IPageComponentProvider;
 use YTassy\Tycms\CoreExts\Core\Helper\Page\PageComponentRegistry;
 use YTassy\Tycms\Extensions\BasePlugin;
+use YTassy\Tycms\Extensions\ExtensionRuntimeContext;
 use YTassy\Tycms\Lib\Forms\Form;
 use YTassy\Tycms\Plugins\Lms\Controllers\LmsAdminApiController;
 use YTassy\Tycms\Plugins\Lms\Controllers\LmsLessonApiController;
@@ -35,6 +36,11 @@ use YTassy\Tycms\Plugins\Lms\PageComponents\LmsLink;
 final class Plugin extends BasePlugin implements IPageComponentProvider, IExtensionEvents
 {
     public function getName(): string { return 'LMS'; }
+
+    public function getUnavailabilityReason(ExtensionRuntimeContext $context): ?string
+    {
+        return null;
+    }
 
     public function getDescription(): string { return 'Plateforme de formation : cours, leçons et progression.'; }
 

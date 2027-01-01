@@ -3,6 +3,7 @@
 		<p class="text-body-secondary">
 			Les migrations appliquent les changements de schéma attendus par le code chargé.
 			Les extensions Core actives sont listées avec l’état de leur table <code>migrations</code>.
+			Une extension installée qui ne peut pas s’exécuter reste listée avec son motif, mais ne participe ni aux migrations ni aux routes.
 			Les extensions installées depuis un catalogue peuvent être désinstallées ici ; leur hook de nettoyage est exécuté.
 		</p>
 
@@ -48,6 +49,9 @@
 								<span class="badge" :class="extension.core ? 'text-bg-primary' : 'text-bg-secondary'">
 									{{ extension.core ? 'Core' : 'Installée' }}
 								</span>
+								<span v-if="extension.status === 'unavailable'" class="badge text-bg-danger">
+									Non chargée
+								</span>
 								<span v-if="extension.provenance === 'catalog'" class="badge text-bg-light border">
 									{{ extension.source_name }}
 								</span>
@@ -66,7 +70,11 @@
 							</div>
 
 							<p v-if="extension.description" class="text-body-secondary mb-0 mt-1">{{ extension.description }}</p>
-							<small class="text-body-secondary">{{ extension.name }} · v{{ extension.version }}</small>
+							<small class="text-body-secondary">{{ extension.name }} · v{{ extension.version || '—' }}</small>
+
+							<div v-if="extension.unavailable_reason" class="alert alert-danger py-2 px-3 small mb-0 mt-2" role="alert">
+								{{ extension.unavailable_reason }}
+							</div>
 
 							<p v-if="extension.pending_migrations.length" class="mb-0 mt-1">
 								Versions :
@@ -87,7 +95,7 @@
 							</button>
 						</div>
 
-						<div v-else-if="!extension.core && extension.provenance === 'catalog'" class="text-end">
+						<div v-else-if="!extension.core && extension.provenance === 'catalog' && extension.status !== 'unavailable'" class="text-end">
 							<button type="button" class="btn btn-outline-danger"
 								:disabled="store.migrationsRunning !== null || store.uninstalling !== null"
 								@click="uninstall(extension)">

@@ -34,6 +34,7 @@
 						<div class="d-flex flex-wrap align-items-center gap-2">
 							<h3 class="h5 mb-0">{{ extension.title || extension.name }}</h3>
 							<span class="badge text-bg-secondary">Installée</span>
+							<span v-if="extension.unavailable_reason" class="badge text-bg-danger">Non chargée</span>
 							<span :class="['badge', statusClass(extension.status)]">{{ statusLabel(extension.status) }}</span>
 						</div>
 
@@ -44,6 +45,9 @@
 						</small>
 
 						<p v-if="extension.error" class="text-danger small mb-0 mt-1">{{ extension.error }}</p>
+						<p v-if="extension.unavailable_reason" class="text-danger small mb-0 mt-1">
+							{{ extension.unavailable_reason }}
+						</p>
 						<p v-if="extension.warning" class="text-body-secondary small mb-0 mt-1">{{ extension.warning }}</p>
 					</div>
 

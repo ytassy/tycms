@@ -4,6 +4,7 @@ namespace YTassy\Tycms\CoreExts\Matrix;
 
 use Override;
 use YTassy\Tycms\Extensions\BasePlugin;
+use YTassy\Tycms\Extensions\ExtensionRuntimeContext;
 use YTassy\Tycms\Lib\Forms\Form;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\BasePermissions;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\IExtensionEvents;
@@ -12,6 +13,11 @@ use YTassy\Tycms\CoreExts\Matrix\Controllers\MatrixController;
 
 class Plugin extends BasePlugin implements IExtensionEvents
 {
+    public function getUnavailabilityReason(ExtensionRuntimeContext $context): ?string
+    {
+        return null;
+    }
+
 
     public function getName(): string
     {

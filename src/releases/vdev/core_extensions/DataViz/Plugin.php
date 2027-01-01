@@ -17,6 +17,7 @@ use YTassy\Tycms\CoreExts\DataViz\Migration\Mig_1_0_0;
 use YTassy\Tycms\CoreExts\DataViz\Migration\Mig_1_0_1;
 use YTassy\Tycms\CoreExts\DataViz\PageComponents\DashboardPageComponent;
 use YTassy\Tycms\Extensions\BasePlugin;
+use YTassy\Tycms\Extensions\ExtensionRuntimeContext;
 
 /**
  * Extension Core de visualisation de données.
@@ -27,6 +28,11 @@ use YTassy\Tycms\Extensions\BasePlugin;
  */
 final class Plugin extends BasePlugin implements IPageComponentProvider
 {
+    public function getUnavailabilityReason(ExtensionRuntimeContext $context): ?string
+    {
+        return null;
+    }
+
     private ?DatasetRegistry $datasetRegistry = null;
 
     public function getName(): string

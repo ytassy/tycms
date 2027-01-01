@@ -298,7 +298,7 @@ Ces protections réseau sont nécessaires même pour une URL donnée par un
 administrateur ; elles ne remplacent pas le contrôle cryptographique du ZIP.
 
 Avant de charger du PHP : vérifier signature, identité attendue, provenance,
-compatibilités CMS/PHP et version source, empreinte, structure ZIP, chemins,
+génération d’API, compatibilités CMS/PHP et version source, empreinte, structure ZIP, chemins,
 liens, collisions et assets. Une signature valide authentifie un éditeur ;
 elle ne prouve pas que son code est sans danger.
 

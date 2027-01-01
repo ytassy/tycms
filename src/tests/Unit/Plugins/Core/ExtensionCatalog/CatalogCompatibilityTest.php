@@ -34,12 +34,29 @@ final class CatalogCompatibilityTest extends TestCase
     public function devReleaseIsNotEvaluated(): void
     {
         self::assertNull(CatalogCompatibility::compatible($this->metadata(), 'dev', '8.4.1'));
+        self::assertFalse(CatalogCompatibility::compatible(
+            array_replace($this->metadata(), ['api_version' => 2]),
+            'dev',
+            '8.4.1',
+        ));
+    }
+
+    #[Test]
+    public function apiGenerationMustBeServedByTheCore(): void
+    {
+        self::assertTrue(CatalogCompatibility::compatible($this->metadata(), '1.1.3', '8.4.1'));
+        self::assertFalse(CatalogCompatibility::compatible(
+            array_replace($this->metadata(), ['api_version' => 2]),
+            '1.1.3',
+            '8.4.1',
+        ));
     }
 
     /** @return array<string, string> */
     private function metadata(): array
     {
         return [
+            'api_version' => 1,
             'cms_min' => '1.1.3',
             'cms_max_exclusive' => '1.2.0',
             'php_min' => '8.4.1',

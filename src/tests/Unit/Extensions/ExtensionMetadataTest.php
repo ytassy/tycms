@@ -12,6 +12,30 @@ use YTassy\Tycms\Extensions\ExtensionMetadata;
 final class ExtensionMetadataTest extends TestCase
 {
     #[Test]
+    public function apiVersionIsARequiredPositiveInteger(): void
+    {
+        self::assertSame(1, ExtensionMetadata::validate($this->metadata())['api_version']);
+
+        foreach ([0, -1, '1', null, 1.5] as $invalid) {
+            try {
+                ExtensionMetadata::validate($this->metadata(['api_version' => $invalid]));
+                self::fail('api_version invalide acceptée : ' . var_export($invalid, true));
+            } catch (RuntimeException) {
+                self::assertTrue(true);
+            }
+        }
+
+        $withoutApiVersion = $this->metadata();
+        unset($withoutApiVersion['api_version']);
+        try {
+            ExtensionMetadata::validate($withoutApiVersion);
+            self::fail('api_version absente acceptée.');
+        } catch (RuntimeException) {
+            self::assertTrue(true);
+        }
+    }
+
+    #[Test]
     public function emptySourceVersionsMeansFirstInstallationOnly(): void
     {
         $metadata = $this->metadata(['source_versions' => []]);
@@ -53,6 +77,7 @@ final class ExtensionMetadataTest extends TestCase
             'type' => 'plugin',
             'folder' => 'Demo',
             'version' => '0.1.0',
+            'api_version' => 1,
             'source_versions' => [],
             'cms_min' => '1.1.3',
             'cms_max_exclusive' => '1.2.0',

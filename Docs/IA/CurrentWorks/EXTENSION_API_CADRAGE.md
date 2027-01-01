@@ -247,18 +247,18 @@ encore.
 
 ## 9. Métadonnées et compatibilité
 
-Les `version.json` d’extension déclarent `cms_min` / `cms_max_exclusive`,
-`php_min` / `php_max_exclusive` et `source_versions`. Ils ne déclarent pas :
+Les `version.json` d’extension déclarent `api_version`, `cms_min` /
+`cms_max_exclusive`, `php_min` / `php_max_exclusive` et `source_versions`.
+`api_version: 1` identifie la génération d’API ciblée ; le schéma reste 1.
+Le chargeur refuse une génération non servie par le Core avant toute
+instanciation.
 
-- la génération d’API ciblée ;
-- les dépendances et versions d’API d’autres extensions ;
-- la disponibilité optionnelle attendue.
-
-Ces informations sont nécessaires pour refuser proprement une extension V1
-quand Core ne sert plus que V2, et pour gérer les API entre extensions. Les
-ajouter impose de modifier `ExtensionMetadata`, les paquets signés, les
-catalogues et les contrôles de mise à jour. Aujourd’hui, seules les bornes CMS
-et PHP servent de garde.
+Les dépendances entre extensions ne sont pas déclarées dans `version.json`.
+Chaque extension implémente `getUnavailabilityReason(
+ExtensionRuntimeContext) : ?string` et reçoit, avec les métadonnées de toutes
+les extensions candidates, les versions exactes de TyCMS et de PHP. Un motif
+retiré de l’exécution est affiché dans l’administration. La résolution
+automatique d’une dépendance manquante n’est pas assurée.
 
 ## 10. Cohabitation V1/V2
 

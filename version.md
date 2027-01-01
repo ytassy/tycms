@@ -17,6 +17,7 @@ Ce document présente uniquement les changements utiles aux utilisateurs de Tycm
 
 ## Changements
 
+- Extensions : une extension installée dont la génération d’API, les bornes ou une dépendance déclarée ne conviennent pas n’est plus chargée ; le tableau de bord la signale et l’administration explique pourquoi et permet de la mettre à jour.
 - Les moyens de double authentification autorisés par un espace peuvent inclure Telegram ; le composant « Double authentification » propose l'option d'affichage Telegram.
 - Éditeur de texte riche : les deux boutons de couleurs de template sont remplacés par une intégration dans le sélecteur de couleur habituel ; les couleurs de template restent proposées en premier.
 - Le changement d'adresse e-mail demande une réauthentification récente et une confirmation par lien envoyé à la nouvelle adresse. L'ancienne adresse reste active jusqu'à validation.

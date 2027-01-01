@@ -39,7 +39,7 @@ La première version met à jour uniquement le système : `framework`,
 sous `public/assets_core_v<version_string>`.
 Les plugins, modules et templates installés dans `extensions` sont préservés.
 Les configurations, secrets, médias et autres données locales sont conservés.
-La compatibilité des extensions locales avec le système cible reste à examiner.
+Le chargeur écarte les extensions locales dont l’API, les bornes ou le motif déclaré ne couvrent pas la version courante ; l’avertissement préalable dans l’écran de mise à jour du Core reste à faire.
 
 ## Décisions retenues
 

@@ -15,6 +15,15 @@ use YTassy\Tycms\Routing\Router;
 abstract class BaseExtension extends BaseApplicationItem implements IMigration
 {
     abstract public function getName(): string;
+
+    /**
+     * Motif pour lequel l’extension ne doit pas être chargée, ou null si elle
+     * peut s’exécuter avec les métadonnées et les versions courantes.
+     *
+     * @param ExtensionRuntimeContext $context
+     */
+    abstract public function getUnavailabilityReason(ExtensionRuntimeContext $context): ?string;
+
     /** Les extensions installées peuvent utiliser version.json comme source de vérité. */
     public function getVersion(): string
     {

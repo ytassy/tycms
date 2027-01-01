@@ -31,7 +31,7 @@ final class ExtensionMetadata
 
     public static function validate(array $data): array
     {
-        $keys = ['schema_version', 'id', 'type', 'folder', 'version', 'source_versions',
+        $keys = ['schema_version', 'id', 'type', 'folder', 'version', 'api_version', 'source_versions',
             'cms_min', 'cms_max_exclusive', 'php_min', 'php_max_exclusive'];
         foreach ($keys as $key) {
             if (!array_key_exists($key, $data)) throw new RuntimeException('Champ requis absent de version.json : ' . $key);
@@ -52,6 +52,9 @@ final class ExtensionMetadata
             throw new RuntimeException('Identifiant d’extension incohérent ou réservé au système.');
         }
         self::version($data['version']);
+        if (!is_int($data['api_version']) || $data['api_version'] < 1) {
+            throw new RuntimeException('api_version doit être un entier positif.');
+        }
         foreach (['cms', 'php'] as $runtime) {
             $minimum = self::version($data[$runtime . '_min']);
             $maximum = self::version($data[$runtime . '_max_exclusive']);

@@ -118,6 +118,7 @@ final class ExtensionPackageSignatureTest extends TestCase
             'type' => 'plugin',
             'folder' => 'Demo',
             'version' => '0.1.0',
+            'api_version' => 1,
             'source_versions' => '*',
             'cms_min' => '1.1.3',
             'cms_max_exclusive' => '1.2.0',

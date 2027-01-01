@@ -70,6 +70,7 @@ final class ExtensionPackageTest extends TestCase
             'type' => 'plugin',
             'folder' => 'Demo',
             'version' => '0.1.0',
+            'api_version' => 1,
             'source_versions' => [],
             'cms_min' => '1.0.0',
             'cms_max_exclusive' => '2.0.0',

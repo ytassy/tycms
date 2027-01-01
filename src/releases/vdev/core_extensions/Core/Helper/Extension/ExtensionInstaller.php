@@ -228,16 +228,20 @@ final class ExtensionInstaller extends BaseHelper
                 &$previous,
                 &$stateWritten,
             ): array {
-                $extension = $this->app->getExtensions()[$identifier] ?? null;
-                if ($extension === null) {
-                    throw new RuntimeException('Cette extension n’est pas chargée ; seule une extension installée peut être mise à jour.');
-                }
-                $localVersion = $this->extensionVersion($extension);
-
                 $installation = $this->installation($identifier);
                 if ($installation === null || $installation->status !== self::INSTALLED) {
                     throw new RuntimeException('Cette extension n’a pas de provenance installée compatible avec une mise à jour.');
                 }
+
+                // La version locale vient des métadonnées : une extension bloquée
+                // au chargement doit pouvoir être remplacée par une version saine.
+                $localVersion = ExtensionMetadata::read(
+                    $this->extensionTarget([
+                        'type' => $installation->type,
+                        'folder' => $installation->folder,
+                    ]) . '/version.json',
+                )['version'];
+
                 if ($installation->version !== $localVersion) {
                     throw new RuntimeException('La version locale ne correspond pas à la provenance enregistrée.');
                 }

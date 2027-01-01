@@ -304,9 +304,12 @@ Le code de Core peut supporter `V1` et `V2` en même temps en conservant les
 deux bases et en enregistrant deux façades ; c’est ce qui permettrait à une
 ancienne extension de continuer après une rupture. Avec une seule production,
 le remplacement de `V1` par `V2` dans une même release est aussi défendable.
-Il faut le décider au moment de `V2`. Tant que `V1` n’est pas maintenu en
-parallèle, les bornes `cms_min` / `cms_max_exclusive` de `version.json` restent
-le contrôle d’installation ; un champ d’API n’ajouterait rien.
+Il faut le décider au moment de `V2`. Les `version.json` installés déclarent
+désormais `api_version: 1` dans le schéma 1 ; le chargeur refuse une génération
+non servie par le Core et les bornes CMS/PHP hors plage. Il appelle ensuite
+`getUnavailabilityReason(ExtensionRuntimeContext)` pour les dépendances et
+conditions propres à l’extension. Une extension refusée n’entre pas dans
+`Application::$extensions` et reste visible avec son motif.
 
 ### 4.7 Vérification
 
@@ -318,13 +321,17 @@ Les contrôles deviennent des tests du dépôt :
   propres à l’extension restent dans son namespace) ;
 - une signature publique ou protégée de `V1` ou du noyau ne change pas sans
   mise à jour de la signature de référence ;
-- une mise à jour du Core vérifie les bornes des extensions installées.
+- le chargeur retire toute extension installée dont la génération d’API, les
+  bornes ou `getUnavailabilityReason()` l’excluent, et propage ce retrait à ses
+  dépendantes ; l’avertissement préalable dans le parcours de mise à jour du
+  Core reste à faire.
 
 La référence des signatures est
 `src/tests/Fixtures/ExtensionApi/signatures-v1.json` ; elle couvre les types
 `ExtensionApi/V1`, les types du noyau déclarés dans le test de frontière et les
 services d’infrastructure exposés par `BaseApplicationItem` et les traits
-framework.
+framework, ainsi que les classes de base et le contexte du cycle de vie des
+extensions.
 `ExtensionApiSignatureTest` échoue sur tout ajout, retrait ou changement de
 signature publique ou protégée. Après une évolution volontaire du contrat, la
 régénérer avec `./docker/dev/php.sh tools/extension_api_signatures.php` et
@@ -447,8 +454,9 @@ classes internes Core utilisent `Core/Helper/BaseHelper` et ses traits. Côté
 frontend, `@tycms/api/v1` expose les registres, `useApplication()`, `useUi()` et
 les composants publics ; LMS l’utilise intégralement, sans mixin ni composant
 global implicite. Les signatures publiques et protégées des 143 types V1 et des
-27 types du noyau (17 importés par V1 et 10 services d’infrastructure) sont
-figées par la référence de signatures.
+27 types du noyau (17 importés par V1 et 10 services d’infrastructure), ainsi
+que les 4 classes du cycle de vie des extensions, sont figées par la référence
+de signatures.
 
 ## Annexe A : contrats déclarés
 

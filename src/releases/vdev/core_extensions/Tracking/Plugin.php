@@ -29,6 +29,7 @@ use YTassy\Tycms\CoreExts\Tracking\Script\TrackingScriptTag;
 use YTassy\Tycms\CoreExts\Tracking\Traits\TraitTrackingHelpers;
 use YTassy\Tycms\Exceptions\AccessDeniedException;
 use YTassy\Tycms\Extensions\BasePlugin;
+use YTassy\Tycms\Extensions\ExtensionRuntimeContext;
 use YTassy\Tycms\Lib\Forms\Form;
 use YTassy\Tycms\Routing\Route;
 
@@ -42,6 +43,11 @@ use YTassy\Tycms\Routing\Route;
  */
 final class Plugin extends BasePlugin implements IExtensionEvents, IPageComponentProvider, IPageScriptProvider, ICronProvider, IDatasetProvider
 {
+    public function getUnavailabilityReason(ExtensionRuntimeContext $context): ?string
+    {
+        return null;
+    }
+
     use TraitCronProvider;
     use TraitTrackingHelpers;
 

@@ -25,6 +25,9 @@ use YTassy\Tycms\ErrorPages\ErrorPages;
 use YTassy\Tycms\Exceptions\TechException;
 use YTassy\Tycms\Extensions\BaseExtension;
 use YTassy\Tycms\Extensions\BaseTemplate;
+use YTassy\Tycms\Extensions\ExtensionCompatibility;
+use YTassy\Tycms\Extensions\ExtensionMetadata;
+use YTassy\Tycms\Extensions\ExtensionRuntimeContext;
 use YTassy\Tycms\Lib\ObjectValidator\ObjectValidator;
 use YTassy\Tycms\Lib\Forms\FormFactory;
 use YTassy\Tycms\Request\Request;
@@ -49,6 +52,9 @@ use YTassy\Tycms\User\PendingMessageQueue;
 class Application
 {
     private array $extensions = [];
+
+    /** @var array<string, array{identifier:string, metadata:?array<string,mixed>, reason:string, type:string, folder:string}> */
+    private array $unavailableExtensions = [];
 
     /** Identifiants livrés avec la release, distincts des extensions installées. */
     private array $coreExtensionIds = [];
@@ -77,6 +83,7 @@ class Application
     public function __construct(Configuration $conf)
     {
         $this->extensions = [];
+        $this->unavailableExtensions = [];
         $this->coreExtensionIds = [];
         $this->request = null;
         $this->router = null;
@@ -92,6 +99,17 @@ class Application
     public function getExtensions(): array
     {
         return $this->extensions;
+    }
+
+    /**
+     * Extensions installées écartées avant chargement : métadonnées invalides,
+     * incompatibilité avec le Core ou refus déclaré par l’extension.
+     *
+     * @return array<string, array{identifier:string, metadata:?array<string,mixed>, reason:string, type:string, folder:string}>
+     */
+    public function getUnavailableExtensions(): array
+    {
+        return $this->unavailableExtensions;
     }
 
     /**
@@ -292,15 +310,7 @@ class Application
     private function loadConfiguredExtensions(?Migration $migration): void
     {
         $this->loadCoreExtensions($migration);
-
-        // Les extensions locales restent partagées entre les releases.
-        // *************** Load Plug-ins
-        $this->loadExtensions(APP_ROOT . '/extensions/plugins', 'Plugin.php', 'YTassy\\Tycms\\Plugins', 'plg_', $migration);
-        $this->callExtensionEvent('onApplicationPrepare', [$this]);
-
-        // *************** Components / Modules ******************
-        $this->loadExtensions(APP_ROOT . '/extensions/modules', 'Module.php', 'YTassy\\Tycms\\Modules', 'mod_', $migration);
-        $this->loadExtensions(APP_ROOT . '/extensions/templates', 'Template.php', 'YTassy\\Tycms\\Templates', 'tpl_', $migration);
+        $this->loadInstalledExtensions($migration);
     }
 
     /** Charger le socle obligatoire et les extensions système facultatives. */
@@ -361,32 +371,227 @@ class Application
         }
     }
 
-    private function loadExtensions(string $dir, string $fileName, string $nameSpaceBase, string $prefixName, ?Migration $migration): array
+    /**
+     * Les métadonnées de toutes les extensions installées sont lues avant
+     * l’instanciation. Chaque extension peut ensuite refuser de s’exécuter à
+     * partir du contexte complet, sans être ajoutée à la liste des extensions.
+     */
+    private function loadInstalledExtensions(?Migration $migration, ?string $extensionsRoot = null): void
     {
-        $res = [];
-        $extensions = glob($dir . '/*', GLOB_ONLYDIR);
+        $definitions = [
+            'plugins' => ['file' => 'Plugin.php', 'namespace' => 'YTassy\\Tycms\\Plugins', 'prefix' => 'plg_', 'type' => 'plugin'],
+            'modules' => ['file' => 'Module.php', 'namespace' => 'YTassy\\Tycms\\Modules', 'prefix' => 'mod_', 'type' => 'module'],
+            'templates' => ['file' => 'Template.php', 'namespace' => 'YTassy\\Tycms\\Templates', 'prefix' => 'tpl_', 'type' => 'template'],
+        ];
 
-        foreach ($extensions as $extensionDir) {
-            $extName = basename($extensionDir);
-            $extensionFile = $extensionDir . '/' . $fileName;
+        $records = $this->discoverInstalledExtensions($definitions, $extensionsRoot);
+        $candidates = [];
 
-            $extentionFullName = $prefixName . StringTools::toSnakeCase($extName);
+        // Le Core contrôle d’abord les bornes globales ; une extension qui ne les
+        // respecte pas n’est jamais instanciée.
+        foreach ($records as $identifier => $record) {
+            if ($record['reason'] !== null) {
+                $this->markExtensionUnavailable($identifier, $record['metadata'], $record['reason'], $record['type'], $record['folder']);
+                continue;
+            }
 
-            //if (file_exists($extensionFile) == false) throw new TechException('Unable to find: ' . $extensionFile);
-                  
-            require_once $extensionFile;
+            $reason = ExtensionCompatibility::unavailabilityReason(
+                $record['metadata'] ?? [],
+                APP_VERSION,
+                PHP_VERSION,
+            );
+            if ($reason !== null) {
+                $this->markExtensionUnavailable($identifier, $record['metadata'], $reason, $record['type'], $record['folder']);
+                continue;
+            }
 
-            $className = $nameSpaceBase . '\\' . $extName . '\\' . str_replace('.php', '', $fileName);
-            if (class_exists($className) == false)  throw new TechException('Unable to find Class: ' . $className);
-
-            $res[] = $this->loadExtention($extentionFullName, $className, $migration);
+            $candidates[$identifier] = $record;
         }
 
-        return $res;
+        $instances = $this->resolveInstalledExtensionAvailability($candidates);
+
+        // Conserver l’ordre historique : plugins, événement de préparation,
+        // puis modules et templates.
+        foreach ($definitions as $definition) {
+            foreach ($candidates as $identifier => $record) {
+                if ($record['type'] !== $definition['type']) {
+                    continue;
+                }
+                $this->loadExtention($identifier, $record['className'], $migration, false, $instances[$identifier]);
+            }
+
+            if ($definition['type'] === 'plugin') {
+                $this->callExtensionEvent('onApplicationPrepare', [$this]);
+            }
+        }
     }
 
+    /**
+     * @param array<string, array{file:string, namespace:string, prefix:string, type:string}> $definitions
+     * @return array<string, array{identifier:string, type:string, folder:string, className:string, file:string, metadata:?array<string,mixed>, reason:?string}>
+     */
+    private function discoverInstalledExtensions(array $definitions, ?string $extensionsRoot = null): array
+    {
+        $extensionsRoot ??= APP_ROOT . '/extensions';
+        $records = [];
 
-    private function loadExtention(string $extentionFullName, string $className, ?Migration $migration, bool $isCore = false){
+        foreach ($definitions as $directoryName => $definition) {
+            $directories = glob($extensionsRoot . '/' . $directoryName . '/*', GLOB_ONLYDIR) ?: [];
+
+            foreach ($directories as $directory) {
+                $folder = basename($directory);
+                $identifier = $definition['prefix'] . StringTools::toSnakeCase($folder);
+                if (isset($records[$identifier])) {
+                    throw new TechException('Identifiant d’extension installé en double : ' . $identifier);
+                }
+
+                $fileName = $definition['file'];
+                $record = [
+                    'identifier' => $identifier,
+                    'type' => $definition['type'],
+                    'folder' => $folder,
+                    'className' => $definition['namespace'] . '\\' . $folder . '\\' . str_replace('.php', '', $fileName),
+                    'file' => $directory . '/' . $fileName,
+                    'metadata' => null,
+                    'reason' => null,
+                ];
+
+                try {
+                    $metadata = ExtensionMetadata::read($directory . '/version.json');
+                } catch (\Throwable $error) {
+                    $record['reason'] = 'Métadonnées invalides : ' . $error->getMessage();
+                    $records[$identifier] = $record;
+                    continue;
+                }
+
+                if ($metadata['id'] !== $identifier
+                    || $metadata['type'] !== $definition['type']
+                    || $metadata['folder'] !== $folder) {
+                    $record['reason'] = 'Métadonnées incohérentes avec le dossier installé.';
+                    $records[$identifier] = $record;
+                    continue;
+                }
+
+                $record['metadata'] = $metadata;
+                if (!is_file($record['file'])) {
+                    $record['reason'] = 'Fichier d’entrée introuvable : ' . $fileName;
+                }
+                $records[$identifier] = $record;
+            }
+        }
+
+        return $records;
+    }
+
+    /**
+     * @param array<string, array{identifier:string, type:string, folder:string, className:string, file:string, metadata:?array<string,mixed>, reason:?string}> $candidates
+     * @return array<string, BaseExtension>
+     */
+    private function resolveInstalledExtensionAvailability(array &$candidates): array
+    {
+        $instances = [];
+
+        // Une extension retirée peut être une dépendance d’une autre : réévaluer
+        // les candidates avec la carte restante jusqu’à stabilisation.
+        do {
+            $changed = false;
+            $metadataByExtension = [];
+            foreach ($candidates as $identifier => $record) {
+                $metadataByExtension[$identifier] = $record['metadata'] ?? [];
+            }
+
+            foreach ($candidates as $identifier => $record) {
+                if (!isset($instances[$identifier])) {
+                    try {
+                        require_once $record['file'];
+                        if (!class_exists($record['className'])) {
+                            throw new TechException('Classe d’extension introuvable : ' . $record['className']);
+                        }
+                        $instances[$identifier] = new $record['className']($this);
+                    } catch (\Throwable $error) {
+                        $this->markExtensionUnavailable(
+                            $identifier,
+                            $record['metadata'],
+                            'Initialisation impossible : ' . $error->getMessage(),
+                            $record['type'],
+                            $record['folder'],
+                        );
+                        unset($candidates[$identifier]);
+                        $changed = true;
+                        continue;
+                    }
+                }
+
+                $context = new ExtensionRuntimeContext(
+                    cmsVersion: APP_VERSION,
+                    phpVersion: PHP_VERSION,
+                    phpVersionId: PHP_VERSION_ID,
+                    isDevRelease: APP_VERSION === 'dev',
+                    supportedApiVersions: ExtensionCompatibility::SUPPORTED_API_VERSIONS,
+                    ownMetadata: $record['metadata'] ?? [],
+                    extensions: $metadataByExtension,
+                    coreExtensions: array_keys($this->coreExtensionIds),
+                );
+
+                try {
+                    $reason = $instances[$identifier]->getUnavailabilityReason($context);
+                } catch (\Throwable $error) {
+                    $reason = 'Erreur lors de la vérification de disponibilité : ' . $error->getMessage();
+                }
+
+                if ($reason !== null) {
+                    if (trim($reason) === '') {
+                        $reason = 'L’extension refuse de s’exécuter sans indiquer de motif.';
+                    }
+                    $this->markExtensionUnavailable($identifier, $record['metadata'], $reason, $record['type'], $record['folder']);
+                    unset($candidates[$identifier]);
+                    $changed = true;
+                }
+            }
+        } while ($changed);
+
+        return $instances;
+    }
+
+    /** @param array<string, mixed>|null $metadata */
+    private function markExtensionUnavailable(
+        string $identifier,
+        ?array $metadata,
+        string $reason,
+        string $type,
+        string $folder,
+    ): void {
+        $this->unavailableExtensions[$identifier] = [
+            'identifier' => $identifier,
+            'metadata' => $metadata,
+            'reason' => $reason,
+            'type' => $type,
+            'folder' => $folder,
+        ];
+
+        $this->getLogger()->log(
+            'WARNING',
+            'extensions',
+            'EXTENSION_UNAVAILABLE',
+            'Une extension installée n’est pas chargée.',
+            [
+                'extension_id' => $identifier,
+                'extension_type' => $type,
+                'extension_folder' => $folder,
+                'extension_version' => $metadata['version'] ?? null,
+                'api_version' => $metadata['api_version'] ?? null,
+                'reason' => $reason,
+            ],
+        );
+    }
+
+    private function loadExtention(
+        string $extentionFullName,
+        string $className,
+        ?Migration $migration,
+        bool $isCore = false,
+        ?BaseExtension $extension = null,
+    ): BaseExtension {
         // Refuser la collision avant tout constructeur ou migration de l'extension entrante.
         if (array_key_exists($extentionFullName, $this->extensions)) {
             throw new TechException(sprintf(
@@ -396,7 +601,7 @@ class Application
         }
 
         // Enregistrer uniquement une nouvelle extension, puis appliquer ses migrations.
-        $obj = new $className($this);
+        $obj = $extension ?? new $className($this);
         $this->extensions[$extentionFullName] = $obj;
 
         // L'origine est fixée par ce chargeur, pas par la classe ni par l'interface.
