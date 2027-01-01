@@ -1,5 +1,6 @@
 <script>
 import { hydrateProgress, isLessonValidated, lessonStatus, setLessonStatus } from './progressStore.js'
+import { useUi } from '@tycms/api/v1'
 
 /**
  * Coche de validation d'une leçon.
@@ -9,6 +10,9 @@ import { hydrateProgress, isLessonValidated, lessonStatus, setLessonStatus } fro
  * dans le navigateur.
  */
 export default {
+	setup() {
+		return { ui: useUi() }
+	},
 	props: {
 		lessonId: { type: Number, required: true },
 		inline: { type: Boolean, default: false },
@@ -44,7 +48,7 @@ export default {
 
 			this.processing = true
 			try {
-				await setLessonStatus(this.api, this.lessonId, this.validated ? 0 : 1)
+				await setLessonStatus(this.ui.api, this.lessonId, this.validated ? 0 : 1)
 			} catch (error) {
 				console.error('Progression de la leçon impossible', error)
 			} finally {

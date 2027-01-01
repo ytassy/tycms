@@ -402,7 +402,7 @@ la bibliothèque commune dans `assets/fonts` ; voir `Docs/FONTS.md`.
 `src/ria/vite.config.ts` utilise la base versionnée calculée par le lecteur commun.
 Le build écrit directement les CSS et chunks JavaScript dans `plg_core/css`
 et `plg_core/js` du dossier public de cette version, avec un manifeste Vite.
-Il prépare aussi le runtime ESM commun et l’entrée publique `@tycms/api`.
+Il prépare aussi le runtime ESM commun et l’entrée publique `@tycms/api/v1`.
 MainTemplate charge les entrées et les CSS statiques depuis le manifeste,
 après l’Import Map protégée par nonce CSP. Les aperçus conservent l’alias CSS
 `plg_core/css/index.css`. Les frontends des extensions ont leur propre build :

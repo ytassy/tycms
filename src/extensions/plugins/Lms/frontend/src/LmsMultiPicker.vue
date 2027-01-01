@@ -15,7 +15,10 @@
 </template>
 
 <script>
+import { DropdownList } from '@tycms/api/v1'
+
 export default {
+	components: { dropdown_list: DropdownList },
 	props: {
 		modelValue: { type: Array, default: () => [] },
 		options: { type: Array, default: () => [] },

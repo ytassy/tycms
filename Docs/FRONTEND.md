@@ -46,7 +46,7 @@ depuis les données du store après rechargement.
 ## Frontends des extensions
 
 Les bibliothèques ESM des extensions sont chargées avant les montages Vue,
-avec le runtime partagé et les points d’enregistrement de `@tycms/api`.
+avec le runtime partagé et les points d’enregistrement de `@tycms/api/v1`.
 Les pages RIA enregistrées par une extension reçoivent les mêmes mixins,
 directives, composants et factories de stores que les pages Core.
 Voir le [contrat des extensions](EXTENSIONS.md) pour les builds, l’Import Map,
@@ -95,10 +95,21 @@ ensuite absent ou illisible, la page reste affichée et un avertissement
 `CORE_CUSTOM_JS_DIRECTORY_INVALID` est journalisé ; aucune balise n'est produite.
 Les scripts restent servis en same-origin et soumis à la CSP `script-src 'self'`.
 
+## Accès publics V1 pour les extensions
+
+Les composants d’extension importent explicitement leurs composants depuis
+`@tycms/api/v1` et obtiennent les aides d’interface par `useUi()` dans
+`setup()`. `useUi()` fournit le contexte (`api`, `acl`, `conf`, `tools`,
+`stores`, `pubsub`), les modales, `askYesNoAsync`, `formatDate` et
+`utcToLocal`. Exposer `return { ui: useUi() }` évite toute collision avec les
+propriétés du mixin ; les composants utilisent ensuite `this.ui.stores`,
+`this.ui.api`, etc. Le mixin décrit ci-dessous reste le mécanisme interne des
+écrans Core et ne fait plus partie du contrat des extensions V1.
+
 ## Accès fournis par le mixin global
 
-Les composants Options API reçoivent ces propriétés calculées ; aucun import
-du mixin n'est nécessaire dans chaque composant.
+Les composants Options API internes reçoivent ces propriétés calculées ; aucun
+import du mixin n'est nécessaire dans chaque composant.
 
 | Propriété | Usage |
 | --- | --- |

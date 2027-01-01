@@ -1,5 +1,5 @@
 /** Dépendances dont le navigateur doit partager une seule instance. */
-export const sharedModules = ['vue', 'pinia', 'vue-i18n', 'vue-router', '@tycms/api'];
+export const sharedModules = ['vue', 'pinia', 'vue-i18n', 'vue-router', '@tycms/api', '@tycms/api/v1'];
 
 // Ces identifiants URL sont remappés localement par l'Import Map, sans appel réseau.
 export const sharedModuleUrl = (name) => `https://esm.tycms.invalid/${name}`;

@@ -96,7 +96,13 @@
 </template>
 
 <script>
+import { Modal, Spinner, useUi } from '@tycms/api/v1'
+
 export default {
+	components: { modal: Modal, spinner: Spinner },
+	setup() {
+		return { ui: useUi() }
+	},
 	data: () => ({
 		filters: { status: '', course: '' },
 		form: { account: '', courseId: null, amount: 0, status: 'paid', note: '' },
@@ -108,7 +114,7 @@ export default {
 		statusLabels: { pending: 'En attente', paid: 'Payée', refunded: 'Remboursée', canceled: 'Annulée' },
 	}),
 	computed: {
-		store() { return this.stores.useAdminLmsStore() },
+		store() { return this.ui.stores.useAdminLmsStore() },
 		busy() { return this.store.busy },
 		canManage() { return this.store.canManageOrders },
 	},
@@ -139,7 +145,7 @@ export default {
 				if (this.filters.status) query.set('status', this.filters.status)
 				if (this.filters.course) query.set('course_id', this.filters.course)
 				const suffix = query.toString() ? `?${query.toString()}` : ''
-				const response = await this.api.get(`/administrator/api/lms/orders/list${suffix}`)
+				const response = await this.ui.api.get(`/administrator/api/lms/orders/list${suffix}`)
 				// L'API renvoie une liste enveloppée pour garder un objet JSON.
 				if (typeof response?.message === 'string' && response.message !== '' && !Array.isArray(response?.items)) {
 					throw new Error(response.message)
@@ -163,7 +169,7 @@ export default {
 		async save() {
 			this.error = ''
 			try {
-				await this.api.post('/administrator/api/lms/orders/create', { data: this.form })
+				await this.ui.api.post('/administrator/api/lms/orders/create', { data: this.form })
 				this.success = 'Commande enregistrée.'
 				this.editorOpen = false
 				await this.load()
@@ -174,7 +180,7 @@ export default {
 		async changeStatus(order, status) {
 			this.error = ''
 			try {
-				await this.api.post('/administrator/api/lms/orders/status', { id: order.id, status })
+				await this.ui.api.post('/administrator/api/lms/orders/status', { id: order.id, status })
 				this.success = 'Statut mis à jour.'
 				await this.load()
 			} catch (exception) {

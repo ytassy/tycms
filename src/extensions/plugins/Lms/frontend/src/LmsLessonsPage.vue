@@ -44,8 +44,13 @@
 <script>
 import { courseLabel as formatCourseLabel, statusIcon, topicLabel as formatTopicLabel } from './lmsLabels.js'
 import { loadFilters, saveFilters } from './lmsFilterStorage.js'
+import { DataTable, Spinner, useUi } from '@tycms/api/v1'
 
 export default {
+	components: { 'data-table': DataTable, spinner: Spinner },
+	setup() {
+		return { ui: useUi() }
+	},
 	data() {
 		return {
 			success: '',
@@ -63,7 +68,7 @@ export default {
 		}
 	},
 	computed: {
-		store() { return this.stores.useAdminLmsStore() },
+		store() { return this.ui.stores.useAdminLmsStore() },
 		filteredTopics() {
 			if (this.filters.course === '') return this.store.topics
 			return this.store.topics.filter(topic => String(topic.courseId) === this.filters.course)
@@ -134,11 +139,11 @@ export default {
 		},
 		async remove(item) {
 			if (item.trashed) {
-				if (!await this.askYesNoAsync(`Supprimer définitivement la leçon « ${item.titleLabel} » ?`)) return
+				if (!await this.ui.askYesNoAsync(`Supprimer définitivement la leçon « ${item.titleLabel} » ?`)) return
 				if (await this.store.purgeLesson(item.id)) this.success = 'Leçon supprimée définitivement.'
 				return
 			}
-			if (!await this.askYesNoAsync(`Mettre la leçon « ${item.titleLabel} » à la corbeille ?`)) return
+				if (!await this.ui.askYesNoAsync(`Mettre la leçon « ${item.titleLabel} » à la corbeille ?`)) return
 			if (await this.store.deleteLesson(item.id)) this.success = 'Leçon mise à la corbeille.'
 		},
 	},

@@ -1,4 +1,4 @@
-import * as extensionApi from '../../../extension-api.js'
+import * as extensionApi from '../../../extension-api-v1.js'
 
 /** PHP fournit uniquement les identifiants des extensions installées et leurs Import Maps. */
 export async function loadPageComponentPlugins() {

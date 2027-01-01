@@ -128,9 +128,19 @@ import LmsLocalizedField from './LmsLocalizedField.vue'
 import LmsSyntaxHelp from './LmsSyntaxHelp.vue'
 import LmsMultiPicker from './LmsMultiPicker.vue'
 import { courseLabel as labelCourse, lessonLabel, statusIcon } from './lmsLabels.js'
+import { RichTextEditor, Spinner, useUi } from '@tycms/api/v1'
 
 export default {
-	components: { lms_localized_field: LmsLocalizedField, lms_syntax_help: LmsSyntaxHelp, lms_multi_picker: LmsMultiPicker },
+	components: {
+		lms_localized_field: LmsLocalizedField,
+		lms_syntax_help: LmsSyntaxHelp,
+		lms_multi_picker: LmsMultiPicker,
+		rich_text_editor: RichTextEditor,
+		spinner: Spinner,
+	},
+	setup() {
+		return { ui: useUi() }
+	},
 	props: {
 		lessonId: { type: Number, default: null },
 		initialCourseId: { type: Number, default: null },
@@ -144,7 +154,7 @@ export default {
 		}
 	},
 	computed: {
-		store() { return this.stores.useAdminLmsStore() },
+		store() { return this.ui.stores.useAdminLmsStore() },
 		topicsForCourse() {
 			return this.store.topics.filter(topic => topic.courseId === this.form.courseId)
 		},

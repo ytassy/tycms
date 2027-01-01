@@ -67,9 +67,13 @@
 import LmsLocalizedField from './LmsLocalizedField.vue'
 import { courseLabel as formatCourseLabel } from './lmsLabels.js'
 import { loadFilters, saveFilters } from './lmsFilterStorage.js'
+import { DataTable, Spinner, useUi } from '@tycms/api/v1'
 
 export default {
-	components: { lms_localized_field: LmsLocalizedField },
+	components: { lms_localized_field: LmsLocalizedField, 'data-table': DataTable, spinner: Spinner },
+	setup() {
+		return { ui: useUi() }
+	},
 	props: {
 		editId: { type: Number, default: null },
 		newMode: { type: Boolean, default: false },
@@ -91,7 +95,7 @@ export default {
 		}
 	},
 	computed: {
-		store() { return this.stores.useAdminLmsStore() },
+		store() { return this.ui.stores.useAdminLmsStore() },
 		rows() {
 			const query = this.filters.search.toLocaleLowerCase()
 			return this.store.topics.map(topic => ({
@@ -163,11 +167,11 @@ export default {
 		},
 		async remove(item) {
 			if (item.trashed) {
-				if (!await this.askYesNoAsync(`Supprimer définitivement le topic « ${item.titleLabel} » ?`)) return
+				if (!await this.ui.askYesNoAsync(`Supprimer définitivement le topic « ${item.titleLabel} » ?`)) return
 				if (await this.store.purgeTopic(item.id)) this.success = 'Topic supprimé définitivement.'
 				return
 			}
-			if (!await this.askYesNoAsync(`Mettre le topic « ${item.titleLabel} » à la corbeille ?`)) return
+				if (!await this.ui.askYesNoAsync(`Mettre le topic « ${item.titleLabel} » à la corbeille ?`)) return
 			if (await this.store.deleteTopic(item.id)) this.success = 'Topic mis à la corbeille.'
 		},
 	},

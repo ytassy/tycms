@@ -308,7 +308,7 @@ src/ria/tests/formEvaluation.test.js
 
 Ne pas créer un second build Vite propre à `plg_form` sans modifier et documenter
 le contrat des extensions Core. Les extensions installées communiquent avec les
-registres publics via `@tycms/api`, jamais en important un fichier source privé du
+registres publics via `@tycms/api/v1`, jamais en important un fichier source privé du
 Core.
 
 ---
@@ -1688,7 +1688,7 @@ Le registre :
 
 ### 12.2 Registres Vue dédiés
 
-`@tycms/api` doit exposer des fonctions distinctes du système technique :
+`@tycms/api/v1` doit exposer des fonctions distinctes du système technique :
 
 ```js
 registerUserFormQuestionComponents(typeId, {

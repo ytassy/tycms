@@ -22,7 +22,10 @@
 </template>
 
 <script>
+import { RichTextEditor } from '@tycms/api/v1'
+
 export default {
+	components: { rich_text_editor: RichTextEditor },
 	props: {
 		modelValue: { type: [String, Object], default: '' },
 		label: { type: String, required: true },

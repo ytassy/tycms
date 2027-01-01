@@ -149,13 +149,15 @@ redirections.
 Le build de chaque extension utilise Vite en mode bibliothèque ESM, avec son
 propre lockfile. Réutiliser `src/tools/extension-vite.mjs` comme le fait LMS :
 ce contrat externalise `vue`, `pinia`, `vue-i18n`, `vue-router` et
-`@tycms/api`. Les bibliothèques privées de l’extension restent dans son build.
+`@tycms/api/v1`. L’alias `@tycms/api` reste servi pendant la transition et
+réexporte la même surface ; les nouvelles extensions importent directement
+`@tycms/api/v1`. Les bibliothèques privées de l’extension restent dans son build.
 Les versions du compilateur Vue et de Vite sont verrouillées dans son projet ;
 elles doivent rester compatibles avec le runtime fourni par le CMS.
 
 MainTemplate demande les balises à `$this->coreServices->frontend()->renderTags()`.
 Le helper construit une seule Import Map avant les modules : les runtimes
-partagés proviennent des assets locaux du Core, `@tycms/api` de son entrée
+partagés proviennent des assets locaux du Core, `@tycms/api/v1` de son entrée versionnée
 publique et `@extensions/<identifiant>` de chaque extension déclarée.
 L’installation d’une extension compilée ne nécessite aucun build du Core.
 Le build conserve les médias statiques du dossier public et écrit uniquement
@@ -297,7 +299,7 @@ avant de résoudre la façade.
 
 ## Accès aux services frontend du Core
 
-`@tycms/api` expose :
+`@tycms/api/v1` expose :
 
 - `registerRiaPage('demo/page', composant)` : page utilisable par `RiaView` ;
 - `registerAdminPage(page)` : page de composant montée dans le shell
@@ -313,12 +315,34 @@ avant de résoudre la façade.
   `get(vueApp, application)` des stores Core, sans remplacement d’un nom Core ;
 - `useApplication()` : contexte de la page, notamment API et CSRF,
   configuration, ACL, bus, Pinia et factories de stores ; ses stores sont
-  partagés par toutes les racines de la page.
+  partagés par toutes les racines de la page ;
+- `useUi()` : aides d’interface explicites à utiliser dans `setup()` :
+  contexte, modales, `askYesNoAsync`, `formatDate`, `utcToLocal`, etc. ;
+- des exports nommés de composants publics : `Modal`, `DataTable`,
+  `FormRenderer`, `RichTextEditor`, `Spinner`, `DropdownList`, etc.
+
+Les composants et aides d’interface d’une extension V1 s’importent explicitement
+depuis `@tycms/api/v1`. Le mixin global, les directives et les composants
+globaux restent le mécanisme interne des écrans Core ; une extension ne doit pas
+s’y fier. Un composant Options API peut exposer `useUi()` par `setup()` :
+
+```js
+import { DataTable, useUi } from '@tycms/api/v1'
+
+export default {
+    components: { 'data-table': DataTable },
+    setup() {
+        return { ui: useUi() }
+    },
+}
+```
+
+Les valeurs du contexte et des aides sont alors accessibles par `this.ui`
+(`this.ui.stores`, `this.ui.api`, `this.ui.askYesNoAsync`, etc.).
 
 Le Core monte ces pages et composants avec ses mixins, directives, composants
-globaux et factories de stores. En Options API, utiliser `this.stores`,
-`this.api`, `this.conf` et les méthodes des mixins. En Composition API,
-utiliser `useApplication()`. Voir [Frontend](FRONTEND.md). Toutes les racines
+globaux et factories de stores. En Composition API, utiliser `useApplication()`
+et `useUi()`. Voir [Frontend](FRONTEND.md). Toutes les racines
 d'une page partagent le contexte et la Pinia : les stores sont communs à la page
 et ne doivent pas supposer une isolation par racine. Un composant de page ne
 monte pas `common_app` : la page possède un seul hôte de dialogues. Hors
@@ -330,7 +354,7 @@ Une extension qui crée elle-même une application avec `createApp()` ne reçoit
 pas automatiquement ces installations : privilégier les montages du Core.
 
 ```js
-import { registerAdminPage } from '@tycms/api'
+import { registerAdminPage } from '@tycms/api/v1'
 import LmsCatalogue from './LmsCatalogue.vue'
 
 const LMS_SECTION = {
@@ -369,7 +393,7 @@ dans une section repliable de sa barre latérale et monte le composant. Il ne
 recharge pas une page autonome et ne passe pas par un `iframe`.
 
 ```js
-import { registerAdminPage } from '@tycms/api'
+import { registerAdminPage } from '@tycms/api/v1'
 import LmsCatalogue from './LmsCatalogue.vue'
 
 const LMS_SECTION = {
@@ -435,7 +459,7 @@ par exemple vers une route historique. L’appel se fait dans
 `registerFrontend()`, avant le montage de la racine Vue :
 
 ```js
-import { registerAdminSidebarSection } from '@tycms/api'
+import { registerAdminSidebarSection } from '@tycms/api/v1'
 
 registerAdminSidebarSection({
     id: 'demo_liens',
@@ -583,7 +607,7 @@ l’API. Il ne transmet jamais de chemin d’import, de classe, de template ni d
 HTML. Le bundle Vue de l’extension enregistre le composant correspondant :
 
 ```js
-import { registerExtensionConfigView } from '@tycms/api'
+import { registerExtensionConfigView } from '@tycms/api/v1'
 import LmsConfig from './LmsConfig.vue'
 
 export function registerFrontend() {
@@ -1133,7 +1157,7 @@ SI / ALORS et affiche les erreurs du validateur de publication.
 Les extensions déclarent leurs types de question via
 `Form\ExtensionApi\V1\Question\IFormQuestionTypeProvider` et leurs composants Vue
 via `registerUserFormQuestionComponents`, `resolveUserFormQuestionComponent` et
-`registerUserFormRuntimeComponent` de `@tycms/api`. Ces registres sont distincts
+`registerUserFormRuntimeComponent` de `@tycms/api/v1`. Ces registres sont distincts
 de `registerFormFieldComponent`. Les conditions et les options dynamiques ne
 sont pas encore livrées : une version qui en dépend est déclarée indisponible
 plutôt que rendue dans un état faux.

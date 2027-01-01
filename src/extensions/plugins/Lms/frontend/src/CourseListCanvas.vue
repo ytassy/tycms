@@ -32,7 +32,7 @@ export default {
 </script>
 
 <template>
-    <div v-visibility="true" class="lms-course-list-canvas">
+    <div class="lms-course-list-canvas">
         <strong>Liste des cours</strong>
         <p class="lms-course-list-canvas-settings">{{ summary.join(' · ') }}</p>
         <p class="lms-course-list-canvas-note">

@@ -29,6 +29,7 @@ export default defineConfig({
       };
       collect('main.js');
       collect('extension-api.js');
+      collect('extension-api-v1.js');
       writeFileSync(path.join(coreAssets.directory, 'css/index.css'), [...styles].map(file => `@import "../${file}";`).join('\n'));
     },
   }],
@@ -40,7 +41,11 @@ export default defineConfig({
     minify: false,
     emptyOutDir: false,
     rolldownOptions: {
-      input: { index: path.resolve(__dirname, 'src/main.js'), 'extension-api': path.resolve(__dirname, 'src/extension-api.js') },
+      input: {
+        index: path.resolve(__dirname, 'src/main.js'),
+        'extension-api': path.resolve(__dirname, 'src/extension-api.js'),
+        'extension-api-v1': path.resolve(__dirname, 'src/extension-api-v1.js'),
+      },
       output: {
         // The template can always load this entry point. Other chunks retain
         // their content hash for cache invalidation.

@@ -30,7 +30,13 @@
 </template>
 
 <script>
+import { DataTable, Spinner, useUi } from '@tycms/api/v1'
+
 export default {
+	components: { 'data-table': DataTable, spinner: Spinner },
+	setup() {
+		return { ui: useUi() }
+	},
 	data() {
 		return {
 			filters: { search: '', course: '' },
@@ -44,7 +50,7 @@ export default {
 		}
 	},
 	computed: {
-		store() { return this.stores.useAdminLmsStore() },
+		store() { return this.ui.stores.useAdminLmsStore() },
 		rows() {
 			const query = this.filters.search.toLocaleLowerCase()
 			return this.store.acceptances.map(acceptance => ({

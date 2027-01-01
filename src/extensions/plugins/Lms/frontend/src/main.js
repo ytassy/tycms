@@ -4,7 +4,7 @@ import {
     registerExtensionStore,
     registerAdminPage,
     registerPublicPageComponent,
-} from '@tycms/api';
+} from '@tycms/api/v1';
 import LmsCatalogue from './LmsCatalogue.vue';
 import LmsTopicsPage from './LmsTopicsPage.vue';
 import LmsLessonsPage from './LmsLessonsPage.vue';

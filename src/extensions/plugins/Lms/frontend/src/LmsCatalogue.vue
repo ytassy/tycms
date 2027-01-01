@@ -190,9 +190,13 @@ import LmsLocalizedField from './LmsLocalizedField.vue'
 import LmsMultiPicker from './LmsMultiPicker.vue'
 import { categoryLabel as formatCategoryLabel, lessonLabel } from './lmsLabels.js'
 import { loadFilters, saveFilters } from './lmsFilterStorage.js'
+import { DataTable, Spinner, useUi } from '@tycms/api/v1'
 
 export default {
-	components: { lms_localized_field: LmsLocalizedField, lms_multi_picker: LmsMultiPicker },
+	components: { lms_localized_field: LmsLocalizedField, lms_multi_picker: LmsMultiPicker, 'data-table': DataTable, spinner: Spinner },
+	setup() {
+		return { ui: useUi() }
+	},
 	props: {
 		section: { type: String, default: 'categories' },
 		editId: { type: Number, default: null },
@@ -226,7 +230,7 @@ export default {
 		}
 	},
 	computed: {
-		store() { return this.stores.useAdminLmsStore() },
+		store() { return this.ui.stores.useAdminLmsStore() },
 		fields() { return this.section === 'categories' ? this.categoryFields : this.courseFields },
 		requiredLessonCandidates() { return this.store.lessons.filter(lesson => lesson.published !== false) },
 		requiredLessonOptions() {
@@ -378,12 +382,12 @@ export default {
 		},
 		async remove(item) {
 			if (item.trashed) {
-				if (!await this.askYesNoAsync(`Supprimer définitivement « ${item.titleLabel} » ?`)) return
+				if (!await this.ui.askYesNoAsync(`Supprimer définitivement « ${item.titleLabel} » ?`)) return
 				const done = this.section === 'categories' ? await this.store.purgeCategory(item.id) : await this.store.purgeCourse(item.id)
 				if (done) this.success = 'Élément supprimé définitivement.'
 				return
 			}
-			if (!await this.askYesNoAsync(`Mettre « ${item.titleLabel} » à la corbeille ?`)) return
+				if (!await this.ui.askYesNoAsync(`Mettre « ${item.titleLabel} » à la corbeille ?`)) return
 			const done = this.section === 'categories' ? await this.store.deleteCategory(item.id) : await this.store.deleteCourse(item.id)
 			if (done) this.success = 'Élément mis à la corbeille.'
 		},

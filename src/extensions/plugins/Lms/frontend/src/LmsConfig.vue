@@ -51,7 +51,10 @@
 </template>
 
 <script>
+import { FormRenderer } from '@tycms/api/v1'
+
 export default {
+	components: { form_renderer: FormRenderer },
 	props: {
 		extension: { type: Object, required: true },
 		spaces: { type: Array, default: () => [] },

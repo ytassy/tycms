@@ -55,12 +55,14 @@ final class FrontendAssets extends BaseHelper
         $styles = [];
         if ($settings['core']) {
             $imports['@tycms/api'] = 'http://localhost:3000' . $coreBase . 'extension-api.js';
+            $imports['@tycms/api/v1'] = 'http://localhost:3000' . $coreBase . 'extension-api-v1.js';
             $main = 'http://localhost:3000' . $coreBase . 'main.js';
             $clients[] = 'http://localhost:3000' . $coreBase . '@vite/client';
         } else {
             $manifest = new FrontendManifest(APP_ROOT . '/public' . $coreBase);
             $main = $manifest->entry('main.js', $coreBase, $styles);
             $imports['@tycms/api'] = $manifest->entry('extension-api.js', $coreBase, $styles);
+            $imports['@tycms/api/v1'] = $manifest->entry('extension-api-v1.js', $coreBase, $styles);
         }
 
         // Vite conserve ces URL externes en DEV ; le navigateur les résout par la même map.

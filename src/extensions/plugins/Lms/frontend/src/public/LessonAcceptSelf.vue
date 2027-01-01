@@ -1,4 +1,6 @@
 <script>
+import { useUi } from '@tycms/api/v1'
+
 /**
  * Acceptation de la leçon courante depuis son propre contenu.
  *
@@ -6,6 +8,9 @@
  * navigateur n'envoie que l'identifiant de la leçon.
  */
 export default {
+	setup() {
+		return { ui: useUi() }
+	},
 	props: {
 		lessonId: { type: Number, required: true },
 		buttonClass: { type: String, default: 'btn btn-primary' },
@@ -28,7 +33,7 @@ export default {
 			this.error = ''
 
 			try {
-				await this.api.post('/lms/api/lesson/accept-self', { lesson_id: this.lessonId })
+				await this.ui.api.post('/lms/api/lesson/accept-self', { lesson_id: this.lessonId })
 				window.location.reload()
 			} catch (exception) {
 				this.error = exception?.response?.data?.message ?? 'L’acceptation n’a pas pu être enregistrée.'

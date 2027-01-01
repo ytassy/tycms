@@ -324,7 +324,7 @@ Le Core charge cette bibliothèque ESM à l’exécution, via l’Import Map et 
 manifeste Vite propres à l’extension. `getFrontendEntry()` déclare son entrée.
 Le même objet API fournit `registerFormFieldComponent` et
 `registerPublicPageComponent` ; ces fonctions peuvent aussi être importées
-depuis `@tycms/api`. Vue et Pinia proviennent du runtime partagé du CMS.
+depuis `@tycms/api/v1`. Vue et Pinia proviennent du runtime partagé du CMS.
 L’ancien `assets/page-components.js` intégré au build Core doit être adapté.
 
 Les racines publiques `data-page-vue` réutilisent le contexte applicatif et la

@@ -324,13 +324,13 @@ Les scripts d’inventaire de ce document peuvent servir de base au premier test
 
 ### 4.8 Frontend Vue
 
-Le même raisonnement s’applique au frontend, avec un mécanisme différent. Je
-propose une entrée `@tycms/api/v1` dans l’Import Map, qui exporte explicitement
-les fonctions d’enregistrement, `useApplication()`, les aides d’interface et
-les composants que les extensions peuvent utiliser. Les extensions importent ce
+Le même raisonnement s’applique au frontend, avec un mécanisme différent. Une entrée `@tycms/api/v1` dans l’Import Map exporte explicitement les
+fonctions d’enregistrement, `useApplication()`, les aides d’interface et les
+composants que les extensions peuvent utiliser. Les extensions importent ce
 qu’elles utilisent ; les noms globaux et le mixin restent le mécanisme interne
 de Core. Un contrat de composant est un export explicite, pas un nom global
-implicite.
+implicite. L’entrée `@tycms/api/v1` est en place et expose la surface actuelle ;
+`@tycms/api` reste l’alias de transition.
 
 Le runtime partagé fait partie de la génération : un changement majeur de Vue,
 de Pinia ou de Vue Router est une rupture de génération, car un composant
@@ -372,7 +372,7 @@ globaux vers les exports explicites.
    DTO est fait par un mapper interne versionné. Les modèles ORM restent
    internes.
 5. **Noyau** : noyau framework gelé par génération, pas converti en interfaces.
-6. **Frontend** : entrée `@tycms/api/v1` traitée après le lot PHP.
+6. **Frontend** : entrée `@tycms/api/v1`, exports UI et conversion LMS livrés ; l’alias `@tycms/api` reste pour les extensions installées non converties.
 7. **Premier lot** : tranche verticale LMS, avec ACL, espaces, langues, menus,
    utilisateurs, shortcodes et configuration d’extension.
 
@@ -435,7 +435,10 @@ les fournisseurs `INotificationChannelProvider` et `IPageComponentProvider`, le
 DTO `NotificationChannelDefinition`, ou encore ceux de l’ACL (`Permissions`,
 attributs de catalogue, rôles et groupes) sont également en V1. Les classes et
 workflows des extensions hors Core consomment la façade et les bases V1 ; les
-classes internes Core utilisent `Core/Helper/BaseHelper` et ses traits.
+classes internes Core utilisent `Core/Helper/BaseHelper` et ses traits. Côté
+frontend, `@tycms/api/v1` expose les registres, `useApplication()`, `useUi()` et
+les composants publics ; LMS l’utilise intégralement, sans mixin ni composant
+global implicite.
 
 ## Annexe A : contrats déclarés
 

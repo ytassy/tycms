@@ -545,6 +545,7 @@ function compileRelease(string $work, string $distribution): void
         "public/assets_core_v$suffix/plg_core/css/index.css",
         "public/assets_core_v$suffix/plg_core/js/index.js",
         "public/assets_core_v$suffix/plg_core/js/extension-api.js",
+        "public/assets_core_v$suffix/plg_core/js/extension-api-v1.js",
         "public/assets_core_v$suffix/plg_core/images/logo_tycms_1.webp",
         "public/assets_core_v$suffix/plg_core/.vite/manifest.json",
         "public/assets_core_v$suffix/plg_tracking/client.js",

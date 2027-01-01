@@ -70,6 +70,8 @@ final class FrontendAssetsTest extends FrameworkTestCase
         preg_match('~<script type="importmap"[^>]*>(.*?)</script>~s', $html, $match);
         $map = json_decode($match[1], true, 512, JSON_THROW_ON_ERROR)['imports'];
         self::assertSame($map['vue'], $map['https://esm.tycms.invalid/vue']);
+        self::assertSame($map['@tycms/api/v1'], $map['https://esm.tycms.invalid/@tycms/api/v1']);
+        self::assertStringEndsWith('/plg_core/extension-api-v1.js', $map['@tycms/api/v1']);
 
         $sources = (new SecurityPolicy(SecurityPolicy::defaults()))->previewSources();
         $csp = ResponseHeaders::build($sources, true, false, $helper->developmentOrigins(), $nonce)['Content-Security-Policy'];
