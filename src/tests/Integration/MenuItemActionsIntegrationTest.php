@@ -89,8 +89,22 @@ final class MenuItemActionsIntegrationTest extends TestCase
         $menus = (new ListMenusAction($this->app))->execute($this->context(), []);
         $this->assertActionOutputMatchesSchema('core::listMenus', $menus);
 
+        $menu = null;
+        foreach ($menus['spaces'] as $space) {
+            foreach ($space['menus'] as $candidate) {
+                if ((int) $candidate['id'] === 1) {
+                    $menu = $candidate;
+                    break 2;
+                }
+            }
+        }
+        self::assertIsArray($menu);
+        self::assertArrayHasKey('alias', $menu);
+        self::assertArrayHasKey('description', $menu);
+
         $menuTypes = (new ListMenuTypesAction($this->app))->execute($this->context(), []);
         $this->assertActionOutputMatchesSchema('core::listMenuTypes', $menuTypes);
+        self::assertContains('core::createPageMenuItem', array_column($menuTypes['types'], 'action'));
 
         $updated = (new UpdateMenuItemAction($this->app))->execute($this->context(), [
             'menuItemId' => $menuItemId,

@@ -35,7 +35,8 @@ class MenuItemDef
         public readonly bool $ai = false,
 
         /**
-         * Nom de l'action MCP de création, par exemple `createPageMenuItem`.
+         * Identifiant complet de l'action MCP de création, par exemple
+         * `core::createPageMenuItem`.
          *
          * Obligatoire dès que `ai` est vrai : le nom est ainsi visible dans le
          * registre, au lieu d'être deviné par le client. Le schéma des `params`

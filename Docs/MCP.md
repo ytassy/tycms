@@ -101,6 +101,11 @@ est convertie côté serveur avant la validation. `getPage` renvoie la chaîne e
 pages de type 1, réservées à ROOT. `listPageHistory` et `readPageVersion`
 restent disponibles pour les versions.
 
+Dans une map TyCMS, un `props` vide s’écrit `[]` et le serveur le reconstruit
+en `{}` selon le schéma du composant ; `items` vide reste `[]`. `json::encode`
+encode tout tableau vide en `[]` : pour une chaîne `dataJson`, écrire le JSON
+littéral avec `{}`, ou fournir directement la map.
+
 Pour les composants, `core::listPageComponentDefinitions()` donne la liste
 résumée des types, puis `core::getPageComponentDefinitions(types)` fournit le
 `propsSchema`, les valeurs par défaut, les zones et le schéma commun de
@@ -109,6 +114,13 @@ JSON/PHP de la page (`snake_case`, JSON Schema `object`/`array`), distincts du
 vocabulaire `map`/`list` du langage. Le détail du modèle et des limites est
 dans [l’éditeur de pages](PAGE_EDITOR.md) et
 [les composants de page](PAGE_COMPONENTS.md).
+
+Les styles communs ont aussi leur propre section compacte,
+`tycms.reference(section="pageStyles")` : elle donne les champs de
+`props.common.style` (bordures, alignements, couleurs, espacements, fonds) sans
+charger de définition de composant. La référence précise que `text_align`
+centre aussi les images et que les bordures de carte s’appliquent aux colonnes
+ou lignes parentes, plutôt que par du SCSS personnalisé.
 
 Les actions de page demandent `PAGE_READ` ou `PAGE_CRUD` sur le Space
 d’exécution du jeton, puis `WFPage` contrôle le Space réel de la page. La

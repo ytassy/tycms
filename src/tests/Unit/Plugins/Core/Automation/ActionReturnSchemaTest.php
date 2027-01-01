@@ -71,6 +71,11 @@ final class ActionReturnSchemaTest extends TestCase
 
         $getAnswers = $definitions['form::getAnswers']->returnSchema;
         self::assertSame('mixed', $getAnswers['values']['type'] ?? null);
+
+        $readVersion = $definitions['core::readPageVersion']->returnSchema;
+        self::assertSame('string|null', $readVersion['fields']['rawHtml']['type'] ?? null);
+        self::assertSame('string|null', $readVersion['fields']['rawScss']['type'] ?? null);
+        self::assertSame('map|null', $readVersion['fields']['data']['type'] ?? null);
     }
 
 }

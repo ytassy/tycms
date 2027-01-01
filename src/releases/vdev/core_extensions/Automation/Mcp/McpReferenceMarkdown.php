@@ -31,6 +31,26 @@ final class McpReferenceMarkdown
             '',
             McpDomainGuide::markdown(),
             '',
+        ];
+
+        $pageStyles = $reference['pageStyles'] ?? null;
+
+        if (is_array($pageStyles)) {
+            $lines[] = '## Styles communs des composants';
+            $lines[] = '';
+            $lines[] = (string) ($pageStyles['principe'] ?? '');
+            $lines[] = '';
+            $lines[] = '```json';
+            array_push($lines, ...explode("\n", (string) json_encode(
+                $pageStyles['schema'] ?? [],
+                JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES,
+            )));
+            $lines[] = '```';
+            $lines[] = '';
+        }
+
+        $lines = [
+            ...$lines,
             '## Fonctions standard',
             '',
             'Les signatures ci-dessous sont descriptives : les arguments se passent '

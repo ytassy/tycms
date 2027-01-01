@@ -270,6 +270,13 @@ DSL;
         $this->assertOutput('{"a":1}', $this->runScenario(
             'function main() { return json::encode(["a" => 1]); }',
         ));
+
+        // Le langage ne distingue pas map vide et liste vide : json::encode
+        // produit [] pour les deux. La conversion des documents de page, elle,
+        // utilise le schéma pour reconstruire les objets.
+        $this->assertOutput('{"props":[]}', $this->runScenario(
+            'function main() { return json::encode(["props" => []]); }',
+        ));
     }
 
     #[Test]

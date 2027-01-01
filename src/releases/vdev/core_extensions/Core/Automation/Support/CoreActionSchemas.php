@@ -117,9 +117,9 @@ final class CoreActionSchemas
             'name' => self::type('string'),
             'description' => self::type('string'),
             'type' => self::type('int'),
-            'rawHtml' => self::type('string'),
-            'rawScss' => self::type('string'),
-            'data' => self::type('map'),
+            'rawHtml' => self::type('string|null'),
+            'rawScss' => self::type('string|null'),
+            'data' => self::type('map|null'),
             'accessEditRoleId' => self::type('int|null'),
         ]);
     }
@@ -429,6 +429,8 @@ final class CoreActionSchemas
                     'id' => self::type('int'),
                     'spaceId' => self::type('int'),
                     'name' => self::type('string'),
+                    'alias' => self::type('string'),
+                    'description' => self::type('string'),
                     'items' => self::listOf(self::menuItem()),
                 ])),
             ])),

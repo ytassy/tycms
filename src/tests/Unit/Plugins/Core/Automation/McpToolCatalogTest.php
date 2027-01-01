@@ -19,6 +19,7 @@ use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionContext;
 use YTassy\Tycms\CoreExts\Automation\Language\Registry\FunctionEffect;
 use YTassy\Tycms\CoreExts\Automation\Language\Limits;
 use YTassy\Tycms\CoreExts\Automation\Mcp\McpLanguageGuide;
+use YTassy\Tycms\CoreExts\Automation\Mcp\McpDomainGuide;
 use YTassy\Tycms\CoreExts\Automation\Mcp\McpReferenceMarkdown;
 use YTassy\Tycms\CoreExts\Automation\Mcp\McpToolCatalog;
 use YTassy\Tycms\Tests\Support\FrameworkTestCase;
@@ -132,6 +133,59 @@ final class McpToolCatalogTest extends FrameworkTestCase
         $markdown = McpLanguageGuide::markdown();
         self::assertStringContainsString('## Le vocabulaire du serveur', $markdown);
         self::assertStringContainsString('## Syntaxe du langage', $markdown);
+    }
+
+    #[Test]
+    public function guidesExplainDiagnosticsResponsesAndPageMaps(): void
+    {
+        $reference = (new McpToolCatalog(null))->reference();
+        $syntax = $reference['syntax'];
+
+        self::assertStringContainsString('returnSchema', $syntax['resultShapes']['avertissement']);
+        self::assertStringNotContainsString('En cas de doute', $syntax['resultShapes']['avertissement']);
+        self::assertStringContainsString('ACTION_FAILED', implode(' ', $reference['architecture']['howToProceed']));
+
+        self::assertStringContainsString('res::warning', $syntax['responses']);
+        self::assertStringContainsString('message_level', $syntax['responses']);
+
+        $pageDocument = $reference['domain']['model']['pageDocument'];
+        self::assertArrayHasKey('exempleMap', $pageDocument);
+        self::assertStringContainsString('json::encode', $pageDocument['regle']);
+        self::assertStringContainsString('-1 archivée', $reference['domain']['model']['menuItem']['status']);
+        self::assertStringContainsString('-2 corbeille', $reference['domain']['model']['menuItem']['status']);
+        self::assertStringNotContainsString('-1 et -2', $reference['domain']['model']['menuItem']['status']);
+
+        self::assertStringContainsString('## Réponses au demandeur', McpLanguageGuide::markdown());
+        self::assertStringContainsString(
+            '### Exemple de document fourni comme map TyCMS',
+            McpDomainGuide::markdown(),
+        );
+    }
+
+    #[Test]
+    public function pageStylesAreAvailableWithoutLoadingAComponentDefinition(): void
+    {
+        $catalog = new McpToolCatalog(null);
+        $section = $catalog->reference('pageStyles');
+
+        self::assertSame(['pageStyles'], array_keys($section));
+        self::assertArrayNotHasKey('definitions', $section);
+        self::assertStringContainsString('props.common.style', $section['pageStyles']['principe']);
+        self::assertStringContainsString('rawScss', $section['pageStyles']['principe']);
+        self::assertStringContainsString('centrer une image', $section['pageStyles']['principe']);
+
+        $properties = $section['pageStyles']['schema']['properties'];
+        foreach (['border_style', 'border_color', 'border_top', 'border_radius', 'text_align',
+            'margin_top', 'padding_left', 'background_color', 'background_image'] as $field) {
+            self::assertArrayHasKey($field, $properties);
+        }
+        self::assertStringContainsString('images', $properties['text_align']['description']);
+
+        self::assertStringContainsString('pageStyles', McpLanguageGuide::instructions());
+        self::assertStringContainsString(
+            '## Styles communs des composants',
+            McpReferenceMarkdown::render($catalog->reference()),
+        );
     }
 
     /**

@@ -202,7 +202,7 @@ final class PageCommonStyles
             'text_align' => [
                 'type' => 'string',
                 'enum' => ['left', 'center', 'right'],
-                'description' => 'Alignement du texte.',
+                'description' => 'Alignement du texte et du contenu en ligne, y compris les images et les boutons.',
             ],
             'position' => [
                 'type' => 'string',

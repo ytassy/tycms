@@ -25,7 +25,7 @@ final class McpToolCatalog
 
     /** Sections demandables séparément par `tycms.reference`. */
     public const REFERENCE_SECTIONS = [
-        'architecture', 'language', 'syntax', 'domain', 'functions', 'context', 'extensions',
+        'architecture', 'language', 'syntax', 'domain', 'pageStyles', 'functions', 'context', 'extensions',
     ];
 
     private readonly Limits $limits;
@@ -281,6 +281,7 @@ final class McpToolCatalog
                 'model' => McpDomainGuide::model(),
                 'workflows' => McpDomainGuide::workflows(),
             ],
+            'pageStyles' => McpDomainGuide::pageStyles(),
             'functions' => BuiltinFunctionReference::all(),
             'context' => $this->context(),
             'extensions' => $this->extensionDocumentation,

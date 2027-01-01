@@ -522,8 +522,8 @@ final class CoreAutomationActions
                 id: 'core::listMenuTypes',
                 label: 'Lister les types d’entrée de menu',
                 handlerClass: ListMenuTypesAction::class,
-                description: 'Renvoie les types d’entrée de menu proposés à l’IA, avec l’action de '
-                    . 'création associée et le schéma de leurs paramètres.',
+                description: 'Renvoie les types d’entrée de menu proposés à l’IA, avec l’identifiant '
+                    . 'complet de l’action de création associée et le schéma de leurs paramètres.',
                 parameters: [],
                 returnType: 'map',
                 returnSchema: CoreActionSchemas::listMenuTypesResult(),

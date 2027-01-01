@@ -350,7 +350,7 @@ final class McpProtocol extends BaseHelper
             [
                 'name' => 'tycms.reference',
                 'description' => 'Documentation du langage, des fonctions et du modèle du site, ou '
-                    . 'une section seule (architecture, language, syntax, domain, functions, context, extensions) '
+                    . 'une section seule (architecture, language, syntax, domain, pageStyles, functions, context, extensions) '
                     . 'pour limiter la réponse. Le catalogue d’actions est fourni par tycms.list_actions '
                     . 'et tycms.get_actions.',
                 'inputSchema' => [

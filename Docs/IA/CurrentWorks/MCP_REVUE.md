@@ -65,6 +65,15 @@ ouvert dans ce document.
 - Le contrôle de cohérence des composants est un test d’intégration sur le
   catalogue actif (extensions comprises) : schéma objet, valeurs par défaut
   déclarées, champs d’édition déclarés et zones valides.
+- La référence précise les diagnostics d’action, le contrat `res::*` et la
+  conversion des documents de page en map, dont la limite de `json::encode`
+  pour les objets vides. `listMenus` expose `alias` et `description`,
+  `listMenuTypes.action` donne l’identifiant complet de l’action et
+  `readPageVersion` accepte des champs bruts nuls.
+- La section `pageStyles` de `tycms.reference` expose le schéma commun des
+  styles sans charger de définition de composant ; la référence indique
+  d’utiliser `props.common.style` plutôt que `rawScss` pour les bordures,
+  alignements, couleurs, espacements et fonds.
 
 ## Décisions de contrat
 
@@ -129,6 +138,10 @@ d’exécution exhaustive est décidée.
 - Décider si les écritures médias doivent un jour être compensées par le
   serveur. Tant que ce n’est pas fait, la documentation de non-rollback est le
   contrat.
+- Décider si les actions doivent exposer une taxonomie de codes d’erreur métier
+  au-delà de `ACTION_FAILED`. Aujourd’hui, le message et les diagnostics portent
+  la cause ; la référence documente les catégories d’erreur et invite à lire ce
+  message.
 
 ## Chantier pages
 
@@ -137,7 +150,8 @@ demande, schéma commun de `props.common`, note sur le stockage JSON/PHP distinc
 du langage. La documentation des composants n’est pas recopiée.
 
 Reste à traiter : décision éventuelle sur une source unique de métadonnées ou
-sur l’exposition du schéma commun à l’IA intégrée à l’éditeur.
+sur l’exposition du schéma commun à l’IA intégrée à l’éditeur. Ce module d’IA
+local Vue (outils et prompt) est ancien et mérite une revue complète ultérieure.
 
 ## Extensibilité MCP
 

@@ -127,7 +127,8 @@ final class BuiltinFunctionReference
             'timezone' => ['date::timezone(date $date): string', 'Fuseau de la valeur.'],
         ],
         'json' => [
-            'encode' => ['json::encode(mixed $value, ?bool $pretty = false): string', 'Encode une valeur en JSON.'],
+            'encode' => ['json::encode(mixed $value, ?bool $pretty = false): string', 'Encode une valeur en JSON. '
+                . 'Un tableau vide est toujours encodé en [] : map vide et liste vide ne sont pas distinguées.'],
             'decode' => ['json::decode(string $value, ?int $maxDepth = 32): mixed', 'Décode du JSON en valeurs sûres.'],
             'isValid' => ['json::isValid(string $value): bool', 'Vrai si le texte est du JSON valide.'],
         ],

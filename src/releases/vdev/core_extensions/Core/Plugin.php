@@ -626,13 +626,13 @@ class Plugin extends BasePlugin implements IExtensionEvents, IEmailTemplateProvi
         return [
             new MenuItemDef('plg_core', 'text', null, null, 'Texte', '', '',
                 ai: true,
-                aiMcpAction: 'createTextMenuItem',
+                aiMcpAction: 'core::createTextMenuItem',
                 aiMcpDoc: 'Entrée de texte sans destination de navigation : sert de '
                     . 'libellé dans un sous-menu. Aucun paramètre attendu.',
             ),
             new MenuItemDef('plg_core', 'separator', null, null, 'Séparateur', '', '',
                 ai: true,
-                aiMcpAction: 'createSeparatorMenuItem',
+                aiMcpAction: 'core::createSeparatorMenuItem',
                 aiMcpDoc: 'Séparateur visuel entre deux groupes d’entrées. N’a pas de '
                     . 'destination et ne sert pas de parent. Aucun paramètre attendu.',
             ),
@@ -659,7 +659,7 @@ class Plugin extends BasePlugin implements IExtensionEvents, IEmailTemplateProvi
                     ]],
                 ],
                 ai: true,
-                aiMcpAction: 'createPageMenuItem',
+                aiMcpAction: 'core::createPageMenuItem',
                 aiMcpDoc: 'Entrée ouvrant une page. La page visée doit appartenir au '
                     . 'même Space que le menu, et rester publiée.',
             ),

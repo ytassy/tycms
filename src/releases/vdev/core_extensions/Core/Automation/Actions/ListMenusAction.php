@@ -40,6 +40,8 @@ final class ListMenusAction extends CoreAutomationAction
                         'id' => (int) $menu->id,
                         'spaceId' => (int) $menu->space_id,
                         'name' => (string) $menu->name,
+                        'alias' => (string) $menu->alias,
+                        'description' => (string) $menu->description,
                         'items' => $items,
                     ];
                     $menuCount++;

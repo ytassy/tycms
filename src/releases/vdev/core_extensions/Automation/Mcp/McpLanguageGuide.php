@@ -63,7 +63,13 @@ final class McpLanguageGuide
                 '2. Écrivez un programme avec function main() qui appelle ces actions.',
                 '3. Envoyez-le avec l’outil tycms.run.',
                 '4. Lisez le résultat. En cas d’erreur, le champ diagnostics donne la ligne, la colonne '
-                    . 'et un code (par exemple BAD_ARITY ou UNKNOWN_FUNCTION) : corrigez en conséquence.',
+                    . 'et un code stable : BAD_ARITY et UNKNOWN_FUNCTION signalent un appel ou une '
+                    . 'fonction à corriger.',
+                '5. Codes d’action utiles : INVALID_ARGUMENT (vérifiez les arguments et le schéma de '
+                    . 'l’action), ACTION_FAILED (l’action a échoué ; son message précise la cause, par '
+                    . 'exemple une ressource absente ou un état incompatible), ACCESS_DENIED (permission, '
+                    . 'compte ou Space) et ACTION_UNAVAILABLE (action absente). ACTION_FAILED ne code pas '
+                    . 'chaque cause métier : lisez le message avant de corriger.',
             ],
             'execution' => [
                 'Le programme est compilé puis interprété par TyCMS ; ce n’est pas PHP, '
@@ -176,7 +182,10 @@ final class McpLanguageGuide
                 . 'Pour composer le document, core::listPageComponentDefinitions() donne les types et '
                 . 'core::getPageComponentDefinitions(types) leur propsSchema, defaults, zones et le '
                 . 'commonPropsSchema. Les props suivent le stockage JSON/PHP (snake_case, JSON Schema '
-                . 'object/array), pas le vocabulaire map/list du langage.',
+                . 'object/array), pas le vocabulaire map/list du langage. Pour les styles visuels, '
+                . 'tycms.reference(section="pageStyles") donne le schéma commun (bordure, alignement, '
+                . 'couleurs, espacements, fond) sans charger de définition de composant ; utilisez '
+                . 'props.common.style plutôt que rawScss.',
             'Une exécution réussit ou échoue en bloc : un échec annule ses écritures. Lisez le résultat '
                 . 'et les diagnostics avant de corriger. Si une action nécessaire est absente ou '
                 . 'refusée, dites-le au lieu de contourner.',
@@ -295,9 +304,16 @@ final class McpLanguageGuide
                     . 'et on boucle dessus avec foreach ($result->users as $user).',
                 'avertissement' => 'Le type général de chaque action (map ou list) est donné par '
                     . 'tycms.list_actions dans son champ returnType ; ses champs sont décrits par '
-                    . 'returnSchema dans tycms.get_actions. En cas de doute, écrivez un premier '
-                    . 'programme qui renvoie simplement le résultat brut pour voir sa forme.',
+                    . 'returnSchema dans tycms.get_actions. Pour la forme exacte d’un résultat, '
+                    . 'consultez ce returnSchema plutôt que de lancer un programme de test.',
             ],
+            'responses' => 'Pour renvoyer un message lisible au demandeur depuis un bouton de page ou '
+                . 'un formulaire, retournez directement res::confirm("…"), res::info("…"), '
+                . 'res::warning("…"), res::danger("…") ou res::error("…"). Chacune renvoie une map à '
+                . 'renvoyer telle quelle : error (bool), is_message (true), message_level (SUCCESS, INFO, '
+                . 'WARNING, DANGER ou ERROR) et message (texte) ; error vaut true seulement avec '
+                . 'res::error. Exemple : function main() { return res::warning("Le créneau choisi est '
+                . 'complet."); }. Hors de ces producteurs, la map reste la sortie du run.',
             'examples' => [
                 [
                     'title' => 'Lister des utilisateurs',
@@ -507,6 +523,10 @@ final class McpLanguageGuide
         $lines[] = '- ' . $syntax['resultShapes']['exempleListUsers'];
         $lines[] = '';
         $lines[] = '> ' . $syntax['resultShapes']['avertissement'];
+        $lines[] = '';
+        $lines[] = '## Réponses au demandeur';
+        $lines[] = '';
+        $lines[] = $syntax['responses'];
         $lines[] = '';
         $lines[] = '## Exemples complets et exécutables';
         $lines[] = '';

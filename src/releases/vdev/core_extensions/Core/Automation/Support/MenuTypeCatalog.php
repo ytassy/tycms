@@ -10,8 +10,8 @@ use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Menu\MenuItemDef;
  * Catalogue des types de menu exposés à l'IA.
  *
  * Le serveur MCP n'expose pas un couple `extension`/`type` libre : chaque type
- * marqué `ai: true` par son extension devient une action nommée par
- * `aiMcpAction`. Ce catalogue décrit ces types et, surtout, dérive le schéma
+ * marqué `ai: true` par son extension devient une action identifiée par l’ID
+ * complet `aiMcpAction`. Ce catalogue décrit ces types et, surtout, dérive le schéma
  * de leurs `params` depuis `paramsFormDefinition`.
  *
  * Dériver plutôt que recopier évite la divergence : si un champ du formulaire

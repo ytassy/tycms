@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Automation\Mcp;
 
+use YTassy\Tycms\CoreExts\Core\Helper\Page\PageCommonStyles;
+
 /**
  * Documentation de domaine du CMS, pour un agent qui doit le comprendre.
  *
@@ -89,19 +91,49 @@ final class McpDomainGuide
                         ],
                     ],
                 ],
+                'exempleMap' => [
+                    'version' => 3,
+                    'container' => ['fluid' => false],
+                    'items' => [
+                        [
+                            'id' => 'row_1',
+                            'type' => 'core.row',
+                            'props' => [],
+                            'zones' => [
+                                'columns' => [
+                                    [
+                                        'id' => 'column_1',
+                                        'sizes' => ['xs' => 12],
+                                        'label' => '',
+                                        'icon' => '',
+                                        'props' => [],
+                                        'items' => [],
+                                    ],
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
                 'regle' => 'Appelez core::listPageComponentDefinitions() pour la liste résumée des types, '
                     . 'puis core::getPageComponentDefinitions(types) pour leurs propsSchema, defaults, '
                     . 'zones et le schéma commun de props.common. Ne devinez jamais un `type` ni une '
                     . '`props`. Les propriétés des composants suivent le stockage JSON/PHP de la page '
                     . '(clés snake_case, JSON Schema object/array), pas le vocabulaire map/list du '
                     . 'langage. Dans une chaîne dataJson, une map vide s’écrit {} et non []. Une map '
-                    . 'TyCMS passée à createPage ou updatePage est convertie côté serveur.',
+                    . 'TyCMS passée à createPage ou updatePage est convertie côté serveur selon le '
+                    . 'schéma : props vide s’écrit [] et devient {}, items vide reste []. '
+                    . 'json::encode ne distingue pas les deux et encode tout tableau vide en [] : '
+                    . 'pour une chaîne dataJson, écrivez le JSON littéral avec {}. Pour les styles '
+                    . '(bordure, alignement, couleurs, espacements, fond), la section pageStyles de '
+                    . 'tycms.reference donne le schéma commun sans charger de définition de composant ; '
+                    . 'utilisez-la plutôt que rawScss.',
             ],
             'menu' => [
                 'id' => 'Identifiant.',
                 'spaceId' => 'Space propriétaire ; un menu n’appartient qu’à un Space.',
                 'name' => 'Nom du menu, unique dans le Space.',
                 'alias' => 'Alias technique facultatif.',
+                'description' => 'Description facultative du menu.',
                 'items' => 'Entrées du menu, organisées par `parentId`.',
             ],
             'menuItem' => [
@@ -111,7 +143,8 @@ final class McpDomainGuide
                 'title' => 'Libellé affiché.',
                 'type' => 'Type d’entrée : `page`, `text`, `separator`, ou un type fourni par une extension.',
                 'params' => 'Paramètres propres au type. Une entrée `page` exige `page_id`.',
-                'status' => '1 publiée, 0 dépubliée, -1 et -2 dans la corbeille.',
+                'status' => '1 publiée, 0 dépubliée, -1 archivée, -2 corbeille. Seul un statut -2 permet la '
+                    . 'suppression.',
                 'ordering' => 'Position parmi les entrées de même parent.',
                 'alias' => 'Alias technique.',
                 'icon' => 'Classe d’icône.',
@@ -152,6 +185,25 @@ final class McpDomainGuide
                 'svg' => 'Un SVG est contrôlé à l’envoi : script, référence externe et gestionnaire d’événement '
                     . 'sont refusés.',
             ],
+        ];
+    }
+
+    /**
+     * Styles communs d'un nœud de page, sans charger de définition de composant.
+     *
+     * @return array<string, mixed>
+     */
+    public static function pageStyles(): array
+    {
+        return [
+            'principe' => 'Les styles communs s’appliquent dans props.common.style des lignes, '
+                . 'colonnes et composants. Utilisez ce schéma au lieu de rawScss pour une bordure, '
+                . 'un alignement, une couleur, des marges, des paddings ou un fond. text_align '
+                . 's’applique au contenu en ligne, y compris les images : pour centrer une image, '
+                . 'mettez text_align à center sur l’image ou sur son parent. Pour une bordure de '
+                . 'carte, appliquez les champs border_* à la colonne ou à la ligne parente. Les '
+                . 'dimensions d’une image restent dans ses props width, max_width et max_height.',
+            'schema' => PageCommonStyles::schema(),
         ];
     }
 
@@ -252,6 +304,15 @@ final class McpDomainGuide
         $lines[] = '```';
         $lines[] = '';
         $lines[] = '> ' . $model['pageDocument']['regle'];
+        $lines[] = '';
+        $lines[] = '### Exemple de document fourni comme map TyCMS';
+        $lines[] = '';
+        $lines[] = '```json';
+        array_push($lines, ...explode("\n", (string) json_encode(
+            $model['pageDocument']['exempleMap'],
+            JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES,
+        )));
+        $lines[] = '```';
 
         $lines[] = '';
         $lines[] = '## Droits d’accès';

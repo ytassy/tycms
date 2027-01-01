@@ -20,6 +20,7 @@ Ce document présente uniquement les changements utiles aux utilisateurs de Tycm
 - Serveur MCP : chaque action du catalogue expose un schéma de retour structuré (`returnSchema`), disponible via `tycms.get_actions`, en plus de `returnType`.
 - Serveur MCP : nouvel outil `tycms.get_actions` pour obtenir le détail d’une ou plusieurs actions.
 - Serveur MCP : la référence peut inclure une section `extensions` fournie par les extensions actives ; ces documents ne sont pas ajoutés aux consignes d’initialisation.
+- Serveur MCP : la section `pageStyles` de `tycms.reference` expose les styles communs des composants (bordures, alignements, couleurs, espacements, fonds) sans charger de définition complète.
 
 
 ## Changements
@@ -28,6 +29,7 @@ Ce document présente uniquement les changements utiles aux utilisateurs de Tycm
 - Automatisation : les noms des paramètres et des champs de retour des actions sont harmonisés en `camelCase` ; les types de contrat utilisent `map` et `list` au lieu de `array` et `object`. Les API HTTP d’administration sont inchangées ; les scénarios et appels MCP qui utilisaient les anciens noms doivent être adaptés.
 - Automatisation : `core::listPageComponents` est remplacé par `core::listPageComponentDefinitions` (liste résumée) ; `core::getPageComponentDefinitions(types)` donne le détail des composants et le schéma commun. Les propriétés des composants restent dans leur format de stockage JSON/PHP (`snake_case`, JSON Schema), distinct du vocabulaire `map`/`list` du langage.
 - Serveur MCP : `core::listMenus` expose le nombre de menus dans `count` et le nombre de Spaces dans `spaceCount` ; `core::listPages` expose `count` et `spaceCount`.
+- Serveur MCP : la référence précise les diagnostics d’action, les réponses `res::*` et la conversion des documents de page en map ; `listMenus` expose `alias` et `description`, `listMenuTypes.action` donne l’identifiant complet de l’action et `readPageVersion` accepte les champs bruts nuls.
 - Extensions : l’alias de transition `@tycms/api` n’est plus servi ; les frontends d’extension importent `@tycms/api/v1`.
 - Extensions : une extension installée dont la génération d’API, les bornes ou une dépendance déclarée ne conviennent pas n’est plus chargée ; le tableau de bord la signale et l’administration explique pourquoi et permet de la mettre à jour. La vérification d’une mise à jour du Core signale aussi les extensions dont la génération d’API ou les bornes CMS/PHP ne conviennent pas à la version cible.
 - Les moyens de double authentification autorisés par un espace peuvent inclure Telegram ; le composant « Double authentification » propose l'option d'affichage Telegram.
