@@ -152,6 +152,9 @@ ce contrat externalise `vue`, `pinia`, `vue-i18n`, `vue-router` et
 `@tycms/api/v1`. Toutes les extensions importent directement cette entrée
 versionnée ; l’ancien alias `@tycms/api` n’est plus servi. Les bibliothèques
 privées de l’extension restent dans son build.
+Un test Node contrôle que les frontends installés n’importent que cette entrée
+publique, ne sortent pas de leur dossier et n’accèdent pas aux propriétés
+implicites du mixin Core.
 Les versions du compilateur Vue et de Vite sont verrouillées dans son projet ;
 elles doivent rester compatibles avec le runtime fourni par le CMS.
 
@@ -296,6 +299,46 @@ Les services hôtes sont accessibles par
 événements, notifications, lecture des scénarios et exécution transitoire. Si
 l’automatisation est facultative, vérifier la présence de `plg_automation`
 avant de résoudre la façade.
+
+## Conventions d’import et de déclaration
+
+### PHP
+
+- une extension importe les contrats publics d’une autre famille uniquement sous
+  `YTassy\Tycms\CoreExts\<Famille>\ExtensionApi\V1\...` ;
+- elle garde ses classes dans son propre namespace et peut utiliser le noyau
+  framework (`YTassy\Tycms\...` hors `CoreExts`) ;
+- elle n’importe jamais `ExtensionApiAdapter`, `Core\Helper`, `Models`, `WF`,
+  `Controllers`, `Notification\Transport` ou autre implémentation interne d’une
+  autre extension ;
+- aucun adaptateur d’extension n’est importé par une autre extension.
+
+`InstalledExtensionApiBoundaryTest` interdit ces imports pour les extensions
+installées ; `AdapterBoundaryTest` vérifie les adaptateurs entre familles. Les
+familles Core livrées avec le CMS conservent une dette d’imports internes
+recensée dans les travaux restants : aucun nouvel import interne ne doit être
+introduit.
+
+### Frontend
+
+- l’unique import d’API Core est `@tycms/api/v1` ; l’ancien alias `@tycms/api`
+  n’est plus servi ;
+- les imports relatifs restent dans le dossier `frontend` de l’extension ;
+- les composants et aides s’importent explicitement ; ne pas utiliser les
+  propriétés du mixin global (`this.api`, `this.stores`, etc.) ni les noms de
+  composants globaux sans les enregistrer localement ;
+- `extensionApiV1.test.js` contrôle la surface exportée et
+  `extensionFrontendBoundary.test.js` contrôle imports et globals.
+
+### Métadonnées et disponibilité
+
+- `version.json` reste en `schema_version: 1` et déclare `api_version`
+  obligatoire ;
+- une extension installée ne déclare pas ses dépendances dans `version.json` :
+  elle implémente `getUnavailabilityReason(ExtensionRuntimeContext)` et renvoie
+  `null` ou un motif ;
+- une extension refusée n’entre pas dans `Application::$extensions` ; elle reste
+  visible dans l’administration et peut être remplacée par une mise à jour.
 
 ## Accès aux services frontend du Core
 

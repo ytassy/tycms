@@ -6,7 +6,6 @@ namespace YTassy\Tycms\Plugins\Lms\WF;
 
 use stdClass;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\Permissions as CorePermissions;
-use YTassy\Tycms\CoreExts\Core\Helper\Page\PageLocalizedText;
 use YTassy\Tycms\Lib\HtmlSanitizer\HtmlSanitizer;
 use YTassy\Tycms\Plugins\Lms\Helpers\TraitLmsHelpers;
 use YTassy\Tycms\Plugins\Lms\Models\LmsCategory;
@@ -726,7 +725,7 @@ class WFLmsCatalogue extends BaseWF
             $value = '';
         }
 
-        $normalized = PageLocalizedText::normalize($value ?? '', $maxLength, $html);
+        $normalized = $this->coreServices->pages()->normalizeText($value ?? '', $maxLength, $html);
 
         if (!$this->hasLocalizedValue($normalized)) {
             if ($required) {

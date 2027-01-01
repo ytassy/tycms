@@ -12,6 +12,7 @@ x-node: &node
     TYCMS_DEV_GID: ${TYCMS_DEV_GID:?Utiliser start.sh ou charger identity.sh}
   volumes:
     - ../../src/ria:/workspace/src/ria
+    - ../../src/extensions:/workspace/src/extensions:ro
     # Exposer seulement les métadonnées de version aux outils Node.
     - ../../src/tools:/workspace/src/tools:ro
     - ../../src/releases/vdev/version.php:/workspace/src/releases/vdev/version.php:ro

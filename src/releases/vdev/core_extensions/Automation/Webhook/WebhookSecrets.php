@@ -5,13 +5,14 @@ declare(strict_types=1);
 namespace YTassy\Tycms\CoreExts\Automation\Webhook;
 
 use YTassy\Tycms\CoreExts\Automation\Traits\TraitAutomationHelpers;
-use YTassy\Tycms\CoreExts\Core\Helper\Crypt\CryptHelper;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Traits\TraitCoreServices;
 use YTassy\Tycms\WF\BaseHelper;
 
 /** Génération, rotation et déchiffrement des secrets webhook. */
 final class WebhookSecrets extends BaseHelper
 {
     use TraitAutomationHelpers;
+    use TraitCoreServices;
 
     public function generateToken(int $scenarioId, string $mode): string
     {
@@ -38,7 +39,7 @@ final class WebhookSecrets extends BaseHelper
         $config['auth_mode'] = WebhookAuthMode::HMAC;
 
         $secret = bin2hex(random_bytes(32));
-        $config[WebhookConfig::HMAC_FIELD] = $this->cryptHelper()->encrypt(
+        $config[WebhookConfig::HMAC_FIELD] = $this->coreServices->crypt()->encrypt(
             $secret,
             WebhookConfig::HMAC_PURPOSE,
         );
@@ -67,7 +68,7 @@ final class WebhookSecrets extends BaseHelper
         }
 
         try {
-            return $this->cryptHelper()->decrypt(
+            return $this->coreServices->crypt()->decrypt(
                 $encrypted,
                 WebhookConfig::HMAC_PURPOSE,
             );
@@ -84,11 +85,4 @@ final class WebhookSecrets extends BaseHelper
         }
     }
 
-    private function cryptHelper(): CryptHelper
-    {
-        /** @var CryptHelper $helper */
-        $helper = $this->getSharedExtensionsClass(CryptHelper::class);
-
-        return $helper;
-    }
 }

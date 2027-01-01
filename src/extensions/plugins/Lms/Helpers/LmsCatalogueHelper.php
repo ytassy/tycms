@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace YTassy\Tycms\Plugins\Lms\Helpers;
 
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\BaseHelper;
-use YTassy\Tycms\CoreExts\Core\Models\AclRole;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\Role;
 use YTassy\Tycms\Plugins\Lms\Models\LmsCategory;
 use YTassy\Tycms\Plugins\Lms\Models\LmsCourse;
 use YTassy\Tycms\Plugins\Lms\Models\LmsLesson;
@@ -532,7 +532,7 @@ class LmsCatalogueHelper extends BaseHelper
 
             $roles = [];
             foreach ($this->coreServices->spaces()->getRolesForSpace($space->id) as $role) {
-                /** @var AclRole $role */
+                /** @var Role $role */
                 $roles[] = ['id' => $role->id, 'name' => $role->name];
             }
 

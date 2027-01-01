@@ -106,6 +106,7 @@ jobs:
         run: |
           docker run --rm \
             --mount "type=bind,src=$PWD/src/ria,dst=/workspace/src/ria" \
+            --mount "type=bind,src=$PWD/src/extensions,dst=/workspace/src/extensions,readonly" \
             --mount "type=bind,src=$PWD/src/tools,dst=/workspace/src/tools,readonly" \
             --mount "type=bind,src=$PWD/src/releases/vdev/version.php,dst=/workspace/src/releases/vdev/version.php,readonly" \
             --workdir /workspace/src/ria \
@@ -133,4 +134,3 @@ jobs:
             --env HOME=/tmp \
             "$NODE_IMAGE" \
             node --test tests/*.test.js
-

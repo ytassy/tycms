@@ -15,7 +15,6 @@ use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\PageComponentCatalog;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\IPageComponentProvider;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\IPageScriptProvider;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Cron\TraitCronProvider;
-use YTassy\Tycms\CoreExts\Core\Helper\Page\PageComponentRegistry;
 use YTassy\Tycms\CoreExts\DataViz\Dataset\DatasetDefinition;
 use YTassy\Tycms\CoreExts\DataViz\Dataset\IDatasetProvider;
 use YTassy\Tycms\CoreExts\Tracking\Controller\TrackingAdminController;

@@ -8,7 +8,6 @@ use Override;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\BasePermissions;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\PageComponentCatalog;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\IPageComponentProvider;
-use YTassy\Tycms\CoreExts\Core\Helper\Page\PageComponentRegistry;
 use YTassy\Tycms\CoreExts\DataViz\Controller\DataVizAdminController;
 use YTassy\Tycms\CoreExts\DataViz\Controller\DataVizPublicController;
 use YTassy\Tycms\CoreExts\DataViz\Dataset\DatasetRegistry;

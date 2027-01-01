@@ -9,7 +9,6 @@ use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\BasePermissions;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\IExtensionEvents;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Menu\MenuItemDef;
 use YTassy\Tycms\Response\Response;
-use YTassy\Tycms\CoreExts\Core\Controllers\Admin\AdminController;
 
 class Plugin extends BasePlugin implements IExtensionEvents
 {

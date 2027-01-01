@@ -317,8 +317,9 @@ Les contrôles deviennent des tests du dépôt :
 
 - un type du paquet `V1` ne dépend que de `V1`, de PHP et du noyau autorisé ;
 - une base publique n’expose aucun helper concret ;
-- les extensions livrées dans le dépôt n’importent que `V1` (les services
-  propres à l’extension restent dans son namespace) ;
+- les extensions installées n’importent que `V1` et leurs propres namespaces ;
+  `InstalledExtensionApiBoundaryTest` le vérifie ; aucun adaptateur d’une
+  autre famille n’est importé par les extensions ;
 - une signature publique ou protégée de `V1` ou du noyau ne change pas sans
   mise à jour de la signature de référence ;
 - le chargeur retire toute extension installée dont la génération d’API, les
@@ -339,6 +340,15 @@ signature publique ou protégée. Après une évolution volontaire du contrat, l
 régénérer avec `./docker/dev/php.sh tools/extension_api_signatures.php` et
 relire le diff.
 
+L’audit des imports PHP des familles Core livrées avec le CMS conserve une dette
+hors `ExtensionApi\V1` : 16 imports internes entre familles (notifications et
+compte de service Automation, configuration Google, vérification captcha Form,
+accès administrateur de Security, test d’e-mail de MainTemplate, datasets
+DataViz utilisés par Tracking) et 26 imports vers les types de langage
+Automation déjà admis par `AdapterBoundaryTest`. Les extensions installées et
+les adaptateurs ne sont pas concernés par cette dette ; elle est recensée dans
+les travaux restants et nécessiterait des contrats V1 dédiés.
+
 ### 4.8 Frontend Vue
 
 Le même raisonnement s’applique au frontend, avec un mécanisme différent. Une entrée `@tycms/api/v1` dans l’Import Map exporte explicitement les
@@ -355,6 +365,9 @@ compilé pour Vue 3 ne s’exécute pas sur Vue 4. La promesse lie donc la versi
 de l’entrée, le runtime fourni et les composants exportés. Les extensions
 importent directement `@tycms/api/v1` ; l’alias de transition `@tycms/api` a
 été retiré.
+Les tests Node de frontière vérifient que les frontends installés importent
+uniquement `@tycms/api/v1`, restent dans leur dossier et n’utilisent pas les
+propriétés implicites du mixin Core.
 
 ### 4.9 Ordre de migration proposé
 

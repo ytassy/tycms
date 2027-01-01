@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Form\ExtensionApiAdapter\V1;
 
-use YTassy\Tycms\CoreExts\Core\Helper\Language\LanguageProjectionHelper;
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Runtime\FormPublicRuntime as FormPublicRuntimeContract;
 use YTassy\Tycms\CoreExts\Form\ExtensionApi\V1\Runtime\FormRuntimeException;
 use YTassy\Tycms\CoreExts\Form\Runtime\FormPreparationService;
 use YTassy\Tycms\CoreExts\Form\Plugin;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Services\CoreServices;
 
 /**
  * Prépare une version pour un affichage public.
@@ -64,8 +64,10 @@ final class FormPublicRuntime implements FormPublicRuntimeContract
 
         // Le contenu décodé porte des maps localisées sous forme de tableaux ;
         // le helper Core attend un objet pour sélectionner la variante.
-        $localize = fn (mixed $value, string $target): string => $this->languageHelper()
-            ->projectLocalizedTextValue(is_array($value) ? (object) $value : $value, $target, $spaceId);
+        $localize = fn (mixed $value, string $target): string => $this->plugin->getApp()
+            ->getExtensionService(CoreServices::class)
+            ->languages()
+            ->projectText(is_array($value) ? (object) $value : $value, $target, $spaceId);
 
         $answers = $this->plugin->getContentDefaults()->initialAnswers($content, $locale);
 
@@ -122,8 +124,4 @@ final class FormPublicRuntime implements FormPublicRuntimeContract
         return $questions;
     }
 
-    private function languageHelper(): LanguageProjectionHelper
-    {
-        return $this->plugin->getApp()->getOrAddSharedExtensionsClass(LanguageProjectionHelper::class);
-    }
 }

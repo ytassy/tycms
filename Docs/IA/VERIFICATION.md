@@ -12,7 +12,7 @@ code de sortie, avec ou sans terminal.
 | --- | --- |
 | Documentation seule | Cohérence avec le code touché, existence des chemins/liens et contrôle du diff. Aucun build ni accès SQL nécessaire. |
 | PHP | Syntaxe des fichiers modifiés, analyse statique et tests unitaires du contrat concerné. |
-| API d’extension et frontières | `tests/Unit/ExtensionApi` (contrats V1, adapters, imports internes cross-extension, signature de référence), `ApplicationInstalledExtensionAvailabilityTest` pour les métadonnées et refus de chargement, et tests du fournisseur concerné ; PHPStan. |
+| API d’extension et frontières | `tests/Unit/ExtensionApi` (contrats V1, adapters, imports internes cross-extension, signature de référence), `ApplicationInstalledExtensionAvailabilityTest` pour les métadonnées et refus de chargement, `InstalledExtensionApiBoundaryTest` pour les imports PHP des extensions installées, tests Node `extensionFrontendBoundary` pour les imports et globaux interdits, et tests du fournisseur concerné ; PHPStan. |
 | Routage, ACL, transaction, session ou données croisées | Tests ciblés puis intégration si le comportement demande réellement MySQL et le démarrage de l'application. |
 | JS / store / règles d'arbre | Tests Node existants du domaine, puis build si le bundle a changé. |
 | Vue / styles | Build Vite ; essai visuel ciblé avec le mainteneur si nécessaire. |
@@ -99,6 +99,8 @@ Les suites Node sont dans `src/ria/tests` ; toutes ne passent pas par un
 script npm unique. Lire le fichier ou `src/ria/package.json` avant de choisir
 la commande. Les chemins d'exemple ci-dessus correspondent aux langues et à
 l'éditeur ; ne pas les lancer pour un domaine indépendant.
+Le service Node et le job CI montent `src/extensions` en lecture seule pour
+contrôler les frontends installés.
 
 Le build Vite publie les bundles Core sous
 `src/public/assets_core_v<APP_VERSION_STRING>/plg_core/`, à partir du `version.php`

@@ -18,6 +18,7 @@ use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationTriggers;
 use YTassy\Tycms\CoreExts\Automation\ExtensionApiAdapter\V1\AutomationTriggerRegistry;
 use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\IAutomationProvider;
 use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\Services\AutomationServices;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Traits\TraitCoreServices;
 use YTassy\Tycms\CoreExts\Automation\Language\Action\AutomationLanguageActions;
 use YTassy\Tycms\CoreExts\Automation\Language\Action\IAutomationLanguageProvider;
 use YTassy\Tycms\CoreExts\Automation\Language\LanguageVersion;
@@ -40,7 +41,6 @@ use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Cron\CronTick;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\BasePermissions;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Cron\ICronProvider;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Cron\TraitCronProvider;
-use YTassy\Tycms\CoreExts\Core\Helper\Crypt\CryptHelper;
 use YTassy\Tycms\Extensions\BasePlugin;
 use YTassy\Tycms\Extensions\ExtensionRuntimeContext;
 use YTassy\Tycms\Lib\Forms\Form;
@@ -63,6 +63,7 @@ final class Plugin extends BasePlugin implements IAutomationProvider, IAutomatio
 
     use TraitAutomationHelpers;
     use TraitCronProvider;
+    use TraitCoreServices;
 
     /** @var array<int, AutomationActionRegistry> */
     private array $actionRegistries = [];
@@ -354,7 +355,7 @@ final class Plugin extends BasePlugin implements IAutomationProvider, IAutomatio
                 continue;
             }
 
-            $params[$field] = $this->cryptHelper()->encrypt(
+            $params[$field] = $this->coreServices->crypt()->encrypt(
                 $value,
                 NotificationSecrets::PURPOSE,
             );
@@ -377,7 +378,7 @@ final class Plugin extends BasePlugin implements IAutomationProvider, IAutomatio
                 ExceptionResponse::throwWarning($exception->getMessage());
             }
 
-            $params[NotificationSecrets::TARGETS_FIELD] = $this->cryptHelper()->encrypt(
+            $params[NotificationSecrets::TARGETS_FIELD] = $this->coreServices->crypt()->encrypt(
                 $targets,
                 NotificationSecrets::TARGETS_PURPOSE,
             );
@@ -404,7 +405,7 @@ final class Plugin extends BasePlugin implements IAutomationProvider, IAutomatio
                     ExceptionResponse::throwWarning($exception->getMessage());
                 }
 
-                $params[GoogleServiceAccountConfig::FIELD] = $this->cryptHelper()->encrypt(
+                $params[GoogleServiceAccountConfig::FIELD] = $this->coreServices->crypt()->encrypt(
                     $google,
                     GoogleServiceAccountConfig::PURPOSE,
                 );
@@ -443,7 +444,7 @@ final class Plugin extends BasePlugin implements IAutomationProvider, IAutomatio
         }
 
         try {
-            return $this->cryptHelper()->decrypt($value, GoogleServiceAccountConfig::PURPOSE);
+            return $this->coreServices->crypt()->decrypt($value, GoogleServiceAccountConfig::PURPOSE);
         } catch (\Throwable $exception) {
             $this->logWarning(
                 'La configuration Google est illisible.',
@@ -464,7 +465,7 @@ final class Plugin extends BasePlugin implements IAutomationProvider, IAutomatio
         }
 
         try {
-            return $this->cryptHelper()->decrypt(
+            return $this->coreServices->crypt()->decrypt(
                 $value,
                 NotificationSecrets::TARGETS_PURPOSE,
             );
@@ -498,11 +499,4 @@ final class Plugin extends BasePlugin implements IAutomationProvider, IAutomatio
         return is_array($decoded) ? $decoded : [];
     }
 
-    private function cryptHelper(): CryptHelper
-    {
-        /** @var CryptHelper $helper */
-        $helper = $this->getSharedExtensionsClass(CryptHelper::class);
-
-        return $helper;
-    }
 }

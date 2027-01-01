@@ -106,6 +106,12 @@ propriétés du mixin ; les composants utilisent ensuite `this.ui.stores`,
 `this.ui.api`, etc. Le mixin décrit ci-dessous reste le mécanisme interne des
 écrans Core et ne fait plus partie du contrat des extensions V1.
 
+L’unique import d’API Core autorisé est `@tycms/api/v1` ; l’ancien alias
+`@tycms/api` n’est plus servi. Les imports relatifs d’une extension restent dans
+son dossier `frontend`, et un composant n’accède pas aux propriétés du mixin
+global (`this.api`, `this.stores`, etc.). Le test Node
+`extensionFrontendBoundary.test.js` contrôle ces règles.
+
 ## Accès fournis par le mixin global
 
 Les composants Options API internes reçoivent ces propriétés calculées ; aucun
