@@ -322,7 +322,9 @@ Les contrôles deviennent des tests du dépôt :
 
 La référence des signatures est
 `src/tests/Fixtures/ExtensionApi/signatures-v1.json` ; elle couvre les types
-`ExtensionApi/V1` et les types du noyau déclarés dans le test de frontière.
+`ExtensionApi/V1`, les types du noyau déclarés dans le test de frontière et les
+services d’infrastructure exposés par `BaseApplicationItem` et les traits
+framework.
 `ExtensionApiSignatureTest` échoue sur tout ajout, retrait ou changement de
 signature publique ou protégée. Après une évolution volontaire du contrat, la
 régénérer avec `./docker/dev/php.sh tools/extension_api_signatures.php` et
@@ -445,7 +447,8 @@ classes internes Core utilisent `Core/Helper/BaseHelper` et ses traits. Côté
 frontend, `@tycms/api/v1` expose les registres, `useApplication()`, `useUi()` et
 les composants publics ; LMS l’utilise intégralement, sans mixin ni composant
 global implicite. Les signatures publiques et protégées des 143 types V1 et des
-17 types du noyau déclaré sont figées par la référence de signatures.
+27 types du noyau (17 importés par V1 et 10 services d’infrastructure) sont
+figées par la référence de signatures.
 
 ## Annexe A : contrats déclarés
 

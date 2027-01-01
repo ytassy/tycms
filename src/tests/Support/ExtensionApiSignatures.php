@@ -43,6 +43,24 @@ final class ExtensionApiSignatures
         'YTassy\\Tycms\\WF\\BaseWF',
     ];
 
+    /**
+     * Services d’infrastructure exposés par BaseApplicationItem et le trait framework.
+     * Ils ne sont pas des contrats V1, mais leur surface publique/protégée est
+     * consommée par les extensions et doit rester stable pour la génération.
+     */
+    public const INFRASTRUCTURE_TYPES = [
+        'YTassy\\Tycms\\Application',
+        'YTassy\\Tycms\\DB\\Database',
+        'YTassy\\Tycms\\Lib\\Forms\\FormFactory',
+        'YTassy\\Tycms\\Lib\\ObjectValidator\\ObjectValidator',
+        'YTassy\\Tycms\\Logging\\Logger',
+        'YTassy\\Tycms\\Request\\Request',
+        'YTassy\\Tycms\\Routing\\Router',
+        'YTassy\\Tycms\\Session\\Session',
+        'YTassy\\Tycms\\Session\\SessionManager',
+        'YTassy\\Tycms\\User\\PendingMessageQueue',
+    ];
+
     public static function referencePath(): string
     {
         return dirname(__DIR__) . '/Fixtures/ExtensionApi/signatures-v1.json';
@@ -63,7 +81,11 @@ final class ExtensionApiSignatures
     /** @return list<string> */
     public static function allTypes(): array
     {
-        $types = array_values(array_unique([...self::v1Types(), ...self::KERNEL_TYPES]));
+        $types = array_values(array_unique([
+            ...self::v1Types(),
+            ...self::KERNEL_TYPES,
+            ...self::INFRASTRUCTURE_TYPES,
+        ]));
         sort($types);
 
         return $types;

@@ -1,4 +1,325 @@
 {
+    "YTassy\\Tycms\\Application": {
+        "kind": "class",
+        "abstract": false,
+        "final": false,
+        "readonly": false,
+        "parent": null,
+        "interfaces": [],
+        "traits": [],
+        "enumBackingType": null,
+        "methods": {
+            "__construct": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": null,
+                "parameters": [
+                    {
+                        "name": "conf",
+                        "type": "\\Configuration",
+                        "byReference": false,
+                        "variadic": false
+                    }
+                ]
+            },
+            "bindExtensionService": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "void",
+                "parameters": [
+                    {
+                        "name": "contract",
+                        "type": "string",
+                        "byReference": false,
+                        "variadic": false
+                    },
+                    {
+                        "name": "implementation",
+                        "type": "string",
+                        "byReference": false,
+                        "variadic": false
+                    }
+                ]
+            },
+            "callExtensionEvent": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "array",
+                "parameters": [
+                    {
+                        "name": "eventName",
+                        "type": "string",
+                        "byReference": false,
+                        "variadic": false
+                    },
+                    {
+                        "name": "params",
+                        "type": "array",
+                        "byReference": false,
+                        "variadic": false,
+                        "default": "a:0:{}"
+                    }
+                ]
+            },
+            "executeAndGetResponse": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "\\YTassy\\Tycms\\Response\\Response",
+                "parameters": []
+            },
+            "getConf": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "\\Configuration",
+                "parameters": []
+            },
+            "getDatabase": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "\\YTassy\\Tycms\\DB\\Database",
+                "parameters": []
+            },
+            "getExtensionService": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "object",
+                "parameters": [
+                    {
+                        "name": "contract",
+                        "type": "string",
+                        "byReference": false,
+                        "variadic": false
+                    }
+                ]
+            },
+            "getExtensions": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "array",
+                "parameters": []
+            },
+            "getLogContext": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "array",
+                "parameters": []
+            },
+            "getLogger": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "\\YTassy\\Tycms\\Logging\\Logger",
+                "parameters": []
+            },
+            "getMediasRoot": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "string",
+                "parameters": []
+            },
+            "getObjectValidator": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "\\YTassy\\Tycms\\Lib\\ObjectValidator\\ObjectValidator",
+                "parameters": []
+            },
+            "getOrAddSharedExtensionsClass": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "\\YTassy\\Tycms\\BaseApplicationItem",
+                "parameters": [
+                    {
+                        "name": "classeName",
+                        "type": "string",
+                        "byReference": false,
+                        "variadic": false
+                    }
+                ]
+            },
+            "getPendingMessageQueue": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "\\YTassy\\Tycms\\User\\PendingMessageQueue",
+                "parameters": []
+            },
+            "getRequest": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "?\\YTassy\\Tycms\\Request\\Request",
+                "parameters": []
+            },
+            "getRoute": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "?\\YTassy\\Tycms\\Routing\\Route",
+                "parameters": []
+            },
+            "getRouter": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "\\YTassy\\Tycms\\Routing\\Router",
+                "parameters": []
+            },
+            "getSession": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "\\YTassy\\Tycms\\Session\\Session",
+                "parameters": []
+            },
+            "initialise": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": null,
+                "parameters": [
+                    {
+                        "name": "request",
+                        "type": "?\\YTassy\\Tycms\\Request\\Request",
+                        "byReference": false,
+                        "variadic": false,
+                        "default": "N;"
+                    }
+                ]
+            },
+            "initialiseOrThrow": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "void",
+                "parameters": [
+                    {
+                        "name": "request",
+                        "type": "?\\YTassy\\Tycms\\Request\\Request",
+                        "byReference": false,
+                        "variadic": false,
+                        "default": "N;"
+                    },
+                    {
+                        "name": "initializeSession",
+                        "type": "bool",
+                        "byReference": false,
+                        "variadic": false,
+                        "default": "b:1;"
+                    },
+                    {
+                        "name": "session",
+                        "type": "?\\YTassy\\Tycms\\Session\\Session",
+                        "byReference": false,
+                        "variadic": false,
+                        "default": "N;"
+                    },
+                    {
+                        "name": "registerRoutes",
+                        "type": "bool",
+                        "byReference": false,
+                        "variadic": false,
+                        "default": "b:1;"
+                    }
+                ]
+            },
+            "isCoreExtension": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "bool",
+                "parameters": [
+                    {
+                        "name": "extensionName",
+                        "type": "string",
+                        "byReference": false,
+                        "variadic": false
+                    }
+                ]
+            },
+            "runMigrationsOrThrow": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "void",
+                "parameters": []
+            },
+            "sendResponse": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": null,
+                "parameters": [
+                    {
+                        "name": "response",
+                        "type": "\\YTassy\\Tycms\\Response\\Response",
+                        "byReference": false,
+                        "variadic": false
+                    }
+                ]
+            }
+        },
+        "properties": [],
+        "constants": [],
+        "cases": []
+    },
     "YTassy\\Tycms\\BaseApplicationItem": {
         "kind": "class",
         "abstract": false,
@@ -13171,6 +13492,294 @@
         "constants": [],
         "cases": []
     },
+    "YTassy\\Tycms\\DB\\Database": {
+        "kind": "class",
+        "abstract": false,
+        "final": false,
+        "readonly": false,
+        "parent": null,
+        "interfaces": [],
+        "traits": [],
+        "enumBackingType": null,
+        "methods": {
+            "__construct": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": null,
+                "parameters": [
+                    {
+                        "name": "app",
+                        "type": "\\YTassy\\Tycms\\Application",
+                        "byReference": false,
+                        "variadic": false
+                    }
+                ]
+            },
+            "describe": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "array",
+                "parameters": [
+                    {
+                        "name": "query",
+                        "type": "string",
+                        "byReference": false,
+                        "variadic": false
+                    },
+                    {
+                        "name": "valuesToQuote",
+                        "type": "?array",
+                        "byReference": false,
+                        "variadic": false,
+                        "default": "N;"
+                    }
+                ]
+            },
+            "execute": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "int",
+                "parameters": [
+                    {
+                        "name": "query",
+                        "type": "string",
+                        "byReference": false,
+                        "variadic": false
+                    },
+                    {
+                        "name": "valuesToQuote",
+                        "type": "?array",
+                        "byReference": false,
+                        "variadic": false,
+                        "default": "N;"
+                    }
+                ]
+            },
+            "executeMultiple": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "array|int",
+                "parameters": [
+                    {
+                        "name": "queries",
+                        "type": "string",
+                        "byReference": false,
+                        "variadic": false
+                    },
+                    {
+                        "name": "valuesToQuote",
+                        "type": "?array",
+                        "byReference": false,
+                        "variadic": false,
+                        "default": "N;"
+                    },
+                    {
+                        "name": "returnAllResults",
+                        "type": "bool",
+                        "byReference": false,
+                        "variadic": false,
+                        "default": "b:0;"
+                    }
+                ]
+            },
+            "formatSql": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": null,
+                "parameters": [
+                    {
+                        "name": "sql",
+                        "type": "string",
+                        "byReference": false,
+                        "variadic": false
+                    },
+                    {
+                        "name": "valuesToQuote",
+                        "type": "array",
+                        "byReference": false,
+                        "variadic": false,
+                        "default": "a:0:{}"
+                    }
+                ]
+            },
+            "getLastInsertId": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "int",
+                "parameters": []
+            },
+            "quote": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "string",
+                "parameters": [
+                    {
+                        "name": "value",
+                        "type": "bool|float|int|string",
+                        "byReference": false,
+                        "variadic": false
+                    }
+                ]
+            },
+            "select": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "array",
+                "parameters": [
+                    {
+                        "name": "query",
+                        "type": "string",
+                        "byReference": false,
+                        "variadic": false
+                    },
+                    {
+                        "name": "valuesToQuote",
+                        "type": "?array",
+                        "byReference": false,
+                        "variadic": false,
+                        "default": "N;"
+                    }
+                ]
+            },
+            "selectOneOrNull": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "?object",
+                "parameters": [
+                    {
+                        "name": "query",
+                        "type": "string",
+                        "byReference": false,
+                        "variadic": false
+                    },
+                    {
+                        "name": "valuesToQuote",
+                        "type": "?array",
+                        "byReference": false,
+                        "variadic": false,
+                        "default": "N;"
+                    }
+                ]
+            },
+            "selectOrm": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "array",
+                "parameters": [
+                    {
+                        "name": "className",
+                        "type": "string",
+                        "byReference": false,
+                        "variadic": false
+                    },
+                    {
+                        "name": "query",
+                        "type": "string",
+                        "byReference": false,
+                        "variadic": false
+                    },
+                    {
+                        "name": "valuesToQuote",
+                        "type": "?array",
+                        "byReference": false,
+                        "variadic": false,
+                        "default": "N;"
+                    }
+                ]
+            },
+            "selectOrmOneOrFail": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "\\YTassy\\Tycms\\DB\\ORM\\BaseOrmObject",
+                "parameters": [
+                    {
+                        "name": "className",
+                        "type": "string",
+                        "byReference": false,
+                        "variadic": false
+                    },
+                    {
+                        "name": "query",
+                        "type": "string",
+                        "byReference": false,
+                        "variadic": false
+                    },
+                    {
+                        "name": "valuesToQuote",
+                        "type": "?array",
+                        "byReference": false,
+                        "variadic": false,
+                        "default": "N;"
+                    }
+                ]
+            },
+            "selectOrmOneOrNull": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "?\\YTassy\\Tycms\\DB\\ORM\\BaseOrmObject",
+                "parameters": [
+                    {
+                        "name": "className",
+                        "type": "string",
+                        "byReference": false,
+                        "variadic": false
+                    },
+                    {
+                        "name": "query",
+                        "type": "string",
+                        "byReference": false,
+                        "variadic": false
+                    },
+                    {
+                        "name": "valuesToQuote",
+                        "type": "?array",
+                        "byReference": false,
+                        "variadic": false,
+                        "default": "N;"
+                    }
+                ]
+            }
+        },
+        "properties": [],
+        "constants": [],
+        "cases": []
+    },
     "YTassy\\Tycms\\DB\\ORM\\Annotation\\Hidden": {
         "kind": "class",
         "abstract": false,
@@ -13959,6 +14568,172 @@
         "constants": [],
         "cases": []
     },
+    "YTassy\\Tycms\\Lib\\Forms\\FormFactory": {
+        "kind": "class",
+        "abstract": false,
+        "final": true,
+        "readonly": false,
+        "parent": "YTassy\\Tycms\\BaseApplicationItem",
+        "interfaces": [
+            "JsonSerializable"
+        ],
+        "traits": [],
+        "enumBackingType": null,
+        "methods": {
+            "__construct": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": null,
+                "parameters": [
+                    {
+                        "name": "app",
+                        "type": "\\YTassy\\Tycms\\Application|\\YTassy\\Tycms\\BaseApplicationItem",
+                        "byReference": false,
+                        "variadic": false
+                    }
+                ]
+            },
+            "getImplicitDefaultForField": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "mixed",
+                "parameters": [
+                    {
+                        "name": "field",
+                        "type": "array",
+                        "byReference": false,
+                        "variadic": false
+                    }
+                ]
+            },
+            "getType": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "\\YTassy\\Tycms\\Lib\\Forms\\FormFieldType",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "type": "string",
+                        "byReference": false,
+                        "variadic": false
+                    }
+                ]
+            },
+            "getTypeIds": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "array",
+                "parameters": []
+            },
+            "getValueSchemaForField": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "?array",
+                "parameters": [
+                    {
+                        "name": "field",
+                        "type": "array",
+                        "byReference": false,
+                        "variadic": false
+                    }
+                ]
+            },
+            "hasType": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "bool",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "type": "string",
+                        "byReference": false,
+                        "variadic": false
+                    }
+                ]
+            },
+            "prepareFieldForRia": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "array",
+                "parameters": [
+                    {
+                        "name": "field",
+                        "type": "array",
+                        "byReference": false,
+                        "variadic": false
+                    },
+                    {
+                        "name": "context",
+                        "type": "\\YTassy\\Tycms\\Lib\\Forms\\FormOptionContext",
+                        "byReference": false,
+                        "variadic": false
+                    }
+                ]
+            },
+            "registerType": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "void",
+                "parameters": [
+                    {
+                        "name": "type",
+                        "type": "\\YTassy\\Tycms\\Lib\\Forms\\FormFieldType",
+                        "byReference": false,
+                        "variadic": false
+                    }
+                ]
+            },
+            "resolveComputedValue": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "mixed",
+                "parameters": [
+                    {
+                        "name": "field",
+                        "type": "array",
+                        "byReference": false,
+                        "variadic": false
+                    },
+                    {
+                        "name": "context",
+                        "type": "\\YTassy\\Tycms\\Lib\\Forms\\FormComputedContext",
+                        "byReference": false,
+                        "variadic": false
+                    }
+                ]
+            }
+        },
+        "properties": [],
+        "constants": [],
+        "cases": []
+    },
     "YTassy\\Tycms\\Lib\\Forms\\FormJson": {
         "kind": "class",
         "abstract": false,
@@ -13993,6 +14768,824 @@
             }
         },
         "properties": [],
+        "constants": [],
+        "cases": []
+    },
+    "YTassy\\Tycms\\Lib\\ObjectValidator\\ObjectValidator": {
+        "kind": "class",
+        "abstract": false,
+        "final": true,
+        "readonly": false,
+        "parent": "YTassy\\Tycms\\BaseApplicationItem",
+        "interfaces": [
+            "JsonSerializable"
+        ],
+        "traits": [],
+        "enumBackingType": null,
+        "methods": {
+            "__construct": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": null,
+                "parameters": [
+                    {
+                        "name": "app",
+                        "type": "\\YTassy\\Tycms\\Application|\\YTassy\\Tycms\\BaseApplicationItem",
+                        "byReference": false,
+                        "variadic": false
+                    },
+                    {
+                        "name": "maxDepth",
+                        "type": "int",
+                        "byReference": false,
+                        "variadic": false,
+                        "default": "i:64;"
+                    },
+                    {
+                        "name": "maxErrors",
+                        "type": "int",
+                        "byReference": false,
+                        "variadic": false,
+                        "default": "i:100;"
+                    }
+                ]
+            },
+            "getFormatNames": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "array",
+                "parameters": []
+            },
+            "getNormalizerNames": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "array",
+                "parameters": []
+            },
+            "hasFormat": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "bool",
+                "parameters": [
+                    {
+                        "name": "name",
+                        "type": "string",
+                        "byReference": false,
+                        "variadic": false
+                    }
+                ]
+            },
+            "hasNormalizer": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "bool",
+                "parameters": [
+                    {
+                        "name": "name",
+                        "type": "string",
+                        "byReference": false,
+                        "variadic": false
+                    }
+                ]
+            },
+            "normalizeAndValidate": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "\\YTassy\\Tycms\\Lib\\ObjectValidator\\ObjectValidationResult",
+                "parameters": [
+                    {
+                        "name": "object",
+                        "type": "mixed",
+                        "byReference": false,
+                        "variadic": false
+                    },
+                    {
+                        "name": "schema",
+                        "type": "array|object",
+                        "byReference": false,
+                        "variadic": false
+                    },
+                    {
+                        "name": "schemas",
+                        "type": "array",
+                        "byReference": false,
+                        "variadic": false,
+                        "default": "a:0:{}"
+                    }
+                ]
+            },
+            "registerFormat": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "void",
+                "parameters": [
+                    {
+                        "name": "name",
+                        "type": "string",
+                        "byReference": false,
+                        "variadic": false
+                    },
+                    {
+                        "name": "format",
+                        "type": "\\YTassy\\Tycms\\Lib\\ObjectValidator\\ObjectValidatorFormat",
+                        "byReference": false,
+                        "variadic": false
+                    }
+                ]
+            },
+            "registerNormalizer": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "void",
+                "parameters": [
+                    {
+                        "name": "name",
+                        "type": "string",
+                        "byReference": false,
+                        "variadic": false
+                    },
+                    {
+                        "name": "normalizer",
+                        "type": "\\YTassy\\Tycms\\Lib\\ObjectValidator\\ObjectValidatorNormalizer",
+                        "byReference": false,
+                        "variadic": false
+                    }
+                ]
+            },
+            "validate": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "\\YTassy\\Tycms\\Lib\\ObjectValidator\\ObjectValidationResult",
+                "parameters": [
+                    {
+                        "name": "object",
+                        "type": "mixed",
+                        "byReference": false,
+                        "variadic": false
+                    },
+                    {
+                        "name": "schema",
+                        "type": "array|object",
+                        "byReference": false,
+                        "variadic": false
+                    },
+                    {
+                        "name": "schemas",
+                        "type": "array",
+                        "byReference": false,
+                        "variadic": false,
+                        "default": "a:0:{}"
+                    }
+                ]
+            }
+        },
+        "properties": [],
+        "constants": [],
+        "cases": []
+    },
+    "YTassy\\Tycms\\Logging\\Logger": {
+        "kind": "class",
+        "abstract": false,
+        "final": true,
+        "readonly": false,
+        "parent": null,
+        "interfaces": [],
+        "traits": [],
+        "enumBackingType": null,
+        "methods": {
+            "__construct": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": null,
+                "parameters": [
+                    {
+                        "name": "configuration",
+                        "type": "object",
+                        "byReference": false,
+                        "variadic": false
+                    },
+                    {
+                        "name": "codeRoot",
+                        "type": "string",
+                        "byReference": false,
+                        "variadic": false
+                    },
+                    {
+                        "name": "clock",
+                        "type": "?\\Closure",
+                        "byReference": false,
+                        "variadic": false,
+                        "default": "N;"
+                    }
+                ]
+            },
+            "capture": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "void",
+                "parameters": [
+                    {
+                        "name": "error",
+                        "type": "\\Throwable",
+                        "byReference": false,
+                        "variadic": false
+                    }
+                ]
+            },
+            "log": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "void",
+                "parameters": [
+                    {
+                        "name": "level",
+                        "type": "string",
+                        "byReference": false,
+                        "variadic": false
+                    },
+                    {
+                        "name": "channel",
+                        "type": "string",
+                        "byReference": false,
+                        "variadic": false
+                    },
+                    {
+                        "name": "code",
+                        "type": "string",
+                        "byReference": false,
+                        "variadic": false
+                    },
+                    {
+                        "name": "message",
+                        "type": "string",
+                        "byReference": false,
+                        "variadic": false
+                    },
+                    {
+                        "name": "context",
+                        "type": "array",
+                        "byReference": false,
+                        "variadic": false,
+                        "default": "a:0:{}"
+                    },
+                    {
+                        "name": "exceptions",
+                        "type": "array",
+                        "byReference": false,
+                        "variadic": false,
+                        "default": "a:0:{}"
+                    },
+                    {
+                        "name": "truncated",
+                        "type": "bool",
+                        "byReference": false,
+                        "variadic": false,
+                        "default": "b:0;"
+                    }
+                ]
+            },
+            "reader": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "\\YTassy\\Tycms\\Logging\\LogReader",
+                "parameters": []
+            },
+            "registerShutdown": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "void",
+                "parameters": []
+            },
+            "setContext": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "void",
+                "parameters": [
+                    {
+                        "name": "context",
+                        "type": "array",
+                        "byReference": false,
+                        "variadic": false
+                    }
+                ]
+            },
+            "status": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "array",
+                "parameters": []
+            }
+        },
+        "properties": [],
+        "constants": [],
+        "cases": []
+    },
+    "YTassy\\Tycms\\Request\\Request": {
+        "kind": "class",
+        "abstract": false,
+        "final": false,
+        "readonly": false,
+        "parent": null,
+        "interfaces": [],
+        "traits": [],
+        "enumBackingType": null,
+        "methods": {
+            "__construct": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": null,
+                "parameters": [
+                    {
+                        "name": "method",
+                        "type": "\\YTassy\\Tycms\\Request\\RequestMethod",
+                        "byReference": false,
+                        "variadic": false,
+                        "default": "E:38:\"YTassy\\Tycms\\Request\\RequestMethod:GET\";"
+                    },
+                    {
+                        "name": "uri",
+                        "type": "string",
+                        "byReference": false,
+                        "variadic": false,
+                        "default": "s:1:\"/\";"
+                    },
+                    {
+                        "name": "query",
+                        "type": "array",
+                        "byReference": false,
+                        "variadic": false,
+                        "default": "a:0:{}"
+                    },
+                    {
+                        "name": "headers",
+                        "type": "array",
+                        "byReference": false,
+                        "variadic": false,
+                        "default": "a:0:{}"
+                    },
+                    {
+                        "name": "cookies",
+                        "type": "array",
+                        "byReference": false,
+                        "variadic": false,
+                        "default": "a:0:{}"
+                    },
+                    {
+                        "name": "files",
+                        "type": "array",
+                        "byReference": false,
+                        "variadic": false,
+                        "default": "a:0:{}"
+                    },
+                    {
+                        "name": "body",
+                        "type": "array",
+                        "byReference": false,
+                        "variadic": false,
+                        "default": "a:0:{}"
+                    },
+                    {
+                        "name": "server",
+                        "type": "array",
+                        "byReference": false,
+                        "variadic": false,
+                        "default": "a:0:{}"
+                    },
+                    {
+                        "name": "host",
+                        "type": "string",
+                        "byReference": false,
+                        "variadic": false,
+                        "default": "s:0:\"\";"
+                    },
+                    {
+                        "name": "is_https",
+                        "type": "bool",
+                        "byReference": false,
+                        "variadic": false,
+                        "default": "b:0;"
+                    },
+                    {
+                        "name": "url",
+                        "type": "?string",
+                        "byReference": false,
+                        "variadic": false,
+                        "default": "N;"
+                    },
+                    {
+                        "name": "port",
+                        "type": "int",
+                        "byReference": false,
+                        "variadic": false,
+                        "default": "i:80;"
+                    },
+                    {
+                        "name": "behind_proxy",
+                        "type": "bool",
+                        "byReference": false,
+                        "variadic": false,
+                        "default": "b:0;"
+                    },
+                    {
+                        "name": "accept",
+                        "type": "?string",
+                        "byReference": false,
+                        "variadic": false,
+                        "default": "N;"
+                    },
+                    {
+                        "name": "raw_body",
+                        "type": "string",
+                        "byReference": false,
+                        "variadic": false,
+                        "default": "s:0:\"\";"
+                    }
+                ]
+            },
+            "cookie": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "mixed",
+                "parameters": [
+                    {
+                        "name": "name",
+                        "type": "string",
+                        "byReference": false,
+                        "variadic": false
+                    },
+                    {
+                        "name": "default",
+                        "type": "mixed",
+                        "byReference": false,
+                        "variadic": false,
+                        "default": "N;"
+                    }
+                ]
+            },
+            "file": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "mixed",
+                "parameters": [
+                    {
+                        "name": "name",
+                        "type": "string",
+                        "byReference": false,
+                        "variadic": false
+                    },
+                    {
+                        "name": "default",
+                        "type": "mixed",
+                        "byReference": false,
+                        "variadic": false,
+                        "default": "N;"
+                    }
+                ]
+            },
+            "hasInput": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "bool",
+                "parameters": [
+                    {
+                        "name": "name",
+                        "type": "string",
+                        "byReference": false,
+                        "variadic": false
+                    }
+                ]
+            },
+            "header": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "mixed",
+                "parameters": [
+                    {
+                        "name": "name",
+                        "type": "string",
+                        "byReference": false,
+                        "variadic": false
+                    },
+                    {
+                        "name": "default",
+                        "type": "mixed",
+                        "byReference": false,
+                        "variadic": false,
+                        "default": "N;"
+                    }
+                ]
+            },
+            "input": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "mixed",
+                "parameters": [
+                    {
+                        "name": "name",
+                        "type": "string",
+                        "byReference": false,
+                        "variadic": false
+                    },
+                    {
+                        "name": "default",
+                        "type": "mixed",
+                        "byReference": false,
+                        "variadic": false,
+                        "default": "N;"
+                    }
+                ]
+            },
+            "isCssExpected": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "bool",
+                "parameters": []
+            },
+            "isHtmlExpected": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "bool",
+                "parameters": []
+            },
+            "isJavascriptExpected": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "bool",
+                "parameters": []
+            },
+            "isJsonExpected": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "bool",
+                "parameters": []
+            },
+            "isMethod": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "bool",
+                "parameters": [
+                    {
+                        "name": "method",
+                        "type": "\\YTassy\\Tycms\\Request\\RequestMethod",
+                        "byReference": false,
+                        "variadic": false
+                    }
+                ]
+            },
+            "param": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "mixed",
+                "parameters": [
+                    {
+                        "name": "name",
+                        "type": "string",
+                        "byReference": false,
+                        "variadic": false
+                    },
+                    {
+                        "name": "default",
+                        "type": "mixed",
+                        "byReference": false,
+                        "variadic": false,
+                        "default": "N;"
+                    }
+                ]
+            },
+            "query": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "mixed",
+                "parameters": [
+                    {
+                        "name": "name",
+                        "type": "string",
+                        "byReference": false,
+                        "variadic": false
+                    },
+                    {
+                        "name": "default",
+                        "type": "mixed",
+                        "byReference": false,
+                        "variadic": false,
+                        "default": "N;"
+                    }
+                ]
+            },
+            "setParam": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "static",
+                "parameters": [
+                    {
+                        "name": "name",
+                        "type": "string",
+                        "byReference": false,
+                        "variadic": false
+                    },
+                    {
+                        "name": "value",
+                        "type": "mixed",
+                        "byReference": false,
+                        "variadic": false
+                    }
+                ]
+            }
+        },
+        "properties": {
+            "accept": {
+                "visibility": "public",
+                "static": false,
+                "readonly": false,
+                "type": "string"
+            },
+            "behind_proxy": {
+                "visibility": "public",
+                "static": false,
+                "readonly": false,
+                "type": "bool"
+            },
+            "body": {
+                "visibility": "public",
+                "static": false,
+                "readonly": false,
+                "type": "array"
+            },
+            "cookies": {
+                "visibility": "public",
+                "static": false,
+                "readonly": false,
+                "type": "array"
+            },
+            "files": {
+                "visibility": "public",
+                "static": false,
+                "readonly": false,
+                "type": "array"
+            },
+            "headers": {
+                "visibility": "public",
+                "static": false,
+                "readonly": false,
+                "type": "array"
+            },
+            "host": {
+                "visibility": "public",
+                "static": false,
+                "readonly": false,
+                "type": "string"
+            },
+            "is_https": {
+                "visibility": "public",
+                "static": false,
+                "readonly": false,
+                "type": "bool"
+            },
+            "method": {
+                "visibility": "public",
+                "static": false,
+                "readonly": false,
+                "type": "\\YTassy\\Tycms\\Request\\RequestMethod"
+            },
+            "params": {
+                "visibility": "public",
+                "static": false,
+                "readonly": false,
+                "type": "array"
+            },
+            "path": {
+                "visibility": "public",
+                "static": false,
+                "readonly": false,
+                "type": "string"
+            },
+            "port": {
+                "visibility": "public",
+                "static": false,
+                "readonly": false,
+                "type": "int"
+            },
+            "query": {
+                "visibility": "public",
+                "static": false,
+                "readonly": false,
+                "type": "array"
+            },
+            "rawBody": {
+                "visibility": "public",
+                "static": false,
+                "readonly": false,
+                "type": "string"
+            },
+            "server": {
+                "visibility": "public",
+                "static": false,
+                "readonly": false,
+                "type": "array"
+            },
+            "uri": {
+                "visibility": "public",
+                "static": false,
+                "readonly": false,
+                "type": "string"
+            },
+            "url": {
+                "visibility": "public",
+                "static": false,
+                "readonly": false,
+                "type": "string"
+            }
+        },
         "constants": [],
         "cases": []
     },
@@ -14360,6 +15953,417 @@
         "traits": [],
         "enumBackingType": null,
         "methods": [],
+        "properties": [],
+        "constants": [],
+        "cases": []
+    },
+    "YTassy\\Tycms\\Routing\\Router": {
+        "kind": "class",
+        "abstract": false,
+        "final": false,
+        "readonly": false,
+        "parent": "YTassy\\Tycms\\BaseApplicationItem",
+        "interfaces": [
+            "JsonSerializable"
+        ],
+        "traits": [],
+        "enumBackingType": null,
+        "methods": {
+            "__construct": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": null,
+                "parameters": [
+                    {
+                        "name": "app",
+                        "type": "\\YTassy\\Tycms\\Application",
+                        "byReference": false,
+                        "variadic": false
+                    }
+                ]
+            },
+            "cleanAndRegisterRoutes": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": null,
+                "parameters": []
+            },
+            "getAllRoutes": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": null,
+                "parameters": []
+            },
+            "registerRoute": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": null,
+                "parameters": [
+                    {
+                        "name": "name",
+                        "type": "string",
+                        "byReference": false,
+                        "variadic": false
+                    },
+                    {
+                        "name": "method",
+                        "type": "\\YTassy\\Tycms\\Request\\RequestMethod",
+                        "byReference": false,
+                        "variadic": false
+                    },
+                    {
+                        "name": "path",
+                        "type": "string",
+                        "byReference": false,
+                        "variadic": false
+                    },
+                    {
+                        "name": "controller",
+                        "type": "\\YTassy\\Tycms\\Routing\\Controller\\BaseController",
+                        "byReference": false,
+                        "variadic": false
+                    },
+                    {
+                        "name": "controllerMethod",
+                        "type": "string",
+                        "byReference": false,
+                        "variadic": false
+                    },
+                    {
+                        "name": "where",
+                        "type": "?array",
+                        "byReference": false,
+                        "variadic": false
+                    },
+                    {
+                        "name": "isApi",
+                        "type": "bool",
+                        "byReference": false,
+                        "variadic": false
+                    },
+                    {
+                        "name": "routeData",
+                        "type": "?array",
+                        "byReference": false,
+                        "variadic": false,
+                        "default": "N;"
+                    },
+                    {
+                        "name": "withoutCsrf",
+                        "type": "bool",
+                        "byReference": false,
+                        "variadic": false,
+                        "default": "b:0;"
+                    }
+                ]
+            },
+            "resolve": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "?\\YTassy\\Tycms\\Routing\\Route",
+                "parameters": [
+                    {
+                        "name": "request",
+                        "type": "?\\YTassy\\Tycms\\Request\\Request",
+                        "byReference": false,
+                        "variadic": false,
+                        "default": "N;"
+                    }
+                ]
+            },
+            "url": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": null,
+                "parameters": [
+                    {
+                        "name": "routeName",
+                        "type": "string",
+                        "byReference": false,
+                        "variadic": false
+                    },
+                    {
+                        "name": "params",
+                        "type": "array",
+                        "byReference": false,
+                        "variadic": false,
+                        "default": "a:0:{}"
+                    },
+                    {
+                        "name": "query",
+                        "type": "array",
+                        "byReference": false,
+                        "variadic": false,
+                        "default": "a:0:{}"
+                    }
+                ]
+            }
+        },
+        "properties": [],
+        "constants": [],
+        "cases": []
+    },
+    "YTassy\\Tycms\\Session\\Session": {
+        "kind": "class",
+        "abstract": true,
+        "final": false,
+        "readonly": false,
+        "parent": "YTassy\\Tycms\\BaseApplicationItem",
+        "interfaces": [
+            "JsonSerializable"
+        ],
+        "traits": [],
+        "enumBackingType": null,
+        "methods": {
+            "__construct": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": null,
+                "parameters": [
+                    {
+                        "name": "app",
+                        "type": "\\YTassy\\Tycms\\Application",
+                        "byReference": false,
+                        "variadic": false
+                    }
+                ]
+            },
+            "destroy": {
+                "visibility": "public",
+                "static": false,
+                "abstract": true,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "void",
+                "parameters": []
+            },
+            "get": {
+                "visibility": "public",
+                "static": false,
+                "abstract": true,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "array|bool|float|int|null|object|string",
+                "parameters": [
+                    {
+                        "name": "key",
+                        "type": "string",
+                        "byReference": false,
+                        "variadic": false
+                    },
+                    {
+                        "name": "defaultValue",
+                        "type": "array|bool|float|int|null|object|string",
+                        "byReference": false,
+                        "variadic": false,
+                        "default": "N;"
+                    }
+                ]
+            },
+            "getCsrfToken": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "string",
+                "parameters": []
+            },
+            "getSpaceId": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "?int",
+                "parameters": []
+            },
+            "getUserId": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "?int",
+                "parameters": []
+            },
+            "initialize": {
+                "visibility": "public",
+                "static": false,
+                "abstract": true,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "void",
+                "parameters": []
+            },
+            "remove": {
+                "visibility": "public",
+                "static": false,
+                "abstract": true,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "void",
+                "parameters": [
+                    {
+                        "name": "key",
+                        "type": "string",
+                        "byReference": false,
+                        "variadic": false
+                    }
+                ]
+            },
+            "rotateId": {
+                "visibility": "public",
+                "static": false,
+                "abstract": true,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "void",
+                "parameters": []
+            },
+            "set": {
+                "visibility": "public",
+                "static": false,
+                "abstract": true,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "void",
+                "parameters": [
+                    {
+                        "name": "key",
+                        "type": "string",
+                        "byReference": false,
+                        "variadic": false
+                    },
+                    {
+                        "name": "value",
+                        "type": "array|bool|float|int|null|object|string",
+                        "byReference": false,
+                        "variadic": false
+                    }
+                ]
+            },
+            "setSpaceId": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "void",
+                "parameters": [
+                    {
+                        "name": "spaceId",
+                        "type": "?int",
+                        "byReference": false,
+                        "variadic": false,
+                        "default": "N;"
+                    }
+                ]
+            },
+            "setUser": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "void",
+                "parameters": [
+                    {
+                        "name": "userId",
+                        "type": "?int",
+                        "byReference": false,
+                        "variadic": false,
+                        "default": "N;"
+                    }
+                ]
+            },
+            "verifyCsrfToken": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "bool",
+                "parameters": [
+                    {
+                        "name": "token",
+                        "type": "mixed",
+                        "byReference": false,
+                        "variadic": false
+                    }
+                ]
+            }
+        },
+        "properties": [],
+        "constants": [],
+        "cases": []
+    },
+    "YTassy\\Tycms\\Session\\SessionManager": {
+        "kind": "class",
+        "abstract": false,
+        "final": false,
+        "readonly": false,
+        "parent": "YTassy\\Tycms\\BaseApplicationItem",
+        "interfaces": [
+            "JsonSerializable"
+        ],
+        "traits": [],
+        "enumBackingType": null,
+        "methods": {
+            "deleteUserSessions": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "bool",
+                "parameters": [
+                    {
+                        "name": "userId",
+                        "type": "int",
+                        "byReference": false,
+                        "variadic": false
+                    }
+                ]
+            },
+            "isUserActive": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "bool",
+                "parameters": [
+                    {
+                        "name": "userId",
+                        "type": "int",
+                        "byReference": false,
+                        "variadic": false
+                    }
+                ]
+            }
+        },
         "properties": [],
         "constants": [],
         "cases": []
@@ -15480,6 +17484,153 @@
                 "type": "\\YTassy\\Tycms\\Lib\\ObjectValidator\\ObjectValidator"
             }
         },
+        "constants": [],
+        "cases": []
+    },
+    "YTassy\\Tycms\\User\\PendingMessageQueue": {
+        "kind": "class",
+        "abstract": false,
+        "final": false,
+        "readonly": false,
+        "parent": "YTassy\\Tycms\\BaseApplicationItem",
+        "interfaces": [
+            "JsonSerializable"
+        ],
+        "traits": [],
+        "enumBackingType": null,
+        "methods": {
+            "add": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "self",
+                "parameters": [
+                    {
+                        "name": "message",
+                        "type": "string",
+                        "byReference": false,
+                        "variadic": false
+                    },
+                    {
+                        "name": "type",
+                        "type": "\\YTassy\\Tycms\\Response\\RespLevel",
+                        "byReference": false,
+                        "variadic": false,
+                        "default": "E:36:\"YTassy\\Tycms\\Response\\RespLevel:INFO\";"
+                    }
+                ]
+            },
+            "count": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "int",
+                "parameters": []
+            },
+            "danger": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "self",
+                "parameters": [
+                    {
+                        "name": "message",
+                        "type": "string",
+                        "byReference": false,
+                        "variadic": false
+                    }
+                ]
+            },
+            "error": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "self",
+                "parameters": [
+                    {
+                        "name": "message",
+                        "type": "string",
+                        "byReference": false,
+                        "variadic": false
+                    }
+                ]
+            },
+            "flush": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "array",
+                "parameters": []
+            },
+            "hasMessages": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "bool",
+                "parameters": []
+            },
+            "info": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "self",
+                "parameters": [
+                    {
+                        "name": "message",
+                        "type": "string",
+                        "byReference": false,
+                        "variadic": false
+                    }
+                ]
+            },
+            "success": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "self",
+                "parameters": [
+                    {
+                        "name": "message",
+                        "type": "string",
+                        "byReference": false,
+                        "variadic": false
+                    }
+                ]
+            },
+            "warning": {
+                "visibility": "public",
+                "static": false,
+                "abstract": false,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "self",
+                "parameters": [
+                    {
+                        "name": "message",
+                        "type": "string",
+                        "byReference": false,
+                        "variadic": false
+                    }
+                ]
+            }
+        },
+        "properties": [],
         "constants": [],
         "cases": []
     },
