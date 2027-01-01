@@ -85,7 +85,7 @@ class MediaHelper extends BaseHelper
     }
 
     /** @return array{path:string,parentPath:?string,entries:list<array<string,mixed>>,tree:list<array<string,mixed>>} */
-    public function listDirectory(Space $space, string $relativePath = '', bool $includeTree = true, int $maxEntries = 0): array
+    public function listDirectory(Space $space, string $relativePath = '', bool $includeTree = true, int $maxEntries = 0, bool $treeFromPath = false): array
     {
         $relativePath = $this->normalizeRelativePath($relativePath);
         $directory = $this->resolveExistingPath($space, $relativePath);
@@ -147,7 +147,12 @@ class MediaHelper extends BaseHelper
             'path' => $relativePath,
             'parentPath' => $relativePath === '' ? null : $this->getParentRelativePath($relativePath),
             'entries' => $entries,
-            'tree' => $includeTree ? $this->listFolderTree($this->getSpaceRootPath($space), '') : [],
+            'tree' => $includeTree
+                ? $this->listFolderTree(
+                    $treeFromPath ? $directory : $this->getSpaceRootPath($space),
+                    $treeFromPath ? $relativePath : '',
+                )
+                : [],
         ];
     }
 

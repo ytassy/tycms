@@ -55,6 +55,18 @@ final class MediaHelperTest extends TestCase
         $this->helper->assertSelectableFile($this->space, '/medias/other/video.mp4', 'video');
     }
 
+    public function testListDirectoryTreeCanBeScopedToTheRequestedFolder(): void
+    {
+        mkdir($this->directory . '/alpha');
+        mkdir($this->directory . '/beta');
+
+        $full = $this->helper->listDirectory($this->space, 'alpha');
+        self::assertSame(['alpha', 'beta'], array_column($full['tree'], 'path'));
+
+        $scoped = $this->helper->listDirectory($this->space, 'alpha', true, 0, true);
+        self::assertSame([], $scoped['tree']);
+    }
+
     public function testAVideoExtensionCannotDisguiseATextFile(): void
     {
         file_put_contents($this->directory . '/fake.mp4', 'Ceci est un texte, pas une vidéo.');

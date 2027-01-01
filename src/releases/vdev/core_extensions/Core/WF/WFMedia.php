@@ -42,10 +42,12 @@ class WFMedia extends BaseWF
     }
 
     /** @return array{path:string,parentPath:?string,entries:list<array<string,mixed>>,tree:list<array<string,mixed>>} */
-    public function listDirectory(int $spaceId, string $path = ''): array
+    public function listDirectory(int $spaceId, string $path = '', bool $treeFromPath = false): array
     {
         $space = $this->getSpaceForRead($spaceId);
-        return $this->runMediaAction(fn (): array => $this->coreMediaHelper->listDirectory($space, $path));
+        return $this->runMediaAction(
+            fn (): array => $this->coreMediaHelper->listDirectory($space, $path, true, 0, $treeFromPath),
+        );
     }
 
     public function pageFileList(int $spaceId, object $options, string $locale = 'fr'): array

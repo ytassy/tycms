@@ -19,7 +19,7 @@ final class CoreAutomationActionsTest extends FrameworkTestCase
     {
         $definitions = CoreAutomationActions::definitions();
 
-        self::assertCount(72, $definitions);
+        self::assertCount(75, $definitions);
         self::assertSame(
             ['core::sendMail', 'core::sendMailTemplate', 'core::notify', 'core::sendTelegram', 'core::sendSlack',
                 'core::sendDiscord', 'core::listPageComponents', 'core::listPageHistory',
@@ -36,6 +36,7 @@ final class CoreAutomationActionsTest extends FrameworkTestCase
                 'core::listMenus', 'core::createMenu', 'core::updateMenu',
                 'core::createPageMenuItem', 'core::createTextMenuItem',
                 'core::createSeparatorMenuItem', 'core::deleteMenuItem',
+                'core::updateMenuItem', 'core::setMenuItemStatus', 'core::moveMenuItem',
                 'core::listUsers', 'core::addRole',
                 'core::removeRole', 'core::addToGroup', 'core::removeFromGroup',
                 'core::sessionRead', 'core::sessionWrite', 'core::sessionRemove',
@@ -176,6 +177,9 @@ final class CoreAutomationActionsTest extends FrameworkTestCase
         self::assertTrue($registry->has('core::updatePage'));
         self::assertTrue($registry->has('core::setPageStatus'));
         self::assertTrue($registry->has('core::deletePage'));
+        self::assertTrue($registry->has('core::updateMenuItem'));
+        self::assertTrue($registry->has('core::setMenuItemStatus'));
+        self::assertTrue($registry->has('core::moveMenuItem'));
         self::assertTrue($registry->has('google_sheets::appendRow'));
         self::assertTrue($registry->has('google_sheets::insertRow'));
         self::assertTrue($registry->has('google_sheets::upsertRow'));
@@ -191,7 +195,7 @@ final class CoreAutomationActionsTest extends FrameworkTestCase
         self::assertTrue($registry->has('core::getUser'));
         self::assertSame('plg_core', $registry->ownerOf('core::getUser'));
 
-        self::assertCount(72, $registry->all());
+        self::assertCount(75, $registry->all());
     }
 
     #[Test]

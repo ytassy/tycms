@@ -13,7 +13,7 @@ use YTassy\Tycms\CoreExts\Core\WF\WFMedia;
  *
  * Le chemin est relatif à la racine du Space ; une chaîne vide désigne cette
  * racine. La réponse contient le dossier demandé, son parent, ses entrées et
- * l'arborescence des sous-dossiers.
+ * l'arborescence des sous-dossiers du dossier demandé.
  */
 final class ListMediaAction extends CoreAutomationAction
 {
@@ -26,7 +26,7 @@ final class ListMediaAction extends CoreAutomationAction
             /** @var WFMedia $workflow */
             $workflow = $this->getSharedExtensionsClass(WFMedia::class);
 
-            return $workflow->listDirectory($spaceId, $path);
+            return $workflow->listDirectory($spaceId, $path, true);
         } catch (\Throwable $exception) {
             throw $this->actionException($exception, $context);
         }

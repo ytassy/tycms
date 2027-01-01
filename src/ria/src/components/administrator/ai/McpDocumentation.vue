@@ -154,7 +154,7 @@
 								<td><code>tycms.list_actions</code></td>
 								<td>
 									Catalogue des actions : paramètres, permissions requises, effet, type de retour et
-									exemple d’appel positionnel. Les champs <code>allowed</code> et
+									schéma de retour (<code>returnSchema</code>), exemple d’appel positionnel. Les champs <code>allowed</code> et
 									<code>missingPermissions</code> indiquent les droits du compte pour le Space courant.
 								</td>
 							</tr>
@@ -170,7 +170,8 @@
 								<td><code>tycms.reference</code></td>
 								<td>
 									Référence complète : guide du langage, fonctions standard, actions et modèle de
-									données.
+									données. Le paramètre facultatif <code>section</code> limite la réponse à une
+									partie.
 								</td>
 							</tr>
 							<tr>
@@ -199,7 +200,8 @@
 					et <code>core::deletePage</code>, avec <code>PAGE_READ</code> et <code>PAGE_CRUD</code>.
 					<code>getPage</code> renvoie la révision, <code>rawHtml</code>, <code>rawScss</code> et
 					<code>dataJson</code> ; <code>updatePage</code> exige la révision et remplace tous les champs.
-					Le document v3 est transporté comme une chaîne JSON pour préserver les objets vides.
+					Le document v3 est accepté comme chaîne JSON ou map TyCMS ; la conversion serveur préserve
+					les objets vides.
 					<code>deletePage</code> n’accepte qu’une page en corbeille (-2).
 				</p>
 				<p class="small text-body-secondary mb-0">

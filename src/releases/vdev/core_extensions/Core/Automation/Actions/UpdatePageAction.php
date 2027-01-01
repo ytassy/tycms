@@ -20,7 +20,7 @@ final class UpdatePageAction extends AbstractPageSaveAction
         $type = ActionArguments::assertInt($params['type'] ?? null, $context->span);
         $rawHtml = ActionArguments::assertString($params['rawHtml'] ?? null, $context->span);
         $rawScss = ActionArguments::assertString($params['rawScss'] ?? null, $context->span);
-        $dataJson = ActionArguments::assertString($params['dataJson'] ?? null, $context->span);
+        $dataJson = $params['dataJson'] ?? null;
 
         $input = (object) [
             'revision' => $revision,

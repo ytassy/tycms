@@ -54,6 +54,8 @@ final class McpReferenceMarkdown
         $lines[] = '';
         $lines[] = 'Les actions à effet `external` sont absentes : le serveur refuse de les dispatcher.';
         $lines[] = 'Quand le compte et le Space sont connus, `allowed` et `missingPermissions` indiquent les droits du compte.';
+        $lines[] = 'Le détail des retours structurés est dans le champ `returnSchema` de '
+            . '`tycms.list_actions` (JSON Schema simplifié : `object` = map, `array` = liste).';
         $lines[] = '';
 
         foreach ($reference['actions'] ?? [] as $action) {

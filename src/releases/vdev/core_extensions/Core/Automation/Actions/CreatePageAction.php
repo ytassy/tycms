@@ -19,7 +19,7 @@ final class CreatePageAction extends AbstractPageSaveAction
         $type = ActionArguments::assertInt($params['type'] ?? 2, $context->span);
         $rawHtml = ActionArguments::assertString($params['rawHtml'] ?? '', $context->span);
         $rawScss = ActionArguments::assertString($params['rawScss'] ?? '', $context->span);
-        $dataJson = ActionArguments::assertString($params['dataJson'] ?? '', $context->span);
+        $dataJson = $params['dataJson'] ?? '';
 
         $input = (object) [
             'space_id' => $spaceId,

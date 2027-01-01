@@ -153,6 +153,9 @@ final class McpLanguageGuide
                 . 'contient une fonction main() et appelle des actions du registre avec des arguments '
                 . 'strictement positionnels. Le langage n’est ni PHP, ni JavaScript, ni SQL : il n’a '
                 . 'pas accès au shell, au système de fichiers ni à eval.',
+            'Chaque action du catalogue porte returnType et, pour les actions exposées, returnSchema : '
+                . 'un schéma JSON simplifié du retour (object = map, array = liste). '
+                . 'tycms.reference accepte aussi une section pour limiter la taille de la réponse.',
             'Le programme s’exécute avec l’identité d’un compte de service : ses droits et le Space '
                 . 'courant s’appliquent, et chaque action revérifie ses permissions. Le catalogue '
                 . 'indique pour chaque action allowed et missingPermissions pour ce compte et ce '
@@ -161,8 +164,8 @@ final class McpLanguageGuide
                 . 'Telegram/Slack/Discord, écritures Google Sheets/Agenda) sont absentes du '
                 . 'catalogue ; les lectures Google Sheets et Google Agenda restent disponibles.',
             'Pour les pages, utilisez les actions de page : core::getPage renvoie la révision et le document '
-                . 'v3 sous forme de chaîne JSON, core::updatePage exige la révision lue. Le document reste une '
-                . 'chaîne pour préserver les objets vides.',
+                . 'v3 en chaîne JSON ; core::createPage et core::updatePage acceptent aussi une map TyCMS, '
+                . 'convertie côté serveur en préservant les objets vides. core::updatePage exige la révision lue.',
             'Une exécution réussit ou échoue en bloc : un échec annule ses écritures. Lisez le résultat '
                 . 'et les diagnostics avant de corriger. Si une action nécessaire est absente ou '
                 . 'refusée, dites-le au lieu de contourner.',

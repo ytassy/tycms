@@ -31,6 +31,9 @@ use YTassy\Tycms\CoreExts\Core\Automation\Actions\CreateTextMenuItemAction;
 use YTassy\Tycms\CoreExts\Core\Automation\Actions\DeleteMenuItemAction;
 use YTassy\Tycms\CoreExts\Core\Automation\Actions\ListMenusAction;
 use YTassy\Tycms\CoreExts\Core\Automation\Actions\UpdateMenuAction;
+use YTassy\Tycms\CoreExts\Core\Automation\Actions\UpdateMenuItemAction;
+use YTassy\Tycms\CoreExts\Core\Automation\Actions\SetMenuItemStatusAction;
+use YTassy\Tycms\CoreExts\Core\Automation\Actions\MoveMenuItemAction;
 use YTassy\Tycms\CoreExts\Core\Automation\Actions\CreateMediaDirectoryAction;
 use YTassy\Tycms\CoreExts\Core\Automation\Actions\CreateMediaFileAction;
 use YTassy\Tycms\CoreExts\Core\Automation\Actions\DeleteMediaAction;
@@ -388,7 +391,7 @@ final class CoreAutomationActions
                 handlerClass: GetPageAction::class,
                 description: 'Renvoie la page courante : métadonnées, révision, rawHtml, rawScss et dataJson. '
                     . 'dataJson est une chaîne JSON du document v3, conservée telle quelle pour préserver les '
-                    . 'objets vides. Conservez la révision pour updatePage.',
+                    . 'objets vides ; updatePage accepte aussi une map TyCMS équivalente. Conservez la révision.',
                 parameters: [
                     new AutomationParameterDefinition('pageId', 'int', true, null, 'Page', 'Page lisible, à partir de 1.'),
                 ],
@@ -403,7 +406,8 @@ final class CoreAutomationActions
                 label: 'Créer une page',
                 handlerClass: CreatePageAction::class,
                 description: 'Crée une page dans un Space. Pour une page de type 2, le document v3 JSON est '
-                    . 'dans dataJson. Pour une page de type 1, utilisez rawHtml ; le HTML brut est réservé à ROOT.',
+                    . 'dans dataJson, en chaîne JSON ou en map TyCMS convertie côté serveur. Pour une page de '
+                    . 'type 1, utilisez rawHtml ; le HTML brut est réservé à ROOT.',
                 parameters: [
                     new AutomationParameterDefinition('spaceId', 'int', true, null, 'Space', 'Space de la page.'),
                     new AutomationParameterDefinition('name', 'string', true, null, 'Nom', 'Nom interne, 100 caractères au plus.'),
@@ -411,7 +415,7 @@ final class CoreAutomationActions
                     new AutomationParameterDefinition('type', 'int', false, 2, 'Type', '1 HTML brut (ROOT), 2 page composée de corps typés.'),
                     new AutomationParameterDefinition('rawHtml', 'string', false, '', 'HTML brut', 'Contenu d’une page de type 1.'),
                     new AutomationParameterDefinition('rawScss', 'string', false, '', 'SCSS', 'Styles propres à la page.'),
-                    new AutomationParameterDefinition('dataJson', 'string', false, '', 'Document JSON', 'Document v3 sérialisé ; requis pour une page de type 2.'),
+                    new AutomationParameterDefinition('dataJson', 'string|array', false, '', 'Document JSON', 'Document v3 en chaîne JSON ou en map ; requis pour une page de type 2.'),
                 ],
                 returnType: 'array',
                 effect: FunctionEffect::WRITE,
@@ -424,8 +428,8 @@ final class CoreAutomationActions
                 label: 'Modifier une page',
                 handlerClass: UpdatePageAction::class,
                 description: 'Remplace tous les champs d’une page. La révision lue avec getPage est obligatoire : '
-                    . 'un changement concurrent est refusé. Le document v3 reste une chaîne JSON dans dataJson ; '
-                    . 'pour une page de type 1, dataJson peut rester vide.',
+                    . 'un changement concurrent est refusé. Le document v3 est dans dataJson, en chaîne JSON ou '
+                    . 'en map TyCMS ; pour une page de type 1, dataJson peut rester vide.',
                 parameters: [
                     new AutomationParameterDefinition('pageId', 'int', true, null, 'Page', 'Page à modifier, à partir de 1.'),
                     new AutomationParameterDefinition('revision', 'string', true, null, 'Révision', 'Révision retournée par getPage.'),
@@ -434,7 +438,7 @@ final class CoreAutomationActions
                     new AutomationParameterDefinition('type', 'int', true, null, 'Type', '1 HTML brut (ROOT), 2 page composée de corps typés.'),
                     new AutomationParameterDefinition('rawHtml', 'string', true, null, 'HTML brut', 'Contenu d’une page de type 1 ; vide pour une page de type 2.'),
                     new AutomationParameterDefinition('rawScss', 'string', true, null, 'SCSS', 'Styles propres à la page.'),
-                    new AutomationParameterDefinition('dataJson', 'string', true, null, 'Document JSON', 'Document v3 sérialisé ; vide pour une page de type 1.'),
+                    new AutomationParameterDefinition('dataJson', 'string|array', true, null, 'Document JSON', 'Document v3 en chaîne JSON ou en map ; vide pour une page de type 1.'),
                 ],
                 returnType: 'array',
                 effect: FunctionEffect::WRITE,
@@ -767,7 +771,8 @@ final class CoreAutomationActions
                 id: 'core::listMedia',
                 label: 'Lister un dossier de médias',
                 handlerClass: ListMediaAction::class,
-                description: 'Renvoie le contenu d’un dossier de médias et l’arborescence des sous-dossiers.',
+                description: 'Renvoie le contenu d’un dossier de médias et l’arborescence de ses '
+                    . 'sous-dossiers ; pour un sous-dossier, l’arbre est limité à ce dossier.',
                 parameters: [
                     new AutomationParameterDefinition('spaceId', 'int', true, null, 'Space', 'Space des médias.'),
                     new AutomationParameterDefinition('path', 'string', false, '', 'Dossier', 'Chemin relatif ; vide pour la racine.'),
@@ -992,6 +997,55 @@ final class CoreAutomationActions
                 returnType: 'array',
                 effect: FunctionEffect::WRITE,
                 requiredPermissions: [CorePermissions::MENU_CRUD],
+                timeoutSeconds: 15,
+            ),
+            new AutomationActionDefinition(
+                id: 'core::updateMenuItem',
+                label: 'Modifier une entrée de menu',
+                handlerClass: UpdateMenuItemAction::class,
+                description: 'Fusionne les champs fournis avec l’entrée courante. Champs acceptés : title, '
+                    . 'alias, parentId, pageId (entrée page), displayInMenu, metaRobots, metaDescription, '
+                    . 'browserTitle, pageTitle, icon, css, accessRoleId. Les champs absents restent inchangés. '
+                    . 'Le type de l’entrée n’est pas modifiable.',
+                parameters: [
+                    new AutomationParameterDefinition('menuItemId', 'int', true, null, 'Entrée', 'Identifiant de l’entrée.'),
+                    new AutomationParameterDefinition('fields', 'array', true, null, 'Champs', 'Map des champs à modifier.'),
+                ],
+                returnType: 'array',
+                effect: FunctionEffect::WRITE,
+                requiredPermissions: [CorePermissions::MENU_CRUD],
+                targetSpace: 'resource',
+                timeoutSeconds: 15,
+            ),
+            new AutomationActionDefinition(
+                id: 'core::setMenuItemStatus',
+                label: 'Changer le statut d’une entrée de menu',
+                handlerClass: SetMenuItemStatusAction::class,
+                description: 'Change le statut : 1 publiée, 0 dépubliée, -1 archivée, -2 corbeille. '
+                    . 'Une entrée en corbeille peut ensuite être supprimée par deleteMenuItem.',
+                parameters: [
+                    new AutomationParameterDefinition('menuItemId', 'int', true, null, 'Entrée', 'Identifiant de l’entrée.'),
+                    new AutomationParameterDefinition('status', 'int', true, null, 'Statut', '1, 0, -1 ou -2.'),
+                ],
+                returnType: 'array',
+                effect: FunctionEffect::WRITE,
+                requiredPermissions: [CorePermissions::MENU_CRUD],
+                targetSpace: 'resource',
+                timeoutSeconds: 15,
+            ),
+            new AutomationActionDefinition(
+                id: 'core::moveMenuItem',
+                label: 'Déplacer une entrée de menu',
+                handlerClass: MoveMenuItemAction::class,
+                description: 'Déplace l’entrée d’un cran vers le haut ou vers le bas parmi ses frères.',
+                parameters: [
+                    new AutomationParameterDefinition('menuItemId', 'int', true, null, 'Entrée', 'Identifiant de l’entrée.'),
+                    new AutomationParameterDefinition('direction', 'string', true, null, 'Sens', '« up » ou « down ».'),
+                ],
+                returnType: 'array',
+                effect: FunctionEffect::WRITE,
+                requiredPermissions: [CorePermissions::MENU_CRUD],
+                targetSpace: 'resource',
                 timeoutSeconds: 15,
             ),
             new AutomationActionDefinition(

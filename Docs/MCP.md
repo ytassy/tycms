@@ -43,9 +43,9 @@ doit se reconnecter pour recevoir une version modifiée.
 | Outil | Rôle |
 | --- | --- |
 | `tycms.run` | Exécute un programme du langage TyCMS (`source`, `input` facultatif) et renvoie `status`, `output`, `message` et `diagnostics`. |
-| `tycms.list_actions` | Catalogue des actions non externes, avec paramètres, permissions, effet, type de retour et exemple d’appel. |
+| `tycms.list_actions` | Catalogue des actions non externes, avec paramètres, permissions, effet, type de retour, schéma de retour (`returnSchema`) et exemple d’appel. |
 | `tycms.list_context` | Variables `$input`, `$principal`, `$space` et `$run`, style d’appel, Space courant et budgets effectifs. |
-| `tycms.reference` | Référence complète du langage, des fonctions, des actions et du modèle du site. |
+| `tycms.reference` | Référence complète du langage, des fonctions, des actions et du modèle du site ; le paramètre facultatif `section` en limite la réponse. |
 | `tycms.ping` | Vérifie la connexion. |
 
 Le programme contient une fonction `main()` et appelle des actions avec des
@@ -82,10 +82,11 @@ purification HTML, historique et contrôle de révision que l’éditeur.
 | `core::setPageStatus(pageId, status)` | écriture | `1` publiée, `0` dépubliée, `-1` archivée, `-2` corbeille. |
 | `core::deletePage(pageId)` | écriture | Suppression définitive d’une page en corbeille (`-2`). |
 
-Le document v3 est transporté comme une **chaîne JSON** dans `dataJson`, pour
-préserver les objets vides (`props`, `zones`, `sizes`) que le langage ne
-distingue pas des tableaux vides. `getPage` renvoie cette chaîne et
-`updatePage` l’accepte telle quelle après modification. `rawHtml` sert aux
+Le document v3 est accepté dans `dataJson` soit comme **chaîne JSON**, soit
+comme map TyCMS. La chaîne préserve exactement les objets vides (`props`,
+`zones`, `sizes`) que le langage ne distingue pas des tableaux vides ; la map
+est convertie côté serveur avant la validation. `getPage` renvoie la chaîne et
+`updatePage` accepte l’une ou l’autre forme après modification. `rawHtml` sert aux
 pages de type 1, réservées à ROOT. `listPageComponents` donne le catalogue des
 types, leurs zones et leurs propriétés ; `listPageHistory` et `readPageVersion`
 restent disponibles pour les versions. Le détail du modèle et des limites est
@@ -134,7 +135,9 @@ jamais une session ordinaire. La référence est construite depuis le catalogue
 réel des actions et reflète les budgets effectifs.
 
 Le même contenu est disponible pour l’agent par `tycms.reference`,
-`tycms.list_actions` et `tycms.list_context`.
+`tycms.list_actions` et `tycms.list_context`. Les actions exposées portent un
+`returnSchema` en JSON Schema simplifié : `object` désigne une map du langage,
+`array` une liste. `returnType` reste le résumé scalaire.
 
 ## Transaction et effets persistants
 

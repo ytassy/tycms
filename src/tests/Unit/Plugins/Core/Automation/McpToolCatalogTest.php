@@ -230,6 +230,16 @@ final class McpToolCatalogTest extends FrameworkTestCase
         self::assertSame('30 s', $budgets['exercice']);
         self::assertSame('4 Mio', $budgets['output']);
     }
+
+    #[Test]
+    public function referenceCanBeLimitedToASection(): void
+    {
+        $catalog = new McpToolCatalog(null);
+        $section = $catalog->reference('context');
+
+        self::assertSame(['context'], array_keys($section));
+        self::assertArrayNotHasKey('actions', $section);
+    }
 }
 
 final class McpCatalogProvider implements IAutomationProvider, IAutomationLanguageProvider

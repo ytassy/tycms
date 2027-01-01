@@ -213,6 +213,29 @@ final class AutomationMcpIntegrationTest extends TestCase
             self::assertArrayHasKey('missingPermissions', $action);
             self::assertSame($action['missingPermissions'] === [], $action['allowed']);
         }
+
+        $byId = array_column($payload['actions'], null, 'id');
+        self::assertSame('object', $byId['core::listPages']['returnSchema']['type'] ?? null);
+        self::assertArrayHasKey('dataJson', $byId['core::getPage']['returnSchema']['properties'] ?? []);
+    }
+
+    #[Test]
+    public function returnsOnlyTheRequestedReferenceSection(): void
+    {
+        $body = $this->decode($this->call([
+            'jsonrpc' => '2.0',
+            'id' => 9,
+            'method' => 'tools/call',
+            'params' => [
+                'name' => 'tycms.reference',
+                'arguments' => ['section' => 'context'],
+            ],
+        ]));
+
+        self::assertFalse($body['result']['isError']);
+        $payload = json_decode($body['result']['content'][0]['text'], true);
+        self::assertArrayHasKey('context', $payload);
+        self::assertArrayNotHasKey('functions', $payload);
     }
 
     #[Test]

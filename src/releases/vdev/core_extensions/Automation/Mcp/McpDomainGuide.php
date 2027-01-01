@@ -57,7 +57,8 @@ final class McpDomainGuide
                 'rawScss' => 'Styles propres à la page, compilés par le CMS.',
                 'mcp' => 'Les pages se listent avec core::listPages, se lisent avec core::getPage, se créent '
                     . 'avec core::createPage et se modifient avec core::updatePage. Le document v3 reste une '
-                    . 'chaîne JSON dans dataJson ; updatePage exige la révision lue par getPage. '
+                    . 'chaîne JSON dans dataJson, ou peut être fourni comme map TyCMS convertie côté serveur ; '
+                    . 'updatePage exige la révision lue par getPage. '
                     . 'core::setPageStatus change le statut et core::deletePage supprime une page en corbeille.',
             ],
             'pageDocument' => [
@@ -90,7 +91,8 @@ final class McpDomainGuide
                 ],
                 'regle' => 'Appelez core::listPageComponents() avant de composer : le catalogue donne les types '
                     . 'disponibles, leurs zones et leurs propriétés. Ne devinez jamais un `type` ni une `props`. '
-                    . 'Dans dataJson, une map vide s’écrit {} et non [].',
+                    . 'Dans une chaîne dataJson, une map vide s’écrit {} et non []. Une map TyCMS passée à '
+                    . 'createPage ou updatePage est convertie côté serveur.',
             ],
             'menu' => [
                 'id' => 'Identifiant.',

@@ -7,6 +7,8 @@ namespace YTassy\Tycms\CoreExts\Core\Automation\Actions;
 use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionArguments;
 use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionContext;
 use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationActionErrorCode;
+use YTassy\Tycms\CoreExts\Core\Helper\Page\PageComponentRegistry;
+use YTassy\Tycms\CoreExts\Core\Helper\Page\PageDocumentInput;
 
 /** Socle commun des actions qui enregistrent une page. */
 abstract class AbstractPageSaveAction extends CoreAutomationAction
@@ -18,10 +20,33 @@ abstract class AbstractPageSaveAction extends CoreAutomationAction
      * document doit donc rester une chaîne JSON jusqu'au serveur, qui
      * reconstruit les objets nécessaires à `PageDocument`.
      */
-    protected function decodeDocument(string $dataJson, int $type, ActionContext $context): ?object
+    protected function decodeDocument(mixed $dataJson, int $type, ActionContext $context): ?object
     {
         if ($type !== 2) {
             return null;
+        }
+
+        if (is_array($dataJson)) {
+            try {
+                /** @var PageComponentRegistry $registry */
+                $registry = $this->getSharedExtensionsClass(PageComponentRegistry::class);
+
+                return PageDocumentInput::fromAgentValue($dataJson, $registry);
+            } catch (\InvalidArgumentException $exception) {
+                throw ActionArguments::error(
+                    AutomationActionErrorCode::INVALID_ARGUMENT,
+                    $exception->getMessage(),
+                    $context->span,
+                );
+            }
+        }
+
+        if (!is_string($dataJson)) {
+            throw ActionArguments::error(
+                AutomationActionErrorCode::INVALID_ARGUMENT,
+                'Document de page attendu : chaîne JSON ou map.',
+                $context->span,
+            );
         }
 
         if (trim($dataJson) === '') {

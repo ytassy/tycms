@@ -23,6 +23,11 @@ final class McpToolCatalog
     /** @var list<string> */
     private const EXCLUDED_EFFECTS = [FunctionEffect::EXTERNAL];
 
+    /** Sections demandables séparément par `tycms.reference`. */
+    public const REFERENCE_SECTIONS = [
+        'architecture', 'language', 'syntax', 'domain', 'functions', 'actions', 'context',
+    ];
+
     private readonly Limits $limits;
 
     /**
@@ -79,6 +84,12 @@ final class McpToolCatalog
             'requiredPermissions' => $definition->requiredPermissions,
             'targetSpace' => $definition->targetSpace,
         ];
+
+        $returnSchema = McpActionReturnSchemas::for($definition->id);
+
+        if ($returnSchema !== null) {
+            $payload['returnSchema'] = $returnSchema;
+        }
 
         // Le catalogue peut annoncer les actions exécutables par le compte
         // courant. Sans compte (document générique), ces champs restent absents.
@@ -191,9 +202,9 @@ final class McpToolCatalog
     }
 
     /** @return array<string, mixed> */
-    public function reference(): array
+    public function reference(?string $section = null): array
     {
-        return [
+        $reference = [
             // L'agent n'a que ce document : il porte l'architecture et la
             // syntaxe réelle, en plus du catalogue des fonctions et actions.
             'architecture' => McpLanguageGuide::architecture($this->limits),
@@ -215,5 +226,15 @@ final class McpToolCatalog
             'actions' => $this->actions(),
             'context' => $this->context(),
         ];
+
+        if ($section === null || $section === '' || $section === 'all') {
+            return $reference;
+        }
+
+        if (!in_array($section, self::REFERENCE_SECTIONS, true)) {
+            throw new \InvalidArgumentException('Section de référence inconnue.');
+        }
+
+        return [$section => $reference[$section]];
     }
 }

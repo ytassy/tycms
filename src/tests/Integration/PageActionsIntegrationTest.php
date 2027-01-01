@@ -113,6 +113,27 @@ final class PageActionsIntegrationTest extends TestCase
             $this->db->selectOneOrNull('SELECT name FROM pages WHERE id = %', [$this->pageId])?->name,
         );
 
+        // Une map issue de json::decode perd les objets vides : le serveur doit
+        // reconstruire la structure v3 avant la validation.
+        $current = (new GetPageAction($this->app))->execute($this->context(), ['pageId' => $this->pageId]);
+        $documentMap = json_decode($current['dataJson'], true, 512, JSON_THROW_ON_ERROR);
+        $updatedFromMap = (new UpdatePageAction($this->app))->execute($this->context(), [
+            'pageId' => $this->pageId,
+            'revision' => $current['revision'],
+            'name' => 'Accueil modifié par map',
+            'description' => $current['page']['description'],
+            'type' => $current['page']['type'],
+            'rawHtml' => $current['rawHtml'],
+            'rawScss' => $current['rawScss'],
+            'dataJson' => $documentMap,
+        ]);
+
+        self::assertNotSame($current['revision'], $updatedFromMap['revision']);
+        self::assertSame(
+            'Accueil modifié par map',
+            $this->db->selectOneOrNull('SELECT name FROM pages WHERE id = %', [$this->pageId])?->name,
+        );
+
         try {
             (new UpdatePageAction($this->app))->execute($this->context(), [
                 'pageId' => $this->pageId,

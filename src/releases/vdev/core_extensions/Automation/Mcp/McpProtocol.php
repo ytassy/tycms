@@ -190,10 +190,32 @@ final class McpProtocol extends BaseHelper
                 'context' => $catalog->context(),
                 'spaceId' => $spaceId,
             ])),
-            'tycms.reference' => McpJsonRpc::result($id, McpJsonRpc::toolContent($catalog->reference())),
+            'tycms.reference' => $this->referenceTool($id, $arguments, $catalog),
             'tycms.ping' => McpJsonRpc::result($id, McpJsonRpc::toolContent(['ok' => true])),
             default => McpJsonRpc::error($id, -32602, 'Outil inconnu : ' . $name . '.'),
         };
+    }
+
+    /**
+     * Référence complète ou une seule section pour limiter la réponse.
+     *
+     * @param array<string, mixed> $arguments
+     * @return array<string, mixed>
+     */
+    private function referenceTool(mixed $id, array $arguments, McpToolCatalog $catalog): array
+    {
+        $section = $arguments['section'] ?? null;
+
+        if ($section !== null && !is_string($section)) {
+            return McpJsonRpc::error($id, -32602, 'Le paramètre « section » doit être une chaîne.');
+        }
+
+        if ($section !== null && $section !== '' && $section !== 'all'
+            && !in_array($section, McpToolCatalog::REFERENCE_SECTIONS, true)) {
+            return McpJsonRpc::error($id, -32602, 'Section de référence inconnue.');
+        }
+
+        return McpJsonRpc::result($id, McpJsonRpc::toolContent($catalog->reference($section)));
     }
 
     /**
@@ -269,8 +291,19 @@ final class McpProtocol extends BaseHelper
             ],
             [
                 'name' => 'tycms.reference',
-                'description' => 'Documentation complète du langage, des fonctions et des actions.',
-                'inputSchema' => ['type' => 'object', 'properties' => new \stdClass()],
+                'description' => 'Documentation complète du langage, des fonctions et des actions, ou '
+                    . 'une section seule (architecture, language, syntax, domain, functions, actions, '
+                    . 'context) pour limiter la réponse.',
+                'inputSchema' => [
+                    'type' => 'object',
+                    'properties' => [
+                        'section' => [
+                            'type' => 'string',
+                            'description' => 'Section à renvoyer ; l’omettre ou mettre « all » pour tout.',
+                            'enum' => McpToolCatalog::REFERENCE_SECTIONS,
+                        ],
+                    ],
+                ],
             ],
             [
                 'name' => 'tycms.ping',
