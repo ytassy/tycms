@@ -30,6 +30,16 @@ try {
 check(readReleaseMetadata(json_encode($metadata)) === $metadata, 'Métadonnées valides refusées.');
 $star = array_replace($metadata, ['source_versions' => '*']);
 check(readReleaseMetadata(json_encode($star)) === $star, 'Marqueur « * » refusé pour les versions sources.');
+$withApiVersions = array_replace($metadata, ['api_versions' => [1]]);
+check(readReleaseMetadata(json_encode($withApiVersions)) === $withApiVersions,
+    'Générations d’API valides refusées.');
+foreach ([[], [1, 1], ['1'], [0], '1'] as $invalid) {
+    try {
+        readReleaseMetadata(json_encode(array_replace($metadata, ['api_versions' => $invalid])));
+        throw new LogicException('Générations d’API invalides acceptées.');
+    } catch (RuntimeException) {
+    }
+}
 foreach (['source_versions', 'php_min', 'php_max_exclusive'] as $required) {
     $invalid = $metadata;
     unset($invalid[$required]);

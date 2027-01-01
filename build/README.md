@@ -19,9 +19,11 @@ Elle fonctionne aussi depuis un autre dossier. Modifier `version.json` avant
 de la lancer pour changer la version ou les compatibilités.
 
 `../version.json` définit la version stable `X.Y.Z`, son suffixe `X_Y_Z`,
-les `source_versions` explicites ou le marqueur `*` et les bornes `php_min` /
-`php_max_exclusive`. Tous ces champs sont obligatoires et validés avant les
-commandes Composer/npm.
+les générations d’API servies `api_versions`, les `source_versions` explicites
+ou le marqueur `*` et les bornes `php_min` / `php_max_exclusive`. Tous ces
+champs sont obligatoires pour une nouvelle release et validés avant les
+commandes Composer/npm. Les anciens manifestes sans `api_versions` restent
+lisibles par le serveur et le client de mise à jour.
 `../version.md` contient uniquement les nouveautés et changements utiles aux
 utilisateurs finaux ; les détails techniques restent dans les guides.
 
@@ -256,6 +258,7 @@ Exemple pour une version `1.0.2` autorisant une mise à jour directe depuis
 {
   "version": "1.0.2",
   "version_string": "1_0_2",
+  "api_versions": [1],
   "source_versions": ["1.0.0", "1.0.1"],
   "php_min": "8.4.1",
   "php_max_exclusive": "8.6.0"

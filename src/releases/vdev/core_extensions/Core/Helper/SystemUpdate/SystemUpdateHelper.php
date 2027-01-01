@@ -99,7 +99,7 @@ class SystemUpdateHelper extends BaseHelper
                 'failures' => $failures, 'available_update' => $update, 'notes' => $notes,
                 'extension_warnings' => $update === null
                     ? []
-                    : $this->extensionWarnings($update['version'], $php),
+                    : $this->extensionWarnings($update, $php),
                 'compatible_versions' => array_column($compatible, 'version'),
                 'dev_preview' => $devPreview, 'php_compatible' => $update !== null
                     && version_compare($php, $update['php_min'], '>=')
@@ -110,18 +110,27 @@ class SystemUpdateHelper extends BaseHelper
     }
 
     /**
-     * Signale les extensions installées dont les bornes CMS/PHP ne couvrent pas
-     * la version cible du Core. Le manifeste système ne déclare pas encore la
-     * génération d’API cible : ce préflight ne la contrôle donc pas.
+     * Signale les extensions installées qui ne conviennent pas à la version
+     * cible, avec sa génération d’API lorsqu’elle est déclarée.
      *
+     * @param array<string, mixed> $target
      * @return list<array{name:string, title:string, version:?string, reason:string}>
      */
-    private function extensionWarnings(string $targetVersion, string $phpVersion): array
+    private function extensionWarnings(array $target, string $phpVersion): array
     {
         $warnings = [];
+        $targetVersion = (string) $target['version'];
+        $targetApiVersions = is_array($target['api_versions'] ?? null) ? $target['api_versions'] : null;
 
         foreach ($this->app->getInstalledExtensionMetadata() as $identifier => $metadata) {
-            $reason = ExtensionCompatibility::boundsUnavailabilityReason($metadata, $targetVersion, $phpVersion);
+            $reason = $targetApiVersions === null
+                ? ExtensionCompatibility::boundsUnavailabilityReason($metadata, $targetVersion, $phpVersion)
+                : ExtensionCompatibility::unavailabilityReason(
+                    $metadata,
+                    $targetVersion,
+                    $phpVersion,
+                    $targetApiVersions,
+                );
             if ($reason === null) {
                 continue;
             }

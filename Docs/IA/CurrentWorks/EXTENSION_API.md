@@ -324,9 +324,9 @@ Les contrôles deviennent des tests du dépôt :
 - le chargeur retire toute extension installée dont la génération d’API, les
   bornes ou `getUnavailabilityReason()` l’excluent, et propage ce retrait à ses
   dépendantes ;
-- le contrôle d’une mise à jour du Core signale les extensions installées dont
-  les bornes CMS/PHP ne couvrent pas la version cible, sans bloquer la mise à
-  jour.
+- le contrôle d’une mise à jour du Core signale les extensions installées qui
+  ne conviennent pas à la génération d’API de la cible ou à ses bornes CMS/PHP,
+  sans bloquer la mise à jour.
 
 La référence des signatures est
 `src/tests/Fixtures/ExtensionApi/signatures-v1.json` ; elle couvre les types

@@ -39,7 +39,7 @@ La première version met à jour uniquement le système : `framework`,
 sous `public/assets_core_v<version_string>`.
 Les plugins, modules et templates installés dans `extensions` sont préservés.
 Les configurations, secrets, médias et autres données locales sont conservés.
-Le chargeur écarte les extensions locales dont l’API, les bornes ou le motif déclaré ne couvrent pas la version courante. Le contrôle d’une mise à jour du Core signale aussi les extensions dont les bornes CMS/PHP ne couvrent pas la version cible, sans bloquer la mise à jour ; le manifeste système ne déclare pas encore la génération d’API cible.
+Le chargeur écarte les extensions locales dont l’API, les bornes ou le motif déclaré ne couvrent pas la version courante. Le contrôle d’une mise à jour du Core signale aussi les extensions dont la génération d’API ou les bornes CMS/PHP ne conviennent pas à la version cible, sans bloquer la mise à jour. Le manifeste système déclare `api_versions` ; les anciens manifestes sans ce champ restent contrôlés sur les seules bornes CMS/PHP.
 
 ## Décisions retenues
 
@@ -111,7 +111,7 @@ Les chemins suivants sont relatifs à la racine du dépôt, hors de `src` :
 
 | Emplacement | Rôle |
 | --- | --- |
-| `version.json` | Version, sources compatibles et bornes PHP de la release à fabriquer. |
+| `version.json` | Version, générations d’API, sources compatibles et bornes PHP de la release à fabriquer. |
 | `version.md` | Nouveautés et changements utiles aux utilisateurs finaux, sans détails techniques. |
 | `build/` | Scripts PHP de préparation, d'archivage et, ensuite, de publication. |
 | `build/temp/` | Copie de travail jetable ; ignorée par Git. |
@@ -132,14 +132,18 @@ Le fichier racine `version.json` contient par exemple :
 {
   "version": "1.0.0",
   "version_string": "1_0_0",
+  "api_versions": [1],
   "source_versions": "*",
   "php_min": "8.4.1",
   "php_max_exclusive": "8.6.0"
 }
 ```
 
-Le build valide les cinq champs avant de construire un chemin ou d’installer
-les dépendances. La première installation reste toujours permise ; `"*"`
+Le build valide les six champs avant de construire un chemin ou d’installer
+les dépendances. `api_versions` déclare les générations d’API servies par la
+release ; il est requis pour une nouvelle release. Les manifestes déjà publiés
+sans ce champ restent lisibles et ne sont contrôlés que sur les bornes CMS/PHP.
+La première installation reste toujours permise ; `"*"`
 couvre en plus toute version antérieure, `[]` réserve la release à une
 première installation, et une liste explicite autorise les versions listées.
 Les sources d’une liste sont uniques et antérieures à la cible. Les bornes PHP

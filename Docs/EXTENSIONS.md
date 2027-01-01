@@ -960,9 +960,11 @@ présente une synthèse des extensions à mettre à jour ; une source indisponib
 y est signalée sans bloquer les autres vérifications. Il mentionne aussi les
 extensions installées qui n’ont pas été chargées et renvoie vers Gestion pour
 leur motif. Lors d’une vérification de mise à jour du Core, le préflight
-signale les extensions installées dont les bornes CMS/PHP ne couvrent pas la
-version cible, sans bloquer la mise à jour. Le manifeste système ne déclare pas
-encore la génération d’API cible ; elle est vérifiée au chargement.
+signale les extensions installées dont la génération d’API ou les bornes
+CMS/PHP ne conviennent pas à la version cible, sans bloquer la mise à jour.
+Le manifeste système déclare les générations d’API servies par la cible ; les
+anciens manifestes sans ce champ restent contrôlés sur les seules bornes
+CMS/PHP.
 
 La mise à jour se déroule en deux requêtes, pour que la nouvelle classe PHP soit
 chargée dans un processus neuf :

@@ -147,8 +147,32 @@ final class Protocol
             throw new RuntimeException('Bornes PHP incohérentes.');
         }
 
-        return ['version' => $version, 'version_string' => $suffix,
+        $metadata = ['version' => $version, 'version_string' => $suffix,
             'source_versions' => $sources, 'php_min' => $minimum, 'php_max_exclusive' => $maximum];
+        if (array_key_exists('api_versions', $data)) {
+            $metadata['api_versions'] = self::apiVersions($data['api_versions']);
+        }
+
+        return $metadata;
+    }
+
+    /** Générations d’API servies par la release, de 1 à 16 valeurs distinctes. */
+    public static function apiVersions(mixed $value): array
+    {
+        if (!is_array($value) || !array_is_list($value) || $value === [] || count($value) > 16) {
+            throw new RuntimeException('Liste d’au moins une génération d’API attendue.');
+        }
+        foreach ($value as $version) {
+            if (!is_int($version) || $version < 1) {
+                throw new RuntimeException('Génération d’API invalide.');
+            }
+        }
+        if (count(array_unique($value)) !== count($value)) {
+            throw new RuntimeException('Génération d’API dupliquée.');
+        }
+        sort($value);
+
+        return $value;
     }
 
     /** Les notes sont facultatives pour les anciennes releases déjà publiées. */

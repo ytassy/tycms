@@ -7,6 +7,12 @@ use Tycms\Distribution\HttpError;
 use Tycms\Distribution\Protocol;
 use Tycms\Distribution\Repository;
 
+// Ce test de vérification n'est jamais utilisable depuis une requête HTTP.
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit;
+}
+
 require_once dirname(__DIR__) . '/lib/Protocol.php';
 require_once dirname(__DIR__) . '/lib/Admin.php';
 require_once dirname(__DIR__) . '/lib/Repository.php';
@@ -146,7 +152,7 @@ try {
     $zip->close();
     $notes = "# Notes de test\n";
     file_put_contents($root . '/version.md', $notes);
-    $metadata = ['version' => '1.0.1', 'version_string' => '1_0_1',
+    $metadata = ['version' => '1.0.1', 'version_string' => '1_0_1', 'api_versions' => [1],
         'source_versions' => ['1.0.0'], 'php_min' => '8.4.1', 'php_max_exclusive' => '8.6.0'];
     ob_start();
     finishReleaseArtifacts($zipPath, $root . '/version.md', $metadata, $root);
@@ -174,6 +180,12 @@ try {
         '*foo', '1.0.0', ['*']] as $sources) {
         $invalid = array_replace($manifest, ['source_versions' => $sources]);
         refused(fn() => Protocol::validate($invalid), 'Liste de sources invalide acceptée.');
+    }
+    foreach ([[], [1, 1], ['1'], [0]] as $apiVersions) {
+        refused(
+            fn() => Protocol::validate(array_replace($manifest, ['api_versions' => $apiVersions])),
+            'Générations d’API invalides acceptées.',
+        );
     }
     check(Protocol::compatible($manifest, '1.0.0', '8.4.1'), 'Borne PHP minimale refusée.');
     check(!Protocol::compatible($manifest, '1.0.0', '8.6.0'), 'Borne PHP maximale acceptée.');

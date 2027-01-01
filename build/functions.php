@@ -442,6 +442,9 @@ function buildRelease(string $repository, bool $prepareOnly): void
 {
     $repository = realpath($repository) ?: throw new RuntimeException('Dépôt introuvable.');
     $metadata = readReleaseMetadata(file_get_contents($repository . '/version.json'));
+    if (!isset($metadata['api_versions'])) {
+        throw new RuntimeException('api_versions est requis dans version.json pour fabriquer une release.');
+    }
     ['version' => $version, 'version_string' => $suffix] = $metadata;
     if (!$prepareOnly && !class_exists(ZipArchive::class)) {
         throw new RuntimeException('Extension PHP zip requise.');

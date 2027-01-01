@@ -39,5 +39,9 @@ final class ExtensionCompatibilityTest extends TestCase
                 '8.4.1',
             ),
         );
+        self::assertStringContainsString(
+            'sont V2, V3',
+            ExtensionCompatibility::unavailabilityReason($metadata, '1.1.3', '8.4.1', [2, 3]),
+        );
     }
 }

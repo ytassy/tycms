@@ -214,6 +214,7 @@ Le payload signé contient :
   "channel": "prod",
   "version": "1.0.1",
   "version_string": "1_0_1",
+  "api_versions": [1],
   "source_versions": ["1.0.0"],
   "php_min": "8.4.1",
   "php_max_exclusive": "8.6.0",
@@ -235,6 +236,11 @@ un choix de diffusion décidé à l'approbation sur le serveur, jamais par le po
 qui publie. Le schéma `2` exige ce champ ; un manifeste `schema_version: 1`
 reste lu et vaut `prod`, pour que les releases déjà signées continuent d'être
 servies sans réécriture.
+
+`api_versions` liste les générations d’API servies par la release. Il est
+écrit par les nouveaux builds ; un ancien manifeste sans ce champ reste valide,
+mais le client ne peut alors pas contrôler la génération d’API des extensions
+avant la mise à jour.
 
 Versions stables `X.Y.Z` uniquement. La première installation reste toujours
 permise. `"*"` couvre toute version antérieure ; une liste vide signifie

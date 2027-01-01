@@ -102,12 +102,33 @@ final class ManifestVerifier
             self::version($manifest['php_max_exclusive'] ?? null), '<')) {
             throw new RuntimeException('Compatibilités de mise à jour invalides.');
         }
+        if (array_key_exists('api_versions', $manifest)) {
+            self::apiVersions($manifest['api_versions']);
+        }
         self::artifact($manifest['archive'] ?? null, "tycms-$suffix.zip", 134217728);
         if (array_key_exists('release_notes', $manifest)) {
             self::artifact($manifest['release_notes'], "tycms-$suffix.md", self::MAX_NOTES_BYTES);
         }
 
         return $manifest;
+    }
+
+    /** @return list<int> */
+    public static function apiVersions(mixed $value): array
+    {
+        if (!is_array($value) || !array_is_list($value) || $value === [] || count($value) > 16) {
+            throw new RuntimeException('Liste d’au moins une génération d’API attendue.');
+        }
+        foreach ($value as $version) {
+            if (!is_int($version) || $version < 1) {
+                throw new RuntimeException('Génération d’API invalide.');
+            }
+        }
+        if (count(array_unique($value)) !== count($value)) {
+            throw new RuntimeException('Génération d’API dupliquée.');
+        }
+
+        return $value;
     }
 
     private static function artifact(mixed $artifact, string $filename, int $limit): void

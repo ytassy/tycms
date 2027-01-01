@@ -88,7 +88,10 @@ borne minimale incluse, borne maximale exclue. La première installation reste
 toujours permise ; `"*"` couvre en plus toute version antérieure. Une liste de
 sources vide ne propose donc aucune mise à jour. La dernière version compatible
 est la plus grande version supérieure admissible ; les autres versions
-compatibles sont signalées, sans action d'installation.
+compatibles sont signalées, sans action d'installation. Le préflight signale
+aussi les extensions installées dont la génération d’API ou les bornes CMS/PHP
+ne conviennent pas à la cible, sans bloquer la mise à jour ; les anciens
+manifestes sans `api_versions` restent contrôlés sur les seules bornes CMS/PHP.
 
 - Une panne réseau ou une réponse HTTP différente de `200` permet d'essayer
   le serveur suivant. Les indisponibilités précédentes sont affichées dans

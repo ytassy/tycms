@@ -35,7 +35,7 @@ final class SystemUpdateTest extends FrameworkTestCase
     }
 
     private function envelope(string $version = '1.1.0', array|string $sources = ['1.0.0'], ?string $notes = null,
-        string $channel = 'prod', int $schema = 2): array
+        string $channel = 'prod', int $schema = 2, ?array $apiVersions = null): array
     {
         $manifest = ['schema_version' => $schema, 'type' => 'system', 'version' => $version,
             'version_string' => str_replace('.', '_', $version), 'source_versions' => $sources,
@@ -44,6 +44,9 @@ final class SystemUpdateTest extends FrameworkTestCase
                 'bytes' => 100, 'sha256' => str_repeat('a', 64)]];
         if ($schema === 2) {
             $manifest['channel'] = $channel;
+        }
+        if ($apiVersions !== null) {
+            $manifest['api_versions'] = $apiVersions;
         }
         if ($notes !== null) {
             $manifest['release_notes'] = ['filename' => 'tycms-' . str_replace('.', '_', $version) . '.md',
@@ -134,6 +137,44 @@ final class SystemUpdateTest extends FrameworkTestCase
         $compatible = $this->helper([$this->catalogue([$this->envelope('1.1.5')])]);
         $this->setInstalledExtensionMetadata($compatible->getApp(), ['plg_demo' => $metadata]);
         self::assertSame([], $compatible->check('1.0.0', '8.4.27')['extension_warnings']);
+    }
+
+    public function testPreflightWarnsAboutUnsupportedTargetApiGenerationWhenDeclared(): void
+    {
+        $metadata = [
+            'schema_version' => 1,
+            'id' => 'plg_demo',
+            'type' => 'plugin',
+            'folder' => 'Demo',
+            'version' => '0.1.0',
+            'api_version' => 1,
+            'source_versions' => '*',
+            'cms_min' => '1.1.3',
+            'cms_max_exclusive' => '1.2.0',
+            'php_min' => '8.4.1',
+            'php_max_exclusive' => '8.6.0',
+        ];
+
+        $helper = $this->helper([$this->catalogue([$this->envelope('1.1.5', apiVersions: [2])])]);
+        $this->setInstalledExtensionMetadata($helper->getApp(), ['plg_demo' => $metadata]);
+        $result = $helper->check('1.0.0', '8.4.27');
+
+        self::assertCount(1, $result['extension_warnings']);
+        self::assertStringContainsString('API V1', $result['extension_warnings'][0]['reason']);
+        self::assertStringContainsString('sont V2', $result['extension_warnings'][0]['reason']);
+    }
+
+    public function testSignedManifestRejectsInvalidApiGenerations(): void
+    {
+        foreach ([[], [1, 1], ['1'], [0]] as $invalid) {
+            $helper = $this->helper([$this->catalogue([$this->envelope(apiVersions: $invalid)])]);
+            try {
+                $helper->check('1.0.0', '8.5.0');
+                self::fail('Générations d’API invalides acceptées.');
+            } catch (RuntimeException) {
+                self::assertCount(1, $helper->requests);
+            }
+        }
     }
 
     /** @param array<string, array<string, mixed>> $metadata */

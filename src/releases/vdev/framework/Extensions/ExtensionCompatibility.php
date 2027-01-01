@@ -48,28 +48,36 @@ final class ExtensionCompatibility
     }
 
     /** @param array<string, mixed> $metadata */
-    public static function apiVersionSupported(array $metadata): bool
+    /** @param list<int>|null $supportedApiVersions */
+    public static function apiVersionSupported(array $metadata, ?array $supportedApiVersions = null): bool
     {
         $apiVersion = $metadata['api_version'] ?? null;
+        $supported = $supportedApiVersions ?? self::SUPPORTED_API_VERSIONS;
 
-        return is_int($apiVersion) && in_array($apiVersion, self::SUPPORTED_API_VERSIONS, true);
+        return is_int($apiVersion) && in_array($apiVersion, $supported, true);
     }
 
-    /** @param array<string, mixed> $metadata */
+    /**
+     * @param array<string, mixed> $metadata
+     * @param list<int>|null $supportedApiVersions
+     */
     public static function unavailabilityReason(
         array $metadata,
         string $appVersion,
         string $phpVersion,
+        ?array $supportedApiVersions = null,
     ): ?string {
-        if (!self::apiVersionSupported($metadata)) {
+        $supported = $supportedApiVersions ?? self::SUPPORTED_API_VERSIONS;
+        if (!self::apiVersionSupported($metadata, $supported)) {
             $apiVersion = $metadata['api_version'] ?? null;
             $target = is_int($apiVersion) ? 'V' . $apiVersion : 'inconnue';
-            $supported = implode(', ', array_map(
+            $supportedLabel = implode(', ', array_map(
                 static fn (int $version): string => 'V' . $version,
-                self::SUPPORTED_API_VERSIONS,
+                $supported,
             ));
 
-            return 'Cette extension cible l’API ' . $target . ' ; ce Core sert l’API ' . $supported . '.';
+            return 'Cette extension cible l’API ' . $target
+                . ' ; les générations d’API servies par le Core sont ' . $supportedLabel . '.';
         }
 
         return self::boundsUnavailabilityReason($metadata, $appVersion, $phpVersion);
