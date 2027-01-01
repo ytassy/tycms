@@ -19,6 +19,7 @@ Ce document présente uniquement les changements utiles aux utilisateurs de Tycm
 - Serveur MCP : actions de modification, de changement de statut et de déplacement des entrées de menu ; `dataJson` accepte une map TyCMS en plus de la chaîne JSON ; `listMedia` limite l’arbre au dossier demandé ; `tycms.reference` accepte une section.
 - Serveur MCP : chaque action du catalogue expose un schéma de retour structuré (`returnSchema`), disponible via `tycms.get_actions`, en plus de `returnType`.
 - Serveur MCP : nouvel outil `tycms.get_actions` pour obtenir le détail d’une ou plusieurs actions.
+- Serveur MCP : la référence peut inclure une section `extensions` fournie par les extensions actives ; ces documents ne sont pas ajoutés aux consignes d’initialisation.
 
 
 ## Changements

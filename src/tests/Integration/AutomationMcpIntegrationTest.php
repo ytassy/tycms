@@ -300,6 +300,25 @@ final class AutomationMcpIntegrationTest extends TestCase
     }
 
     #[Test]
+    public function returnsTheExtensionReferenceSection(): void
+    {
+        $body = $this->decode($this->call([
+            'jsonrpc' => '2.0',
+            'id' => 13,
+            'method' => 'tools/call',
+            'params' => [
+                'name' => 'tycms.reference',
+                'arguments' => ['section' => 'extensions'],
+            ],
+        ]));
+
+        self::assertFalse($body['result']['isError']);
+        $payload = json_decode($body['result']['content'][0]['text'], true);
+        self::assertArrayHasKey('extensions', $payload);
+        self::assertArrayNotHasKey('functions', $payload);
+    }
+
+    #[Test]
     public function runsCodeAndAuditsTheExecution(): void
     {
         $body = $this->decode($this->call([

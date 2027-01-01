@@ -25,18 +25,20 @@ final class McpToolCatalog
 
     /** Sections demandables séparément par `tycms.reference`. */
     public const REFERENCE_SECTIONS = [
-        'architecture', 'language', 'syntax', 'domain', 'functions', 'context',
+        'architecture', 'language', 'syntax', 'domain', 'functions', 'context', 'extensions',
     ];
 
     private readonly Limits $limits;
 
     /**
      * @param (\Closure(string): bool)|null $permissionChecker
+     * @param array<string, array<string, array{title: string, markdown: string}>> $extensionDocumentation
      */
     public function __construct(
         private readonly ?AutomationActionRegistry $registry,
         private readonly ?\Closure $permissionChecker = null,
         ?Limits $limits = null,
+        private readonly array $extensionDocumentation = [],
     ) {
         $this->limits = $limits ?? new Limits();
     }
@@ -262,7 +264,8 @@ final class McpToolCatalog
     {
         $reference = [
             // L'agent n'a que ce document : il porte l'architecture et la
-            // syntaxe réelle, en plus du catalogue des fonctions.
+            // syntaxe réelle, en plus du catalogue des fonctions et des
+            // sections de documentation des extensions.
             'architecture' => McpLanguageGuide::architecture($this->limits),
             'language' => [
                 'entryPoint' => 'Le programme contient exactement une fonction main() sans paramètre.',
@@ -280,6 +283,7 @@ final class McpToolCatalog
             ],
             'functions' => BuiltinFunctionReference::all(),
             'context' => $this->context(),
+            'extensions' => $this->extensionDocumentation,
         ];
 
         if ($section === null || $section === '' || $section === 'all') {

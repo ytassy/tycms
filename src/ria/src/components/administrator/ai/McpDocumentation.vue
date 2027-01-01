@@ -179,7 +179,8 @@
 								<td>
 									Référence : guide du langage, fonctions standard et modèle de données, sans le
 									catalogue détaillé d’actions. Le paramètre facultatif <code>section</code> limite
-									la réponse à une partie.
+									la réponse à une partie ; la section <code>extensions</code> contient les
+									règles publiées par les extensions actives.
 								</td>
 							</tr>
 							<tr>
@@ -250,7 +251,7 @@
 					</li>
 					<li>
 						<code class="text-break">{{ referenceUrl }}</code> : guide, fonctions standard et modèle
-						de données.
+						de données, avec éventuellement la documentation des extensions actives.
 					</li>
 				</ul>
 				<pre class="bg-body-tertiary border rounded p-3 small mb-0 overflow-auto"><code>{{ referenceCurlExample }}</code></pre>

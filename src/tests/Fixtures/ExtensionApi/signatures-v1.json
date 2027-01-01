@@ -2764,6 +2764,30 @@
         "constants": [],
         "cases": []
     },
+    "YTassy\\Tycms\\CoreExts\\Automation\\ExtensionApi\\V1\\IAutomationMcpDocumentationProvider": {
+        "kind": "interface",
+        "abstract": true,
+        "final": false,
+        "readonly": false,
+        "parent": null,
+        "interfaces": [],
+        "traits": [],
+        "enumBackingType": null,
+        "methods": {
+            "coreOnMcpReference": {
+                "visibility": "public",
+                "static": false,
+                "abstract": true,
+                "final": false,
+                "returnsReference": false,
+                "returnType": "array",
+                "parameters": []
+            }
+        },
+        "properties": [],
+        "constants": [],
+        "cases": []
+    },
     "YTassy\\Tycms\\CoreExts\\Automation\\ExtensionApi\\V1\\IAutomationProvider": {
         "kind": "interface",
         "abstract": true,

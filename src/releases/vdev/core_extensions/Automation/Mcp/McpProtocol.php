@@ -350,7 +350,7 @@ final class McpProtocol extends BaseHelper
             [
                 'name' => 'tycms.reference',
                 'description' => 'Documentation du langage, des fonctions et du modèle du site, ou '
-                    . 'une section seule (architecture, language, syntax, domain, functions, context) '
+                    . 'une section seule (architecture, language, syntax, domain, functions, context, extensions) '
                     . 'pour limiter la réponse. Le catalogue d’actions est fourni par tycms.list_actions '
                     . 'et tycms.get_actions.',
                 'inputSchema' => [
@@ -409,9 +409,10 @@ final class McpProtocol extends BaseHelper
     {
         $registry = $this->actionRegistry();
         $limits = $this->limits();
+        $documentation = $this->mcpDocumentation();
 
         if ($userId === null || $spaceId === null) {
-            return new McpToolCatalog($registry, null, $limits);
+            return new McpToolCatalog($registry, null, $limits, $documentation);
         }
 
         $acl = $this->coreServices->acl();
@@ -420,7 +421,18 @@ final class McpProtocol extends BaseHelper
             $registry,
             static fn (string $permission): bool => $acl->userHasPermission($userId, $permission, $spaceId),
             $limits,
+            $documentation,
         );
+    }
+
+    /** @return array<string, array<string, array{title: string, markdown: string}>> */
+    private function mcpDocumentation(): array
+    {
+        $plugin = $this->app->getExtensions()['plg_automation'] ?? null;
+
+        return $plugin instanceof \YTassy\Tycms\CoreExts\Automation\Plugin
+            ? $plugin->getMcpDocumentation()
+            : [];
     }
 
     private function limits(): Limits

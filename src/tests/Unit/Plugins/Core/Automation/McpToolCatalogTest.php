@@ -251,6 +251,32 @@ final class McpToolCatalogTest extends FrameworkTestCase
         self::assertSame(['context'], array_keys($section));
         self::assertArrayNotHasKey('actions', $section);
     }
+
+    #[Test]
+    public function extensionDocumentationIsExposedOnlyByTheReference(): void
+    {
+        $documentation = [
+            'plg_test' => [
+                'guide' => [
+                    'title' => 'Guide test',
+                    'markdown' => "## Règle\n\nTexte de l’extension.",
+                ],
+            ],
+        ];
+        $catalog = new McpToolCatalog(null, null, null, $documentation);
+
+        self::assertSame($documentation, $catalog->reference()['extensions']);
+        self::assertSame(['extensions' => $documentation], $catalog->reference('extensions'));
+        self::assertArrayNotHasKey('extensions', $catalog->reference('context'));
+
+        $markdown = McpReferenceMarkdown::render($catalog->reference());
+        self::assertStringContainsString('## Documentation des extensions', $markdown);
+        self::assertStringContainsString('plg_test', $markdown);
+        self::assertStringContainsString('Guide test', $markdown);
+        self::assertStringContainsString('## Règle', $markdown);
+        self::assertStringContainsString('Texte de l’extension.', $markdown);
+        self::assertStringNotContainsString('Texte de l’extension.', McpLanguageGuide::instructions());
+    }
 }
 
 final class McpCatalogProvider implements IAutomationProvider, IAutomationLanguageProvider

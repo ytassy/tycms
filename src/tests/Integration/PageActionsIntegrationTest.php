@@ -23,8 +23,10 @@ use YTassy\Tycms\CoreExts\Core\Automation\Actions\ReadPageVersionAction;
 use YTassy\Tycms\CoreExts\Core\Automation\Actions\SetPageStatusAction;
 use YTassy\Tycms\CoreExts\Core\Automation\Actions\UpdatePageAction;
 use YTassy\Tycms\CoreExts\Core\Helper\Acl\AclHelper;
+use YTassy\Tycms\CoreExts\Core\Helper\Page\PageComponentRegistry;
 use YTassy\Tycms\CoreExts\Core\WF\WFPage;
 use YTassy\Tycms\DB\Database;
+use YTassy\Tycms\Lib\ObjectValidator\ObjectValidator;
 use YTassy\Tycms\Request\Request;
 use YTassy\Tycms\Request\RequestMethod;
 use YTassy\Tycms\Session\Session;
@@ -239,6 +241,74 @@ final class PageActionsIntegrationTest extends TestCase
         $this->expectExceptionMessage('liste non vide');
 
         (new GetPageComponentDefinitionsAction($this->app))->execute($this->context(), ['types' => []]);
+    }
+
+    #[Test]
+    public function everyPageComponentMetadataIsConsistent(): void
+    {
+        /** @var PageComponentRegistry $registry */
+        $registry = $this->app->getOrAddSharedExtensionsClass(PageComponentRegistry::class);
+        $components = $registry->catalogue();
+
+        self::assertNotEmpty($components);
+
+        foreach ($components as $component) {
+            $id = (string) $component['id'];
+            $schema = $component['propsSchema'] ?? null;
+            self::assertIsArray($schema, 'Schéma manquant pour ' . $id);
+            self::assertSame('object', $schema['type'] ?? null, 'Schéma non objet pour ' . $id);
+
+            $properties = $schema['properties'] ?? [];
+            self::assertIsArray($properties, 'Propriétés invalides pour ' . $id);
+
+            $validation = $this->app
+                ->getOrAddSharedExtensionsClass(ObjectValidator::class)
+                ->validate($component['defaults'] ?? new \stdClass(), $schema);
+            self::assertTrue(
+                $validation->isValid(),
+                'Valeurs par défaut incompatibles avec le schéma de ' . $id . ' : '
+                    . $validation->getErrorsAsString(),
+            );
+
+            $defaults = is_object($component['defaults'])
+                ? get_object_vars($component['defaults'])
+                : (array) ($component['defaults'] ?? []);
+
+            foreach (array_keys($defaults) as $field) {
+                self::assertArrayHasKey(
+                    $field,
+                    $properties,
+                    'Valeur par défaut non déclarée dans le schéma de ' . $id . ' : ' . $field,
+                );
+            }
+
+            foreach ($component['editorFields'] ?? [] as $field) {
+                self::assertArrayHasKey(
+                    (string) ($field['name'] ?? ''),
+                    $properties,
+                    'Champ d’édition non déclaré dans le schéma de ' . $id,
+                );
+            }
+
+            $zones = is_object($component['zones'])
+                ? get_object_vars($component['zones'])
+                : (array) ($component['zones'] ?? []);
+
+            foreach ($zones as $zoneName => $zone) {
+                self::assertIsString($zoneName);
+                self::assertIsArray($zone);
+
+                if (array_key_exists('defaults', $zone)) {
+                    self::assertIsArray($zone['defaults']);
+                }
+
+                foreach (['min', 'max', 'initial'] as $key) {
+                    if (array_key_exists($key, $zone)) {
+                        self::assertIsInt($zone[$key]);
+                    }
+                }
+            }
+        }
     }
 
     private function createServiceAccount(): int

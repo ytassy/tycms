@@ -9,6 +9,7 @@ use YTassy\Tycms\Application;
 use YTassy\Tycms\BaseApplicationItem;
 use YTassy\Tycms\CoreExts\Automation\ExtensionApiAdapter\V1\AutomationActionRegistry;
 use YTassy\Tycms\CoreExts\Automation\ExtensionApiAdapter\V1\AutomationExtensionServices;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApiAdapter\V1\AutomationMcpDocumentationRegistry;
 use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationEventBuffer;
 use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationPayloadFieldDefinition;
 use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationPrincipalMode;
@@ -17,6 +18,7 @@ use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationTriggerDefinition
 use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationTriggers;
 use YTassy\Tycms\CoreExts\Automation\ExtensionApiAdapter\V1\AutomationTriggerRegistry;
 use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\IAutomationProvider;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\IAutomationMcpDocumentationProvider;
 use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\Services\AutomationServices;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Traits\TraitCoreServices;
 use YTassy\Tycms\CoreExts\Automation\Language\Action\AutomationLanguageActions;
@@ -68,6 +70,7 @@ final class Plugin extends BasePlugin implements IAutomationProvider, IAutomatio
     /** @var array<int, AutomationActionRegistry> */
     private array $actionRegistries = [];
     private ?AutomationTriggerRegistry $triggerRegistry = null;
+    private ?AutomationMcpDocumentationRegistry $mcpDocumentation = null;
 
     public function __construct(Application|BaseApplicationItem $app)
     {
@@ -122,6 +125,7 @@ final class Plugin extends BasePlugin implements IAutomationProvider, IAutomatio
         }
 
         $this->triggerRegistry = new AutomationTriggerRegistry($this);
+        $this->mcpDocumentation = new AutomationMcpDocumentationRegistry();
 
         foreach ($this->app->getExtensions() as $ownerId => $extension) {
             if ($extension === $this) {
@@ -136,6 +140,10 @@ final class Plugin extends BasePlugin implements IAutomationProvider, IAutomatio
 
             if ($extension instanceof IAutomationProvider) {
                 $this->triggerRegistry->registerProvider((string) $ownerId, $extension);
+            }
+
+            if ($extension instanceof IAutomationMcpDocumentationProvider) {
+                $this->mcpDocumentation->registerProvider((string) $ownerId, $extension);
             }
         }
 
@@ -207,6 +215,12 @@ final class Plugin extends BasePlugin implements IAutomationProvider, IAutomatio
     public function getTriggerRegistry(): ?AutomationTriggerRegistry
     {
         return $this->triggerRegistry;
+    }
+
+    /** @return array<string, array<string, array{title: string, markdown: string}>> */
+    public function getMcpDocumentation(): array
+    {
+        return $this->mcpDocumentation?->all() ?? [];
     }
 
     public function getTrigger(): AutomationTrigger

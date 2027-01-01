@@ -50,6 +50,32 @@ final class McpReferenceMarkdown
             $lines[] = '- `' . $function['signature'] . '` — ' . self::cell($function['description']);
         }
 
+        $extensions = $reference['extensions'] ?? [];
+
+        if (is_array($extensions) && $extensions !== []) {
+            $lines[] = '';
+            $lines[] = '## Documentation des extensions';
+            $lines[] = '';
+
+            foreach ($extensions as $ownerId => $sections) {
+                if (!is_array($sections)) {
+                    continue;
+                }
+
+                foreach ($sections as $section) {
+                    if (!is_array($section)) {
+                        continue;
+                    }
+
+                    $lines[] = '### ' . self::cell((string) $ownerId)
+                        . ' — ' . self::cell((string) ($section['title'] ?? ''));
+                    $lines[] = '';
+                    $lines[] = trim((string) ($section['markdown'] ?? ''));
+                    $lines[] = '';
+                }
+            }
+        }
+
         $lines[] = '';
         $lines[] = '## Actions métier';
         $lines[] = '';

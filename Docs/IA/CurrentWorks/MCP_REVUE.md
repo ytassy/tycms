@@ -62,6 +62,9 @@ ouvert dans ce document.
   donne la liste résumée des types, `core::getPageComponentDefinitions(types)` le
   contrat des types demandés et le schéma commun de `props.common`. Les props
   restent au format de stockage JSON/PHP (`snake_case`, JSON Schema).
+- Le contrôle de cohérence des composants est un test d’intégration sur le
+  catalogue actif (extensions comprises) : schéma objet, valeurs par défaut
+  déclarées, champs d’édition déclarés et zones valides.
 
 ## Décisions de contrat
 
@@ -133,7 +136,25 @@ Premier lot livré : définitions de composants en liste courtes et détail à l
 demande, schéma commun de `props.common`, note sur le stockage JSON/PHP distinct
 du langage. La documentation des composants n’est pas recopiée.
 
-Reste à traiter : tests de cohérence des métadonnées de composants
-(`propsSchema`, valeurs par défaut, `editorFields`, zones), puis décision
-éventuelle sur une source unique de métadonnées ou sur l’exposition du schéma
-commun à l’IA intégrée à l’éditeur.
+Reste à traiter : décision éventuelle sur une source unique de métadonnées ou
+sur l’exposition du schéma commun à l’IA intégrée à l’éditeur.
+
+## Extensibilité MCP
+
+- Les actions du langage sont déjà extensibles par `IAutomationLanguageProvider` ;
+  les actions d’extension apparaissent automatiquement dans `list_actions` /
+  `get_actions` et s’exécutent par `tycms.run`.
+- Une extension peut publier des sections statiques pour la référence MCP avec
+  `IAutomationMcpDocumentationProvider`. Elles sont exposées uniquement par
+  `tycms.reference` (section `extensions`), y compris dans le rendu Markdown,
+  et jamais dans les consignes d’initialisation. Le registre borne chaque
+  section, chaque extension et le total.
+- Les guides `McpDomainGuide` et `McpLanguageGuide` restent statiques ; la
+  documentation d’extension s’ajoute à côté, sans recopier les métadonnées
+  d’action.
+- Les outils MCP de premier niveau (`tycms.run`, `list_actions`, etc.) restent
+  un contrat fixe ; une extension ajoute des actions, pas de nouveaux outils.
+- Les composants de page d’extension sont déjà découverts par
+  `core::getPageComponentDefinitions` ; un composant actif doit fournir un
+  `propsSchema` non nul pour être composable par l’IA, ce que le contrôle de
+  cohérence vérifie sur le catalogue chargé.

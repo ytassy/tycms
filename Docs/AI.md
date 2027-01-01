@@ -254,7 +254,9 @@ connectée dispose de `tycms.reference`, `tycms.list_actions`, `tycms.get_action
 et `tycms.list_context`. Le serveur envoie ses consignes de démarrage dans la
 réponse `initialize`. La liste résumée porte `allowed` et `missingPermissions`
 pour le compte et le Space du jeton ; `tycms.get_actions` donne les paramètres,
-l’exemple d’appel et le schéma de retour des actions choisies.
+l’exemple d’appel et le schéma de retour des actions choisies. La référence
+`tycms.reference` peut inclure les sections `extensions` fournies par les
+extensions actives ; ces sections ne sont pas dans les consignes d’initialisation.
 
 ## Adaptateurs et routes des fournisseurs
 

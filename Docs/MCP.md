@@ -46,7 +46,7 @@ doit se reconnecter pour recevoir une version modifiée.
 | `tycms.list_actions` | Liste résumée des actions non externes : identifiant, libellé, description, effet, type de retour et droits. |
 | `tycms.get_actions` | Détail d’une ou plusieurs actions demandées par `ids` (vingt au maximum) : paramètres, exemple d’appel, schéma de retour et permissions. |
 | `tycms.list_context` | Variables `$input`, `$principal`, `$space` et `$run`, style d’appel, Space courant et budgets effectifs. |
-| `tycms.reference` | Référence du langage, des fonctions et du modèle du site, sans le catalogue détaillé d’actions ; le paramètre facultatif `section` en limite la réponse. |
+| `tycms.reference` | Référence du langage, des fonctions et du modèle du site, sans le catalogue détaillé d’actions ; le paramètre facultatif `section` en limite la réponse, dont la section `extensions`. |
 | `tycms.ping` | Vérifie la connexion. |
 
 Le programme contient une fonction `main()` et appelle des actions avec des
@@ -155,7 +155,11 @@ le catalogue d’actions.
 La référence est disponible pour l’agent par `tycms.reference`. Le catalogue
 d’actions est servi séparément par `tycms.list_actions` (liste résumée) et
 `tycms.get_actions` (détail des actions choisies) ; `tycms.list_context` donne
-les variables et budgets.
+les variables et budgets. La référence peut aussi contenir une section
+`extensions` avec les règles statiques publiées par les extensions actives via
+`IAutomationMcpDocumentationProvider`
+([développer une extension](EXTENSIONS.md#fournir-de-la-documentation-mcp)) ;
+ces sections ne sont pas ajoutées aux consignes d’initialisation.
 
 ## Transaction et effets persistants
 

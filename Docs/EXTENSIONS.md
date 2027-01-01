@@ -300,6 +300,36 @@ Les services hôtes sont accessibles par
 l’automatisation est facultative, vérifier la présence de `plg_automation`
 avant de résoudre la façade.
 
+### Fournir de la documentation MCP
+
+Une extension peut ajouter ses propres règles à la référence MCP en
+implémentant `IAutomationMcpDocumentationProvider` sur la classe de son plugin :
+
+```php
+final class MonPlugin extends BasePlugin implements IAutomationMcpDocumentationProvider
+{
+    public function coreOnMcpReference(): array
+    {
+        return [
+            'cours' => [
+                'title' => 'Cours et catégories',
+                'markdown' => "## Cours\n\nLes cours sont regroupés par catégorie.",
+            ],
+        ];
+    }
+}
+```
+
+Les sections sont exposées uniquement par `tycms.reference`, sous la section
+`extensions` et dans le rendu Markdown de la référence. Elles ne sont jamais
+ajoutées aux consignes d’initialisation. Le contenu doit être statique et ne
+pas contenir de données utilisateur. Ne recopiez pas les actions : leurs
+descriptions, paramètres et schémas sont déjà publiés par le catalogue.
+
+Les clés locales suivent `[a-z][a-z0-9_-]{0,63}`. Le titre est limité à
+200 octets, une section à 16 Kio, une extension à 32 Kio et l’ensemble des
+extensions à 64 Kio ; un dépassement refuse l’enregistrement.
+
 ## Conventions d’import et de déclaration
 
 ### PHP
