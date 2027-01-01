@@ -50,19 +50,34 @@ final class McpToolCatalogTest extends FrameworkTestCase
             ),
         ]));
 
-        $actions = (new McpToolCatalog($registry))->actions();
+        $catalog = new McpToolCatalog($registry);
+        $actions = $catalog->actions();
 
         // L'action externe n'est jamais proposée au client MCP.
         self::assertSame(['test::read'], array_column($actions, 'id'));
-        self::assertSame('id', $actions[0]['parameters'][0]['name']);
-        self::assertSame('int', $actions[0]['returnSchema']['fields']['id']['type'] ?? null);
+        self::assertArrayHasKey('description', $actions[0]);
+        self::assertArrayNotHasKey('parameters', $actions[0]);
+        self::assertArrayNotHasKey('returnSchema', $actions[0]);
         self::assertArrayNotHasKey('allowed', $actions[0]);
+
+        $details = $catalog->actionDetails(['test::read', 'test::mail', 'test::missing']);
+
+        self::assertSame(['test::read'], array_column($details['actions'], 'id'));
+        self::assertSame('id', $details['actions'][0]['parameters'][0]['name']);
+        self::assertSame('int', $details['actions'][0]['returnSchema']['fields']['id']['type'] ?? null);
+        self::assertSame(['test::mail', 'test::missing'], $details['missing']);
     }
 
     #[Test]
     public function emptyRegistryProducesAnEmptyCatalogue(): void
     {
-        self::assertSame([], (new McpToolCatalog(null))->actions());
+        $catalog = new McpToolCatalog(null);
+
+        self::assertSame([], $catalog->actions());
+        self::assertSame(
+            ['actions' => [], 'missing' => ['test::missing']],
+            $catalog->actionDetails(['test::missing']),
+        );
     }
 
     #[Test]
@@ -80,7 +95,7 @@ final class McpToolCatalogTest extends FrameworkTestCase
 
         $reference = $catalog->reference();
         self::assertNotSame([], $reference['functions']);
-        self::assertSame([], $reference['actions']);
+        self::assertArrayNotHasKey('actions', $reference);
     }
 
     /**
@@ -142,13 +157,13 @@ final class McpToolCatalogTest extends FrameworkTestCase
             ),
         ]));
 
-        $actions = (new McpToolCatalog($registry))->actions();
+        $details = (new McpToolCatalog($registry))->actionDetails(['test::call']);
 
         // Les arguments suivent l'ordre des paramètres, sans clé nommée, et les
         // valeurs par défaut apparaissent aux positions correspondantes.
         self::assertSame(
             'test::call(0 /* userId */, "defaut", true);',
-            $actions[0]['call'],
+            $details['actions'][0]['call'] ?? null,
         );
     }
 
@@ -193,29 +208,20 @@ final class McpToolCatalogTest extends FrameworkTestCase
         self::assertStringContainsString('main()', $instructions);
         self::assertStringContainsString('documentation', $instructions);
         self::assertStringContainsString('allowed', $instructions);
+        self::assertStringContainsString('tycms.get_actions', $instructions);
         self::assertStringContainsString('effet externe', $instructions);
         self::assertStringContainsString('La sortie de main() est limitée', $instructions);
     }
 
     #[Test]
-    public function referenceMarkdownShowsTheAccountPermissionState(): void
+    public function referenceMarkdownPointsToTheActionTools(): void
     {
         $markdown = McpReferenceMarkdown::render([
             'functions' => [],
-            'actions' => [[
-                'id' => 'test::restricted',
-                'description' => 'Action restreinte',
-                'effect' => 'read',
-                'returnType' => 'mixed',
-                'call' => 'test::restricted();',
-                'requiredPermissions' => ['plg_core__USERS_READ'],
-                'allowed' => false,
-                'missingPermissions' => ['plg_core__USERS_READ'],
-            ]],
         ]);
 
-        self::assertStringContainsString('Autorisée pour ce compte : non', $markdown);
-        self::assertStringContainsString('Droits manquants : `plg_core__USERS_READ`', $markdown);
+        self::assertStringContainsString('tycms.list_actions', $markdown);
+        self::assertStringContainsString('tycms.get_actions', $markdown);
     }
 
     #[Test]

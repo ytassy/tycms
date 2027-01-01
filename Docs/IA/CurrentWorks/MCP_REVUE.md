@@ -49,7 +49,11 @@ ouvert dans ce document.
   `PagePayload`, `RolePayload`, `GroupPayload` et `UserPayload`. Les API HTTP
   d’administration restent inchangées.
 - Les 77 définitions portent un `returnSchema` validé par les tests de
-  structure ; le catalogue MCP l’expose à côté de `returnType`.
+  structure ; le détail MCP l’expose à côté de `returnType`.
+- `tycms.list_actions` ne renvoie plus qu’une liste résumée (identifiant,
+  libellé, description, effet, type de retour, droits). `tycms.get_actions`
+  donne le détail d’une à vingt actions ; `tycms.reference` ne recopie plus le
+  catalogue d’actions.
 
 ## Décisions de contrat
 
@@ -101,10 +105,7 @@ ouvert dans ce document.
 
 ## Plan de refonte
 
-1. **Catalogue lisible** : `tycms.list_actions` compact, `tycms.get_actions`
-   détaillé pour une ou plusieurs actions, référence sans liste complète,
-   consignes et documentation mises à jour.
-2. **Validation des sorties** : ajouter un validateur réservé aux tests et
+1. **Validation des sorties** : ajouter un validateur réservé aux tests et
    l’utiliser dans les tests d’intégration, avec les mocks nécessaires pour
    Google, iCal et Form.
 

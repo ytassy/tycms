@@ -43,10 +43,11 @@ final class McpLanguageGuide
                     . 'appelle. Il renvoie une valeur, que vous recevez comme résultat de l’outil '
                     . 'tycms.run. C’est tout.',
                 'Les opérations disponibles s’appellent des ACTIONS. Elles forment un catalogue fermé : '
-                    . 'vous ne pouvez appeler que celles qui existent. Appelez l’outil '
-                    . 'tycms.list_actions pour obtenir la liste complète, avec les paramètres et un '
-                    . 'exemple d’appel de chacune. Le présent document décrit le cadre ; '
-                    . 'tycms.list_actions dit ce que vous pouvez faire concrètement.',
+                    . 'vous ne pouvez appeler que celles qui existent. Appelez tycms.list_actions pour '
+                    . 'la liste résumée, puis tycms.get_actions avec les identifiants choisis pour '
+                    . 'obtenir leurs paramètres, leur exemple d’appel et leur schéma de retour. '
+                    . 'Le présent document décrit le cadre ; ces outils disent ce que vous pouvez '
+                    . 'faire concrètement.',
                 'Un SPACE est un site géré par le CMS. Les données (utilisateurs, pages, contenus) sont '
                     . 'rattachées à un Space. Votre jeton est rattaché à un Space par défaut, exposé '
                     . 'dans $space. Vous ne voyez que les données que vos droits autorisent.',
@@ -55,9 +56,10 @@ final class McpLanguageGuide
                     . 'propres droits. Vous n’avez pas à vous connecter ; le jeton le fait.',
             ],
             'howToProceed' => [
-                '1. Appelez tycms.list_actions pour connaître les actions disponibles et leurs paramètres. '
-                    . 'Les champs allowed et missingPermissions indiquent les droits du compte sur le Space '
-                    . 'courant ; n’appelez pas une action dont allowed vaut false.',
+                '1. Appelez tycms.list_actions pour la liste résumée, puis tycms.get_actions avec '
+                    . 'les identifiants choisis pour leurs paramètres, leur exemple d’appel et leur '
+                    . 'schéma de retour. Les champs allowed et missingPermissions indiquent les droits '
+                    . 'du compte sur le Space courant ; n’appelez pas une action dont allowed vaut false.',
                 '2. Écrivez un programme avec function main() qui appelle ces actions.',
                 '3. Envoyez-le avec l’outil tycms.run.',
                 '4. Lisez le résultat. En cas d’erreur, le champ diagnostics donne la ligne, la colonne '
@@ -149,7 +151,8 @@ final class McpLanguageGuide
                 . 'et vous l’exécutez avec l’outil d’exécution. Les noms d’outils affichés par votre '
                 . 'client peuvent être préfixés ou normalisés : fiez-vous à leur description.',
             'Avant d’écrire, appelez les outils de documentation et de catalogue du serveur : la '
-                . 'référence complète, la liste des actions et le contexte d’exécution. Un programme '
+                . 'référence, la liste résumée (tycms.list_actions), le détail des actions choisies '
+                . '(tycms.get_actions) et le contexte d’exécution. Un programme '
                 . 'contient une fonction main() et appelle des actions du registre avec des arguments '
                 . 'strictement positionnels. Le langage n’est ni PHP, ni JavaScript, ni SQL : il n’a '
                 . 'pas accès au shell, au système de fichiers ni à eval.',
@@ -288,8 +291,8 @@ final class McpLanguageGuide
                     . 'et on boucle dessus avec foreach ($result->users as $user).',
                 'avertissement' => 'Le type général de chaque action (map ou list) est donné par '
                     . 'tycms.list_actions dans son champ returnType ; ses champs sont décrits par '
-                    . 'returnSchema. En cas de doute, écrivez un premier programme qui renvoie '
-                    . 'simplement le résultat brut pour voir sa forme.',
+                    . 'returnSchema dans tycms.get_actions. En cas de doute, écrivez un premier '
+                    . 'programme qui renvoie simplement le résultat brut pour voir sa forme.',
             ],
             'examples' => [
                 [

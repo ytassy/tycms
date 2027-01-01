@@ -17,11 +17,13 @@ Ce document présente uniquement les changements utiles aux utilisateurs de Tycm
 - Serveur MCP : consignes de démarrage transmises à l’IA à la connexion et catalogue signalant pour chaque action si le compte a les permissions requises, avec les permissions manquantes.
 - Serveur MCP : actions de pages (liste, lecture, création, modification, statut, suppression), budgets configurables dans `configuration.php` (`mcp_max_*`) et plafond de sortie réellement appliqué et annoncé à l’IA.
 - Serveur MCP : actions de modification, de changement de statut et de déplacement des entrées de menu ; `dataJson` accepte une map TyCMS en plus de la chaîne JSON ; `listMedia` limite l’arbre au dossier demandé ; `tycms.reference` accepte une section.
-- Serveur MCP : chaque action du catalogue expose un schéma de retour structuré (`returnSchema`), en plus de `returnType`.
+- Serveur MCP : chaque action du catalogue expose un schéma de retour structuré (`returnSchema`), disponible via `tycms.get_actions`, en plus de `returnType`.
+- Serveur MCP : nouvel outil `tycms.get_actions` pour obtenir le détail d’une ou plusieurs actions.
 
 
 ## Changements
 
+- Serveur MCP : `tycms.list_actions` devient une liste résumée et `tycms.reference` ne recopie plus le catalogue d’actions ; utilisez `tycms.get_actions` pour les paramètres, l’exemple d’appel et le schéma de retour.
 - Automatisation : les noms des paramètres et des champs de retour des actions sont harmonisés en `camelCase` ; les types de contrat utilisent `map` et `list` au lieu de `array` et `object`. Les API HTTP d’administration sont inchangées ; les scénarios et appels MCP qui utilisaient les anciens noms doivent être adaptés.
 - Serveur MCP : `core::listMenus` expose le nombre de menus dans `count` et le nombre de Spaces dans `spaceCount` ; `core::listPages` expose `count` et `spaceCount`.
 - Extensions : l’alias de transition `@tycms/api` n’est plus servi ; les frontends d’extension importent `@tycms/api/v1`.

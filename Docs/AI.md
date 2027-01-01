@@ -250,10 +250,11 @@ l'origine de la page ; les liens vers
 les comptes de service ne sont proposés qu'à ROOT. Cette documentation d'écran
 ne remplace pas celle que sert le serveur : `GET /ai/mcp/guide` et
 `GET /ai/mcp/reference` exigent le jeton d'API ou une session ROOT, et l'IA
-connectée dispose de `tycms.reference`, `tycms.list_actions` et
-`tycms.list_context`. Le serveur envoie ses consignes de démarrage dans la
-réponse `initialize` et le catalogue porte `allowed` et `missingPermissions`
-pour le compte et le Space du jeton ; la référence Markdown reflète ces champs.
+connectée dispose de `tycms.reference`, `tycms.list_actions`, `tycms.get_actions`
+et `tycms.list_context`. Le serveur envoie ses consignes de démarrage dans la
+réponse `initialize`. La liste résumée porte `allowed` et `missingPermissions`
+pour le compte et le Space du jeton ; `tycms.get_actions` donne les paramètres,
+l’exemple d’appel et le schéma de retour des actions choisies.
 
 ## Adaptateurs et routes des fournisseurs
 

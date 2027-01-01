@@ -52,7 +52,7 @@ final class AutomationMcpController extends BaseController
         return $this->wfAutomationMcp->guide($this->request);
     }
 
-    /** Référence complète : guide, fonctions standard et actions métier. */
+    /** Référence : guide, fonctions standard et modèle du site. */
     #[ControllerMethod(name: 'reference', path: 'reference', methods: [RequestMethod::GET])]
     public function reference(): Response
     {

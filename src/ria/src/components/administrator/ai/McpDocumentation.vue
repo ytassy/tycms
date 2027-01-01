@@ -153,9 +153,17 @@
 							<tr>
 								<td><code>tycms.list_actions</code></td>
 								<td>
-									Catalogue des actions : paramètres, permissions requises, effet, type de retour et
-									schéma de retour (<code>returnSchema</code>), exemple d’appel positionnel. Les champs <code>allowed</code> et
-									<code>missingPermissions</code> indiquent les droits du compte pour le Space courant.
+									Liste résumée des actions : identifiant, libellé, description, effet, type de
+									retour et droits du compte (<code>allowed</code>, <code>missingPermissions</code>).
+									Le détail se demande avec <code>tycms.get_actions</code>.
+								</td>
+							</tr>
+							<tr>
+								<td><code>tycms.get_actions</code></td>
+								<td>
+									Détail d’une ou plusieurs actions demandées par <code>ids</code> (vingt au
+									maximum) : paramètres, exemple d’appel positionnel, schéma de retour
+									(<code>returnSchema</code>) et permissions requises.
 								</td>
 							</tr>
 							<tr>
@@ -169,9 +177,9 @@
 							<tr>
 								<td><code>tycms.reference</code></td>
 								<td>
-									Référence complète : guide du langage, fonctions standard, actions et modèle de
-									données. Le paramètre facultatif <code>section</code> limite la réponse à une
-									partie.
+									Référence : guide du langage, fonctions standard et modèle de données, sans le
+									catalogue détaillé d’actions. Le paramètre facultatif <code>section</code> limite
+									la réponse à une partie.
 								</td>
 							</tr>
 							<tr>
@@ -217,8 +225,9 @@
 				<h3 class="h6 mt-4">Premier programme</h3>
 				<pre class="bg-body-tertiary border rounded p-3 small mb-0 overflow-auto"><code>{{ programExample }}</code></pre>
 				<p class="small text-body-secondary mt-2 mb-2">
-					Les arguments des actions sont strictement positionnels. <code>tycms.reference</code> et
-					<code>tycms.list_actions</code> donnent le langage complet, les paramètres et des exemples d’appel.
+					Les arguments des actions sont strictement positionnels. <code>tycms.reference</code>
+					donne le langage, <code>tycms.list_actions</code> la liste résumée et
+					<code>tycms.get_actions</code> le détail des actions choisies.
 					En cas d’échec, <code>diagnostics</code> donne le code et la position de l’erreur.
 				</p>
 
@@ -240,8 +249,8 @@
 						d’exécution.
 					</li>
 					<li>
-						<code class="text-break">{{ referenceUrl }}</code> : guide, fonctions standard, actions et
-						modèle de données.
+						<code class="text-break">{{ referenceUrl }}</code> : guide, fonctions standard et modèle
+						de données.
 					</li>
 				</ul>
 				<pre class="bg-body-tertiary border rounded p-3 small mb-0 overflow-auto"><code>{{ referenceCurlExample }}</code></pre>
@@ -334,8 +343,9 @@
 								<td><code>tycms.run</code> retourne <code>status: failed</code></td>
 								<td>Programme invalide, action inconnue ou permission absente.</td>
 								<td>
-									Lisez <code>diagnostics</code> ; faites appeler <code>tycms.reference</code> et
-									<code>tycms.list_actions</code> ; accordez les droits manquants au compte de service.
+									Lisez <code>diagnostics</code> ; faites appeler <code>tycms.reference</code>,
+									<code>tycms.list_actions</code> et <code>tycms.get_actions</code> ; accordez les
+									droits manquants au compte de service.
 								</td>
 							</tr>
 							<tr>
@@ -411,7 +421,7 @@ export default {
 		promptExample() {
 			return [
 				'Tu es connecté au serveur MCP TyCMS. Avant d’écrire un programme, appelle les outils de',
-				'documentation du serveur (reference, list_actions et list_context). Le langage est celui',
+				'documentation du serveur (reference, list_actions, get_actions et list_context). Le langage est celui',
 				'des scénarios TyCMS : une fonction main(), des arguments positionnels et uniquement les',
 				'actions du catalogue. Si une action est absente ou si un droit manque, explique-le-moi',
 				'avec le diagnostic exact au lieu de contourner.',

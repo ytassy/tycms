@@ -25,7 +25,7 @@ final class McpToolCatalog
 
     /** Sections demandables séparément par `tycms.reference`. */
     public const REFERENCE_SECTIONS = [
-        'architecture', 'language', 'syntax', 'domain', 'functions', 'actions', 'context',
+        'architecture', 'language', 'syntax', 'domain', 'functions', 'context',
     ];
 
     private readonly Limits $limits;
@@ -41,7 +41,11 @@ final class McpToolCatalog
         $this->limits = $limits ?? new Limits();
     }
 
-    /** @return list<array<string, mixed>> */
+    /**
+     * Liste résumée des actions, pour le choix sans charger tout le contrat.
+     *
+     * @return list<array<string, mixed>>
+     */
     public function actions(): array
     {
         $actions = [];
@@ -51,10 +55,53 @@ final class McpToolCatalog
                 continue;
             }
 
-            $actions[] = $this->actionPayload($definition);
+            $actions[] = $this->summaryPayload($definition);
         }
 
         return $actions;
+    }
+
+    /**
+     * Détail complet des actions demandées.
+     *
+     * @param list<string> $ids
+     * @return array{actions: list<array<string, mixed>>, missing: list<string>}
+     */
+    public function actionDetails(array $ids): array
+    {
+        $actions = [];
+        $missing = [];
+        $seen = [];
+
+        foreach ($ids as $id) {
+            if (isset($seen[$id])) {
+                continue;
+            }
+
+            $seen[$id] = true;
+            $definition = $this->registry?->find($id);
+
+            if ($definition === null || in_array($definition->effect, self::EXCLUDED_EFFECTS, true)) {
+                $missing[] = $id;
+                continue;
+            }
+
+            $actions[] = $this->actionPayload($definition);
+        }
+
+        return ['actions' => $actions, 'missing' => $missing];
+    }
+
+    /** @return array<string, mixed> */
+    private function summaryPayload(AutomationActionDefinition $definition): array
+    {
+        return [
+            'id' => $definition->id,
+            'label' => $definition->label,
+            'description' => $definition->description,
+            'effect' => $definition->effect,
+            'returnType' => $definition->returnType,
+        ] + $this->permissionState($definition);
     }
 
     /** @return array<string, mixed> */
@@ -89,23 +136,34 @@ final class McpToolCatalog
             $payload['returnSchema'] = $definition->returnSchema;
         }
 
-        // Le catalogue peut annoncer les actions exécutables par le compte
-        // courant. Sans compte (document générique), ces champs restent absents.
-        // L'exécution revérifie toujours les permissions dans le dispatcher.
-        if ($this->permissionChecker !== null) {
-            $missing = [];
+        return $payload + $this->permissionState($definition);
+    }
 
-            foreach ($definition->requiredPermissions as $permission) {
-                if (!($this->permissionChecker)($permission)) {
-                    $missing[] = $permission;
-                }
-            }
-
-            $payload['allowed'] = $missing === [];
-            $payload['missingPermissions'] = $missing;
+    /**
+     * Le catalogue peut annoncer les actions exécutables par le compte
+     * courant. Sans compte (document générique), ces champs restent absents.
+     * L'exécution revérifie toujours les permissions dans le dispatcher.
+     *
+     * @return array<string, mixed>
+     */
+    private function permissionState(AutomationActionDefinition $definition): array
+    {
+        if ($this->permissionChecker === null) {
+            return [];
         }
 
-        return $payload;
+        $missing = [];
+
+        foreach ($definition->requiredPermissions as $permission) {
+            if (!($this->permissionChecker)($permission)) {
+                $missing[] = $permission;
+            }
+        }
+
+        return [
+            'allowed' => $missing === [],
+            'missingPermissions' => $missing,
+        ];
     }
 
     /**
@@ -204,7 +262,7 @@ final class McpToolCatalog
     {
         $reference = [
             // L'agent n'a que ce document : il porte l'architecture et la
-            // syntaxe réelle, en plus du catalogue des fonctions et actions.
+            // syntaxe réelle, en plus du catalogue des fonctions.
             'architecture' => McpLanguageGuide::architecture($this->limits),
             'language' => [
                 'entryPoint' => 'Le programme contient exactement une fonction main() sans paramètre.',
@@ -221,7 +279,6 @@ final class McpToolCatalog
                 'workflows' => McpDomainGuide::workflows(),
             ],
             'functions' => BuiltinFunctionReference::all(),
-            'actions' => $this->actions(),
             'context' => $this->context(),
         ];
 

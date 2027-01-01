@@ -36,6 +36,9 @@ final class McpProtocol extends BaseHelper
     /** Plafond glissant : nombre d'appels acceptés par minute et par jeton. */
     public const MAX_REQUESTS_PER_MINUTE = 120;
 
+    /** Nombre maximal d'actions demandées dans un appel get_actions. */
+    private const MAX_ACTION_DETAILS = 20;
+
     /**
      * Résout le jeton d'API de la requête en contexte d'exécution.
      *
@@ -186,6 +189,7 @@ final class McpProtocol extends BaseHelper
             'tycms.list_actions' => McpJsonRpc::result($id, McpJsonRpc::toolContent([
                 'actions' => $catalog->actions(),
             ])),
+            'tycms.get_actions' => $this->getActionsTool($id, $arguments, $catalog),
             'tycms.list_context' => McpJsonRpc::result($id, McpJsonRpc::toolContent([
                 'context' => $catalog->context(),
                 'spaceId' => $spaceId,
@@ -197,7 +201,42 @@ final class McpProtocol extends BaseHelper
     }
 
     /**
-     * Référence complète ou une seule section pour limiter la réponse.
+     * Détail des actions demandées.
+     *
+     * @param array<string, mixed> $arguments
+     * @return array<string, mixed>
+     */
+    private function getActionsTool(mixed $id, array $arguments, McpToolCatalog $catalog): array
+    {
+        $ids = $arguments['ids'] ?? null;
+
+        if (!is_array($ids) || $ids === [] || !array_is_list($ids)) {
+            return McpJsonRpc::error($id, -32602, 'Le paramètre « ids » doit être une liste non vide.');
+        }
+
+        if (count($ids) > self::MAX_ACTION_DETAILS) {
+            return McpJsonRpc::error(
+                $id,
+                -32602,
+                'Demandez au maximum ' . self::MAX_ACTION_DETAILS . ' actions par appel.',
+            );
+        }
+
+        $validIds = [];
+
+        foreach ($ids as $actionId) {
+            if (!is_string($actionId) || trim($actionId) === '') {
+                return McpJsonRpc::error($id, -32602, 'Chaque identifiant d’action doit être une chaîne non vide.');
+            }
+
+            $validIds[] = $actionId;
+        }
+
+        return McpJsonRpc::result($id, McpJsonRpc::toolContent($catalog->actionDetails($validIds)));
+    }
+
+    /**
+     * Référence ou une seule section pour limiter la réponse.
      *
      * @param array<string, mixed> $arguments
      * @return array<string, mixed>
@@ -281,9 +320,27 @@ final class McpProtocol extends BaseHelper
             ],
             [
                 'name' => 'tycms.list_actions',
-                'description' => 'Liste les actions disponibles, leurs paramètres, leur schéma de retour, '
-                    . 'leurs effets et leurs permissions.',
+                'description' => 'Liste résumée des actions disponibles : identifiant, libellé, '
+                    . 'description, effet, type de retour et droits. Appelez tycms.get_actions pour '
+                    . 'le détail.',
                 'inputSchema' => ['type' => 'object', 'properties' => new \stdClass()],
+            ],
+            [
+                'name' => 'tycms.get_actions',
+                'description' => 'Renvoie le détail d’une ou plusieurs actions : paramètres, exemple '
+                    . 'd’appel, schéma de retour et permissions. ' . self::MAX_ACTION_DETAILS
+                    . ' actions au maximum par appel.',
+                'inputSchema' => [
+                    'type' => 'object',
+                    'properties' => [
+                        'ids' => [
+                            'type' => 'array',
+                            'items' => ['type' => 'string'],
+                            'description' => 'Identifiants des actions, par exemple core::getPage.',
+                        ],
+                    ],
+                    'required' => ['ids'],
+                ],
             ],
             [
                 'name' => 'tycms.list_context',
@@ -292,9 +349,10 @@ final class McpProtocol extends BaseHelper
             ],
             [
                 'name' => 'tycms.reference',
-                'description' => 'Documentation complète du langage, des fonctions et des actions, ou '
-                    . 'une section seule (architecture, language, syntax, domain, functions, actions, '
-                    . 'context) pour limiter la réponse.',
+                'description' => 'Documentation du langage, des fonctions et du modèle du site, ou '
+                    . 'une section seule (architecture, language, syntax, domain, functions, context) '
+                    . 'pour limiter la réponse. Le catalogue d’actions est fourni par tycms.list_actions '
+                    . 'et tycms.get_actions.',
                 'inputSchema' => [
                     'type' => 'object',
                     'properties' => [
@@ -448,12 +506,7 @@ final class McpProtocol extends BaseHelper
         );
     }
 
-    /**
-     * Référence Markdown complète : guide, fonctions standard et actions.
-     *
-     * Les actions sont celle du catalogue MCP, donc sans les effets `external`
-     * que le serveur refuse de dispatcher.
-     */
+    /** Référence Markdown : guide, fonctions standard et modèle du site. */
     public function referenceDocument(?int $userId = null, ?int $spaceId = null): Response
     {
         $catalog = $this->toolCatalog($userId, $spaceId);

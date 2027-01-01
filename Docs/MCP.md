@@ -43,9 +43,10 @@ doit se reconnecter pour recevoir une version modifiée.
 | Outil | Rôle |
 | --- | --- |
 | `tycms.run` | Exécute un programme du langage TyCMS (`source`, `input` facultatif) et renvoie `status`, `output`, `message` et `diagnostics`. |
-| `tycms.list_actions` | Catalogue des actions non externes, avec paramètres, permissions, effet, type de retour, schéma de retour et exemple d’appel. |
+| `tycms.list_actions` | Liste résumée des actions non externes : identifiant, libellé, description, effet, type de retour et droits. |
+| `tycms.get_actions` | Détail d’une ou plusieurs actions demandées par `ids` (vingt au maximum) : paramètres, exemple d’appel, schéma de retour et permissions. |
 | `tycms.list_context` | Variables `$input`, `$principal`, `$space` et `$run`, style d’appel, Space courant et budgets effectifs. |
-| `tycms.reference` | Référence complète du langage, des fonctions, des actions et du modèle du site ; le paramètre facultatif `section` en limite la réponse. |
+| `tycms.reference` | Référence du langage, des fonctions et du modèle du site, sans le catalogue détaillé d’actions ; le paramètre facultatif `section` en limite la réponse. |
 | `tycms.ping` | Vérifie la connexion. |
 
 Le programme contient une fonction `main()` et appelle des actions avec des
@@ -57,8 +58,9 @@ restent la référence.
 
 Les paramètres et retours d’action utilisent le vocabulaire du langage :
 `map` et `list` désignent des tableaux, le type d’exécution restant `array`.
-Chaque action expose aussi un `returnSchema` qui décrit les champs de son
-retour avec ce même vocabulaire ; `returnType` reste le type général.
+Chaque action expose dans `tycms.get_actions` un `returnSchema` qui décrit les
+champs de son retour avec ce même vocabulaire ; `returnType` reste le type
+général dans la liste résumée.
 Les noms du contrat d’action sont en `camelCase`. Les payloads partagés avec
 l’administration sont projetés par les actions (`PagePayload`, `RolePayload`,
 `GroupPayload`, `UserPayload`) ; les API HTTP d’administration conservent
@@ -140,11 +142,14 @@ maximum absolu) ; une page peut donc nécessiter d’augmenter
 
 `GET /ai/mcp/guide` et `GET /ai/mcp/reference` renvoient le guide et la
 référence en Markdown. Elles acceptent une session ROOT ou le jeton d’API,
-jamais une session ordinaire. La référence est construite depuis le catalogue
-réel des actions et reflète les budgets effectifs.
+jamais une session ordinaire. La référence décrit le langage, les fonctions
+standard et le modèle du site, avec les budgets effectifs ; elle ne recopie pas
+le catalogue d’actions.
 
-Le même contenu est disponible pour l’agent par `tycms.reference`,
-`tycms.list_actions` et `tycms.list_context`.
+La référence est disponible pour l’agent par `tycms.reference`. Le catalogue
+d’actions est servi séparément par `tycms.list_actions` (liste résumée) et
+`tycms.get_actions` (détail des actions choisies) ; `tycms.list_context` donne
+les variables et budgets.
 
 ## Transaction et effets persistants
 

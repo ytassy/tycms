@@ -164,6 +164,7 @@ final class AutomationMcpIntegrationTest extends TestCase
 
         self::assertContains('tycms.run', $names);
         self::assertContains('tycms.list_actions', $names);
+        self::assertContains('tycms.get_actions', $names);
         self::assertContains('tycms.reference', $names);
     }
 
@@ -211,13 +212,72 @@ final class AutomationMcpIntegrationTest extends TestCase
         foreach ($payload['actions'] as $action) {
             self::assertArrayHasKey('allowed', $action);
             self::assertArrayHasKey('missingPermissions', $action);
-            self::assertArrayHasKey('returnSchema', $action);
+            self::assertArrayHasKey('label', $action);
+            self::assertArrayHasKey('description', $action);
+            self::assertArrayHasKey('effect', $action);
+            self::assertArrayHasKey('returnType', $action);
+            self::assertArrayNotHasKey('parameters', $action);
+            self::assertArrayNotHasKey('call', $action);
+            self::assertArrayNotHasKey('returnSchema', $action);
             self::assertSame($action['missingPermissions'] === [], $action['allowed']);
         }
+    }
 
+    #[Test]
+    public function getsActionDetailsForOneOrSeveralActions(): void
+    {
+        $body = $this->decode($this->call([
+            'jsonrpc' => '2.0',
+            'id' => 10,
+            'method' => 'tools/call',
+            'params' => [
+                'name' => 'tycms.get_actions',
+                'arguments' => [
+                    'ids' => ['core::getPage', 'core::listPages', 'test::missing'],
+                ],
+            ],
+        ]));
+
+        self::assertFalse($body['result']['isError']);
+        $payload = json_decode($body['result']['content'][0]['text'], true);
         $byId = array_column($payload['actions'], null, 'id');
-        self::assertSame('map', $byId['core::listPages']['returnSchema']['type'] ?? null);
+
+        self::assertArrayHasKey('core::getPage', $byId);
+        self::assertArrayHasKey('core::listPages', $byId);
+        self::assertSame(['test::missing'], $payload['missing']);
+        self::assertArrayHasKey('parameters', $byId['core::getPage']);
+        self::assertArrayHasKey('call', $byId['core::getPage']);
+        self::assertArrayHasKey('returnSchema', $byId['core::getPage']);
+        self::assertSame('map', $byId['core::getPage']['returnSchema']['type'] ?? null);
         self::assertArrayHasKey('dataJson', $byId['core::getPage']['returnSchema']['fields'] ?? []);
+    }
+
+    #[Test]
+    public function rejectsInvalidActionDetailRequests(): void
+    {
+        $empty = $this->decode($this->call([
+            'jsonrpc' => '2.0',
+            'id' => 11,
+            'method' => 'tools/call',
+            'params' => [
+                'name' => 'tycms.get_actions',
+                'arguments' => ['ids' => []],
+            ],
+        ]));
+
+        self::assertSame(-32602, $empty['error']['code'] ?? null);
+
+        $tooMany = $this->decode($this->call([
+            'jsonrpc' => '2.0',
+            'id' => 12,
+            'method' => 'tools/call',
+            'params' => [
+                'name' => 'tycms.get_actions',
+                'arguments' => ['ids' => array_fill(0, 21, 'core::getPage')],
+            ],
+        ]));
+
+        self::assertSame(-32602, $tooMany['error']['code'] ?? null);
     }
 
     #[Test]

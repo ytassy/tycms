@@ -41,7 +41,7 @@ final class WFAutomationMcp extends BaseWF
         return $this->mcpProtocol->guideDocument();
     }
 
-    /** Référence Markdown complète (guide, fonctions standard, actions). */
+    /** Référence Markdown (guide, fonctions standard et modèle du site). */
     public function reference(Request $request): Response
     {
         $context = $this->documentContext($request);
@@ -72,8 +72,8 @@ final class WFAutomationMcp extends BaseWF
      * requête qui échoue aux deux est refusée en 401. Une session ordinaire ne
      * suffit jamais, la documentation décrivant le moteur et ses actions.
      *
-     * Le contexte permet à la référence d'indiquer les actions autorisées pour
-     * le compte. Un tableau vide signifie « authentifié, contexte inconnu ».
+     * Le contexte sert à authentifier la lecture de la documentation. Un
+     * tableau vide signifie « authentifié, contexte inconnu ».
      *
      * @return array<string, mixed>|null
      */
