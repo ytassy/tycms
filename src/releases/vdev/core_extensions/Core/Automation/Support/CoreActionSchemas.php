@@ -125,25 +125,46 @@ final class CoreActionSchemas
     }
 
     /** @return array<string, mixed> */
-    public static function listPageComponentsResult(): array
+    public static function listPageComponentDefinitionsResult(): array
     {
         return self::map([
-            'components' => self::listOf(self::map([
-                'id' => self::type('string'),
-                'label' => self::type('string'),
-                'category' => self::type('string'),
-                'defaults' => self::type('map'),
-                'propsSchema' => self::type('map|null'),
-                'zones' => self::type('map'),
-                'nodeReferenceFields' => self::type('map'),
-                'exclusiveReferenceFields' => self::type('map'),
-                'formVue' => self::type('string|null'),
-                'canvasVue' => self::type('string|null'),
-                'canvasMode' => self::type('string'),
-                'publicVueId' => self::type('string|null'),
-                'editorFields' => self::listOf(self::type('map')),
-            ])),
+            'definitions' => self::listOf(self::componentDefinitionSummary()),
             'count' => self::type('int'),
+        ]);
+    }
+
+    /** @return array<string, mixed> */
+    public static function getPageComponentDefinitionsResult(): array
+    {
+        return self::map([
+            'commonPropsSchema' => self::type('map'),
+            'definitions' => self::listOf(self::componentDefinitionDetail()),
+            'missing' => self::listOf(self::type('string')),
+        ]);
+    }
+
+    /** @return array<string, mixed> */
+    private static function componentDefinitionSummary(): array
+    {
+        return self::map([
+            'id' => self::type('string'),
+            'label' => self::type('string'),
+            'category' => self::type('string'),
+        ]);
+    }
+
+    /** @return array<string, mixed> */
+    private static function componentDefinitionDetail(): array
+    {
+        return self::map([
+            'id' => self::type('string'),
+            'label' => self::type('string'),
+            'category' => self::type('string'),
+            'propsSchema' => self::type('map|null'),
+            'defaults' => self::type('map'),
+            'zones' => self::type('map'),
+            'nodeReferenceFields' => self::type('map'),
+            'exclusiveReferenceFields' => self::type('map'),
         ]);
     }
 

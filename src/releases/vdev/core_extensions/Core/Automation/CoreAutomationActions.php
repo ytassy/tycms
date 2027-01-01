@@ -48,7 +48,8 @@ use YTassy\Tycms\CoreExts\Core\Automation\Actions\GetRoleAction;
 use YTassy\Tycms\CoreExts\Core\Automation\Actions\ListPermissionsAction;
 use YTassy\Tycms\CoreExts\Core\Automation\Actions\ListRolesAction;
 use YTassy\Tycms\CoreExts\Core\Automation\Actions\UpdateRoleAction;
-use YTassy\Tycms\CoreExts\Core\Automation\Actions\ListPageComponentsAction;
+use YTassy\Tycms\CoreExts\Core\Automation\Actions\GetPageComponentDefinitionsAction;
+use YTassy\Tycms\CoreExts\Core\Automation\Actions\ListPageComponentDefinitionsAction;
 use YTassy\Tycms\CoreExts\Core\Automation\Actions\ListPageHistoryAction;
 use YTassy\Tycms\CoreExts\Core\Automation\Actions\ReadPageVersionAction;
 use YTassy\Tycms\CoreExts\Core\Automation\Actions\ListPagesAction;
@@ -327,14 +328,38 @@ final class CoreAutomationActions
             // une page ou une entrée de menu a besoin de connaître les types
             // disponibles et leurs paramètres avant d'écrire.
             new AutomationActionDefinition(
-                id: 'core::listPageComponents',
-                label: 'Lister les composants de page',
-                handlerClass: ListPageComponentsAction::class,
-                description: 'Renvoie le catalogue des composants utilisables dans une page : '
-                    . 'identifiant de type, zones acceptées, propriétés attendues et exemples de valeurs.',
+                id: 'core::listPageComponentDefinitions',
+                label: 'Lister les définitions de composants de page',
+                handlerClass: ListPageComponentDefinitionsAction::class,
+                description: 'Renvoie la liste résumée des types de composants de page : identifiant, '
+                    . 'libellé et catégorie. Le détail se lit avec getPageComponentDefinitions.',
                 parameters: [],
                 returnType: 'map',
-                returnSchema: CoreActionSchemas::listPageComponentsResult(),
+                returnSchema: CoreActionSchemas::listPageComponentDefinitionsResult(),
+                effect: FunctionEffect::READ,
+                requiredPermissions: [CorePermissions::PAGE_READ],
+                timeoutSeconds: 10,
+            ),
+            new AutomationActionDefinition(
+                id: 'core::getPageComponentDefinitions',
+                label: 'Lire les définitions de composants de page',
+                handlerClass: GetPageComponentDefinitionsAction::class,
+                description: 'Renvoie le contrat de données des types demandés (propsSchema, defaults, '
+                    . 'zones, références) et le schéma commun de props.common. Les clés des props et '
+                    . 'les schémas restent ceux du stockage JSON/PHP (snake_case, JSON Schema), '
+                    . 'distincts du vocabulaire map/list du langage.',
+                parameters: [
+                    new AutomationParameterDefinition(
+                        'types',
+                        'list',
+                        true,
+                        null,
+                        'Types',
+                        'Identifiants de types de composants, vingt au maximum.',
+                    ),
+                ],
+                returnType: 'map',
+                returnSchema: CoreActionSchemas::getPageComponentDefinitionsResult(),
                 effect: FunctionEffect::READ,
                 requiredPermissions: [CorePermissions::PAGE_READ],
                 timeoutSeconds: 10,

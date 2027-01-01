@@ -58,6 +58,10 @@ ouvert dans ce document.
   définitions et les sorties réelles au schéma. Il est branché sur les pages,
   les menus, les rôles, groupes, utilisateurs et permissions, la liste des médias,
   Google Agenda, iCal et Google Sheets (`listSheets`).
+- Les composants de page sont servis à la demande : `core::listPageComponentDefinitions()`
+  donne la liste résumée des types, `core::getPageComponentDefinitions(types)` le
+  contrat des types demandés et le schéma commun de `props.common`. Les props
+  restent au format de stockage JSON/PHP (`snake_case`, JSON Schema).
 
 ## Décisions de contrat
 
@@ -81,8 +85,9 @@ ouvert dans ce document.
   `string`, `bool`, `date`, `null`, `mixed`. Le moteur n’est pas modifié : une
   map et une liste restent des tableaux à l’exécution. Les types `array` des
   paramètres d’action sont remplacés par `map` ou `list` selon leur sens.
-- Le modèle de page et les propriétés des composants ne font pas partie de
-  cette refonte : leurs clés `snake_case` restent le contrat de l’éditeur.
+- Le modèle de page et les propriétés des composants gardent leurs clés
+  `snake_case` et leurs schémas JSON ; ils ne sont pas recopiés dans un guide
+  par composant. Le contrat de données est servi par les actions de définitions.
 
 ### Renommages appliqués
 
@@ -122,10 +127,13 @@ d’exécution exhaustive est décidée.
   serveur. Tant que ce n’est pas fait, la documentation de non-rollback est le
   contrat.
 
-## Chantier suivant prioritaire
+## Chantier pages
 
-Le modèle de page et les propriétés des composants sont un contrat majeur pour
-les IA, qui travaillent beaucoup sur les pages. Ils restent hors de la refonte
-du contrat d’action pour l’instant, mais ils doivent être repris ensuite avec
-le même soin : noms, schémas, documentation et tests. C’est un point à ne pas
-oublier.
+Premier lot livré : définitions de composants en liste courtes et détail à la
+demande, schéma commun de `props.common`, note sur le stockage JSON/PHP distinct
+du langage. La documentation des composants n’est pas recopiée.
+
+Reste à traiter : tests de cohérence des métadonnées de composants
+(`propsSchema`, valeurs par défaut, `editorFields`, zones), puis décision
+éventuelle sur une source unique de métadonnées ou sur l’exposition du schéma
+commun à l’IA intégrée à l’éditeur.

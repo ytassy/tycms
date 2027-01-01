@@ -89,10 +89,13 @@ final class McpDomainGuide
                         ],
                     ],
                 ],
-                'regle' => 'Appelez core::listPageComponents() avant de composer : le catalogue donne les types '
-                    . 'disponibles, leurs zones et leurs propriétés. Ne devinez jamais un `type` ni une `props`. '
-                    . 'Dans une chaîne dataJson, une map vide s’écrit {} et non []. Une map TyCMS passée à '
-                    . 'createPage ou updatePage est convertie côté serveur.',
+                'regle' => 'Appelez core::listPageComponentDefinitions() pour la liste résumée des types, '
+                    . 'puis core::getPageComponentDefinitions(types) pour leurs propsSchema, defaults, '
+                    . 'zones et le schéma commun de props.common. Ne devinez jamais un `type` ni une '
+                    . '`props`. Les propriétés des composants suivent le stockage JSON/PHP de la page '
+                    . '(clés snake_case, JSON Schema object/array), pas le vocabulaire map/list du '
+                    . 'langage. Dans une chaîne dataJson, une map vide s’écrit {} et non []. Une map '
+                    . 'TyCMS passée à createPage ou updatePage est convertie côté serveur.',
             ],
             'menu' => [
                 'id' => 'Identifiant.',

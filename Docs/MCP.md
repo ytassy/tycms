@@ -98,9 +98,15 @@ comme map TyCMS. La chaîne préserve exactement les objets vides (`props`,
 `zones`, `sizes`) que le langage ne distingue pas des tableaux vides ; la map
 est convertie côté serveur avant la validation. `getPage` renvoie la chaîne et
 `updatePage` accepte l’une ou l’autre forme après modification. `rawHtml` sert aux
-pages de type 1, réservées à ROOT. `listPageComponents` donne le catalogue des
-types, leurs zones et leurs propriétés ; `listPageHistory` et `readPageVersion`
-restent disponibles pour les versions. Le détail du modèle et des limites est
+pages de type 1, réservées à ROOT. `listPageHistory` et `readPageVersion`
+restent disponibles pour les versions.
+
+Pour les composants, `core::listPageComponentDefinitions()` donne la liste
+résumée des types, puis `core::getPageComponentDefinitions(types)` fournit le
+`propsSchema`, les valeurs par défaut, les zones et le schéma commun de
+`props.common`. Les clés et les schémas des composants suivent le stockage
+JSON/PHP de la page (`snake_case`, JSON Schema `object`/`array`), distincts du
+vocabulaire `map`/`list` du langage. Le détail du modèle et des limites est
 dans [l’éditeur de pages](PAGE_EDITOR.md) et
 [les composants de page](PAGE_COMPONENTS.md).
 

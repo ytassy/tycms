@@ -15,7 +15,8 @@ use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\SourceSpan;
 use YTassy\Tycms\CoreExts\Core\Automation\Actions\CreatePageAction;
 use YTassy\Tycms\CoreExts\Core\Automation\Actions\DeletePageAction;
 use YTassy\Tycms\CoreExts\Core\Automation\Actions\GetPageAction;
-use YTassy\Tycms\CoreExts\Core\Automation\Actions\ListPageComponentsAction;
+use YTassy\Tycms\CoreExts\Core\Automation\Actions\GetPageComponentDefinitionsAction;
+use YTassy\Tycms\CoreExts\Core\Automation\Actions\ListPageComponentDefinitionsAction;
 use YTassy\Tycms\CoreExts\Core\Automation\Actions\ListPageHistoryAction;
 use YTassy\Tycms\CoreExts\Core\Automation\Actions\ListPagesAction;
 use YTassy\Tycms\CoreExts\Core\Automation\Actions\ReadPageVersionAction;
@@ -91,8 +92,23 @@ final class PageActionsIntegrationTest extends TestCase
         ]);
         $this->assertActionOutputMatchesSchema('core::listPages', $listed);
 
-        $components = (new ListPageComponentsAction($this->app))->execute($this->context(), []);
-        $this->assertActionOutputMatchesSchema('core::listPageComponents', $components);
+        $components = (new ListPageComponentDefinitionsAction($this->app))->execute($this->context(), []);
+        $this->assertActionOutputMatchesSchema('core::listPageComponentDefinitions', $components);
+        self::assertContains('core.row', array_column($components['definitions'], 'id'));
+
+        $details = (new GetPageComponentDefinitionsAction($this->app))->execute($this->context(), [
+            'types' => ['core.row', 'core.html', 'test.unknown'],
+        ]);
+        $this->assertActionOutputMatchesSchema('core::getPageComponentDefinitions', $details);
+        self::assertCount(2, $details['definitions']);
+        self::assertSame(['test.unknown'], $details['missing']);
+        self::assertSame('core.row', $details['definitions'][0]['id']);
+        self::assertArrayHasKey('propsSchema', $details['definitions'][0]);
+        self::assertArrayHasKey('defaults', $details['definitions'][0]);
+        self::assertArrayHasKey('zones', $details['definitions'][0]);
+        self::assertArrayNotHasKey('editorFields', $details['definitions'][0]);
+        self::assertArrayHasKey('visible', $details['commonPropsSchema']['properties'] ?? []);
+        self::assertArrayHasKey('style', $details['commonPropsSchema']['properties'] ?? []);
 
         self::assertContains(
             $this->pageId,
@@ -214,6 +230,15 @@ final class PageActionsIntegrationTest extends TestCase
         $this->assertActionOutputMatchesSchema('core::deletePage', $deleted);
 
         self::assertNull($this->db->selectOneOrNull('SELECT id FROM pages WHERE id = %', [$createdId]));
+    }
+
+    #[Test]
+    public function rejectsInvalidPageComponentDefinitionRequests(): void
+    {
+        $this->expectException(AutomationActionException::class);
+        $this->expectExceptionMessage('liste non vide');
+
+        (new GetPageComponentDefinitionsAction($this->app))->execute($this->context(), ['types' => []]);
     }
 
     private function createServiceAccount(): int

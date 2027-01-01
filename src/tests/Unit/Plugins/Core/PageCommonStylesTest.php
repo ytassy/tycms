@@ -5,12 +5,26 @@ namespace YTassy\Tycms\Tests\Unit\Plugins\Core;
 use PHPUnit\Framework\TestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use YTassy\Tycms\Tests\Support\PageFixtures;
+use YTassy\Tycms\CoreExts\Core\Helper\Page\PageCommonSchema;
 use YTassy\Tycms\CoreExts\Core\Helper\Page\PageCommonStyles;
 use YTassy\Tycms\CoreExts\Core\Helper\Page\PageDocument;
 use YTassy\Tycms\Response\ExceptionResponse;
 
 final class PageCommonStylesTest extends TestCase
 {
+    public function testCommonSchemaCoversTheExpectedFields(): void
+    {
+        $schema = PageCommonSchema::props();
+
+        foreach (['visible', 'languages', 'role_ids', 'hidden_at', 'class', 'style'] as $field) {
+            self::assertArrayHasKey($field, $schema['properties']);
+        }
+
+        foreach (['margin_top', 'padding_left', 'border_bottom', 'color', 'background_image', 'text_align', 'position'] as $field) {
+            self::assertArrayHasKey($field, $schema['properties']['style']['properties']);
+        }
+    }
+
     public static function invalidLinkColors(): iterable
     {
         foreach (['#fff;display:none', 'url(https://example.com)', 'var(--brand, red)', "#fff\n", 123, null] as $value) yield [$value];

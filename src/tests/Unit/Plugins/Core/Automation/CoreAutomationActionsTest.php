@@ -19,10 +19,11 @@ final class CoreAutomationActionsTest extends FrameworkTestCase
     {
         $definitions = CoreAutomationActions::definitions();
 
-        self::assertCount(75, $definitions);
+        self::assertCount(76, $definitions);
         self::assertSame(
             ['core::sendMail', 'core::sendMailTemplate', 'core::notify', 'core::sendTelegram', 'core::sendSlack',
-                'core::sendDiscord', 'core::listPageComponents', 'core::listPageHistory',
+                'core::sendDiscord', 'core::listPageComponentDefinitions',
+                'core::getPageComponentDefinitions', 'core::listPageHistory',
                 'core::readPageVersion', 'core::listPages', 'core::getPage', 'core::createPage',
                 'core::updatePage', 'core::setPageStatus', 'core::deletePage',
                 'core::listMenuTypes', 'core::getUser',
@@ -195,7 +196,7 @@ final class CoreAutomationActionsTest extends FrameworkTestCase
         self::assertTrue($registry->has('core::getUser'));
         self::assertSame('plg_core', $registry->ownerOf('core::getUser'));
 
-        self::assertCount(75, $registry->all());
+        self::assertCount(76, $registry->all());
     }
 
     #[Test]

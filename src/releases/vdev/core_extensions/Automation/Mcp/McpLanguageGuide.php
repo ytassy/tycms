@@ -172,7 +172,11 @@ final class McpLanguageGuide
                 . 'catalogue ; les lectures Google Sheets et Google Agenda restent disponibles.',
             'Pour les pages, utilisez les actions de page : core::getPage renvoie la révision et le document '
                 . 'v3 en chaîne JSON ; core::createPage et core::updatePage acceptent aussi une map TyCMS, '
-                . 'convertie côté serveur en préservant les objets vides. core::updatePage exige la révision lue.',
+                . 'convertie côté serveur en préservant les objets vides. core::updatePage exige la révision lue. '
+                . 'Pour composer le document, core::listPageComponentDefinitions() donne les types et '
+                . 'core::getPageComponentDefinitions(types) leur propsSchema, defaults, zones et le '
+                . 'commonPropsSchema. Les props suivent le stockage JSON/PHP (snake_case, JSON Schema '
+                . 'object/array), pas le vocabulaire map/list du langage.',
             'Une exécution réussit ou échoue en bloc : un échec annule ses écritures. Lisez le résultat '
                 . 'et les diagnostics avant de corriger. Si une action nécessaire est absente ou '
                 . 'refusée, dites-le au lieu de contourner.',

@@ -134,13 +134,103 @@ final class PageCommonStyles
 
     private static function allowedFields(): array
     {
-        $fields = array_fill_keys(['border_style', 'border_color', 'border_radius', 'color', 'link_color', 'background_color',
-            'background_image', 'background_position', 'background_size', 'background_image_opacity',
-            'background_image_tint', 'text_align', 'position'], true);
+        return array_fill_keys(array_keys(self::styleProperties()), true);
+    }
+
+    /** @return array<string, mixed> */
+    public static function schema(): array
+    {
+        return [
+            'type' => 'object',
+            'additionalProperties' => false,
+            'properties' => self::styleProperties(),
+        ];
+    }
+
+    /**
+     * @return array<string, array<string, mixed>>
+     */
+    private static function styleProperties(): array
+    {
+        $properties = [
+            'border_style' => [
+                'type' => 'string',
+                'enum' => ['solid', 'dashed', 'dotted', 'double'],
+                'description' => 'Style de la bordure.',
+            ],
+            'border_color' => [
+                'type' => 'string',
+                'description' => 'Couleur hexadécimale ou variable de template var(--nom).',
+            ],
+            'border_radius' => [
+                'type' => 'string',
+                'description' => '0 ou longueur positive en px, rem, em ou %.',
+            ],
+            'color' => [
+                'type' => 'string',
+                'description' => 'Couleur du texte, en hexadécimal ou var(--nom).',
+            ],
+            'link_color' => [
+                'type' => 'string',
+                'description' => 'Couleur des liens de texte, en hexadécimal ou var(--nom).',
+            ],
+            'background_color' => [
+                'type' => 'string',
+                'description' => 'Couleur de fond, en hexadécimal ou var(--nom).',
+            ],
+            'background_image' => [
+                'type' => 'string',
+                'description' => 'Chemin local d’une image de fond, sans « .. ».',
+            ],
+            'background_position' => [
+                'type' => 'string',
+                'description' => 'center, top, bottom, left, right ou une position en pourcentage (X% Y%).',
+            ],
+            'background_size' => [
+                'type' => 'string',
+                'enum' => ['auto', 'cover', 'contain'],
+                'description' => 'Dimension de l’image de fond.',
+            ],
+            'background_image_opacity' => [
+                'type' => 'string',
+                'description' => 'Entier de 0 à 100, sous forme de chaîne.',
+            ],
+            'background_image_tint' => [
+                'type' => 'string',
+                'description' => 'Couleur de filigrane, en hexadécimal ou var(--nom).',
+            ],
+            'text_align' => [
+                'type' => 'string',
+                'enum' => ['left', 'center', 'right'],
+                'description' => 'Alignement du texte.',
+            ],
+            'position' => [
+                'type' => 'string',
+                'enum' => ['static', 'relative', 'absolute', 'sticky'],
+                'description' => 'Position CSS du nœud.',
+            ],
+        ];
+
         foreach (self::SIDES as $side) {
-            foreach (['margin', 'padding', 'border', 'offset'] as $prefix) $fields[$prefix . '_' . $side] = true;
+            $properties['margin_' . $side] = [
+                'type' => 'string',
+                'description' => '0 ou longueur signée en px, rem, em ou %.',
+            ];
+            $properties['padding_' . $side] = [
+                'type' => 'string',
+                'description' => '0 ou longueur positive en px, rem, em ou %.',
+            ];
+            $properties['border_' . $side] = [
+                'type' => 'string',
+                'description' => 'Épaisseur de bordure : 0 ou longueur positive en px, rem, em ou %.',
+            ];
+            $properties['offset_' . $side] = [
+                'type' => 'string',
+                'description' => '0 ou décalage signé en px, rem, em ou %.',
+            ];
         }
-        return $fields;
+
+        return $properties;
     }
 
     private static function validValue(string $key, string $value): bool
