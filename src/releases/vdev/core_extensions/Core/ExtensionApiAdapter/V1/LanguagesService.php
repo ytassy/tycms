@@ -40,6 +40,17 @@ final class LanguagesService extends BaseApplicationItem implements Languages
         return $this->helper()->getDefaultLocale($spaceId);
     }
 
+    public function dictionaryForSpace(int $spaceId, string $locale): array
+    {
+        return $this->getSharedExtensionsClass(LanguageTranslator::class)
+            ->riaDictionaryForSpace($spaceId, $locale);
+    }
+
+    public function publicPath(string $path): ?string
+    {
+        return $this->getSharedExtensionsClass(PublicLocaleHelper::class)->publicPath($path);
+    }
+
     public function translate(?string $code = null): string
     {
         if ($code === null || trim($code) === '') {

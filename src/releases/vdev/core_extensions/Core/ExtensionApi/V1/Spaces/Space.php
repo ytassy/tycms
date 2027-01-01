@@ -13,6 +13,9 @@ final readonly class Space
         public ?int $parent_id = null,
         public ?string $template = null,
         public ?string $timezone = null,
+        public ?string $page_browser_title = null,
+        public ?string $page_browser_description = null,
+        public ?string $page_meta_robots = null,
     ) {
     }
 }

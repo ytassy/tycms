@@ -1,8 +1,8 @@
 <?php
 
-use YTassy\Tycms\CoreExts\Core\Models\Menu;
-use YTassy\Tycms\CoreExts\Core\Models\MenuItem;
-use YTassy\Tycms\CoreExts\Core\Models\Space;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Menus\Menu;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Menus\MenuItem;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Spaces\Space;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Template\ContentTemplate;
 use YTassy\Tycms\CoreExts\MainTemplate\Template;
 
@@ -31,12 +31,10 @@ $favicon_url = $params->favicon;
 
 // Un choix vide désactive le menu ou le pied de page pour ce Space.
 $mainMenuId = $params->main_menu_id ?? null;
-$mainMenuHtml = $mainMenuId === null ? '' : $this->coreMenuHelper->getHtml($mainMenuId, 'main', true);
+$mainMenuHtml = $mainMenuId === null ? '' : $this->coreServices->menus()->getHtml($mainMenuId, 'main', true);
 
 $footerPage = ($params->footer_page_id ?? null) === null
-    ? null : $this->corePageHelper->renderPage($params->footer_page_id);
-
-$spaceParams = $space->params;
+    ? null : $this->coreServices->pages()->renderPage((int) $params->footer_page_id);
 
 // Cloche de notifications : montée seulement pour un visiteur connecté.
 // La valeur absente vaut `true`, pour que les Spaces existants la reçoivent
@@ -52,7 +50,7 @@ $notificationBellUser = $vueGlobalConf['user'] ?? null;
 // Le helper vérifie la publication, la langue et l’ACL de l’élément de menu.
 $notificationPreferencesMenuItemId = (int) ($params->notification_preferences_menu_item_id ?? 0);
 $notificationPreferencesUrl = $notificationPreferencesMenuItemId > 0
-    ? $this->coreMenuHelper->getPublicUrlFromMenuItem(
+    ? $this->coreServices->menus()->getPublicUrlFromMenuItem(
         $notificationPreferencesMenuItemId, (int) $space->id, $publicLocale,
     )
     : null;
@@ -81,9 +79,9 @@ $showPageTitle = $content instanceof ContentTemplate ? $content->showSubHeaderTi
 $siteName = trim((string) ($global_conf->site_name ?? ''));
 $browserTitle = $contentTitle !== ''
     ? ($siteName !== '' ? $contentTitle . ' - ' . $siteName : $contentTitle)
-    : ($currentMenuItem?->browser_title ?: ($spaceParams->page_browser_title ?? $global_conf->site_name));
-$metaDescription = $currentMenuItem?->meta_description ?: ($spaceParams->page_browser_description ?? '');
-$metaRobots = $currentMenuItem?->meta_robots ?: ($spaceParams->page_meta_robots ?? '');
+    : ($currentMenuItem?->browser_title ?: ($space->page_browser_title ?? $global_conf->site_name));
+$metaDescription = $currentMenuItem?->meta_description ?: ($space->page_browser_description ?? '');
+$metaRobots = $currentMenuItem?->meta_robots ?: ($space->page_meta_robots ?? '');
 
 $vueMode = VueMode::FULL_BODY;
 $vueComponent = '';
@@ -137,9 +135,9 @@ if ($vueMode == VueMode::HEADER_ONLY) {
     <link rel="stylesheet" href="<?= ASSETS_CORE_PATH ?>/plg_core/videojs/video-js-8.23.4.css">
     <script src="<?= ASSETS_CORE_PATH ?>/plg_core/videojs/video-8.23.4.min.js"></script>
 
-    <?= $this->coreFrontendAssets->renderTags() ?>
+    <?= $this->coreServices->frontend()->renderTags() ?>
     <!-- Le nonce CSP naît dans renderTags() : cet appel doit le précéder. -->
-    <?= $this->coreJobTrafficTrigger->tag() ?>
+    <?= $this->coreServices->frontend()->jobTrafficTag() ?>
     <?php if (!$global_conf->dev) { ?>
         <link rel="stylesheet" href="/templates/main/css">
     <?php } ?>

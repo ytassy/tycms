@@ -17,6 +17,10 @@ final readonly class MenuItem
         public string $type,
         public string $title,
         public string $alias,
+        public string $browser_title = '',
+        public string $meta_description = '',
+        public string $meta_robots = '',
+        public string $page_title = '',
     ) {
     }
 }

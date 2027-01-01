@@ -16,6 +16,11 @@ interface Menus
     /** @return array{0: ?Menu, 1: ?MenuItem} */
     public function getMenuItemAndMenu(int $menuItemId): array;
 
+    /** @return array{0: ?Menu, 1: ?MenuItem} */
+    public function getCurrentMenu(): array;
+
+    public function getHtml(int $menuId, string $displayType, bool $applyAcl = true): string;
+
     public function getPublicUrlFromMenuItem(int $menuItemId, int $spaceId, string $locale): ?string;
 
     public function getUrlFromMenuItem(int $menuItemId, string $method = 'GET'): ?string;

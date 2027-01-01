@@ -253,12 +253,13 @@ contrat distinct `Page\IPageComponentProvider`.
 
 La base publique des templates est
 `YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\BaseTemplate`. Elle hérite de la
-base du framework et fournit le catalogue de couleurs par défaut. Les templates
-Core passent par la base interne `Core\Template\BaseTemplate`, qui ajoute les
-helpers historiques et `getRiaGlobalVariable()` pour préparer la configuration
-Vue du Space courant. Les contrats `render()` et `renderEmail()` restent ceux de
-la base du framework. Une template qui utilise la configuration RIA doit la
-transmettre à son document HTML, en protégeant sa sérialisation JSON ; voir
+base du framework, fournit le catalogue de couleurs par défaut et accède aux
+services V1. Sa méthode `getRiaGlobalVariable()` prépare la configuration Vue
+du Space courant via `Templates::getRiaGlobalVariables()`, avec des DTO publics.
+`MainTemplate` utilise cette base et les services publics. Les contrats
+`render()` et `renderEmail()` restent ceux de la base du framework. Une
+template qui utilise la configuration RIA doit la transmettre à son document
+HTML, en protégeant sa sérialisation JSON ; voir
 [Langues](LANGUAGES.md#dictionnaire-dans-vue). Le chargement et certains types
 internes acceptent encore la base du framework : cet héritage attendu n'est
 donc pas imposé par une validation à l'enregistrement.
@@ -794,7 +795,7 @@ propriété ou un trait, vérifier ce que la classe parente expose.
 
 | Surface | Accès / règle |
 | --- | --- |
-| `Core/ExtensionApi/V1/Traits/TraitCoreServices` | Façade versionnée `$this->coreServices` pour les extensions : ACL, espaces, langues, menus, utilisateurs, shortcodes et configuration d’extension. Les helpers concrets restent internes. Voir [Extensions](EXTENSIONS.md#api-dextension-versionnée-v1). |
+| `Core/ExtensionApi/V1/Traits/TraitCoreServices` | Façade versionnée `$this->coreServices` pour les extensions : ACL, espaces, langues, menus, utilisateurs, shortcodes, configuration d’extension, pages, templates, cryptographie, événements, polices, frontend et SSO. Les helpers concrets restent internes. Voir [Extensions](EXTENSIONS.md#api-dextension-versionnée-v1). |
 | `TraitFrameworkSharedExtensions` | `formFactory`, `sharedObjectValidator`, `sessionManager`. |
 | `Core/Helper/TraitCoreSharedHelpers` | Surface interne des helpers Core : ACL/Space, langues, mail, chiffrement, polices, pages, shortcodes, HLS, IA et SSO. Réservée au code Core ; les extensions passent par la façade V1. |
 | `Core/Helper/TraitCoreAdditionalHelpers` | Helpers internes Core : administration, médias, configuration, SMTP administratif, récupération et autres opérations spécialisées. |

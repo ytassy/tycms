@@ -17,6 +17,9 @@ interface Spaces
     /** @return list<int> */
     public function getSpaceIdsWithParents(?int $spaceId = null): array;
 
+    /** @return array<int, ?int> */
+    public function getSpaceParentIds(): array;
+
     /** @return array<int, Role> */
     public function getRolesForSpace(?int $spaceId = null): array;
 

@@ -19,4 +19,9 @@ final class FontsService extends BaseApplicationItem implements Fonts
     {
         return $this->getSharedExtensionsClass(FontHelper::class)->stack($id, $fallback);
     }
+
+    public function normalizeId(string $id): string
+    {
+        return $this->getSharedExtensionsClass(FontHelper::class)->normalizeId($id);
+    }
 }

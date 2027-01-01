@@ -8,7 +8,7 @@ use YTassy\Tycms\Extensions\EmailRenderContext;
 use YTassy\Tycms\Lib\Forms\Form;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\PageRenderResult;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\BasePermissions;
-use YTassy\Tycms\CoreExts\Core\Template\BaseTemplate;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\BaseTemplate;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\IPageScriptProvider;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Template\Breadcrumb;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Template\ContentTemplate;
@@ -60,7 +60,7 @@ class Template extends BaseTemplate implements IExtensionEvents
         // Les anciens choix sont remplacés avant la validation des nouvelles options.
         foreach (['theme_font_family', 'theme_heading_font_family'] as $name) {
             if (isset($params[$name]) && is_string($params[$name])) {
-                $params[$name] = $this->coreFontHelper->normalizeId($params[$name]);
+                $params[$name] = $this->coreServices->fonts()->normalizeId($params[$name]);
             }
         }
 
@@ -181,13 +181,13 @@ class Template extends BaseTemplate implements IExtensionEvents
     /** Le menu principal et le pied de page restent dans le Space configuré ou ses parents. */
     public function assertConfigSubmissionAllowed(int $spaceId, object $params): void
     {
-        $allowedSpaceIds = $this->coreSpaceHelper->getSpaceIdsWithParents($spaceId);
+        $allowedSpaceIds = $this->coreServices->spaces()->getSpaceIdsWithParents($spaceId);
 
         $mainMenuId = $params->main_menu_id ?? null;
         if ($mainMenuId !== null) {
             $menu = null;
             foreach ($allowedSpaceIds as $allowedSpaceId) {
-                foreach ($this->coreMenuHelper->getMenusAnItemsOfSpace($allowedSpaceId) as $candidate) {
+                foreach ($this->coreServices->menus()->getMenusAnItemsOfSpace($allowedSpaceId) as $candidate) {
                     if ($candidate->id === (int) $mainMenuId) {
                         $menu = $candidate;
                         break 2;
@@ -201,7 +201,7 @@ class Template extends BaseTemplate implements IExtensionEvents
 
         $footerPageId = $params->footer_page_id ?? null;
         if ($footerPageId !== null) {
-            $page = $this->corePageHelper->getPage((int) $footerPageId);
+            $page = $this->coreServices->pages()->getPage((int) $footerPageId);
             if ($page === null || $page->status !== 1
                 || !in_array($page->space_id, $allowedSpaceIds, true)) {
                 ExceptionResponse::throwWarning('La page de pied de page doit être publiée dans cet espace ou un parent.');
@@ -214,7 +214,7 @@ class Template extends BaseTemplate implements IExtensionEvents
         $preferencesItemId = $params->notification_preferences_menu_item_id ?? null;
         if ($preferencesItemId !== null) {
             $preferencesItemFound = false;
-            foreach ($this->coreMenuHelper->getMenusAnItemsOfSpace($spaceId) as $menu) {
+            foreach ($this->coreServices->menus()->getMenusAnItemsOfSpace($spaceId) as $menu) {
                 foreach ($menu->items as $item) {
                     if ($item->id === (int) $preferencesItemId) {
                         $preferencesItemFound = true;
@@ -234,11 +234,12 @@ class Template extends BaseTemplate implements IExtensionEvents
     {
         $messages = $this->pendingMessageQueue->flush();
 
-        [$currentMenu, $currentMenuItem] = $this->coreMenuHelper->getCurrentMenu();
+        [$currentMenu, $currentMenuItem] = $this->coreServices->menus()->getCurrentMenu();
 
-        $space = $this->coreSpaceHelper->getCurrentSpace();
-        $publicLocale = $this->corePublicLocaleHelper->locale() ?? $this->coreSpaceLanguageHelper->getDefaultLocale($space->id);
-        $homeUrl = $this->corePublicLocaleHelper->publicPath('/') ?? '/';
+        $space = $this->coreServices->spaces()->getCurrentSpace();
+        $publicLocale = $this->coreServices->languages()->locale()
+            ?? $this->coreServices->languages()->getDefaultLocale($space->id);
+        $homeUrl = $this->coreServices->languages()->publicPath('/') ?? '/';
 
         $conf = new Configuration();
 
@@ -260,9 +261,7 @@ class Template extends BaseTemplate implements IExtensionEvents
             'homeUrl' => $homeUrl,
             'global_conf' => $conf,
             'vueGlobalConf' => $this->getRiaGlobalVariable(),
-            '_' => function($code){
-                return $this->_($code);
-            }
+            '_' => fn (?string $code = null): string => $this->coreServices->languages()->translate($code),
 
         ]);
 

@@ -22,4 +22,10 @@ interface Acl
     public function getRoles(): array;
 
     public function userHasPermission(int $userId, string $permissionFullName, ?int $spaceId = null): bool;
+
+    /** @return array<int, list<int>> */
+    public function getUserGlobalRoles(): array;
+
+    /** @return array<int, array<string, list<string>>> */
+    public function getUserGlobalPermissions(bool $flat = false): array;
 }

@@ -11,4 +11,8 @@ interface Frontend
 
     /** @return list<string> */
     public function developmentOrigins(): array;
+
+    public function renderTags(): string;
+
+    public function jobTrafficTag(): string;
 }

@@ -15,6 +15,9 @@ interface Templates
     /** @return object Paramètres de configuration de la template. */
     public function getParams(string $templateName, ?int $spaceId = null): object;
 
+    /** @return array<string, mixed> Configuration globale transmise à la RIA. */
+    public function getRiaGlobalVariables(array $templateColors): array;
+
     public function render(
         string|PageRenderResult|ContentTemplate $content,
         ?int $spaceId = null,

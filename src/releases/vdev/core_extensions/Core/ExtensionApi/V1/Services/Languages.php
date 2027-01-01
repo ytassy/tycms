@@ -21,6 +21,11 @@ interface Languages
 
     public function getDefaultLocale(int $spaceId): string;
 
+    /** @return array<string, string> Dictionnaire RIA du Space pour la langue donnée. */
+    public function dictionaryForSpace(int $spaceId, string $locale): array;
+
+    public function publicPath(string $path): ?string;
+
     /** Traduit une clé dans la langue publique du Space courant. */
     public function translate(?string $code = null): string;
 

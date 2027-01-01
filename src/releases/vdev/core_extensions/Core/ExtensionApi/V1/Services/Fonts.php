@@ -11,4 +11,6 @@ interface Fonts
     public function css(array $ids): string;
 
     public function stack(mixed $id, string $fallback = 'arial'): string;
+
+    public function normalizeId(string $id): string;
 }

@@ -153,7 +153,7 @@ ce contrat externalise `vue`, `pinia`, `vue-i18n`, `vue-router` et
 Les versions du compilateur Vue et de Vite sont verrouillées dans son projet ;
 elles doivent rester compatibles avec le runtime fourni par le CMS.
 
-MainTemplate demande les balises à `$this->coreFrontendAssets->renderTags()`.
+MainTemplate demande les balises à `$this->coreServices->frontend()->renderTags()`.
 Le helper construit une seule Import Map avant les modules : les runtimes
 partagés proviennent des assets locaux du Core, `@tycms/api` de son entrée
 publique et `@extensions/<identifiant>` de chaque extension déclarée.

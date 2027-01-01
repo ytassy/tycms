@@ -423,9 +423,9 @@ passent par `CorePageComponent`, qui étend la base publique et ajoute les
 helpers internes ; les composants Form/DataViz/Tracking/LMS utilisent la base V1
 et les services publics. Les contrôleurs Core passent par
 `Core\Controllers\CoreController` ; les contrôleurs des autres extensions
-utilisent `BaseController` V1. Les templates Core passent par
-`Core\Template\BaseTemplate`, qui ajoute les helpers internes et la
-configuration RIA ; les templates d’extension utilisent la base V1. Les contrats
+utilisent `BaseController` V1. `MainTemplate` et les autres templates utilisent
+`BaseTemplate` V1 et les services publics, y compris pour la configuration RIA.
+Les contrats
 `Captcha`, `Mail`, `IPageScriptProvider`, l’annotation `AnnotationsController\Acl`,
 les contrats `Menu`, `Notification`, `Security`, `IExtensionEvents`, `Cron`
 (`ICronProvider`, `CronTick`, `TraitCronProvider`), `Job` (`BaseJobHandler`,

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace YTassy\Tycms\Tests\Unit\Plugins\Core;
 
 use PHPUnit\Framework\Attributes\DataProvider;
-use YTassy\Tycms\BaseApplicationItem;
 use YTassy\Tycms\CoreExts\Core\Helper\Menu\MenuHelper;
 use YTassy\Tycms\CoreExts\Core\Helper\Page\PageHelper;
 use YTassy\Tycms\CoreExts\Core\Helper\Space\SpaceHelper;
@@ -19,7 +18,6 @@ final class MainTemplateConfigTargetTest extends FrameworkTestCase
     public function testTemplateLinksMustStayInTheConfiguredSpace(): void
     {
         $app = $this->createApplication();
-        $workflow = new MainTemplateConfigTargetStub($app);
         $menu = (object) ['id' => 10];
         $menus = $this->createStub(MenuHelper::class);
         $menus->method('getMenusAnItemsOfSpace')->willReturnCallback(
@@ -37,8 +35,9 @@ final class MainTemplateConfigTargetTest extends FrameworkTestCase
         $spaces->method('getSpaceIdsWithParents')->willReturnCallback(
             static fn (int $spaceId): array => $spaceId === 2 ? [2, 1] : [3]
         );
-        $workflow->services = [MenuHelper::class => $menus, PageHelper::class => $pages,
-            SpaceHelper::class => $spaces];
+        $this->installExtensionServices($app, [MenuHelper::class => $menus, PageHelper::class => $pages,
+            SpaceHelper::class => $spaces]);
+        $workflow = new Template($app);
 
         // Le même Space est accepté.
         $workflow->assertConfigSubmissionAllowed(2, (object) ['main_menu_id' => 10, 'footer_page_id' => 7]);
@@ -60,8 +59,8 @@ final class MainTemplateConfigTargetTest extends FrameworkTestCase
         $pages->method('getPage')->willReturn($page);
         $spaces = $this->createStub(SpaceHelper::class);
         $spaces->method('getSpaceIdsWithParents')->willReturn([2, 1]);
-        $workflow = new MainTemplateConfigTargetStub($app);
-        $workflow->services = [PageHelper::class => $pages, SpaceHelper::class => $spaces];
+        $this->installExtensionServices($app, [PageHelper::class => $pages, SpaceHelper::class => $spaces]);
+        $workflow = new Template($app);
 
         $this->expectException(ExceptionResponse::class);
         $workflow->assertConfigSubmissionAllowed(2, (object) ['footer_page_id' => 7]);
@@ -85,8 +84,8 @@ final class MainTemplateConfigTargetTest extends FrameworkTestCase
         $spaces->method('getSpaceIdsWithParents')->willReturnCallback(
             static fn (int $spaceId): array => $spaceId === 2 ? [2] : [3]
         );
-        $workflow = new MainTemplateConfigTargetStub($app);
-        $workflow->services = [MenuHelper::class => $menus, SpaceHelper::class => $spaces];
+        $this->installExtensionServices($app, [MenuHelper::class => $menus, SpaceHelper::class => $spaces]);
+        $workflow = new Template($app);
 
         // L’élément du Space configuré est accepté.
         $workflow->assertConfigSubmissionAllowed(
@@ -100,16 +99,5 @@ final class MainTemplateConfigTargetTest extends FrameworkTestCase
             3,
             (object) ['notification_preferences_menu_item_id' => 20],
         );
-    }
-}
-
-class MainTemplateConfigTargetStub extends Template
-{
-    /** @var array<class-string, BaseApplicationItem> */
-    public array $services = [];
-
-    public function getSharedExtensionsClass(string $className): BaseApplicationItem
-    {
-        return $this->services[$className];
     }
 }

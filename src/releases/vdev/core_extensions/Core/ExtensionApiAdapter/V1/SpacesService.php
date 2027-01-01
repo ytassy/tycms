@@ -29,6 +29,11 @@ final class SpacesService extends BaseApplicationItem implements Spaces
         return $this->helper()->getSpaceIdsWithParents($spaceId);
     }
 
+    public function getSpaceParentIds(): array
+    {
+        return $this->helper()->getSpaceParentIds();
+    }
+
     public function getRolesForSpace(?int $spaceId = null): array
     {
         $roles = [];
@@ -89,6 +94,7 @@ final class SpacesService extends BaseApplicationItem implements Spaces
         if (!is_string($timezone) || !in_array($timezone, timezone_identifiers_list(), true)) {
             $timezone = null;
         }
+        $params = is_array($params) ? $params : [];
 
         return new Space(
             (int) ($data['id'] ?? 0),
@@ -96,6 +102,9 @@ final class SpacesService extends BaseApplicationItem implements Spaces
             isset($data['parent_id']) ? (int) $data['parent_id'] : null,
             isset($data['template']) ? (string) $data['template'] : null,
             $timezone,
+            is_string($params['page_browser_title'] ?? null) ? $params['page_browser_title'] : null,
+            is_string($params['page_browser_description'] ?? null) ? $params['page_browser_description'] : null,
+            is_string($params['page_meta_robots'] ?? null) ? $params['page_meta_robots'] : null,
         );
     }
 

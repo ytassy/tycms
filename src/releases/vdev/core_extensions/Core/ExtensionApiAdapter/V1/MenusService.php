@@ -33,6 +33,21 @@ final class MenusService extends BaseApplicationItem implements Menus
         ];
     }
 
+    public function getCurrentMenu(): array
+    {
+        [$menu, $item] = $this->helper()->getCurrentMenu() ?? [null, null];
+
+        return [
+            $menu === null ? null : $this->toMenu($menu),
+            $item === null ? null : $this->toMenuItem($item),
+        ];
+    }
+
+    public function getHtml(int $menuId, string $displayType, bool $applyAcl = true): string
+    {
+        return $this->helper()->getHtml($menuId, $displayType, $applyAcl);
+    }
+
     public function getPublicUrlFromMenuItem(int $menuItemId, int $spaceId, string $locale): ?string
     {
         return $this->helper()->getPublicUrlFromMenuItem($menuItemId, $spaceId, $locale);
@@ -88,6 +103,10 @@ final class MenusService extends BaseApplicationItem implements Menus
             (string) ($data['type'] ?? ''),
             (string) ($data['title'] ?? ''),
             (string) ($data['alias'] ?? ''),
+            (string) ($data['browser_title'] ?? ''),
+            (string) ($data['meta_description'] ?? ''),
+            (string) ($data['meta_robots'] ?? ''),
+            (string) ($data['page_title'] ?? ''),
         );
     }
 }
