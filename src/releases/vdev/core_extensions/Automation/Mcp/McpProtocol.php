@@ -281,7 +281,8 @@ final class McpProtocol extends BaseHelper
             ],
             [
                 'name' => 'tycms.list_actions',
-                'description' => 'Liste les actions disponibles, leurs paramètres, leurs effets et leurs permissions.',
+                'description' => 'Liste les actions disponibles, leurs paramètres, leur schéma de retour, '
+                    . 'leurs effets et leurs permissions.',
                 'inputSchema' => ['type' => 'object', 'properties' => new \stdClass()],
             ],
             [

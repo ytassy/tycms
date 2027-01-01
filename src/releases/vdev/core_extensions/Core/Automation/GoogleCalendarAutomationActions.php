@@ -13,6 +13,7 @@ use YTassy\Tycms\CoreExts\Core\Automation\Actions\GoogleCalendarDeleteEventActio
 use YTassy\Tycms\CoreExts\Core\Automation\Actions\GoogleCalendarGetEventAction;
 use YTassy\Tycms\CoreExts\Core\Automation\Actions\GoogleCalendarListEventsAction;
 use YTassy\Tycms\CoreExts\Core\Automation\Actions\GoogleCalendarUpdateEventAction;
+use YTassy\Tycms\CoreExts\Core\Automation\Support\CoreActionSchemas;
 
 /** Actions Google Agenda exposées au langage de scénarios. */
 final class GoogleCalendarAutomationActions
@@ -42,6 +43,7 @@ final class GoogleCalendarAutomationActions
                     self::timezoneParam(),
                 ],
                 returnType: 'list',
+                returnSchema: ['type' => 'list', 'items' => CoreActionSchemas::calendarEvent()],
                 effect: FunctionEffect::READ,
                 requiredPermissions: [AutomationPermissions::PUBLISH],
                 timeoutSeconds: 15,
@@ -56,6 +58,7 @@ final class GoogleCalendarAutomationActions
                     ...self::eventParams(),
                 ],
                 returnType: 'map',
+                returnSchema: CoreActionSchemas::calendarEvent(),
                 effect: FunctionEffect::READ,
                 requiredPermissions: [AutomationPermissions::PUBLISH],
                 timeoutSeconds: 15,
@@ -77,6 +80,7 @@ final class GoogleCalendarAutomationActions
                     self::sendUpdatesParam(),
                 ],
                 returnType: 'map',
+                returnSchema: CoreActionSchemas::calendarEvent(),
                 effect: FunctionEffect::EXTERNAL,
                 requiredPermissions: [AutomationPermissions::PUBLISH],
                 timeoutSeconds: 15,
@@ -99,6 +103,7 @@ final class GoogleCalendarAutomationActions
                     self::sendUpdatesParam(),
                 ],
                 returnType: 'map',
+                returnSchema: CoreActionSchemas::calendarEvent(),
                 effect: FunctionEffect::EXTERNAL,
                 requiredPermissions: [AutomationPermissions::PUBLISH],
                 timeoutSeconds: 15,
@@ -114,6 +119,7 @@ final class GoogleCalendarAutomationActions
                     self::sendUpdatesParam(),
                 ],
                 returnType: 'bool',
+                returnSchema: ['type' => 'bool'],
                 effect: FunctionEffect::EXTERNAL,
                 requiredPermissions: [AutomationPermissions::PUBLISH],
                 timeoutSeconds: 15,

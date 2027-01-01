@@ -154,7 +154,7 @@
 								<td><code>tycms.list_actions</code></td>
 								<td>
 									Catalogue des actions : paramètres, permissions requises, effet, type de retour et
-									exemple d’appel positionnel. Les champs <code>allowed</code> et
+									schéma de retour (<code>returnSchema</code>), exemple d’appel positionnel. Les champs <code>allowed</code> et
 									<code>missingPermissions</code> indiquent les droits du compte pour le Space courant.
 								</td>
 							</tr>

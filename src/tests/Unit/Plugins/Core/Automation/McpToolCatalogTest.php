@@ -37,6 +37,10 @@ final class McpToolCatalogTest extends FrameworkTestCase
                 McpCatalogAction::class,
                 effect: FunctionEffect::READ,
                 parameters: [new AutomationParameterDefinition('id', 'int')],
+                returnSchema: [
+                    'type' => 'map',
+                    'fields' => ['id' => ['type' => 'int']],
+                ],
             ),
             new AutomationActionDefinition(
                 'test::mail',
@@ -51,6 +55,7 @@ final class McpToolCatalogTest extends FrameworkTestCase
         // L'action externe n'est jamais proposée au client MCP.
         self::assertSame(['test::read'], array_column($actions, 'id'));
         self::assertSame('id', $actions[0]['parameters'][0]['name']);
+        self::assertSame('int', $actions[0]['returnSchema']['fields']['id']['type'] ?? null);
         self::assertArrayNotHasKey('allowed', $actions[0]);
     }
 

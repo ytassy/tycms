@@ -85,6 +85,10 @@ final class McpToolCatalog
             'targetSpace' => $definition->targetSpace,
         ];
 
+        if ($definition->returnSchema !== null) {
+            $payload['returnSchema'] = $definition->returnSchema;
+        }
+
         // Le catalogue peut annoncer les actions exécutables par le compte
         // courant. Sans compte (document générique), ces champs restent absents.
         // L'exécution revérifie toujours les permissions dans le dispatcher.

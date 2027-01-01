@@ -18,6 +18,7 @@ use YTassy\Tycms\CoreExts\Core\Automation\Actions\GoogleSheetsReadRangeAction;
 use YTassy\Tycms\CoreExts\Core\Automation\Actions\GoogleSheetsReadSheetAction;
 use YTassy\Tycms\CoreExts\Core\Automation\Actions\GoogleSheetsUpdateRangeAction;
 use YTassy\Tycms\CoreExts\Core\Automation\Actions\GoogleSheetsUpsertRowAction;
+use YTassy\Tycms\CoreExts\Core\Automation\Support\CoreActionSchemas;
 
 /** Actions Google Sheets exposées au langage de scénarios. */
 final class GoogleSheetsAutomationActions
@@ -45,6 +46,7 @@ final class GoogleSheetsAutomationActions
                     ...self::inputOptionParam(),
                 ],
                 returnType: 'int',
+                returnSchema: ['type' => 'int'],
                 effect: FunctionEffect::EXTERNAL,
                 requiredPermissions: [AutomationPermissions::PUBLISH],
                 timeoutSeconds: 15,
@@ -68,6 +70,7 @@ final class GoogleSheetsAutomationActions
                     ...self::inputOptionParam(),
                 ],
                 returnType: 'int',
+                returnSchema: ['type' => 'int'],
                 effect: FunctionEffect::EXTERNAL,
                 requiredPermissions: [AutomationPermissions::PUBLISH],
                 timeoutSeconds: 15,
@@ -96,6 +99,7 @@ final class GoogleSheetsAutomationActions
                     ),
                 ],
                 returnType: 'bool',
+                returnSchema: ['type' => 'bool'],
                 effect: FunctionEffect::EXTERNAL,
                 requiredPermissions: [AutomationPermissions::PUBLISH],
                 timeoutSeconds: 15,
@@ -112,6 +116,7 @@ final class GoogleSheetsAutomationActions
                     ...self::renderOptionParam(),
                 ],
                 returnType: 'list',
+                returnSchema: CoreActionSchemas::googleRows(),
                 effect: FunctionEffect::READ,
                 requiredPermissions: [AutomationPermissions::PUBLISH],
                 timeoutSeconds: 15,
@@ -127,6 +132,7 @@ final class GoogleSheetsAutomationActions
                     ...self::renderOptionParam(),
                 ],
                 returnType: 'list',
+                returnSchema: CoreActionSchemas::googleRows(),
                 effect: FunctionEffect::READ,
                 requiredPermissions: [AutomationPermissions::PUBLISH],
                 timeoutSeconds: 15,
@@ -150,6 +156,7 @@ final class GoogleSheetsAutomationActions
                     ...self::inputOptionParam(),
                 ],
                 returnType: 'int',
+                returnSchema: ['type' => 'int'],
                 effect: FunctionEffect::EXTERNAL,
                 requiredPermissions: [AutomationPermissions::PUBLISH],
                 timeoutSeconds: 15,
@@ -161,6 +168,7 @@ final class GoogleSheetsAutomationActions
                 description: 'Liste les onglets d’un classeur avec leur identifiant et leur titre.',
                 parameters: [...self::spreadsheetParams()],
                 returnType: 'list',
+                returnSchema: ['type' => 'list', 'items' => CoreActionSchemas::sheet()],
                 effect: FunctionEffect::READ,
                 requiredPermissions: [AutomationPermissions::PUBLISH],
                 timeoutSeconds: 15,
@@ -198,6 +206,7 @@ final class GoogleSheetsAutomationActions
                     ...self::renderOptionParam(),
                 ],
                 returnType: 'list',
+                returnSchema: CoreActionSchemas::googleFindRowsResult(),
                 effect: FunctionEffect::READ,
                 requiredPermissions: [AutomationPermissions::PUBLISH],
                 timeoutSeconds: 15,
@@ -235,6 +244,7 @@ final class GoogleSheetsAutomationActions
                     ...self::renderOptionParam(),
                 ],
                 returnType: 'map',
+                returnSchema: CoreActionSchemas::googleUpsertResult(),
                 effect: FunctionEffect::EXTERNAL,
                 requiredPermissions: [AutomationPermissions::PUBLISH],
                 timeoutSeconds: 15,
@@ -250,6 +260,7 @@ final class GoogleSheetsAutomationActions
                     ...self::rangeParams(true),
                 ],
                 returnType: 'bool',
+                returnSchema: ['type' => 'bool'],
                 effect: FunctionEffect::EXTERNAL,
                 requiredPermissions: [AutomationPermissions::PUBLISH],
                 timeoutSeconds: 15,

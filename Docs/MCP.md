@@ -43,7 +43,7 @@ doit se reconnecter pour recevoir une version modifiée.
 | Outil | Rôle |
 | --- | --- |
 | `tycms.run` | Exécute un programme du langage TyCMS (`source`, `input` facultatif) et renvoie `status`, `output`, `message` et `diagnostics`. |
-| `tycms.list_actions` | Catalogue des actions non externes, avec paramètres, permissions, effet, type de retour et exemple d’appel. |
+| `tycms.list_actions` | Catalogue des actions non externes, avec paramètres, permissions, effet, type de retour, schéma de retour et exemple d’appel. |
 | `tycms.list_context` | Variables `$input`, `$principal`, `$space` et `$run`, style d’appel, Space courant et budgets effectifs. |
 | `tycms.reference` | Référence complète du langage, des fonctions, des actions et du modèle du site ; le paramètre facultatif `section` en limite la réponse. |
 | `tycms.ping` | Vérifie la connexion. |
@@ -57,6 +57,8 @@ restent la référence.
 
 Les paramètres et retours d’action utilisent le vocabulaire du langage :
 `map` et `list` désignent des tableaux, le type d’exécution restant `array`.
+Chaque action expose aussi un `returnSchema` qui décrit les champs de son
+retour avec ce même vocabulaire ; `returnType` reste le type général.
 Les noms du contrat d’action sont en `camelCase`. Les payloads partagés avec
 l’administration sont projetés par les actions (`PagePayload`, `RolePayload`,
 `GroupPayload`, `UserPayload`) ; les API HTTP d’administration conservent

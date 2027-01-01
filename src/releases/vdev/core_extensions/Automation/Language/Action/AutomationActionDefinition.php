@@ -12,6 +12,7 @@ final readonly class AutomationActionDefinition
     /**
      * @param list<AutomationParameterDefinition> $parameters
      * @param list<string> $requiredPermissions
+     * @param array<string, mixed>|null $returnSchema
      */
     public function __construct(
         public string $id,
@@ -25,6 +26,7 @@ final readonly class AutomationActionDefinition
         public string $targetSpace = 'scenario',
         public int $timeoutSeconds = 10,
         public int $maxOutputBytes = 65536,
+        public ?array $returnSchema = null,
     ) {
     }
 }

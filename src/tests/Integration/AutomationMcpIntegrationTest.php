@@ -211,9 +211,13 @@ final class AutomationMcpIntegrationTest extends TestCase
         foreach ($payload['actions'] as $action) {
             self::assertArrayHasKey('allowed', $action);
             self::assertArrayHasKey('missingPermissions', $action);
+            self::assertArrayHasKey('returnSchema', $action);
             self::assertSame($action['missingPermissions'] === [], $action['allowed']);
         }
 
+        $byId = array_column($payload['actions'], null, 'id');
+        self::assertSame('map', $byId['core::listPages']['returnSchema']['type'] ?? null);
+        self::assertArrayHasKey('dataJson', $byId['core::getPage']['returnSchema']['fields'] ?? []);
     }
 
     #[Test]

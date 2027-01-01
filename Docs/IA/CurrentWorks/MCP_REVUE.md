@@ -48,6 +48,8 @@ ouvert dans ce document.
   `camelCase`, types `map`/`list` dans les définitions, projections
   `PagePayload`, `RolePayload`, `GroupPayload` et `UserPayload`. Les API HTTP
   d’administration restent inchangées.
+- Les 77 définitions portent un `returnSchema` validé par les tests de
+  structure ; le catalogue MCP l’expose à côté de `returnType`.
 
 ## Décisions de contrat
 
@@ -99,13 +101,10 @@ ouvert dans ce document.
 
 ## Plan de refonte
 
-1. **Schéma dans les définitions** : ajouter `returnSchema` à
-   `AutomationActionDefinition`, y déplacer les formes, couvrir toutes les
-   actions, ajouter les tests de structure et de couverture.
-2. **Catalogue lisible** : `tycms.list_actions` compact, `tycms.get_actions`
+1. **Catalogue lisible** : `tycms.list_actions` compact, `tycms.get_actions`
    détaillé pour une ou plusieurs actions, référence sans liste complète,
    consignes et documentation mises à jour.
-3. **Validation des sorties** : ajouter un validateur réservé aux tests et
+2. **Validation des sorties** : ajouter un validateur réservé aux tests et
    l’utiliser dans les tests d’intégration, avec les mocks nécessaires pour
    Google, iCal et Form.
 

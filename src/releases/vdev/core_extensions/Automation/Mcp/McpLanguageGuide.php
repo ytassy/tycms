@@ -156,6 +156,9 @@ final class McpLanguageGuide
             'Dans les signatures d’action, map et list décrivent deux usages d’un tableau du langage : '
                 . 'une map a des clés nommées, une list des éléments ordonnés. À l’exécution, la valeur '
                 . 'reste de type array.',
+            'Le champ returnSchema de chaque action détaille les champs de son retour ; il utilise les '
+                . 'mêmes types map/list et les types simples du langage (int, float, string, bool, date, '
+                . 'mixed, avec d’éventuelles unions comme string|null).',
             'tycms.reference accepte une section pour limiter la taille de la réponse.',
             'Le programme s’exécute avec l’identité d’un compte de service : ses droits et le Space '
                 . 'courant s’appliquent, et chaque action revérifie ses permissions. Le catalogue '
@@ -284,9 +287,9 @@ final class McpLanguageGuide
                     . '(une liste d’utilisateurs), total, page, perPage. On lit $result->users, '
                     . 'et on boucle dessus avec foreach ($result->users as $user).',
                 'avertissement' => 'Le type général de chaque action (map ou list) est donné par '
-                    . 'tycms.list_actions dans son champ returnType. En cas de doute sur ses champs, '
-                    . 'écrivez un premier programme qui renvoie simplement le résultat brut pour voir '
-                    . 'sa forme.',
+                    . 'tycms.list_actions dans son champ returnType ; ses champs sont décrits par '
+                    . 'returnSchema. En cas de doute, écrivez un premier programme qui renvoie '
+                    . 'simplement le résultat brut pour voir sa forme.',
             ],
             'examples' => [
                 [

@@ -17,6 +17,7 @@ Ce document présente uniquement les changements utiles aux utilisateurs de Tycm
 - Serveur MCP : consignes de démarrage transmises à l’IA à la connexion et catalogue signalant pour chaque action si le compte a les permissions requises, avec les permissions manquantes.
 - Serveur MCP : actions de pages (liste, lecture, création, modification, statut, suppression), budgets configurables dans `configuration.php` (`mcp_max_*`) et plafond de sortie réellement appliqué et annoncé à l’IA.
 - Serveur MCP : actions de modification, de changement de statut et de déplacement des entrées de menu ; `dataJson` accepte une map TyCMS en plus de la chaîne JSON ; `listMedia` limite l’arbre au dossier demandé ; `tycms.reference` accepte une section.
+- Serveur MCP : chaque action du catalogue expose un schéma de retour structuré (`returnSchema`), en plus de `returnType`.
 
 
 ## Changements

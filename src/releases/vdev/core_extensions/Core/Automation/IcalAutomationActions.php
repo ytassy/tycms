@@ -9,6 +9,7 @@ use YTassy\Tycms\CoreExts\Automation\Language\Action\AutomationParameterDefiniti
 use YTassy\Tycms\CoreExts\Automation\Language\Registry\FunctionEffect;
 use YTassy\Tycms\CoreExts\Automation\Permissions as AutomationPermissions;
 use YTassy\Tycms\CoreExts\Core\Automation\Actions\IcalListEventsAction;
+use YTassy\Tycms\CoreExts\Core\Automation\Support\CoreActionSchemas;
 
 /** Action iCal exposée au langage de scénarios. */
 final class IcalAutomationActions
@@ -80,6 +81,7 @@ final class IcalAutomationActions
                     ),
                 ],
                 returnType: 'list',
+                returnSchema: ['type' => 'list', 'items' => CoreActionSchemas::icalEvent()],
                 effect: FunctionEffect::READ,
                 requiredPermissions: [AutomationPermissions::PUBLISH],
                 timeoutSeconds: 15,
