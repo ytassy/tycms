@@ -119,6 +119,8 @@ final class AutomationMcpIntegrationTest extends TestCase
         self::assertSame('2025-06-18', $body['result']['protocolVersion']);
         self::assertSame(McpProtocol::SERVER_NAME, $body['result']['serverInfo']['name']);
         self::assertArrayHasKey('tools', $body['result']['capabilities']);
+        self::assertIsString($body['result']['instructions'] ?? null);
+        self::assertStringContainsString('main()', $body['result']['instructions']);
     }
 
     #[Test]
@@ -160,6 +162,42 @@ final class AutomationMcpIntegrationTest extends TestCase
     }
 
     #[Test]
+    public function listsActionsWithTheCurrentAccountPermissions(): void
+    {
+        $body = $this->decode($this->call([
+            'jsonrpc' => '2.0',
+            'id' => 6,
+            'method' => 'tools/call',
+            'params' => ['name' => 'tycms.list_actions'],
+        ]));
+
+        self::assertFalse($body['result']['isError']);
+        $payload = json_decode($body['result']['content'][0]['text'], true);
+        self::assertIsArray($payload);
+        self::assertNotEmpty($payload['actions']);
+
+        $ids = array_column($payload['actions'], 'id');
+        foreach ([
+            'core::listPages',
+            'core::getPage',
+            'core::createPage',
+            'core::updatePage',
+            'core::setPageStatus',
+            'core::deletePage',
+        ] as $pageAction) {
+            self::assertContains($pageAction, $ids);
+        }
+
+        // Chaque action annonce ses droits pour le compte et le Space du jeton ;
+        // le refus effectif reste contrôlé par le dispatcher.
+        foreach ($payload['actions'] as $action) {
+            self::assertArrayHasKey('allowed', $action);
+            self::assertArrayHasKey('missingPermissions', $action);
+            self::assertSame($action['missingPermissions'] === [], $action['allowed']);
+        }
+    }
+
+    #[Test]
     public function runsCodeAndAuditsTheExecution(): void
     {
         $body = $this->decode($this->call([
@@ -191,6 +229,37 @@ final class AutomationMcpIntegrationTest extends TestCase
         self::assertSame(TestFixtures::ROOT_SPACE_ID, (int) $row->space_id);
         self::assertNotNull($row->token_id);
         self::assertMatchesRegularExpression('/\A[0-9a-f]{64}\z/', (string) $row->source_hash);
+    }
+
+    #[Test]
+    public function refusesAnOutputBeyondTheConfiguredLimit(): void
+    {
+        $this->app->getConf()->mcp_max_output_bytes = 100;
+
+        $body = $this->decode($this->call([
+            'jsonrpc' => '2.0',
+            'id' => 8,
+            'method' => 'tools/call',
+            'params' => [
+                'name' => 'tycms.run',
+                'arguments' => [
+                    'source' => 'function main() { return str::repeat("x", 200); }',
+                ],
+            ],
+        ]));
+
+        self::assertTrue($body['result']['isError']);
+        $output = json_decode($body['result']['content'][0]['text'], true);
+        self::assertSame('failed', $output['status']);
+        self::assertStringContainsString('Sortie trop volumineuse', $output['message']);
+        self::assertStringContainsString('OUTPUT_TOO_LARGE', $output['diagnostics'][0]);
+
+        $row = $this->db->selectOneOrNull(
+            'SELECT * FROM mcp_executions WHERE user_id = % ORDER BY id DESC LIMIT 1',
+            [$this->userId],
+        );
+        self::assertSame('OUTPUT_TOO_LARGE', $row->error_code);
+        self::assertNull($row->output);
     }
 
     #[Test]

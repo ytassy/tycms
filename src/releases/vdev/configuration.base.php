@@ -185,6 +185,27 @@ class ConfigurationBase
 	/** Taille maximale d'un média téléversé, en octets. */
 	public int $media_max_upload_size = 25 * 1024 * 1024;
 
+	/** Taille maximale de la source d'un programme exécuté par le serveur MCP, en octets. */
+	public int $mcp_max_source_bytes = 131_072;
+
+	/** Durée maximale d'un run MCP, en secondes. */
+	public int $mcp_max_run_seconds = 45;
+
+	/** Itérations maximales par boucle dans un programme MCP. */
+	public int $mcp_max_loop_iterations_per_loop = 50_000;
+
+	/** Itérations maximales cumulées dans un programme MCP. */
+	public int $mcp_max_loop_iterations = 200_000;
+
+	/** Profondeur maximale des appels de fonction dans un programme MCP. */
+	public int $mcp_max_call_depth = 64;
+
+	/** Nombre maximal d'appels d'action par run MCP. */
+	public int $mcp_max_action_calls = 1_000;
+
+	/** Taille maximale de la sortie de main() d'un run MCP, en octets. */
+	public int $mcp_max_output_bytes = 4_194_304;
+
 	/** @var list<string> Extensions de médias acceptées, sans le point initial. */
 	public array $media_allowed_extensions = [
 		'jpg', 'jpeg', 'png', 'gif', 'webp', 'avif', 'svg',

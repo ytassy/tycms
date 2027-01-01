@@ -5,12 +5,13 @@ declare(strict_types=1);
 namespace YTassy\Tycms\CoreExts\Automation\Mcp;
 
 use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationPrincipalType;
+use YTassy\Tycms\CoreExts\Automation\Language\Limits;
 use YTassy\Tycms\CoreExts\Automation\Traits\TraitAutomationHelpers;
+use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\BaseHelper;
 use YTassy\Tycms\CoreExts\Core\Helper\ServiceAccountTokenHelper;
 use YTassy\Tycms\Request\Request;
 use YTassy\Tycms\Response\FileResponse;
 use YTassy\Tycms\Response\Response;
-use YTassy\Tycms\WF\BaseHelper;
 
 /**
  * Protocole MCP sur transport Streamable HTTP.
@@ -158,6 +159,7 @@ final class McpProtocol extends BaseHelper
                     'name' => self::SERVER_NAME,
                     'version' => self::SERVER_VERSION,
                 ],
+                'instructions' => McpLanguageGuide::instructions($this->limits()),
             ]),
             'ping' => McpJsonRpc::result($id, new \stdClass()),
             'tools/list' => McpJsonRpc::result($id, ['tools' => $this->toolDefinitions()]),
@@ -177,7 +179,7 @@ final class McpProtocol extends BaseHelper
 
         $name = $params['name'];
         $arguments = is_array($params['arguments'] ?? null) ? $params['arguments'] : [];
-        $catalog = new McpToolCatalog($this->actionRegistry());
+        $catalog = $this->toolCatalog($userId, $spaceId);
 
         return match ($name) {
             'tycms.run' => $this->runTool($id, $arguments, $userId, $spaceId, $tokenId),
@@ -244,7 +246,8 @@ final class McpProtocol extends BaseHelper
                 'name' => 'tycms.run',
                 'description' => 'Exécute un programme du langage TyCMS et retourne sa sortie. '
                     . 'Le programme contient une fonction main(). Les actions d’effet externe '
-                    . '(e-mail, notifications, Google) sont indisponibles.',
+                    . '(envoi d’e-mails, notifications, messages Telegram/Slack/Discord, écritures '
+                    . 'Google Sheets/Agenda) sont indisponibles.',
                 'inputSchema' => [
                     'type' => 'object',
                     'properties' => [
@@ -301,6 +304,36 @@ final class McpProtocol extends BaseHelper
         return $plugin instanceof \YTassy\Tycms\CoreExts\Automation\Plugin
             ? $plugin->getActionRegistry()
             : null;
+    }
+
+    /**
+     * Catalogue des actions pour le compte et le Space du jeton.
+     *
+     * Les champs allowed et missingPermissions épargnent un refus à l’appel.
+     * Sans contexte, le catalogue reste la vue générique du registre. Dans tous
+     * les cas, le dispatcher revérifie les permissions avant d’exécuter.
+     */
+    private function toolCatalog(?int $userId = null, ?int $spaceId = null): McpToolCatalog
+    {
+        $registry = $this->actionRegistry();
+        $limits = $this->limits();
+
+        if ($userId === null || $spaceId === null) {
+            return new McpToolCatalog($registry, null, $limits);
+        }
+
+        $acl = $this->coreServices->acl();
+
+        return new McpToolCatalog(
+            $registry,
+            static fn (string $permission): bool => $acl->userHasPermission($userId, $permission, $spaceId),
+            $limits,
+        );
+    }
+
+    private function limits(): Limits
+    {
+        return McpLimits::fromConfiguration($this->app->getConf());
     }
 
     private function tokenHelper(): ServiceAccountTokenHelper
@@ -375,7 +408,7 @@ final class McpProtocol extends BaseHelper
     public function guideDocument(): Response
     {
         return FileResponse::fromContent(
-            McpLanguageGuide::markdown(),
+            McpLanguageGuide::markdown($this->limits()),
             'tycms-mcp-guide.md',
             'text/markdown; charset=UTF-8',
         );
@@ -387,12 +420,12 @@ final class McpProtocol extends BaseHelper
      * Les actions sont celle du catalogue MCP, donc sans les effets `external`
      * que le serveur refuse de dispatcher.
      */
-    public function referenceDocument(): Response
+    public function referenceDocument(?int $userId = null, ?int $spaceId = null): Response
     {
-        $catalog = new McpToolCatalog($this->actionRegistry());
+        $catalog = $this->toolCatalog($userId, $spaceId);
 
         return FileResponse::fromContent(
-            McpReferenceMarkdown::render($catalog->reference()),
+            McpReferenceMarkdown::render($catalog->reference(), $this->limits()),
             'tycms-mcp-reference.md',
             'text/markdown; charset=UTF-8',
         );

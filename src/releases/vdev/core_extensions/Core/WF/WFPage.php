@@ -70,10 +70,39 @@ class WFPage extends BaseWF
             'components' => $this->corePageComponentRegistry->catalogue()];
     }
 
-    public function read(int $pageId): array
+    /**
+     * Index léger des pages lisibles, sans catalogue ni formulaires d’édition.
+     *
+     * @return array{spaces: list<array{id: int, title: string, canEdit: bool}>, pages: list<array<string, mixed>>}
+     */
+    public function listPages(int $spaceId = 0): array
+    {
+        $spaces = [];
+        $pages = [];
+
+        foreach ($this->coreSpaceHelper->getAllSpacesByIds() as $space) {
+            if ($spaceId > 0 && (int) $space->id !== $spaceId) continue;
+            if (!$this->canRead($space->id)) continue;
+
+            $spaces[] = [
+                'id' => (int) $space->id,
+                'title' => (string) $space->title,
+                'canEdit' => $this->canEdit($space->id),
+            ];
+
+            foreach ($this->corePageHelper->getPagesForExactSpace($space->id) as $page) {
+                $pages[] = $this->metadata($page);
+            }
+        }
+
+        return ['spaces' => $spaces, 'pages' => $pages];
+    }
+
+    public function read(int $pageId, bool $withEditorContext = true): array
     {
         $page = $this->getPageForRead($pageId);
-        return [...$this->editorContext($page->space_id), 'page' => [
+        $result = $withEditorContext ? $this->editorContext($page->space_id) : [];
+        $result['page'] = [
             ...$this->metadata($page),
             'raw_html' => $page->raw_html,
             'raw_scss' => $page->raw_scss,
@@ -81,7 +110,9 @@ class WFPage extends BaseWF
             'data' => $page->type === 2 ? $this->corePageComponentRegistry->normalizeDocument($page->data, $page->space_id, \YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Page\PageDataMode::EDITOR) : null,
             'revision' => $this->revision($page),
             'roles' => array_values($this->coreSpaceHelper->getRolesForSpace($page->space_id)),
-        ]];
+        ];
+
+        return $result;
     }
 
     public function save(?int $pageId, object $input): array

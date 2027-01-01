@@ -1,0 +1,235 @@
+<?php
+
+declare(strict_types=1);
+
+namespace YTassy\Tycms\Tests\Integration;
+
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\TestCase;
+use YTassy\Tycms\Application;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionContext;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationActionException;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationPrincipalType;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\SourcePosition;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\SourceSpan;
+use YTassy\Tycms\CoreExts\Core\Automation\Actions\CreatePageAction;
+use YTassy\Tycms\CoreExts\Core\Automation\Actions\DeletePageAction;
+use YTassy\Tycms\CoreExts\Core\Automation\Actions\GetPageAction;
+use YTassy\Tycms\CoreExts\Core\Automation\Actions\ListPagesAction;
+use YTassy\Tycms\CoreExts\Core\Automation\Actions\SetPageStatusAction;
+use YTassy\Tycms\CoreExts\Core\Automation\Actions\UpdatePageAction;
+use YTassy\Tycms\CoreExts\Core\Helper\Acl\AclHelper;
+use YTassy\Tycms\CoreExts\Core\WF\WFPage;
+use YTassy\Tycms\DB\Database;
+use YTassy\Tycms\Request\Request;
+use YTassy\Tycms\Request\RequestMethod;
+use YTassy\Tycms\Session\Session;
+use YTassy\Tycms\Tests\Support\Integration\TestDatabase;
+use YTassy\Tycms\Tests\Support\Integration\TestEnvironment;
+use YTassy\Tycms\Tests\Support\Integration\TestFixtures;
+
+/**
+ * Actions de pages : liste, lecture, création, modification, statut et
+ * suppression, avec le compte de service comme identité d’exécution.
+ */
+final class PageActionsIntegrationTest extends TestCase
+{
+    private Application $app;
+    private Database $db;
+    private int $userId;
+    private int $pageId;
+
+    protected function setUp(): void
+    {
+        $environment = TestEnvironment::load();
+        TestFixtures::assertPrepared(new TestDatabase($environment));
+        $this->app = new Application($environment->configuration());
+
+        $session = $this->createStub(Session::class);
+        $session->method('getUserId')->willReturn(1);
+        $session->method('getSpaceId')->willReturn(TestFixtures::ROOT_SPACE_ID);
+
+        $this->app->initialiseOrThrow(
+            new Request(method: RequestMethod::GET, uri: '/'),
+            initializeSession: false,
+            session: $session,
+            registerRoutes: false,
+        );
+
+        $this->db = $this->app->getDatabase();
+        $this->db->execute('START TRANSACTION');
+
+        $page = $this->db->selectOneOrNull(
+            'SELECT id FROM pages WHERE space_id = % AND type = 2 ORDER BY id LIMIT 1',
+            [TestFixtures::ROOT_SPACE_ID],
+        );
+        self::assertNotNull($page, 'Une page visuelle ROOT est nécessaire.');
+        $this->pageId = (int) $page->id;
+        $this->userId = $this->createServiceAccount();
+        $this->actAs($this->userId);
+        $this->resetSharedHelpers();
+    }
+
+    protected function tearDown(): void
+    {
+        if (isset($this->db)) {
+            $this->db->execute('ROLLBACK');
+        }
+    }
+
+    #[Test]
+    public function listsReadsCreatesUpdatesChangesStatusAndDeletesPages(): void
+    {
+        $listed = (new ListPagesAction($this->app))->execute($this->context(), [
+            'spaceId' => TestFixtures::ROOT_SPACE_ID,
+        ]);
+
+        self::assertContains(
+            $this->pageId,
+            array_map(static fn (array $page): int => (int) $page['id'], $listed['pages']),
+        );
+
+        $read = (new GetPageAction($this->app))->execute($this->context(), ['pageId' => $this->pageId]);
+
+        self::assertSame($this->pageId, $read['page']['id']);
+        self::assertSame(2, $read['page']['type']);
+        self::assertIsString($read['dataJson']);
+        self::assertNotSame('', $read['revision']);
+
+        $updated = (new UpdatePageAction($this->app))->execute($this->context(), [
+            'pageId' => $this->pageId,
+            'revision' => $read['revision'],
+            'name' => 'Accueil modifié par MCP',
+            'description' => $read['page']['description'],
+            'type' => $read['page']['type'],
+            'rawHtml' => $read['rawHtml'],
+            'rawScss' => $read['rawScss'],
+            'dataJson' => $read['dataJson'],
+        ]);
+
+        self::assertNotSame($read['revision'], $updated['revision']);
+        self::assertSame(
+            'Accueil modifié par MCP',
+            $this->db->selectOneOrNull('SELECT name FROM pages WHERE id = %', [$this->pageId])?->name,
+        );
+
+        try {
+            (new UpdatePageAction($this->app))->execute($this->context(), [
+                'pageId' => $this->pageId,
+                'revision' => $read['revision'],
+                'name' => 'Écriture concurrente',
+                'description' => $read['page']['description'],
+                'type' => $read['page']['type'],
+                'rawHtml' => $read['rawHtml'],
+                'rawScss' => $read['rawScss'],
+                'dataJson' => $read['dataJson'],
+            ]);
+            self::fail('La révision périmée devait être refusée.');
+        } catch (AutomationActionException $exception) {
+            self::assertStringContainsString('modifiée', $exception->getMessage());
+        }
+
+        $created = (new CreatePageAction($this->app))->execute($this->context(), [
+            'spaceId' => TestFixtures::ROOT_SPACE_ID,
+            'name' => 'Page créée par MCP',
+            'description' => 'Test',
+            'type' => 2,
+            'rawHtml' => '',
+            'rawScss' => '',
+            'dataJson' => $read['dataJson'],
+        ]);
+        $createdId = (int) $created['page']['id'];
+
+        self::assertGreaterThan(0, $createdId);
+
+        (new SetPageStatusAction($this->app))->execute($this->context(), [
+            'pageId' => $createdId,
+            'status' => -2,
+        ]);
+
+        self::assertSame(
+            -2,
+            (int) $this->db->selectOneOrNull('SELECT status FROM pages WHERE id = %', [$createdId])?->status,
+        );
+
+        (new DeletePageAction($this->app))->execute($this->context(), ['pageId' => $createdId]);
+
+        self::assertNull($this->db->selectOneOrNull('SELECT id FROM pages WHERE id = %', [$createdId]));
+    }
+
+    private function createServiceAccount(): int
+    {
+        $suffix = bin2hex(random_bytes(6));
+
+        $this->db->execute(
+            "INSERT INTO users (space_id, type, first_name, last_name, email, password, params, register_date)
+             VALUES (%, 'service', 'Pages', 'MCP', %, '', '{}', current_timestamp())",
+            [TestFixtures::ROOT_SPACE_ID, 'pages-mcp-' . $suffix . '@integration.test'],
+        );
+        $userId = (int) $this->db->getLastInsertId();
+
+        $this->db->execute(
+            'INSERT INTO user_groups (space_id, parent_id, type, name) VALUES (%, 2, 1, %)',
+            [TestFixtures::ROOT_SPACE_ID, 'service-' . $userId],
+        );
+        $groupId = (int) $this->db->getLastInsertId();
+        $this->db->execute('INSERT INTO user_groups_map (user_id, group_id) VALUES (%, %)', [$userId, $groupId]);
+
+        $this->db->execute(
+            "INSERT INTO acl_roles (space_id, user_defined, name, description, type)
+             VALUES (%, 1, %, '', 0)",
+            [TestFixtures::ROOT_SPACE_ID, 'Rôle pages ' . $suffix],
+        );
+        $roleId = (int) $this->db->getLastInsertId();
+
+        foreach (['PAGE_READ', 'PAGE_CRUD'] as $permission) {
+            $this->db->execute(
+                "INSERT INTO acl_permissions (role_id, extension, name) VALUES (%, 'plg_core', %)",
+                [$roleId, $permission],
+            );
+        }
+
+        $this->db->execute(
+            'INSERT INTO acl_map (role_id, group_id, space_id) VALUES (%, %, %)',
+            [$roleId, $groupId, TestFixtures::ROOT_SPACE_ID],
+        );
+
+        return $userId;
+    }
+
+    private function actAs(int $userId): void
+    {
+        $session = $this->createStub(Session::class);
+        $session->method('getUserId')->willReturn($userId);
+        $session->method('getSpaceId')->willReturn(TestFixtures::ROOT_SPACE_ID);
+        (new \ReflectionProperty(Application::class, 'session'))->setValue($this->app, $session);
+    }
+
+    /**
+     * L'ACL est chargée au premier accès et mise en cache dans l'Application.
+     * Les permissions du test viennent d'être insérées : il faut repartir des
+     * helpers partagés pour qu'elles soient relues.
+     */
+    private function resetSharedHelpers(): void
+    {
+        $property = new \ReflectionProperty(Application::class, 'sharedExtensionsClasses');
+        $helpers = $property->getValue($this->app);
+        unset($helpers[AclHelper::class], $helpers[WFPage::class]);
+        $property->setValue($this->app, $helpers);
+    }
+
+    private function context(): ActionContext
+    {
+        $position = new SourcePosition(0, 1, 1);
+
+        return new ActionContext(
+            principalType: AutomationPrincipalType::SERVICE,
+            principalId: $this->userId,
+            spaceId: TestFixtures::ROOT_SPACE_ID,
+            runId: 10,
+            scenarioId: 0,
+            versionId: 0,
+            span: new SourceSpan($position, $position),
+        );
+    }
+}

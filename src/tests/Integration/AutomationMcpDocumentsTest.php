@@ -119,6 +119,19 @@ final class AutomationMcpDocumentsTest extends TestCase
     }
 
     #[Test]
+    public function theReferenceShowsTheEffectiveMcpBudgets(): void
+    {
+        $this->boot(null);
+        $this->createServiceToken();
+        $this->app->getConf()->mcp_max_run_seconds = 17;
+
+        $reference = $this->getDocument('/ai/mcp/reference', $this->secret);
+
+        self::assertSame(200, $reference->code);
+        self::assertStringContainsString('17 s', (string) $reference->body);
+    }
+
+    #[Test]
     public function noSessionAndNoTokenIsRejected(): void
     {
         $this->boot(null);

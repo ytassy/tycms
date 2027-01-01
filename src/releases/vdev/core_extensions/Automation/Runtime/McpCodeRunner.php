@@ -8,10 +8,11 @@ use YTassy\Tycms\Application;
 use YTassy\Tycms\CoreExts\Automation\ExtensionApiAdapter\V1\AutomationActionRegistry;
 use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\AutomationPrincipalType;
 use YTassy\Tycms\CoreExts\Automation\Language\Diagnostic;
-use YTassy\Tycms\CoreExts\Automation\Language\Limits;
+use YTassy\Tycms\CoreExts\Automation\Language\DiagnosticCode;
 use YTassy\Tycms\CoreExts\Automation\Language\Registry\FunctionEffect;
 use YTassy\Tycms\CoreExts\Automation\Language\LanguageRegistry;
 use YTassy\Tycms\CoreExts\Automation\Language\LanguageVersion;
+use YTassy\Tycms\CoreExts\Automation\Mcp\McpLimits;
 use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\SourcePosition;
 use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\SourceSpan;
 use YTassy\Tycms\CoreExts\Automation\Runtime\Action\RegistryActionDispatcher;
@@ -43,8 +44,10 @@ final class McpCodeRunner extends BaseHelper
         array $input,
         ?int $tokenId = null,
     ): array {
+        $limits = McpLimits::fromConfiguration($this->app->getConf());
+
         // L'entrée traverse la frontière de valeurs avant toute exécution.
-        $safeInput = ValueTools::assertSafe($input, new Limits(), self::neutralSpan());
+        $safeInput = ValueTools::assertSafe($input, $limits, self::neutralSpan());
 
         if (!is_array($safeInput)) {
             throw new \RuntimeException('Entrée de code invalide.');
@@ -68,7 +71,6 @@ final class McpCodeRunner extends BaseHelper
 
         $languageVersion = LanguageVersion::CURRENT;
         $languageRegistry = new LanguageRegistry();
-        $limits = new Limits();
         $catalog = new AutomationFunctionCatalog(
             $languageRegistry->builtins($languageVersion),
             $registry,
@@ -129,6 +131,41 @@ final class McpCodeRunner extends BaseHelper
         try {
             $result = (new Interpreter($catalog, new BuiltinFunctionRegistry(), $limits))
                 ->execute($compiled->program, $context);
+
+            // La sortie est mesurée avant le commit : un dépassement annule le
+            // run comme les autres budgets du langage.
+            if ($result->status === ExecutionStatus::SUCCESS && $result->output !== null) {
+                $encodedOutput = json_encode(
+                    ValueTools::toJsonSafe($result->output, self::neutralSpan()),
+                    JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR,
+                );
+
+                if (strlen($encodedOutput) > $limits->maxOutputBytes) {
+                    $database->execute('ROLLBACK');
+                    $message = 'Sortie trop volumineuse (maximum '
+                        . number_format($limits->maxOutputBytes, 0, ',', ' ') . ' octets).';
+                    $diagnostic = new Diagnostic(DiagnosticCode::OUTPUT_TOO_LARGE, $message, self::neutralSpan());
+
+                    $this->persistFinished(
+                        $executionId,
+                        'failed',
+                        null,
+                        $diagnostic->code,
+                        $message,
+                        microtime(true) - $startedAt,
+                        $result->journal->count(),
+                        $result->actionCalls,
+                    );
+
+                    return [
+                        'execution_id' => $executionId,
+                        'status' => 'failed',
+                        'output' => null,
+                        'message' => $message,
+                        'diagnostics' => [(string) $diagnostic],
+                    ];
+                }
+            }
 
             // Un run arrêté sur `fail()` a produit des écritures : elles sont
             // annulées, l'échec ne laisse pas d'état partiel.

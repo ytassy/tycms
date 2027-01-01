@@ -23,6 +23,7 @@ final readonly class Limits
         public int $maxStringBytes = 1048576,
         public int $maxArrayItems = 10000,
         public int $maxJournalEntries = 1000,
+        public int $maxOutputBytes = 65536,
     ) {
     }
 }

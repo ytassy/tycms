@@ -68,6 +68,15 @@ class Configuration extends ConfigurationBase
     public int $page_max_size = 2_000_000;
     public int $page_diagram_max_size = 500_000;
 
+    // Budgets MCP de développement : valeurs hautes pour tester l'édition de pages.
+    public int $mcp_max_source_bytes = 262_144;
+    public int $mcp_max_run_seconds = 45;
+    public int $mcp_max_loop_iterations_per_loop = 50_000;
+    public int $mcp_max_loop_iterations = 200_000;
+    public int $mcp_max_call_depth = 64;
+    public int $mcp_max_action_calls = 1_000;
+    public int $mcp_max_output_bytes = 8_388_608;
+
     // Adapter les paramètres fournis par Docker.
     public function __construct()
     {

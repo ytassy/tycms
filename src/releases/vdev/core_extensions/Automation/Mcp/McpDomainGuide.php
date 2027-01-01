@@ -54,6 +54,10 @@ final class McpDomainGuide
                 'type' => '1 page en HTML brut, réservée aux comptes ROOT ; 2 page composée de corps typés.',
                 'data' => 'Document JSON des corps, pour une page de type 2.',
                 'rawScss' => 'Styles propres à la page, compilés par le CMS.',
+                'mcp' => 'Les pages se listent avec core::listPages, se lisent avec core::getPage, se créent '
+                    . 'avec core::createPage et se modifient avec core::updatePage. Le document v3 reste une '
+                    . 'chaîne JSON dans dataJson ; updatePage exige la révision lue par getPage. '
+                    . 'core::setPageStatus change le statut et core::deletePage supprime une page en corbeille.',
             ],
             'pageDocument' => [
                 'principe' => 'Une page de type 2 est un arbre de corps. Chaque corps a un `id` unique, un `type` '
@@ -152,7 +156,7 @@ final class McpDomainGuide
             [
                 'title' => 'Ajouter une page au menu',
                 'steps' => [
-                    'Lire les pages existantes du Space pour connaître les identifiants.',
+                    'Lister les pages du Space avec core::listPages(spaceId) pour connaître les identifiants.',
                     'Appeler core::createPageMenuItem(menuId, titre, pageId).',
                     'La page doit être publiée (status 1) et appartenir au même Space que le menu.',
                 ],

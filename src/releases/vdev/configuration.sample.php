@@ -176,6 +176,16 @@ class Configuration extends ConfigurationBase
     // public int $page_diagram_max_size = 250_000;
     // public int $media_max_upload_size = 25 * 1024 * 1024;
 
+    // Budgets du serveur MCP. Les valeurs effectives sont reprises dans la
+    // documentation servie à l'IA (tycms.reference et tycms.list_context).
+    // public int $mcp_max_source_bytes = 131_072;
+    // public int $mcp_max_run_seconds = 45;
+    // public int $mcp_max_loop_iterations_per_loop = 50_000;
+    // public int $mcp_max_loop_iterations = 200_000;
+    // public int $mcp_max_call_depth = 64;
+    // public int $mcp_max_action_calls = 1_000;
+    // public int $mcp_max_output_bytes = 4_194_304;
+
     // Extensions de médias acceptées, sans le point initial.
     // Attention : toute surcharge de tableau remplace la liste héritée entière.
     // public array $media_allowed_extensions = [

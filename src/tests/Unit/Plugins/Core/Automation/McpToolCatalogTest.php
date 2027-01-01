@@ -17,7 +17,9 @@ use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\BaseAutomationAction;
 use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\IAutomationAction;
 use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\ActionContext;
 use YTassy\Tycms\CoreExts\Automation\Language\Registry\FunctionEffect;
+use YTassy\Tycms\CoreExts\Automation\Language\Limits;
 use YTassy\Tycms\CoreExts\Automation\Mcp\McpLanguageGuide;
+use YTassy\Tycms\CoreExts\Automation\Mcp\McpReferenceMarkdown;
 use YTassy\Tycms\CoreExts\Automation\Mcp\McpToolCatalog;
 use YTassy\Tycms\Tests\Support\FrameworkTestCase;
 
@@ -49,6 +51,7 @@ final class McpToolCatalogTest extends FrameworkTestCase
         // L'action externe n'est jamais proposée au client MCP.
         self::assertSame(['test::read'], array_column($actions, 'id'));
         self::assertSame('id', $actions[0]['parameters'][0]['name']);
+        self::assertArrayNotHasKey('allowed', $actions[0]);
     }
 
     #[Test]
@@ -142,6 +145,90 @@ final class McpToolCatalogTest extends FrameworkTestCase
             'test::call(0 /* userId */, "defaut", true);',
             $actions[0]['call'],
         );
+    }
+
+    /**
+     * Le catalogue signale les actions exécutables par le compte courant sans
+     * remplacer le contrôle du dispatcher.
+     */
+    #[Test]
+    public function announcesPermissionsForTheCurrentAccount(): void
+    {
+        $app = $this->createApplication();
+        $registry = new AutomationActionRegistry($app);
+        $registry->registerProvider('plg_test', new McpCatalogProvider([
+            new AutomationActionDefinition(
+                'test::restricted',
+                'Restreinte',
+                McpCatalogAction::class,
+                effect: FunctionEffect::READ,
+                requiredPermissions: ['plg_core__USERS_READ', 'plg_core__USERS_CRUD'],
+            ),
+        ]));
+
+        $partial = (new McpToolCatalog(
+            $registry,
+            static fn (string $permission): bool => $permission === 'plg_core__USERS_READ',
+        ))->actions()[0];
+
+        self::assertFalse($partial['allowed']);
+        self::assertSame(['plg_core__USERS_CRUD'], $partial['missingPermissions']);
+
+        $complete = (new McpToolCatalog($registry, static fn (string $permission): bool => true))->actions()[0];
+
+        self::assertTrue($complete['allowed']);
+        self::assertSame([], $complete['missingPermissions']);
+    }
+
+    #[Test]
+    public function instructionsIntroduceTheLanguageAndTheCatalogue(): void
+    {
+        $instructions = McpLanguageGuide::instructions();
+
+        self::assertStringContainsString('main()', $instructions);
+        self::assertStringContainsString('documentation', $instructions);
+        self::assertStringContainsString('allowed', $instructions);
+        self::assertStringContainsString('effet externe', $instructions);
+        self::assertStringContainsString('La sortie de main() est limitée', $instructions);
+    }
+
+    #[Test]
+    public function referenceMarkdownShowsTheAccountPermissionState(): void
+    {
+        $markdown = McpReferenceMarkdown::render([
+            'functions' => [],
+            'actions' => [[
+                'id' => 'test::restricted',
+                'description' => 'Action restreinte',
+                'effect' => 'read',
+                'returnType' => 'mixed',
+                'call' => 'test::restricted();',
+                'requiredPermissions' => ['plg_core__USERS_READ'],
+                'allowed' => false,
+                'missingPermissions' => ['plg_core__USERS_READ'],
+            ]],
+        ]);
+
+        self::assertStringContainsString('Autorisée pour ce compte : non', $markdown);
+        self::assertStringContainsString('Droits manquants : `plg_core__USERS_READ`', $markdown);
+    }
+
+    #[Test]
+    public function contextAndReferenceExposeTheEffectiveMcpLimits(): void
+    {
+        $limits = new Limits(maxSourceBytes: 131_072, maxRunSeconds: 30.0, maxOutputBytes: 4_194_304);
+        $catalog = new McpToolCatalog(null, null, $limits);
+
+        $context = $catalog->context();
+        self::assertSame(131_072, $context['sourceBytesLimit']);
+        self::assertSame(131_072, $context['limits']['sourceBytes']);
+        self::assertSame(30.0, $context['limits']['runSeconds']);
+        self::assertSame(4_194_304, $context['limits']['outputBytes']);
+
+        $budgets = $catalog->reference()['architecture']['budgets'];
+        self::assertSame('128 Kio', $budgets['source']);
+        self::assertSame('30 s', $budgets['exercice']);
+        self::assertSame('4 Mio', $budgets['output']);
     }
 }
 

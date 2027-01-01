@@ -229,15 +229,31 @@ par son API, qui peut varier selon le type de traitement.
 L'administration utilise `GET /administrator/api/ai/configuration` avec
 `spaceId`, puis les routes `POST /administrator/api/ai/providers/create`,
 `providers/update`, `providers/delete` et `models/save` sous le même préfixe.
-La page « Assistance IA » de l'administration liste les Spaces sur lesquels
-l'utilisateur possède `SPACE_ADMIN`. Pour l'espace sélectionné, elle permet de
-créer, modifier, désactiver et supprimer les connexions, puis d'affecter un
-fournisseur et un identifiant de modèle à chaque usage. L'identifiant du modèle
-se saisit librement ; la liste des modèles distants n'est pas encore chargée
-automatiquement. Une clé laissée vide lors d'une modification est conservée.
-Cet écran utilise les schémas JSON des routes IA et un formulaire Vue propre à
-la fonctionnalité ; il ne suit pas encore le parcours `FormRenderer` décrit
-dans `Docs/FORMS.md` pour les autres formulaires Core.
+La page « Assistance IA » de l'administration comporte deux onglets. L'onglet
+« Modèles » liste les Spaces sur lesquels l'utilisateur possède `SPACE_ADMIN`.
+Pour l'espace sélectionné, il permet de créer, modifier, désactiver et supprimer
+les connexions, puis d'affecter un fournisseur et un identifiant de modèle à
+chaque usage. L'identifiant du modèle se saisit librement ; la liste des modèles
+distants n'est pas encore chargée automatiquement. Une clé laissée vide lors
+d'une modification est conservée. Cet écran utilise les schémas JSON des routes
+IA et un formulaire Vue propre à la fonctionnalité ; il ne suit pas encore le
+parcours `FormRenderer` décrit dans `Docs/FORMS.md` pour les autres formulaires
+Core.
+
+L'onglet « MCP » porte la documentation de connexion du serveur MCP dans
+`src/ria/src/components/administrator/ai/McpDocumentation.vue`. Elle décrit la
+création du compte de service et du jeton, l'adresse `POST /ai/mcp`, l'en-tête
+`Authorization: Bearer`, un exemple DeepSeek Harness, les outils, les actions de
+pages, les budgets MCP et le dépannage. Les limites affichées sont les budgets
+effectifs lus dans la configuration du site. L'adresse est composée depuis
+l'origine de la page ; les liens vers
+les comptes de service ne sont proposés qu'à ROOT. Cette documentation d'écran
+ne remplace pas celle que sert le serveur : `GET /ai/mcp/guide` et
+`GET /ai/mcp/reference` exigent le jeton d'API ou une session ROOT, et l'IA
+connectée dispose de `tycms.reference`, `tycms.list_actions` et
+`tycms.list_context`. Le serveur envoie ses consignes de démarrage dans la
+réponse `initialize` et le catalogue porte `allowed` et `missingPermissions`
+pour le compte et le Space du jeton ; la référence Markdown reflète ces champs.
 
 ## Adaptateurs et routes des fournisseurs
 

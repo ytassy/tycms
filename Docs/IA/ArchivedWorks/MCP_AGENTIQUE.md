@@ -3,6 +3,7 @@
 > **Document archivé.** Le chantier est terminé. Ce document conserve les
 > décisions et les lots livrés ; les contrats actifs sont dans les guides et les
 > limites restantes dans [Travaux restants](../TRAVAUX_RESTANTS.md).
+> Le contrat actif du serveur est dans [Serveur MCP](../../MCP.md).
 
 ## Statut et reprise du chantier
 
@@ -330,6 +331,9 @@ n'est exposée pour l'instant : l'agent peut inspecter une ancienne version et
 préparer sa réintégration, mais la restauration effective passe par le
 parcours d'édition autorisé. La table, la rétention et l'interface sont
 décrites dans [l'éditeur de pages](../../PAGE_EDITOR.md#historique-des-pages).
+Les actions de page (`listPages`, `getPage`, `createPage`, `updatePage`,
+`setPageStatus` et `deletePage`) ont depuis été ajoutées ; leur contrat est
+dans [Serveur MCP](../../MCP.md#actions-de-pages).
 
 ### Documentation du serveur MCP
 

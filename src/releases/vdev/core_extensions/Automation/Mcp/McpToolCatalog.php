@@ -23,8 +23,17 @@ final class McpToolCatalog
     /** @var list<string> */
     private const EXCLUDED_EFFECTS = [FunctionEffect::EXTERNAL];
 
-    public function __construct(private readonly ?AutomationActionRegistry $registry)
-    {
+    private readonly Limits $limits;
+
+    /**
+     * @param (\Closure(string): bool)|null $permissionChecker
+     */
+    public function __construct(
+        private readonly ?AutomationActionRegistry $registry,
+        private readonly ?\Closure $permissionChecker = null,
+        ?Limits $limits = null,
+    ) {
+        $this->limits = $limits ?? new Limits();
     }
 
     /** @return list<array<string, mixed>> */
@@ -59,7 +68,7 @@ final class McpToolCatalog
             ];
         }
 
-        return [
+        $payload = [
             'id' => $definition->id,
             'label' => $definition->label,
             'description' => $definition->description,
@@ -70,6 +79,24 @@ final class McpToolCatalog
             'requiredPermissions' => $definition->requiredPermissions,
             'targetSpace' => $definition->targetSpace,
         ];
+
+        // Le catalogue peut annoncer les actions exécutables par le compte
+        // courant. Sans compte (document générique), ces champs restent absents.
+        // L'exécution revérifie toujours les permissions dans le dispatcher.
+        if ($this->permissionChecker !== null) {
+            $missing = [];
+
+            foreach ($definition->requiredPermissions as $permission) {
+                if (!($this->permissionChecker)($permission)) {
+                    $missing[] = $permission;
+                }
+            }
+
+            $payload['allowed'] = $missing === [];
+            $payload['missingPermissions'] = $missing;
+        }
+
+        return $payload;
     }
 
     /**
@@ -141,7 +168,18 @@ final class McpToolCatalog
                 'description' => 'Entrée libre du client MCP, toujours une map non fiable.',
                 'readonly' => true,
             ],
-            'sourceBytesLimit' => (new Limits())->maxSourceBytes,
+            'sourceBytesLimit' => $this->limits->maxSourceBytes,
+            'limits' => [
+                'sourceBytes' => $this->limits->maxSourceBytes,
+                'runSeconds' => $this->limits->maxRunSeconds,
+                'loopIterationsPerLoop' => $this->limits->maxLoopIterationsPerLoop,
+                'loopIterations' => $this->limits->maxLoopIterations,
+                'callDepth' => $this->limits->maxCallDepth,
+                'actionCalls' => $this->limits->maxActionCalls,
+                'outputBytes' => $this->limits->maxOutputBytes,
+                'stringBytes' => $this->limits->maxStringBytes,
+                'arrayItems' => $this->limits->maxArrayItems,
+            ],
             'callStyle' => 'Arguments strictement positionnels : core::listUsers(1, 20, "", "user"). '
                 . 'La forme "nom" => valeur n’est valable que dans une map, jamais en argument.',
             'statements' => [
@@ -158,7 +196,7 @@ final class McpToolCatalog
         return [
             // L'agent n'a que ce document : il porte l'architecture et la
             // syntaxe réelle, en plus du catalogue des fonctions et actions.
-            'architecture' => McpLanguageGuide::architecture(),
+            'architecture' => McpLanguageGuide::architecture($this->limits),
             'language' => [
                 'entryPoint' => 'Le programme contient exactement une fonction main() sans paramètre.',
                 'values' => ['null', 'bool', 'int', 'float', 'string', 'array', 'date'],

@@ -28,6 +28,7 @@ documentée ou une piste de travail ne constitue pas une fonctionnalité livrée
 | Traduire, résoudre une clé, projeter un modèle ou générer une URL localisée | [Langues](LANGUAGES.md) |
 | Éditer une chaîne ou des variantes par langue dans Vue | [LocalizedTextField](LOCALIZED_TEXT_FIELD.md) |
 | Gérer les connexions IA et intégrer le chat et ses Tools | [Assistance IA](AI.md) |
+| Brancher une IA externe au serveur MCP, actions de pages et budgets | [Serveur MCP](MCP.md) |
 | Envoyer un message et déclarer un modèle d'e-mail | [E-mails](MAIL.md) |
 | Chiffrer un secret et comprendre la conservation de la clé | [Chiffrement](CRYPTO.md) |
 | Connecter un fournisseur d'identité ou une intégration OAuth | [SSO et OAuth](SSO.md) |

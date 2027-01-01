@@ -48,6 +48,12 @@ use YTassy\Tycms\CoreExts\Core\Automation\Actions\UpdateRoleAction;
 use YTassy\Tycms\CoreExts\Core\Automation\Actions\ListPageComponentsAction;
 use YTassy\Tycms\CoreExts\Core\Automation\Actions\ListPageHistoryAction;
 use YTassy\Tycms\CoreExts\Core\Automation\Actions\ReadPageVersionAction;
+use YTassy\Tycms\CoreExts\Core\Automation\Actions\ListPagesAction;
+use YTassy\Tycms\CoreExts\Core\Automation\Actions\GetPageAction;
+use YTassy\Tycms\CoreExts\Core\Automation\Actions\CreatePageAction;
+use YTassy\Tycms\CoreExts\Core\Automation\Actions\UpdatePageAction;
+use YTassy\Tycms\CoreExts\Core\Automation\Actions\SetPageStatusAction;
+use YTassy\Tycms\CoreExts\Core\Automation\Actions\DeletePageAction;
 use YTassy\Tycms\CoreExts\Core\Automation\Actions\ListUsersAction;
 use YTassy\Tycms\CoreExts\Core\Automation\Actions\NotifyAction;
 use YTassy\Tycms\CoreExts\Core\Automation\Actions\RemoveFromGroupAction;
@@ -351,6 +357,120 @@ final class CoreAutomationActions
                 effect: FunctionEffect::READ,
                 requiredPermissions: [CorePermissions::PAGE_READ],
                 timeoutSeconds: 10,
+            ),
+            new AutomationActionDefinition(
+                id: 'core::listPages',
+                label: 'Lister les pages',
+                handlerClass: ListPagesAction::class,
+                description: 'Renvoie l’index des pages lisibles avec leur Space, leur statut, leur type, '
+                    . 'leur révision et la possibilité de les modifier. Le paramètre spaceId limite à un '
+                    . 'Space ; 0 liste tous les Spaces accessibles.',
+                parameters: [
+                    new AutomationParameterDefinition(
+                        'spaceId',
+                        'int',
+                        false,
+                        0,
+                        'Space',
+                        'Filtre facultatif ; 0 pour tous les Spaces accessibles.',
+                    ),
+                ],
+                returnType: 'array',
+                effect: FunctionEffect::READ,
+                requiredPermissions: [CorePermissions::PAGE_READ],
+                targetSpace: 'resource',
+                timeoutSeconds: 15,
+            ),
+            new AutomationActionDefinition(
+                id: 'core::getPage',
+                label: 'Lire la page courante',
+                handlerClass: GetPageAction::class,
+                description: 'Renvoie la page courante : métadonnées, révision, rawHtml, rawScss et dataJson. '
+                    . 'dataJson est une chaîne JSON du document v3, conservée telle quelle pour préserver les '
+                    . 'objets vides. Conservez la révision pour updatePage.',
+                parameters: [
+                    new AutomationParameterDefinition('pageId', 'int', true, null, 'Page', 'Page lisible, à partir de 1.'),
+                ],
+                returnType: 'array',
+                effect: FunctionEffect::READ,
+                requiredPermissions: [CorePermissions::PAGE_READ],
+                targetSpace: 'resource',
+                timeoutSeconds: 20,
+            ),
+            new AutomationActionDefinition(
+                id: 'core::createPage',
+                label: 'Créer une page',
+                handlerClass: CreatePageAction::class,
+                description: 'Crée une page dans un Space. Pour une page de type 2, le document v3 JSON est '
+                    . 'dans dataJson. Pour une page de type 1, utilisez rawHtml ; le HTML brut est réservé à ROOT.',
+                parameters: [
+                    new AutomationParameterDefinition('spaceId', 'int', true, null, 'Space', 'Space de la page.'),
+                    new AutomationParameterDefinition('name', 'string', true, null, 'Nom', 'Nom interne, 100 caractères au plus.'),
+                    new AutomationParameterDefinition('description', 'string', false, '', 'Description', 'Description libre.'),
+                    new AutomationParameterDefinition('type', 'int', false, 2, 'Type', '1 HTML brut (ROOT), 2 page composée de corps typés.'),
+                    new AutomationParameterDefinition('rawHtml', 'string', false, '', 'HTML brut', 'Contenu d’une page de type 1.'),
+                    new AutomationParameterDefinition('rawScss', 'string', false, '', 'SCSS', 'Styles propres à la page.'),
+                    new AutomationParameterDefinition('dataJson', 'string', false, '', 'Document JSON', 'Document v3 sérialisé ; requis pour une page de type 2.'),
+                ],
+                returnType: 'array',
+                effect: FunctionEffect::WRITE,
+                requiredPermissions: [CorePermissions::PAGE_CRUD],
+                targetSpace: 'resource',
+                timeoutSeconds: 30,
+            ),
+            new AutomationActionDefinition(
+                id: 'core::updatePage',
+                label: 'Modifier une page',
+                handlerClass: UpdatePageAction::class,
+                description: 'Remplace tous les champs d’une page. La révision lue avec getPage est obligatoire : '
+                    . 'un changement concurrent est refusé. Le document v3 reste une chaîne JSON dans dataJson ; '
+                    . 'pour une page de type 1, dataJson peut rester vide.',
+                parameters: [
+                    new AutomationParameterDefinition('pageId', 'int', true, null, 'Page', 'Page à modifier, à partir de 1.'),
+                    new AutomationParameterDefinition('revision', 'string', true, null, 'Révision', 'Révision retournée par getPage.'),
+                    new AutomationParameterDefinition('name', 'string', true, null, 'Nom', 'Nom interne, 100 caractères au plus.'),
+                    new AutomationParameterDefinition('description', 'string', true, null, 'Description', 'Description libre.'),
+                    new AutomationParameterDefinition('type', 'int', true, null, 'Type', '1 HTML brut (ROOT), 2 page composée de corps typés.'),
+                    new AutomationParameterDefinition('rawHtml', 'string', true, null, 'HTML brut', 'Contenu d’une page de type 1 ; vide pour une page de type 2.'),
+                    new AutomationParameterDefinition('rawScss', 'string', true, null, 'SCSS', 'Styles propres à la page.'),
+                    new AutomationParameterDefinition('dataJson', 'string', true, null, 'Document JSON', 'Document v3 sérialisé ; vide pour une page de type 1.'),
+                ],
+                returnType: 'array',
+                effect: FunctionEffect::WRITE,
+                requiredPermissions: [CorePermissions::PAGE_CRUD],
+                targetSpace: 'resource',
+                timeoutSeconds: 30,
+            ),
+            new AutomationActionDefinition(
+                id: 'core::setPageStatus',
+                label: 'Changer le statut d’une page',
+                handlerClass: SetPageStatusAction::class,
+                description: 'Change le statut : 1 publiée, 0 dépubliée, -1 archivée, -2 corbeille. '
+                    . 'Seule une page en corbeille (-2) peut être supprimée définitivement.',
+                parameters: [
+                    new AutomationParameterDefinition('pageId', 'int', true, null, 'Page', 'Page à changer, à partir de 1.'),
+                    new AutomationParameterDefinition('status', 'int', true, null, 'Statut', '1, 0, -1 ou -2.'),
+                ],
+                returnType: 'array',
+                effect: FunctionEffect::WRITE,
+                requiredPermissions: [CorePermissions::PAGE_CRUD],
+                targetSpace: 'resource',
+                timeoutSeconds: 15,
+            ),
+            new AutomationActionDefinition(
+                id: 'core::deletePage',
+                label: 'Supprimer une page',
+                handlerClass: DeletePageAction::class,
+                description: 'Supprime définitivement une page placée dans la corbeille (-2). '
+                    . 'Utilisez setPageStatus(pageId, -2) avant.',
+                parameters: [
+                    new AutomationParameterDefinition('pageId', 'int', true, null, 'Page', 'Page en corbeille, à partir de 1.'),
+                ],
+                returnType: 'array',
+                effect: FunctionEffect::WRITE,
+                requiredPermissions: [CorePermissions::PAGE_CRUD],
+                targetSpace: 'resource',
+                timeoutSeconds: 15,
             ),
             new AutomationActionDefinition(
                 id: 'core::listMenuTypes',

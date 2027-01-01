@@ -207,11 +207,17 @@ l'action normale : la révision courante n'est pas remplacée par celle de la
 version chargée, afin que la sauvegarde détecte toujours une modification
 concurrente.
 
-Les actions de scénario `core::listPageHistory` et `core::readPageVersion`
-exposent les mêmes lectures avec `PAGE_READ`. La seconde projette le document
-en valeurs simples pour le langage. Aucune action d'écriture de page n'est
-exposée aujourd'hui : une restauration depuis un agent reste une préparation
-de contenu, puis une écriture par le parcours d'édition autorisé.
+Les actions de scénario `core::listPages`, `core::getPage`, `core::createPage`,
+`core::updatePage`, `core::setPageStatus` et `core::deletePage` exposent les
+lectures et écritures de page avec `PAGE_READ` ou `PAGE_CRUD`. `getPage` renvoie
+la révision, `rawHtml`, `rawScss` et `dataJson` ; `updatePage` exige la révision
+et remplace tous les champs. Le document v3 reste une chaîne JSON dans
+`dataJson` afin de préserver les objets vides, que le langage ne distingue pas
+des tableaux vides. Les actions passent par `WFPage` : mêmes droits, validation,
+purification HTML, historique et contrôle de révision que l'éditeur.
+`core::listPageHistory` et `core::readPageVersion` restent disponibles pour
+consulter les versions. `core::deletePage` n'accepte qu'une page en corbeille
+(-2).
 
 ## Atelier visuel
 

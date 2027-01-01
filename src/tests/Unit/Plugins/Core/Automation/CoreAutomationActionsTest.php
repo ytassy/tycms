@@ -19,11 +19,13 @@ final class CoreAutomationActionsTest extends FrameworkTestCase
     {
         $definitions = CoreAutomationActions::definitions();
 
-        self::assertCount(66, $definitions);
+        self::assertCount(72, $definitions);
         self::assertSame(
             ['core::sendMail', 'core::sendMailTemplate', 'core::notify', 'core::sendTelegram', 'core::sendSlack',
                 'core::sendDiscord', 'core::listPageComponents', 'core::listPageHistory',
-                'core::readPageVersion', 'core::listMenuTypes', 'core::getUser',
+                'core::readPageVersion', 'core::listPages', 'core::getPage', 'core::createPage',
+                'core::updatePage', 'core::setPageStatus', 'core::deletePage',
+                'core::listMenuTypes', 'core::getUser',
                 'core::listPermissions', 'core::listRoles', 'core::getRole', 'core::createRole',
                 'core::updateRole', 'core::deleteRole', 'core::listGroups', 'core::getGroup',
                 'core::createGroup', 'core::updateGroup', 'core::setGroupRoles', 'core::deleteGroup',
@@ -168,6 +170,12 @@ final class CoreAutomationActionsTest extends FrameworkTestCase
         self::assertTrue($registry->has('core::addRole'));
         self::assertTrue($registry->has('core::listPageHistory'));
         self::assertTrue($registry->has('core::readPageVersion'));
+        self::assertTrue($registry->has('core::listPages'));
+        self::assertTrue($registry->has('core::getPage'));
+        self::assertTrue($registry->has('core::createPage'));
+        self::assertTrue($registry->has('core::updatePage'));
+        self::assertTrue($registry->has('core::setPageStatus'));
+        self::assertTrue($registry->has('core::deletePage'));
         self::assertTrue($registry->has('google_sheets::appendRow'));
         self::assertTrue($registry->has('google_sheets::insertRow'));
         self::assertTrue($registry->has('google_sheets::upsertRow'));
@@ -183,7 +191,35 @@ final class CoreAutomationActionsTest extends FrameworkTestCase
         self::assertTrue($registry->has('core::getUser'));
         self::assertSame('plg_core', $registry->ownerOf('core::getUser'));
 
-        self::assertCount(66, $registry->all());
+        self::assertCount(72, $registry->all());
+    }
+
+    #[Test]
+    public function pageActionsExposeTheirContract(): void
+    {
+        $definitions = array_column(CoreAutomationActions::definitions(), null, 'id');
+
+        $list = $definitions['core::listPages'];
+        self::assertSame('read', $list->effect);
+        self::assertContains('plg_core__PAGE_READ', $list->requiredPermissions);
+        self::assertSame(['spaceId'], array_map(static fn ($parameter): string => $parameter->name, $list->parameters));
+
+        $get = $definitions['core::getPage'];
+        self::assertSame('read', $get->effect);
+        self::assertSame(['pageId'], array_map(static fn ($parameter): string => $parameter->name, $get->parameters));
+
+        $update = $definitions['core::updatePage'];
+        self::assertSame('write', $update->effect);
+        self::assertContains('plg_core__PAGE_CRUD', $update->requiredPermissions);
+        self::assertSame(
+            ['pageId', 'revision', 'name', 'description', 'type', 'rawHtml', 'rawScss', 'dataJson'],
+            array_map(static fn ($parameter): string => $parameter->name, $update->parameters),
+        );
+
+        foreach (['core::createPage', 'core::setPageStatus', 'core::deletePage'] as $id) {
+            self::assertSame('write', $definitions[$id]->effect);
+            self::assertContains('plg_core__PAGE_CRUD', $definitions[$id]->requiredPermissions);
+        }
     }
 
     #[Test]

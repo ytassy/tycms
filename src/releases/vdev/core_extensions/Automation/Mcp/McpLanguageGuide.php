@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Automation\Mcp;
 
+use YTassy\Tycms\CoreExts\Automation\Language\Limits;
+
 /**
  * Documentation autosuffisante du langage et du contexte d'exécution MCP.
  *
@@ -26,8 +28,10 @@ final class McpLanguageGuide
      *
      * @return array<string, mixed>
      */
-    public static function architecture(): array
+    public static function architecture(?Limits $limits = null): array
     {
+        $limits ??= new Limits();
+
         return [
             'product' => 'TyCMS, CMS multi-Space (sites) piloté par agents via MCP.',
             'overview' => [
@@ -51,7 +55,9 @@ final class McpLanguageGuide
                     . 'propres droits. Vous n’avez pas à vous connecter ; le jeton le fait.',
             ],
             'howToProceed' => [
-                '1. Appelez tycms.list_actions pour connaître les actions disponibles et leurs paramètres.',
+                '1. Appelez tycms.list_actions pour connaître les actions disponibles et leurs paramètres. '
+                    . 'Les champs allowed et missingPermissions indiquent les droits du compte sur le Space '
+                    . 'courant ; n’appelez pas une action dont allowed vaut false.',
                 '2. Écrivez un programme avec function main() qui appelle ces actions.',
                 '3. Envoyez-le avec l’outil tycms.run.',
                 '4. Lisez le résultat. En cas d’erreur, le champ diagnostics donne la ligne, la colonne '
@@ -70,6 +76,8 @@ final class McpLanguageGuide
                     . 'ressource, pas seulement sur le Space courant.',
                 'Chaque action vérifie elle-même ses droits : un refus arrive à l’exécution, '
                     . 'pas à la compilation.',
+                'Le catalogue calcule allowed et missingPermissions pour le compte de service '
+                    . 'et le Space du jeton : allowed false annonce un refus ACCESS_DENIED.',
                 'L’exécution est encadrée par une transaction unique : un succès valide les '
                     . 'écritures, un échec (fail ou erreur) les annule. Un programme ne doit '
                     . 'donc pas supposer qu’un effet partiel survit.',
@@ -78,18 +86,87 @@ final class McpLanguageGuide
                     . 'Google Agenda). Le serveur MCP les refuse : elles sont absentes du catalogue, '
                     . 'et les nommer fait échouer la compilation en fonction inconnue. Travaillez '
                     . 'avec les actions internes au CMS.',
-                'La sortie de main() est bornée (64 Kio par défaut) et doit rester faite de '
+                'Les lectures Google Sheets ou Google Agenda ne sont pas des effets externes : '
+                    . 'elles restent accessibles si le compte a les droits correspondants.',
+                'La sortie de main() est bornée par le budget de sortie et doit rester faite de '
                     . 'valeurs simples : null, booléen, nombre, chaîne, tableau, date.',
+                'Pour les valeurs volumineuses (document de page, contenu HTML), utilisez l’argument '
+                    . 'input de l’outil d’exécution : la taille de source ne s’y applique pas.',
             ],
-            'budgets' => [
-                'source' => '64 Kio',
-                'exercice' => '10 s par défaut, 45 s maximum',
-                'iterations' => '10 000 par boucle, 50 000 cumulées',
-                'callDepth' => '32 niveaux',
-                'actionCalls' => '200 par défaut',
-                'output' => '64 Kio',
-            ],
+            'budgets' => self::budgets($limits),
         ];
+    }
+
+    /** @return array<string, string> */
+    private static function budgets(Limits $limits): array
+    {
+        return [
+            'source' => self::formatBytes($limits->maxSourceBytes),
+            'exercice' => self::formatSeconds($limits->maxRunSeconds),
+            'iterations' => number_format($limits->maxLoopIterationsPerLoop, 0, ',', ' ')
+                . ' par boucle, ' . number_format($limits->maxLoopIterations, 0, ',', ' ') . ' cumulées',
+            'callDepth' => $limits->maxCallDepth . ' niveaux',
+            'actionCalls' => number_format($limits->maxActionCalls, 0, ',', ' ') . ' par run',
+            'output' => self::formatBytes($limits->maxOutputBytes),
+        ];
+    }
+
+    private static function formatBytes(int $bytes): string
+    {
+        if ($bytes >= 1_048_576) {
+            return rtrim(rtrim(number_format($bytes / 1_048_576, 2, ',', ' '), '0'), ',') . ' Mio';
+        }
+
+        if ($bytes >= 1_024) {
+            return rtrim(rtrim(number_format($bytes / 1_024, 1, ',', ' '), '0'), ',') . ' Kio';
+        }
+
+        return $bytes . ' octets';
+    }
+
+    private static function formatSeconds(float $seconds): string
+    {
+        return rtrim(rtrim(number_format($seconds, 2, ',', ' '), '0'), ',') . ' s';
+    }
+
+    /**
+     * Consignes d'initialisation envoyées dans la réponse `initialize`.
+     *
+     * Elles sont courtes : un client les ajoute au contexte du modèle avant
+     * tout appel. Le détail reste dans `tycms.reference` et dans les outils de
+     * catalogue. Les outils sont désignés par leur rôle, car le client MCP
+     * peut les préfixer ou normaliser leurs noms.
+     */
+    public static function instructions(?Limits $limits = null): string
+    {
+        $limits ??= new Limits();
+
+        return implode("\n\n", [
+            'Vous êtes connecté au serveur MCP de TyCMS, un CMS multi-Space. Vous ne disposez pas '
+                . 'd’un outil par opération : vous écrivez un programme du langage de scénario TyCMS '
+                . 'et vous l’exécutez avec l’outil d’exécution. Les noms d’outils affichés par votre '
+                . 'client peuvent être préfixés ou normalisés : fiez-vous à leur description.',
+            'Avant d’écrire, appelez les outils de documentation et de catalogue du serveur : la '
+                . 'référence complète, la liste des actions et le contexte d’exécution. Un programme '
+                . 'contient une fonction main() et appelle des actions du registre avec des arguments '
+                . 'strictement positionnels. Le langage n’est ni PHP, ni JavaScript, ni SQL : il n’a '
+                . 'pas accès au shell, au système de fichiers ni à eval.',
+            'Le programme s’exécute avec l’identité d’un compte de service : ses droits et le Space '
+                . 'courant s’appliquent, et chaque action revérifie ses permissions. Le catalogue '
+                . 'indique pour chaque action allowed et missingPermissions pour ce compte et ce '
+                . 'Space : n’appelez pas une action dont allowed vaut false, expliquez plutôt le droit '
+                . 'manquant. Les actions à effet externe (envoi d’e-mails, notifications, '
+                . 'Telegram/Slack/Discord, écritures Google Sheets/Agenda) sont absentes du '
+                . 'catalogue ; les lectures Google Sheets et Google Agenda restent disponibles.',
+            'Pour les pages, utilisez les actions de page : core::getPage renvoie la révision et le document '
+                . 'v3 sous forme de chaîne JSON, core::updatePage exige la révision lue. Le document reste une '
+                . 'chaîne pour préserver les objets vides.',
+            'Une exécution réussit ou échoue en bloc : un échec annule ses écritures. Lisez le résultat '
+                . 'et les diagnostics avant de corriger. Si une action nécessaire est absente ou '
+                . 'refusée, dites-le au lieu de contourner.',
+            'La sortie de main() est limitée à ' . self::formatBytes($limits->maxOutputBytes)
+                . '. Les budgets effectifs sont rappelés dans le contexte et la référence.',
+        ]);
     }
 
     /**
@@ -237,9 +314,9 @@ final class McpLanguageGuide
      * Sert la version lisible par un humain ou un agent, sans le catalogue des
      * fonctions et actions, qui est propre au serveur MCP.
      */
-    public static function markdown(): string
+    public static function markdown(?Limits $limits = null): string
     {
-        $architecture = self::architecture();
+        $architecture = self::architecture($limits);
         $syntax = self::syntax();
 
         $lines = [

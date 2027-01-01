@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace YTassy\Tycms\CoreExts\Automation\Mcp;
 
+use YTassy\Tycms\CoreExts\Automation\Language\Limits;
+
 /**
  * Rendu Markdown de la référence MCP complète.
  *
@@ -16,7 +18,7 @@ final class McpReferenceMarkdown
     /**
      * @param array<string, mixed> $reference Sortie de `McpToolCatalog::reference()`.
      */
-    public static function render(array $reference): string
+    public static function render(array $reference, ?Limits $limits = null): string
     {
         $lines = [
             '# TyCMS — référence du serveur MCP',
@@ -24,7 +26,7 @@ final class McpReferenceMarkdown
             'Document généré par le serveur MCP. Les signatures, paramètres et '
                 . 'permissions proviennent du registre d’actions.',
             '',
-            McpLanguageGuide::markdown(),
+            McpLanguageGuide::markdown($limits),
             '',
             McpDomainGuide::markdown(),
             '',
@@ -51,6 +53,7 @@ final class McpReferenceMarkdown
         $lines[] = '## Actions métier';
         $lines[] = '';
         $lines[] = 'Les actions à effet `external` sont absentes : le serveur refuse de les dispatcher.';
+        $lines[] = 'Quand le compte et le Space sont connus, `allowed` et `missingPermissions` indiquent les droits du compte.';
         $lines[] = '';
 
         foreach ($reference['actions'] ?? [] as $action) {
@@ -63,10 +66,15 @@ final class McpReferenceMarkdown
             $lines[] = '- Appel : `' . $action['call'] . '`';
 
             if (($action['requiredPermissions'] ?? []) !== []) {
-                $lines[] = '- Permissions : ' . implode(', ', array_map(
-                    static fn (string $permission): string => '`' . $permission . '`',
-                    $action['requiredPermissions'],
-                ));
+                $lines[] = '- Permissions : ' . self::permissionList($action['requiredPermissions']);
+            }
+
+            if (array_key_exists('allowed', $action)) {
+                $lines[] = '- Autorisée pour ce compte : ' . ($action['allowed'] ? 'oui' : 'non');
+
+                if (($action['missingPermissions'] ?? []) !== []) {
+                    $lines[] = '- Droits manquants : ' . self::permissionList($action['missingPermissions']);
+                }
             }
 
             if (($action['parameters'] ?? []) !== []) {
@@ -86,6 +94,15 @@ final class McpReferenceMarkdown
         }
 
         return implode("\n", $lines);
+    }
+
+    /** @param list<string> $permissions */
+    private static function permissionList(array $permissions): string
+    {
+        return implode(', ', array_map(
+            static fn (string $permission): string => '`' . $permission . '`',
+            $permissions,
+        ));
     }
 
     private static function cell(string $value): string

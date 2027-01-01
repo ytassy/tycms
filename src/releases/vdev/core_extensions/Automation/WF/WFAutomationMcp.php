@@ -34,44 +34,64 @@ final class WFAutomationMcp extends BaseWF
      */
     public function guide(Request $request): Response
     {
-        return $this->authenticated($request, fn (): Response => $this->mcpProtocol->guideDocument());
+        if ($this->documentContext($request) === null) {
+            return $this->authenticationRequired();
+        }
+
+        return $this->mcpProtocol->guideDocument();
     }
 
     /** Référence Markdown complète (guide, fonctions standard, actions). */
     public function reference(Request $request): Response
     {
-        return $this->authenticated($request, fn (): Response => $this->mcpProtocol->referenceDocument());
+        $context = $this->documentContext($request);
+
+        if ($context === null) {
+            return $this->authenticationRequired();
+        }
+
+        return $this->mcpProtocol->referenceDocument(
+            isset($context['user_id']) ? (int) $context['user_id'] : null,
+            isset($context['space_id']) ? (int) $context['space_id'] : null,
+        );
     }
 
     /**
-     * Enveloppe d'authentification des documents.
+     * Contexte d'authentification des documents.
      *
      * Deux modes, strictement distincts, sont acceptés pour lire la
      * documentation (routes GET, sans effet, donc sans CSRF) :
      *
      * - mode session : une session ROOT ouverte, pour la lecture humaine dans
-     *   un navigateur ; le jeton n'est alors pas exigé ;
-     * - mode jeton : un jeton d'API de compte de service, pour un client MCP.
+     *   un navigateur ; le jeton n'est alors pas exigé, et le contexte porte le
+     *   compte et le Space de la session ;
+     * - mode jeton : un jeton d'API de compte de service, pour un client MCP ;
+     *   le contexte porte le compte et le Space d'exécution du jeton.
      *
      * Aucun mode ne s'additionne à l'autre : chacun suffit seul, et la même
      * requête qui échoue aux deux est refusée en 401. Une session ordinaire ne
      * suffit jamais, la documentation décrivant le moteur et ses actions.
      *
-     * @param callable(): Response $document
+     * Le contexte permet à la référence d'indiquer les actions autorisées pour
+     * le compte. Un tableau vide signifie « authentifié, contexte inconnu ».
+     *
+     * @return array<string, mixed>|null
      */
-    private function authenticated(Request $request, callable $document): Response
+    private function documentContext(Request $request): ?array
     {
         // Mode session ROOT : aucun jeton n'est lu dans ce cas.
         if ($this->isRootSession()) {
-            return $document();
+            $userId = $this->session->getUserId();
+            $spaceId = $this->session->getSpaceId();
+
+            return $userId !== null && $spaceId !== null
+                ? ['user_id' => $userId, 'space_id' => $spaceId]
+                : [];
         }
 
-        // Mode jeton : la seule preuve d'identité restante.
-        if ($this->hasApiToken($request)) {
-            return $document();
-        }
-
-        return $this->authenticationRequired();
+        // Mode jeton : la seule preuve d'identité restante. `resolveToken()`
+        // vérifie le hachage, l'expiration, la révocation et le compte.
+        return $this->mcpProtocol->resolveToken($request);
     }
 
     /**
@@ -89,17 +109,6 @@ final class WFAutomationMcp extends BaseWF
             // la cause au client.
             return false;
         }
-    }
-
-    /**
-     * Le jeton d'API est la seule preuve demandée en mode jeton.
-     *
-     * `resolveToken()` vérifie le hachage, l'expiration, la révocation et le
-     * statut du compte de service : le mode jeton n'admet rien de moins.
-     */
-    private function hasApiToken(Request $request): bool
-    {
-        return $this->mcpProtocol->resolveToken($request) !== null;
     }
 
     private function authenticationRequired(): Response

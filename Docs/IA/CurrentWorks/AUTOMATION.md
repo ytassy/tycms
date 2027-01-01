@@ -1350,6 +1350,11 @@ valeurs pour échouer proprement avant PHP.
 | Sortie de `main` | 64 Kio | 256 Kio | Journal et réponse |
 | Journal | 1 000 entrées / 256 Kio | 5 000 / 1 Mio | Stockage |
 
+Le serveur MCP utilise un profil de budgets distinct, plus large pour la sortie
+et la source, configuré par les propriétés `mcp_max_*` de `configuration.php`.
+Il applique aussi le plafond de sortie de `main()` ; voir
+[Serveur MCP](../../MCP.md#budgets).
+
 Règles :
 
 - le budget moteur doit être inférieur à `max_execution_time` et à
