@@ -13,6 +13,8 @@ use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\SourcePosition;
 use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\SourceSpan;
 use YTassy\Tycms\CoreExts\Core\Automation\Actions\CreatePageMenuItemAction;
 use YTassy\Tycms\CoreExts\Core\Automation\Actions\DeleteMenuItemAction;
+use YTassy\Tycms\CoreExts\Core\Automation\Actions\ListMenuTypesAction;
+use YTassy\Tycms\CoreExts\Core\Automation\Actions\ListMenusAction;
 use YTassy\Tycms\CoreExts\Core\Automation\Actions\MoveMenuItemAction;
 use YTassy\Tycms\CoreExts\Core\Automation\Actions\SetMenuItemStatusAction;
 use YTassy\Tycms\CoreExts\Core\Automation\Actions\UpdateMenuItemAction;
@@ -22,6 +24,7 @@ use YTassy\Tycms\DB\Database;
 use YTassy\Tycms\Request\Request;
 use YTassy\Tycms\Request\RequestMethod;
 use YTassy\Tycms\Session\Session;
+use YTassy\Tycms\Tests\Support\Automation\ReturnSchemaAssertions;
 use YTassy\Tycms\Tests\Support\Integration\TestDatabase;
 use YTassy\Tycms\Tests\Support\Integration\TestEnvironment;
 use YTassy\Tycms\Tests\Support\Integration\TestFixtures;
@@ -32,6 +35,8 @@ use YTassy\Tycms\Tests\Support\Integration\TestFixtures;
  */
 final class MenuItemActionsIntegrationTest extends TestCase
 {
+    use ReturnSchemaAssertions;
+
     private Application $app;
     private Database $db;
     private int $userId;
@@ -78,7 +83,14 @@ final class MenuItemActionsIntegrationTest extends TestCase
             'parentId' => null,
             'alias' => 'mcp-menu-' . $suffix,
         ]);
+        $this->assertActionOutputMatchesSchema('core::createPageMenuItem', $created);
         $menuItemId = (int) $created['id'];
+
+        $menus = (new ListMenusAction($this->app))->execute($this->context(), []);
+        $this->assertActionOutputMatchesSchema('core::listMenus', $menus);
+
+        $menuTypes = (new ListMenuTypesAction($this->app))->execute($this->context(), []);
+        $this->assertActionOutputMatchesSchema('core::listMenuTypes', $menuTypes);
 
         $updated = (new UpdateMenuItemAction($this->app))->execute($this->context(), [
             'menuItemId' => $menuItemId,
@@ -90,6 +102,7 @@ final class MenuItemActionsIntegrationTest extends TestCase
                 'metaRobots' => 'noindex, follow',
             ],
         ]);
+        $this->assertActionOutputMatchesSchema('core::updateMenuItem', $updated);
 
         self::assertSame('MCP menu modifié ' . $suffix, $updated['title']);
         self::assertFalse($updated['displayInMenu']);
@@ -99,20 +112,23 @@ final class MenuItemActionsIntegrationTest extends TestCase
             'menuItemId' => $menuItemId,
             'direction' => 'up',
         ]);
+        $this->assertActionOutputMatchesSchema('core::moveMenuItem', $moved);
         self::assertTrue($moved['moved']);
 
-        (new SetMenuItemStatusAction($this->app))->execute($this->context(), [
+        $status = (new SetMenuItemStatusAction($this->app))->execute($this->context(), [
             'menuItemId' => $menuItemId,
             'status' => -2,
         ]);
+        $this->assertActionOutputMatchesSchema('core::setMenuItemStatus', $status);
         self::assertSame(
             -2,
             (int) $this->db->selectOneOrNull('SELECT status FROM menu_items WHERE id = %', [$menuItemId])?->status,
         );
 
-        (new DeleteMenuItemAction($this->app))->execute($this->context(), [
+        $deleted = (new DeleteMenuItemAction($this->app))->execute($this->context(), [
             'menuItemId' => $menuItemId,
         ]);
+        $this->assertActionOutputMatchesSchema('core::deleteMenuItem', $deleted);
         self::assertNull(
             $this->db->selectOneOrNull('SELECT id FROM menu_items WHERE id = %', [$menuItemId]),
         );

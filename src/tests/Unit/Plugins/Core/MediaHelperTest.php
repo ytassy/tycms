@@ -13,9 +13,11 @@ use YTassy\Tycms\Application;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\Permissions;
 use YTassy\Tycms\CoreExts\Core\Helper\Acl\AclHelper;
 use YTassy\Tycms\CoreExts\Core\Helper\Media\MediaHelper;
+use YTassy\Tycms\CoreExts\Core\Automation\Support\CoreActionSchemas;
 use YTassy\Tycms\CoreExts\Core\Helper\Space\SpaceHelper;
 use YTassy\Tycms\CoreExts\Core\Models\Space;
 use YTassy\Tycms\CoreExts\Core\WF\WFMedia;
+use YTassy\Tycms\Tests\Support\Automation\ReturnSchemaValidator;
 
 final class MediaHelperTest extends TestCase
 {
@@ -38,10 +40,32 @@ final class MediaHelperTest extends TestCase
 
     protected function tearDown(): void
     {
-        foreach (glob($this->directory . DIRECTORY_SEPARATOR . '*') ?: [] as $path) {
-            if (is_file($path)) unlink($path);
+        $this->removeDirectory($this->directory);
+    }
+
+    private function removeDirectory(string $path): void
+    {
+        if (!is_dir($path)) {
+            if (is_file($path) || is_link($path)) {
+                unlink($path);
+            }
+
+            return;
         }
-        rmdir($this->directory);
+
+        foreach (new \DirectoryIterator($path) as $item) {
+            if ($item->isDot()) {
+                continue;
+            }
+
+            if ($item->isDir() && !$item->isLink()) {
+                $this->removeDirectory($item->getPathname());
+            } else {
+                unlink($item->getPathname());
+            }
+        }
+
+        rmdir($path);
     }
 
     public function testVideoSelectionChecksTheActualMimeAndSpace(): void
@@ -65,6 +89,21 @@ final class MediaHelperTest extends TestCase
 
         $scoped = $this->helper->listDirectory($this->space, 'alpha', true, 0, true);
         self::assertSame([], $scoped['tree']);
+    }
+
+    public function testListDirectoryMatchesTheMediaActionSchema(): void
+    {
+        mkdir($this->directory . '/folder');
+        file_put_contents($this->directory . '/sample.txt', 'Texte');
+
+        $result = $this->helper->listDirectory($this->space, '', true, 0, true);
+
+        self::assertCount(2, $result['entries']);
+        ReturnSchemaValidator::assertMatches(
+            CoreActionSchemas::listMediaResult(),
+            $result,
+            'core::listMedia',
+        );
     }
 
     public function testAVideoExtensionCannotDisguiseATextFile(): void

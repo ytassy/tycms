@@ -15,7 +15,10 @@ use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\SourceSpan;
 use YTassy\Tycms\CoreExts\Core\Automation\Actions\CreatePageAction;
 use YTassy\Tycms\CoreExts\Core\Automation\Actions\DeletePageAction;
 use YTassy\Tycms\CoreExts\Core\Automation\Actions\GetPageAction;
+use YTassy\Tycms\CoreExts\Core\Automation\Actions\ListPageComponentsAction;
+use YTassy\Tycms\CoreExts\Core\Automation\Actions\ListPageHistoryAction;
 use YTassy\Tycms\CoreExts\Core\Automation\Actions\ListPagesAction;
+use YTassy\Tycms\CoreExts\Core\Automation\Actions\ReadPageVersionAction;
 use YTassy\Tycms\CoreExts\Core\Automation\Actions\SetPageStatusAction;
 use YTassy\Tycms\CoreExts\Core\Automation\Actions\UpdatePageAction;
 use YTassy\Tycms\CoreExts\Core\Helper\Acl\AclHelper;
@@ -24,6 +27,7 @@ use YTassy\Tycms\DB\Database;
 use YTassy\Tycms\Request\Request;
 use YTassy\Tycms\Request\RequestMethod;
 use YTassy\Tycms\Session\Session;
+use YTassy\Tycms\Tests\Support\Automation\ReturnSchemaAssertions;
 use YTassy\Tycms\Tests\Support\Integration\TestDatabase;
 use YTassy\Tycms\Tests\Support\Integration\TestEnvironment;
 use YTassy\Tycms\Tests\Support\Integration\TestFixtures;
@@ -34,6 +38,8 @@ use YTassy\Tycms\Tests\Support\Integration\TestFixtures;
  */
 final class PageActionsIntegrationTest extends TestCase
 {
+    use ReturnSchemaAssertions;
+
     private Application $app;
     private Database $db;
     private int $userId;
@@ -83,6 +89,10 @@ final class PageActionsIntegrationTest extends TestCase
         $listed = (new ListPagesAction($this->app))->execute($this->context(), [
             'spaceId' => TestFixtures::ROOT_SPACE_ID,
         ]);
+        $this->assertActionOutputMatchesSchema('core::listPages', $listed);
+
+        $components = (new ListPageComponentsAction($this->app))->execute($this->context(), []);
+        $this->assertActionOutputMatchesSchema('core::listPageComponents', $components);
 
         self::assertContains(
             $this->pageId,
@@ -99,6 +109,7 @@ final class PageActionsIntegrationTest extends TestCase
         self::assertArrayNotHasKey('space_id', $listedPage);
 
         $read = (new GetPageAction($this->app))->execute($this->context(), ['pageId' => $this->pageId]);
+        $this->assertActionOutputMatchesSchema('core::getPage', $read);
 
         self::assertSame($this->pageId, $read['page']['id']);
         self::assertSame(2, $read['page']['type']);
@@ -115,6 +126,7 @@ final class PageActionsIntegrationTest extends TestCase
             'rawScss' => $read['rawScss'],
             'dataJson' => $read['dataJson'],
         ]);
+        $this->assertActionOutputMatchesSchema('core::updatePage', $updated);
 
         self::assertNotSame($read['revision'], $updated['revision']);
         self::assertSame(
@@ -122,9 +134,22 @@ final class PageActionsIntegrationTest extends TestCase
             $this->db->selectOneOrNull('SELECT name FROM pages WHERE id = %', [$this->pageId])?->name,
         );
 
+        $history = (new ListPageHistoryAction($this->app))->execute($this->context(), [
+            'pageId' => $this->pageId,
+        ]);
+        $this->assertActionOutputMatchesSchema('core::listPageHistory', $history);
+        self::assertNotEmpty($history['versions']);
+
+        $version = (new ReadPageVersionAction($this->app))->execute($this->context(), [
+            'pageId' => $this->pageId,
+            'versionId' => (int) $history['versions'][0]['id'],
+        ]);
+        $this->assertActionOutputMatchesSchema('core::readPageVersion', $version);
+
         // Une map issue de json::decode perd les objets vides : le serveur doit
         // reconstruire la structure v3 avant la validation.
         $current = (new GetPageAction($this->app))->execute($this->context(), ['pageId' => $this->pageId]);
+        $this->assertActionOutputMatchesSchema('core::getPage', $current);
         $documentMap = json_decode($current['dataJson'], true, 512, JSON_THROW_ON_ERROR);
         $updatedFromMap = (new UpdatePageAction($this->app))->execute($this->context(), [
             'pageId' => $this->pageId,
@@ -136,6 +161,7 @@ final class PageActionsIntegrationTest extends TestCase
             'rawScss' => $current['rawScss'],
             'dataJson' => $documentMap,
         ]);
+        $this->assertActionOutputMatchesSchema('core::updatePage', $updatedFromMap);
 
         self::assertNotSame($current['revision'], $updatedFromMap['revision']);
         self::assertSame(
@@ -168,21 +194,24 @@ final class PageActionsIntegrationTest extends TestCase
             'rawScss' => '',
             'dataJson' => $read['dataJson'],
         ]);
+        $this->assertActionOutputMatchesSchema('core::createPage', $created);
         $createdId = (int) $created['page']['id'];
 
         self::assertGreaterThan(0, $createdId);
 
-        (new SetPageStatusAction($this->app))->execute($this->context(), [
+        $status = (new SetPageStatusAction($this->app))->execute($this->context(), [
             'pageId' => $createdId,
             'status' => -2,
         ]);
+        $this->assertActionOutputMatchesSchema('core::setPageStatus', $status);
 
         self::assertSame(
             -2,
             (int) $this->db->selectOneOrNull('SELECT status FROM pages WHERE id = %', [$createdId])?->status,
         );
 
-        (new DeletePageAction($this->app))->execute($this->context(), ['pageId' => $createdId]);
+        $deleted = (new DeletePageAction($this->app))->execute($this->context(), ['pageId' => $createdId]);
+        $this->assertActionOutputMatchesSchema('core::deletePage', $deleted);
 
         self::assertNull($this->db->selectOneOrNull('SELECT id FROM pages WHERE id = %', [$createdId]));
     }

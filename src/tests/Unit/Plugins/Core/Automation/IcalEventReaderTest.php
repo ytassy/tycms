@@ -7,12 +7,16 @@ namespace YTassy\Tycms\Tests\Unit\Plugins\Core\Automation;
 use DateTimeImmutable;
 use DateTimeZone;
 use PHPUnit\Framework\Attributes\Test;
+use YTassy\Tycms\CoreExts\Automation\ExtensionApi\V1\DateValue;
 use YTassy\Tycms\CoreExts\Core\Automation\Support\Ical\IcalEventReader;
 use YTassy\Tycms\CoreExts\Core\Automation\Support\Ical\IcalException;
+use YTassy\Tycms\Tests\Support\Automation\ReturnSchemaAssertions;
 use YTassy\Tycms\Tests\Support\FrameworkTestCase;
 
 final class IcalEventReaderTest extends FrameworkTestCase
 {
+    use ReturnSchemaAssertions;
+
     #[Test]
     public function singleUtcEventIsReturnedInDisplayTimezone(): void
     {
@@ -351,6 +355,29 @@ ICS, from: '2026-01-01', to: '2026-02-01');
             new DateTimeImmutable('2026-02-01', new DateTimeZone('Europe/Paris')),
             'Europe/Paris',
         );
+    }
+
+    #[Test]
+    public function eventShapeMatchesTheActionSchema(): void
+    {
+        $events = $this->read(<<<'ICS'
+BEGIN:VEVENT
+UID:schema-1@example.test
+DTSTART;TZID=Europe/Paris:20260310T100000
+DTEND;TZID=Europe/Paris:20260310T110000
+SUMMARY:Réunion
+DESCRIPTION:Contenu
+LOCATION:Salle
+END:VEVENT
+ICS);
+
+        foreach ($events as &$event) {
+            $event['start'] = new DateValue($event['start']);
+            $event['end'] = new DateValue($event['end']);
+        }
+        unset($event);
+
+        $this->assertActionOutputMatchesSchema('ical::listEvents', $events);
     }
 
     /** @return list<array<string, mixed>> */

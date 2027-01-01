@@ -54,6 +54,10 @@ ouvert dans ce document.
   libellé, description, effet, type de retour, droits). `tycms.get_actions`
   donne le détail d’une à vingt actions ; `tycms.reference` ne recopie plus le
   catalogue d’actions.
+- Un validateur réservé aux tests confronte les schémas à la structure des
+  définitions et les sorties réelles au schéma. Il est branché sur les pages,
+  les menus, les rôles, groupes, utilisateurs et permissions, la liste des médias,
+  Google Agenda, iCal et Google Sheets (`listSheets`).
 
 ## Décisions de contrat
 
@@ -103,11 +107,14 @@ ouvert dans ce document.
 | Google Agenda | `calendar_id`, `event_id`, `time_min`, `time_max`, `max_results`, `time_zone`, `send_updates` | `calendarId`, `eventId`, `timeMin`, `timeMax`, `maxResults`, `timeZone`, `sendUpdates` |
 | iCal | `days_max`, `days_min`, `filter_keyword`, `filter_keyword_no`, `time_zone`, `max_results` | `daysMax`, `daysMin`, `filterKeyword`, `filterKeywordNo`, `timeZone`, `maxResults` |
 
-## Plan de refonte
+## Couverture de validation restante
 
-1. **Validation des sorties** : ajouter un validateur réservé aux tests et
-   l’utiliser dans les tests d’intégration, avec les mocks nécessaires pour
-   Google, iCal et Form.
+Les actions qui dépendent d’une API externe complète ou d’un WorkFlow non
+exercé (autres appels Google Sheets, exécution Google Agenda, Form, écritures
+de rôles, groupes, utilisateurs et médias) ne sont pas encore confrontées à
+une sortie réelle. Leurs schémas sont validés structurellement et les
+projections pures sont testées. Ajouter des doubles complets si une couverture
+d’exécution exhaustive est décidée.
 
 ## Points à trancher
 
