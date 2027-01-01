@@ -347,15 +347,14 @@ composants que les extensions peuvent utiliser. Les extensions importent ce
 qu’elles utilisent ; les noms globaux et le mixin restent le mécanisme interne
 de Core. Un contrat de composant est un export explicite, pas un nom global
 implicite. L’entrée `@tycms/api/v1` est en place et expose la surface actuelle ;
-`@tycms/api` reste l’alias de transition.
+l’ancien alias `@tycms/api` n’est plus servi.
 
 Le runtime partagé fait partie de la génération : un changement majeur de Vue,
 de Pinia ou de Vue Router est une rupture de génération, car un composant
 compilé pour Vue 3 ne s’exécute pas sur Vue 4. La promesse lie donc la version
-de l’entrée, le runtime fourni et les composants exportés. Pendant la
-transition, `@tycms/api` peut pointer vers l’entrée `V1` ; les extensions
-basculent ensuite leurs importations, leurs accès `this.*` et les composants
-globaux vers les exports explicites.
+de l’entrée, le runtime fourni et les composants exportés. Les extensions
+importent directement `@tycms/api/v1` ; l’alias de transition `@tycms/api` a
+été retiré.
 
 ### 4.9 Ordre de migration proposé
 
@@ -389,7 +388,7 @@ globaux vers les exports explicites.
    DTO est fait par un mapper interne versionné. Les modèles ORM restent
    internes.
 5. **Noyau** : noyau framework gelé par génération, pas converti en interfaces.
-6. **Frontend** : entrée `@tycms/api/v1`, exports UI et conversion LMS livrés ; l’alias `@tycms/api` reste pour les extensions installées non converties.
+6. **Frontend** : entrée `@tycms/api/v1`, exports UI et conversion LMS livrés ; l’alias `@tycms/api` est retiré.
 7. **Premier lot** : tranche verticale LMS, avec ACL, espaces, langues, menus,
    utilisateurs, shortcodes et configuration d’extension.
 

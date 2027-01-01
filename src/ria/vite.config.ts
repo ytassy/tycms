@@ -28,7 +28,6 @@ export default defineConfig({
         for (const css of entry.css ?? []) styles.add(css);
       };
       collect('main.js');
-      collect('extension-api.js');
       collect('extension-api-v1.js');
       writeFileSync(path.join(coreAssets.directory, 'css/index.css'), [...styles].map(file => `@import "../${file}";`).join('\n'));
     },
@@ -43,7 +42,6 @@ export default defineConfig({
     rolldownOptions: {
       input: {
         index: path.resolve(__dirname, 'src/main.js'),
-        'extension-api': path.resolve(__dirname, 'src/extension-api.js'),
         'extension-api-v1': path.resolve(__dirname, 'src/extension-api-v1.js'),
       },
       output: {

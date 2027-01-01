@@ -1,15 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const source = (name) => readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../src', name), 'utf8');
 
-test('l’entrée V1 expose la surface publique versionnée et garde l’alias de transition', () => {
+test('l’entrée V1 expose la surface publique versionnée sans alias de transition', () => {
     const v1 = source('extension-api-v1.js');
-    const legacy = source('extension-api.js');
-    assert.match(legacy, /export \* from '\.\/extension-api-v1\.js'/);
+    assert.equal(existsSync(resolve(dirname(fileURLToPath(import.meta.url)), '../src/extension-api.js')), false);
     for (const name of [
         'useApplication',
         'useUi',

@@ -149,9 +149,9 @@ redirections.
 Le build de chaque extension utilise Vite en mode bibliothèque ESM, avec son
 propre lockfile. Réutiliser `src/tools/extension-vite.mjs` comme le fait LMS :
 ce contrat externalise `vue`, `pinia`, `vue-i18n`, `vue-router` et
-`@tycms/api/v1`. L’alias `@tycms/api` reste servi pendant la transition et
-réexporte la même surface ; les nouvelles extensions importent directement
-`@tycms/api/v1`. Les bibliothèques privées de l’extension restent dans son build.
+`@tycms/api/v1`. Toutes les extensions importent directement cette entrée
+versionnée ; l’ancien alias `@tycms/api` n’est plus servi. Les bibliothèques
+privées de l’extension restent dans son build.
 Les versions du compilateur Vue et de Vite sont verrouillées dans son projet ;
 elles doivent rester compatibles avec le runtime fourni par le CMS.
 

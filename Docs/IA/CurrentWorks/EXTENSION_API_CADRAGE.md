@@ -275,7 +275,7 @@ automatique d’une dépendance manquante n’est pas assurée.
 
 ## 11. Frontend
 
-`@tycms/api` est résolu par Import Map. Le côté frontend a les mêmes contraintes
+`@tycms/api/v1` est résolu par Import Map. Le côté frontend a les mêmes contraintes
 de version, avec une difficulté supplémentaire : le runtime Vue/Pinia/Vue Router
 est partagé et externalisé par les bundles d’extension. Une entrée
 `@tycms/api/v1` puis `@tycms/api/v2` peut coexister, mais uniquement si le
