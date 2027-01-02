@@ -52,6 +52,7 @@ Ce document présente uniquement les changements utiles aux utilisateurs de Tycm
 
 ## Corrections
 
+- Diagrammes Mermaid : un sous-graphe sans direction reprend désormais la direction du diagramme, comme dans l'ancien rendu ELK. Le repli `dagre` ne bascule plus le contenu d'un sous-graphe en colonne dans un `flowchart LR`.
 - Serveur MCP : la création de rôles et de groupes dans le Space racine n’échoue plus sur un verrou entre l’audit de la route et l’exécution isolée.
 - Administration : un échec d’action signalé par le serveur n’est plus présenté comme une réussite ; les migrations n’annoncent leur succès qu’après confirmation de l’état par le serveur.
 - Un compte bloqué ou dont la version d'autorisation change (mot de passe, réinitialisation, blocage, reset MFA) ne peut plus terminer une session MFA en attente.

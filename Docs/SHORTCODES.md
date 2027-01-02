@@ -157,6 +157,9 @@ depuis le metafile esbuild et couvre les paquets réellement compilés. La
 migration vers Mermaid 13 stable, qui supprime ELK en amont, est prévue à sa
 sortie ; elle devra être validée sur les thèmes, `mindmap`, `architecture`,
 `block`, Svg2Roughjs et l’aperçu.
+Pour retrouver la disposition de l’ancien rendu ELK, un sous-graphe sans
+`direction` reprend la direction du diagramme au lieu d’être inversé par le
+repli `dagre`. Une direction explicite dans le sous-graphe reste prioritaire.
 
 ## Composants Vue et chargement public
 

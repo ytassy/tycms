@@ -46,6 +46,13 @@ function getMermaid() {
             suppressErrorRendering: true,
             maxTextSize: 30000,
             maxEdges: 500,
+            // L'ancien rendu ELK laissait les sous-graphes sans direction dans
+            // la direction du diagramme. Le repli dagre inverse sinon un
+            // sous-graphe sans connexion externe, par exemple dans un
+            // `flowchart LR`. L'héritage conserve la disposition d'origine.
+            flowchart: {
+                inheritDir: true,
+            },
             secure: ['secure', 'securityLevel', 'startOnLoad', 'maxTextSize', 'maxEdges', 'suppressErrorRendering', 'dompurifyConfig', 'themeCSS', 'fontFamily'],
         });
         return mermaid;
@@ -190,4 +197,3 @@ export function start() {
     });
     collect(document);
 }
-
