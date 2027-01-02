@@ -7,7 +7,7 @@
 	</div>
 </template>
 <script>
-import { getMermaidRuntime, configuredMermaidOptions } from './mermaid/runtime.js'
+import { renderElement, configuredMermaidOptions } from './mermaid/runtime.js'
 
 let nextDiagram = 0
 export default {
@@ -33,8 +33,7 @@ export default {
 			const element = this.$refs.diagramRoot
 			if (!element) return
 			try {
-				const runtime = await getMermaidRuntime()
-				await runtime.renderElement(element)
+				await renderElement(element)
 			} catch {
 				const output = element.querySelector('.tytools-mermaid-output')
 				if (element.isConnected && output) output.textContent = 'Impossible de charger Mermaid.'
@@ -54,5 +53,23 @@ export default {
 .tytools-mermaid :deep(.label),
 .tytools-mermaid :deep(.nodeLabel) {
 	line-height: 1.2 !important;
+}
+</style>
+
+<style>
+.tytools-mermaid {
+	display: block;
+	box-sizing: border-box;
+}
+
+.tytools-mermaid-source[hidden] {
+	display: none !important;
+}
+
+.tytools-mermaid-output > svg {
+	display: block;
+	width: 100% !important;
+	max-width: 100% !important;
+	height: auto !important;
 }
 </style>

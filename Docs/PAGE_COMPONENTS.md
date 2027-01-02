@@ -336,8 +336,8 @@ attend la fin de l’enregistrement de toutes les extensions. Les paramètres pr
 Ils sont encodés en JSON et échappés comme attributs HTML, sans compilation de
 HTML en template Vue.
 
-Une extension PHP utilisant les champs existants, un formulaire déclaratif et
-l’aperçu API n’a pas besoin de bundle Vue. Pour une extension Vue, compiler son
+Une extension PHP utilisant les champs existants et un formulaire déclaratif
+n’a pas besoin de bundle Vue. Pour une extension Vue, compiler son
 frontend indépendamment, ou la sélectionner dans `DEV_EXTENSION` pour le HMR.
 Les autres extensions continuent d’utiliser leurs builds sans reconstruire Core.
 Voir le [contrat des extensions](EXTENSIONS.md) et [Docker](../docker/dev/README.md).
@@ -469,52 +469,6 @@ n'est émis et aucun appel de soumission n'est effectué. L'éditeur d'administr
 brouillon avec le même renderer Vue, en mode `preview`. Les conditions et les options dynamiques ne sont
 pas encore livrées ; une version qui en dépend est déclarée indisponible plutôt
 que rendue avec une visibilité ou une liste fausse.
-
-## Aperçus API dans le canevas
-
-`POST /administrator/api/pages/canvas` reçoit le brouillon, `page_id`,
-`space_id`, `node_id` et `locale`. Il contrôle les droits, le Space, le document,
-les références et la langue avant de rendre le fragment. Quand le mode
-Conditions est actif, il respecte la visibilité des ancêtres ; quand il est
-ignoré, le client retire `visible` et `languages` de la copie envoyée. Les
-conditions de rôle sont toujours ignorées dans ce mode éditorial : un composant
-réservé à un rôle que l'éditeur ne possède pas reste visible pour la sélection
-et la modification. Aucun identifiant de classe ni contexte client n'est
-exécuté. Le client temporise les requêtes et ignore les réponses périmées.
-Il recharge le fragment lorsque le contenu du composant (descendants compris),
-la visibilité d'un ancêtre, la page, le Space, la langue, le mode Conditions ou
-la session d'édition change. Les modifications des autres composants ne
-déclenchent aucun appel ; une copie de l'arbre sans changement de ces données
-non plus.
-
-Les appels d'aperçu sont silencieux : une erreur est affichée dans la zone du
-composant, sans modale. Le client retire aussi de la copie les styles communs de
-nœud que le canevas Vue ignore déjà, afin qu'une valeur en cours de frappe ne
-bloque pas les autres fragments. La structure complète du document reste
-envoyée ; seuls les champs d'aperçu inutilisables sont retirés. La sauvegarde
-conserve sa validation stricte.
-
-Le CSS de l'iframe ne recompile pas la boîte du nœud ciblé : l'enveloppe Vue du
-canevas applique déjà ses marges, paddings, bordure, fond et position. Seules
-les propriétés héritées par le contenu (couleur, couleur des liens, alignement)
-sont reprises dans l'iframe, qui est un document séparé. Les descendants du
-nœud gardent leur CSS complet. Sans cette distinction, marges et paddings
-seraient appliqués deux fois.
-
-Les réponses d’aperçu fournissent aussi `security_sources` depuis la
-configuration Sécurité du Space réel, pour les cadres, images, médias, styles
-et polices. Le document isolé applique ces listes sans élargir les scripts
-ni les connexions ; voir [Sécurité HTTP](PLUGIN_SECURITE.md).
-
-Le fragment reste dans une iframe `sandbox="allow-scripts"` sans
-`allow-same-origin`, avec CSP locale et navigation neutralisée. Les seuls scripts
-autorisés sont Mermaid et le fichier statique de mesure du canevas. Un
-`ResizeObserver` remet la hauteur au parent par `postMessage`. Le parent exige
-la fenêtre exacte de l'iframe, son origine opaque, le jeton du document courant
-et un entier entre 24 et 100 000 pixels. Il retire son écouteur au démontage.
-Les marges, le padding et la bordure du `body` sont à zéro dans cet aperçu, et
-son fond est transparent pour laisser apparaître la boîte du nœud rendue par
-l'enveloppe Vue. Les styles configurés des composants restent appliqués.
 
 ## Enregistrement
 

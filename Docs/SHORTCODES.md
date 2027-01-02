@@ -144,22 +144,19 @@ son frontmatter de présentation. Les options de sécurité restent imposées pa
 `mermaid.initialize`, avec `securityLevel: strict` et une liste `secure` incluant
 les limites, le sanitizer et les réglages CSS sensibles.
 
-Les bundles versionnés sont sous `assets_core_vdev/plg_core/mermaid`. Le moteur commun
-`runtime.mjs` charge Mermaid et Svg2Roughjs à la demande et sérialise les dessins.
-La compilation reproductible est décrite dans [src/tools/mermaid](../src/tools/mermaid/README.md).
+Le moteur commun est `src/ria/src/components/common/mermaid/runtime.js`. Il charge
+Mermaid et Svg2Roughjs à la demande et sérialise les dessins. Le build Vite de
+l'application les embarque dans ses chunks.
 
-Le layout ELK n'est pas embarqué, pour éviter sa licence EPL-2.0 dans un livrable
-MIT. Les diagrammes ou réglages qui demandent ce layout (par exemple `block`,
-`architecture`, ou un `layout: elk` explicite) retombent sur le layout `dagre`
-de Mermaid, avec un avertissement dans la console ; les autres types restent
-disponibles. Le fichier `LICENSES.txt` du bundle est généré
-depuis le metafile esbuild et couvre les paquets réellement compilés. La
-migration vers Mermaid 13 stable, qui supprime ELK en amont, est prévue à sa
-sortie ; elle devra être validée sur les thèmes, `mindmap`, `architecture`,
-`block`, Svg2Roughjs et l’aperçu.
+Mermaid 13.0.0 n'embarque plus ELK ni KaTeX. Le moteur de layout par défaut est
+`layered`. Un diagramme ou un réglage qui demande un layout ELK (par exemple
+`layout: elk` ou `flowchart-elk`) est rendu par le moteur intégré avec un
+avertissement dans la console ; les autres types restent disponibles.
+Les licences de Mermaid et de Svg2Roughjs sont incluses dans le fichier
+`THIRD-PARTY-NOTICES.txt` de l'application.
 Pour retrouver la disposition de l’ancien rendu ELK, un sous-graphe sans
-`direction` reprend la direction du diagramme au lieu d’être inversé par le
-repli `dagre`. Une direction explicite dans le sous-graphe reste prioritaire.
+`direction` reprend la direction du diagramme. Une direction explicite dans le
+sous-graphe reste prioritaire.
 
 ## Composants Vue et chargement public
 
@@ -177,8 +174,7 @@ monte dessus le même composant, via `mountMermaidComponents()`. Pour un fragmen
 chargé dynamiquement, utiliser `ShortCodeHtml.vue` avec le HTML déjà préparé au
 serveur, ou monter et démonter explicitement les composants avec les fonctions
 de `common/mermaid/mount.js`. `v-html` seul ne compile pas de composants Vue.
-MainTemplate charge explicitement la feuille `mermaid/style.css` ; une autre
-template qui utilise ces composants doit également charger cette feuille.
+Le composant Mermaid reste stylé par le CSS de l'application.
 
 ## Intégration aux pages et aux aperçus
 
@@ -192,21 +188,6 @@ Le canevas affiche le HTML localisé du brouillon, nettoyé par DOMPurify,
 en conservant les shortcodes tels quels. Il ne les convertit pas et ne fait
 aucun appel API pour leur affichage. Le composant Mermaid commun reste disponible
 pour le site public et les extensions qui choisissent de l'utiliser.
-
-L’iframe du canevas API conserve son document sans cadre de template. Elle utilise
-`sandbox="allow-scripts"`, sans `allow-same-origin`, formulaires ni navigation
-supérieure. Le document charge uniquement `mermaid/preview.mjs` et ses modules.
-Une CSP locale restreint les scripts au répertoire Mermaid, interdit les scripts
-en ligne, les gestionnaires d’événements, les connexions API, les formulaires et
-les objets embarqués. Le CSS du brouillon est inséré en neutralisant `<`.
-
-Les modules `.mjs` de ce répertoire public sont servis comme JavaScript avec
-`Access-Control-Allow-Origin: *`, sans autorisation de credentials, pour les
-imports ESM depuis l’origine opaque de l’iframe. Apache applique ces règles via
-le `.htaccess` local ; un autre serveur doit reproduire cette configuration.
-Cette isolation ne constitue pas une garantie d’absence de cookies dans toute
-requête réseau. Aucun jeton de session ou bootstrap d’administration n’est
-injecté dans le document de l’aperçu.
 
 ## Vidéos Bunny
 

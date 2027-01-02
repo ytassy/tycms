@@ -38,7 +38,7 @@ Ce document présente uniquement les changements utiles aux utilisateurs de Tycm
 - Un changement d'adresse e-mail administratif exige `USERS_ADMIN` ; le champ est verrouillé sans ce droit.
 - Le canal « Récupération des comptes » devient « Sécurité des comptes » et porte aussi les codes MFA et les messages de validation d'adresse.
 - La réauthentification protège aussi la liaison SSO, la gestion du MFA et le changement de mot de passe lorsqu'un moyen MFA est actif. Le dialogue propose « Se reconnecter » : après connexion, vous revenez sur la page d'origine avec une confirmation récente.
-- Éditeur de pages : l'aperçu « Rendu fidèle » est retiré, le canevas interactif central devient le seul aperçu. Les pages en HTML brut ne sont plus prévisualisées dans l'atelier : enregistrez-les puis consultez le site.
+- Éditeur de pages : l'aperçu « Rendu fidèle » et l'aperçu API des composants sont retirés ; le canevas interactif central et les canevas Vue restent les seuls aperçus. Les composants sans canevas Vue affichent un substitut. Les pages en HTML brut ne sont plus prévisualisées dans l'atelier : enregistrez-les puis consultez le site.
 - Éditeur de pages : sous 900 px de large, le panneau d'outils occupe un écran entier, au-dessus de l'aperçu. L'éditeur défile sur deux hauteurs d'écran ; l'aperçu n'est plus comprimé dans le reste d'un seul écran.
 - Administration : sous 768 px de large, le panneau de navigation se replie sur une seule ligne « Menu administration ». Le bouton l'ouvre sur la hauteur de l'écran, avec un défilement interne, et le choix d'une page le replie.
 - Administration : les groupes du panneau de navigation sont à plat, sans séparation, sur un fond bleu plus soutenu et avec un texte blanc. Les entrées pleine largeur se suivent sans espace et forment un seul bloc par groupe ouvert, avec un survol et des pages plus clairs.
@@ -47,21 +47,19 @@ Ce document présente uniquement les changements utiles aux utilisateurs de Tycm
 - Administration : la barre de défilement du panneau reprend les couleurs sombres du thème, avec un survol plus clair. Les navigateurs qui ne gèrent pas la personnalisation gardent leur barre habituelle.
 - Dataviz : les graphiques adoptent le thème par défaut d'ECharts 6. Les couleurs, la position de la légende et les marges des axes évoluent ; les données et les réglages existants restent inchangés.
 - Éditeurs de code : les lignes longues reviennent à la ligne par défaut au lieu de défiler horizontalement.
-- Diagrammes Mermaid : le layout ELK n'est plus embarqué. Les diagrammes ou réglages qui le demandent (par exemple `block`, `architecture`, ou `layout: elk`) retombent sur le layout `dagre` ; les autres types restent inchangés.
+- Diagrammes Mermaid : passage à Mermaid 13.0.0, chargé directement par le bundle de l'application. Il n'embarque plus ELK (EPL-2.0) ni KaTeX. Le moteur de layout par défaut est `layered` ; les diagrammes ou réglages qui demandent ELK (par exemple `layout: elk`) retombent sur le moteur intégré avec un avertissement.
 
 
 ## Corrections
 
-- Diagrammes Mermaid : un sous-graphe sans direction reprend désormais la direction du diagramme, comme dans l'ancien rendu ELK. Le repli `dagre` ne bascule plus le contenu d'un sous-graphe en colonne dans un `flowchart LR`.
+- Diagrammes Mermaid : un sous-graphe sans direction reprend désormais la direction du diagramme, comme dans l'ancien rendu ELK.
 - Serveur MCP : la création de rôles et de groupes dans le Space racine n’échoue plus sur un verrou entre l’audit de la route et l’exécution isolée.
 - Administration : un échec d’action signalé par le serveur n’est plus présenté comme une réussite ; les migrations n’annoncent leur succès qu’après confirmation de l’état par le serveur.
 - Un compte bloqué ou dont la version d'autorisation change (mot de passe, réinitialisation, blocage, reset MFA) ne peut plus terminer une session MFA en attente.
 - Les facteurs Telegram liés à un ancien bot ne sont plus proposés ; ils restent visibles comme inutilisables pour être retirés.
 - Éditeur de texte riche : sélectionner du texte n’affiche plus la barre flottante de mise en forme sous la sélection ; les commandes restent dans la barre d’outils du haut.
 - Éditeur de pages : une valeur de style incomplète (par exemple une marge sans unité) n'ouvre plus de modale pendant la frappe. Le composant concerné affiche le champ et le format attendu dans le canevas, et la saisie continue.
-- Éditeur de pages : les erreurs d'aperçu serveur (composant à canevas API, liste de fichiers, choix des scénarios d'un bouton) restent dans le canevas. Seule la validation à l'enregistrement affiche encore une modale.
 - Éditeur de pages : le clic droit sur une colonne n'affiche plus le menu du navigateur en plus du menu de l'éditeur.
-- Éditeur de pages : les marges et paddings d'un composant à aperçu serveur (Login, etc.) ne sont plus appliqués deux fois ; l'enveloppe du canevas et l'iframe ne cumulent plus leurs espacements.
 - Éditeur de pages : les lignes du canevas utilisent les mêmes gouttières Bootstrap que le rendu public.
 - Éditeur de texte riche : la barre d'outils ne se colle plus en haut de la fenêtre après le collage d'un long document.
 - Éditeur de scénario : un enregistrement sans nom indique désormais que le nom du scénario est requis, au lieu d’un message de longueur sans champ. Les erreurs de validation serveur précisent aussi le champ concerné.

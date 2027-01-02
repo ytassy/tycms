@@ -404,8 +404,8 @@ Le build écrit directement les CSS et chunks JavaScript dans `plg_core/css`
 et `plg_core/js` du dossier public de cette version, avec un manifeste Vite.
 Il prépare aussi le runtime ESM commun et l’entrée publique `@tycms/api/v1`.
 MainTemplate charge les entrées et les CSS statiques depuis le manifeste,
-après l’Import Map protégée par nonce CSP. Les aperçus conservent l’alias CSS
-`plg_core/css/index.css`. Les frontends des extensions ont leur propre build :
+après l’Import Map protégée par nonce CSP. Les frontends des extensions ont
+leur propre build :
 voir [Extensions](EXTENSIONS.md). Apache sert les fichiers existants des
 deux répertoires comme fichiers statiques via `src/public/.htaccess`.
 MainTemplate charge Video.js 8.23.4 et sa feuille CSS depuis

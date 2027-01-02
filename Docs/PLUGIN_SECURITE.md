@@ -79,22 +79,15 @@ L’éditeur affiche les origines autorisées sous le champ URL du composant Ifr
 Il les recharge avec le formulaire du Space réel de la page ; il faut rouvrir
 l’éditeur après une modification de configuration dans une autre fenêtre.
 La validation serveur refuse une iframe interdite à la sauvegarde, au collage,
-à la validation IA et aux aperçus de brouillons. Le rendu de `core.iframe`
+à la validation IA. Le rendu de `core.iframe`
 omettant les origines interdites, une restriction ROOT s’applique aussi aux
 pages déjà enregistrées, sans les modifier en base. Pour enregistrer un
 brouillon contenant une iframe devenue interdite, retirer ou modifier cette
 iframe. Les autres iframes, notamment vidéo et HTML historique, restent soumises
 à `frame-src` dans le navigateur.
 
-Les API d’aperçu transmettent `security_sources`, construit au serveur avec le
-Space réel de la page. `pagePreviewDocument.js` l’utilise pour les images,
-médias, styles, polices et cadres, sans élargir les scripts ni les connexions
-isolés. En l’absence de ces données, aucune origine externe n’est autorisée.
-
-Un `srcdoc` hérite également de la CSP de sa page parente. La page d’accueil
-de l’administration combine donc les sources du Space courant et celles des
-Spaces dont les pages sont accessibles avec `PAGE_READ`.
-L’aperçu local applique ensuite la politique plus précise du Space cible.
+La page d’accueil de l’administration combine les sources du Space courant et
+celles des Spaces dont les pages sont accessibles avec `PAGE_READ`.
 Les exceptions internes Google Fonts (catalogue de l’administration),
 diagrams.net (outil d’édition) et Vite en DEV sont conservées dans leur contexte.
 Après modification des réglages, recharger l’administration pour actualiser

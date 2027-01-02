@@ -21,8 +21,8 @@ rendu pour qu'un footer obsolète ne bloque pas les autres pages.
 `PageDocument` valide les IDs, tailles et limites de structure.
 `PageComponentRegistry` appelle les méthodes de chaque composant pour
 normaliser et contrôler ses paramètres, y compris dans les zones imbriquées.
-Le HTML éditorial est purifié avant sauvegarde, collage ou aperçu d'un
-brouillon. La lecture dans l'éditeur et le rendu des documents enregistrés
+Le HTML éditorial est purifié avant sauvegarde et collage. La lecture dans
+l'éditeur et le rendu des documents enregistrés
 utilisent ensuite les données déjà purifiées.
 
 Les textes localisés acceptent une chaîne commune, une clé `LG_` ou un objet
@@ -139,12 +139,12 @@ révision existant. Aucune gestion supplémentaire d'édition simultanée n'est
 ajoutée.
 
 Routes sous `/administrator/api/pages` : répertoire, `read`, `editor-context`,
-`link-menu-items`, `create`, `update`, `status`, `delete`, `canvas`, `validate-draft`,
+`link-menu-items`, `create`, `update`, `status`, `delete`, `validate-draft`,
 `history`, `history/version`, `ai/sanitize-html` et `ai/validate-draft`. Les
-mutations et aperçus POST restent soumis au CSRF.
+mutations et validations POST restent soumises au CSRF.
 
-La sauvegarde, l’aperçu, le canevas, `validate-draft` et la validation IA
-appliquent la même méthode serveur : limite de taille configurée, normalisation
+La sauvegarde, `validate-draft` et la validation IA appliquent la même méthode
+serveur : limite de taille configurée, normalisation
 du document v3, contrôle des composants, des médias et du HTML. Les contrôles
 de droits et de contexte restent propres à chaque route.
 
@@ -323,8 +323,8 @@ L'aperçu interactif central est le seul aperçu de l'atelier. Il montre
 immédiatement les changements et garde les zones vides sélectionnables. Le
 texte riche et le HTML personnalisé y affichent le HTML du brouillon nettoyé
 par DOMPurify, avant la purification PHP de l'enregistrement. Il utilise les
-canevas Vue inscrits au registre ou un fragment PHP par API dans une iframe
-isolée ; un substitut reste disponible si aucun aperçu n'est fourni. Il reste
+canevas Vue inscrits au registre ; un substitut reste disponible pour les
+composants sans canevas. Il reste
 réservé au brouillon de l'éditeur et ne sert pas au rendu public.
 
 Trois interrupteurs de la barre d'outils changent l'affichage sans modifier la
@@ -370,7 +370,7 @@ invalide revient au défaut.
 Les lignes du canevas utilisent la gouttière Bootstrap par défaut, comme le
 `<div class="row">` du rendu serveur. Le canevas ne charge pas le CSS de la
 template publique : une surcharge de `--bs-gutter-*` par la template n'y est pas
-reflétée, contrairement aux iframes d'aperçu API qui chargent ce CSS.
+reflétée.
 
 Le contour du nœud sélectionné est une ombre (`box-shadow`) et non une bordure :
 il ne modifie ni les dimensions ni le rendu. En Rendu net, l'ombre de
@@ -390,18 +390,9 @@ bloquent jamais la saisie et n'ouvrent aucune modale. La sauvegarde reste
 stricte : le serveur refuse les styles invalides.
 
 Le même principe s'applique aux chargements serveur déclenchés par le canevas :
-aperçu d'un composant à canevas API, liste de fichiers et choix des scénarios
-d'un bouton. Leurs erreurs restent dans la zone du composant. Seule la
-validation d'enregistrement conserve sa modale explicite.
-
-`POST /administrator/api/pages/canvas` reçoit le brouillon, `page_id`,
-`space_id`, `node_id` et `locale`, puis rend le fragment d'un composant sans
-écriture. Les conditions de rôle sont ignorées dans ce mode éditorial. Le
-client temporise les requêtes et ignore les réponses périmées. Ce sont des
-appels d'arrière-plan silencieux : une erreur s'affiche dans la zone d'aperçu
-du composant, jamais dans une modale. La copie envoyée au serveur retire les
-styles invalides et les conditions ignorées, afin qu'une saisie en cours
-n'empêche pas les autres composants de s'afficher.
+liste de fichiers et choix des scénarios d'un bouton. Leurs erreurs restent dans
+la zone du composant. Seule la validation d'enregistrement conserve sa modale
+explicite.
 
 Les shortcodes sont interprétés par le helper Core après nettoyage sur le site
 public. Le canevas conserve leur syntaxe littérale, sans conversion ni appel
@@ -791,8 +782,8 @@ la chaîne et, au rendu, les rôles du visiteur dans le Space concerné.
 `Core/PageComponents/Support/PageLinks` est une classe locale commune aux
 composants Image et Bouton, instanciée avec les services Menu, routes et langues
 explicites. Elle ne figure pas dans les traits de helpers partagés. Le workflow
-fait contrôler toute référence active de MenuItem à la sauvegarde, à l’aperçu et à
-la validation d’un collage ou d’un brouillon IA : une référence positive doit
+fait contrôler toute référence active de MenuItem à la sauvegarde et à la
+validation d’un collage ou d’un brouillon IA : une référence positive doit
 rester publiée, navigable et appartenir exactement au Space de la page, sans
 héritage des menus d’un Space parent. Un choix non renseigné reste enregistrable.
 Si une destination enregistrée devient indisponible, le rendu conserve l’image
@@ -1096,7 +1087,7 @@ Les déplacements restent centralisés dans `moveSibling()` et `moveNode()`.
 `core.audio` propose un lecteur personnalisé à partir d’un fichier choisi dans
 les médias du Space. `props.src` est une URL locale `/medias/…`, limitée à
 2 048 octets. Le sélecteur filtre les MIME `audio/*`. À chaque entrée du document
-(sauvegarde, collage, proposition IA et aperçu de brouillon), le composant exige
+(sauvegarde, collage et proposition IA), le composant exige
 `MEDIA_READ` dans le Space réel de la page, puis vérifie le
 fichier réel, son MIME et son confinement dans les médias de ce Space. Une
 extension de fichier seule ne suffit pas ; les sources distantes sont refusées.
@@ -1179,18 +1170,13 @@ sanitizer du texte riche. Le canevas applique la même liste de fournisseurs.
 Aucun HTML d’iframe fourni par l’utilisateur n’est exécuté.
 
 Le mode Bunny montre un cadre statique dans le canevas, avec les identifiants.
-Le serveur produit le lecteur uniquement pour le site et le canevas API,
+Le serveur produit le lecteur uniquement pour le site,
 avec `ShortCodeHelper::bunnyUrl()`, les clés et l’expiration configurées dans
 Core pour le Space de la page. Les clés ne sont jamais incluses dans les props
 ou dans le canevas. Les URL intégrées utilisent un cadre responsive 16:9 ;
 la hauteur propre au shortcode Bunny n’est pas un paramètre de ce composant.
 Sans clé pour la bibliothèque, le lien reste non signé, comme le shortcode.
 Les restrictions de lecture restent celles de Bunny.
-
-L’iframe fidèle autorise les médias de l’origine du site et les origines
-supplémentaires configurées pour le Space par sa CSP
-`media-src`. Les lecteurs distants restent limités aux fournisseurs déjà
-admis dans `frame-src`. Les autres protections de l’aperçu sont conservées.
 
 Le mode `hls` accepte une source
 `/medias/<dossier-du-space>/<dossier-video>/<playlist>.m3u8` ou
@@ -1272,8 +1258,8 @@ Les ROOT configurent les domaines d’iframe par Space dans le
 [plugin Sécurité](PLUGIN_SECURITE.md) : tous HTTPS (défaut conservé), origine du site
 et liste précise, ou origine du site uniquement. Le champ URL affiche les
 origines actuellement autorisées. Le serveur refuse une URL interdite à
-l’entrée du brouillon et l’omet au rendu des pages existantes ; la CSP du site
-et des aperçus applique également ces restrictions. Une modification de cette
+l'entrée du brouillon et l'omet au rendu des pages existantes ; la CSP du site
+applique également ces restrictions. Une modification de cette
 configuration nécessite de rouvrir l’éditeur et de recharger l’administration.
 Un service peut refuser l’intégration par ses propres en-têtes ou nécessiter
 des permissions non accordées ; son fonctionnement doit être vérifié sur le

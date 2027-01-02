@@ -52,28 +52,6 @@ class PageRenderer extends BaseHelper
         return new PageRenderResult($html, true, $document->container->fluid, $cssUrl);
     }
 
-    /** Le fragment suit aussi la visibilité de ses ancêtres et la validation du brouillon complet. */
-    public function renderCanvas(Page $page, string $nodeId, string $locale): string
-    {
-        $this->renderLocale = $locale;
-        $this->renderMode = PageRenderMode::CANVAS;
-        $this->components = [];
-        $find = function (array $items) use (&$find, $page, $nodeId): ?object {
-            foreach ($items as $item) {
-                if (!$this->isVisible($page, $item->props)) continue;
-                if ($item->id === $nodeId) return $item;
-                foreach (PageDocument::childZones($item) as $zone) {
-                    if (!$this->isVisible($page, $zone->props)) continue;
-                    $found = $find($zone->items);
-                    if ($found !== null) return $found;
-                }
-            }
-            return null;
-        };
-        $node = $find($page->data->items);
-        return $node === null ? '' : '<div id="page-' . $page->id . '">' . $this->renderItems($page, [$node]) . '</div>';
-    }
-
     private function renderItems(Page $page, array $items): string
     {
         $html = '';

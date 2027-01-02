@@ -40,13 +40,6 @@ class AdminPageController extends CoreController
         return new ApiResponse($this->wfPage->editorContext($spaceId));
     }
 
-    #[ControllerMethod(name: 'canvas', path: 'canvas', methods: [RequestMethod::POST])]
-    #[ControllerParam1(name: 'data', required: true, varType: VarType::JSON)]
-    public function canvas(object $data): ApiResponse
-    {
-        return new ApiResponse($this->wfPage->canvas($data));
-    }
-
     #[ControllerMethod(name: 'read', path: 'read')]
     #[ControllerParam1(name: 'pageId', required: true, varType: VarType::INT)]
     public function read(int $pageId): ApiResponse

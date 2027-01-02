@@ -14,7 +14,8 @@ const root = resolve(source, '..');
 
 const allowed = new Set([
     'MIT', 'ISC', 'BSD-2-Clause', 'BSD-3-Clause', 'Apache-2.0', '0BSD',
-    'Unlicense', 'CC0-1.0', 'Zlib', 'OFL-1.1', 'CC-BY-4.0',
+    'Unlicense', 'CC0-1.0', 'Zlib', 'OFL-1.1', 'CC-BY-4.0', 'Python-2.0',
+    'BlueOak-1.0.0',
 ]);
 
 // Blocages déjà connus : le build peut passer avec --allow-known ; la CI doit
@@ -101,7 +102,6 @@ async function staticChecks() {
     const required = [
         join(coreAssets.directory, 'videojs/LICENSE-videojs.txt'),
         join(assets, 'tpl_main/fa/LICENSE-fontawesome.txt'),
-        join(coreAssets.directory, 'mermaid/LICENSES.txt'),
     ];
     const problems = [];
     for (const path of required) {
@@ -155,22 +155,16 @@ const ria = npmProduction(join(source, 'ria/package-lock.json'), Object.keys(
     JSON.parse(readFileSync(join(source, 'ria/package-lock.json'))).packages['']?.dependencies ?? {},
 ));
 
-// elkjs est exclu du bundle Mermaid (voir src/tools/mermaid/build.mjs) ; il reste
-// dans le verrou comme dépendance de build et ne doit pas être signalé.
-const mermaid = npmProduction(join(source, 'tools/mermaid/package-lock.json'), ['mermaid', 'svg2roughjs']);
-mermaid.delete('elkjs');
-
 const results = [
     report('Composer', composer),
     report('ria', ria),
-    report('mermaid', mermaid),
 ];
 
 const issues = results.flatMap((result) => result.issues);
 const known = results.flatMap((result) => result.known);
 const staticProblems = await staticChecks();
 
-console.log(`Licences contrôlées : ${composer.size + ria.size + mermaid.size} paquets.`);
+console.log(`Licences contrôlées : ${composer.size + ria.size} paquets.`);
 for (const blocker of known) {
     console.log(`BLOQUANT CONNU : ${blocker}`);
 }

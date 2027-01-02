@@ -120,8 +120,8 @@ Les bibliothèques d’extension se vérifient séparément avec
 manifeste ; le build système sélectionne leurs sources et contrôle leurs
 sorties. Confier au mainteneur l’affichage et le HMR simultané dans le navigateur.
 
-Mermaid possède son build tiers dans `src/tools/mermaid` : suivre son
-[README](../../src/tools/mermaid/README.md) et le contrat des
+Mermaid est importé par le build Vite de `src/ria` : lancer `npm run build`
+dans ce dossier et suivre le contrat des
 [shortcodes](../SHORTCODES.md#composants-vue-et-chargement-public).
 
 ## Distribution et publication

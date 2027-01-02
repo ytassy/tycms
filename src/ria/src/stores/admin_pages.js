@@ -2,7 +2,6 @@ import { defineStore } from 'pinia'
 import { parsePageNode, pastePageNode, serializePageNode } from '../components/administrator/pages/pageClipboard.js'
 import { MAX_ZONE_BODIES, canDuplicateNode, duplicateNode, collectNodes, childZones, setPageComponentDefinitions, zoneDefinition, replaceNodeReference, createZone, createColumn, createTab, validTree, findNode, nearestInsertTarget, placeNode } from '../components/administrator/pages/pageEditorModel.js'
 import { pageJsonBytes, pageMaxSize } from '../components/administrator/pages/pageSize.js'
-import { canvasDraft } from '../components/administrator/pages/pageCanvasDraft.js'
 import { loadPageDisplayModes, savePageDisplayModes } from '../components/administrator/pages/pageDisplayModes.js'
 
 const emptyDocument = () => ({ version: 3, container: { fluid: false }, items: [] })
@@ -114,15 +113,6 @@ export const useAdminPagesStore = {
                         if (form) component.editorFields = form.sections.flatMap(section => section.fields).filter(field => field.name).map(field => ({ ...field, localized: field.type === 'core.localized_text', type: field.type === 'core.number' ? 'number' : field.type }))
                     }
                     setPageComponentDefinitions(this.components)
-                },
-                async previewComponent(nodeId) {
-                    // L'aperçu API valide tout le document : nettoyer la copie évite
-                    // qu'une saisie de style en cours bloque les autres composants.
-                    return application.api.post('/administrator/api/pages/canvas', { data: {
-                        page_id: this.current.id, space_id: this.current.space_id,
-                        node_id: nodeId, locale: this.previewLocale,
-                        data: canvasDraft(this.current.data, { applyConditions: this.applyConditions }),
-                    } }, false, { silent: true })
                 },
                 async createPage({ name, spaceId, type }) {
                     const response = await application.api.post('/administrator/api/pages/create', { data: {

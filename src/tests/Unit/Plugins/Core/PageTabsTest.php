@@ -101,27 +101,6 @@ final class PageTabsTest extends TestCase
         self::assertStringContainsString('Second', $html);
     }
 
-    public function testCanvasPreviewKeepsRoleRestrictedNodesVisibleForEditing(): void
-    {
-        $document = PageFixtures::normalize($this->document());
-        $document->items[0]->zones->columns[0]->items[0]->props->common = (object) ['role_ids' => [42]];
-        $page = (new \ReflectionClass(Page::class))->newInstanceWithoutConstructor();
-        $page->id = 17;
-        $page->space_id = 1;
-        $page->type = 2;
-        $page->raw_css = null;
-        $page->data = $document;
-        $renderer = new PageRenderer(PageFixtures::application());
-
-        // Le canevas montre le composant à l’éditeur même sans le rôle choisi.
-        $canvas = $renderer->renderCanvas($page, 'tabs', 'fr');
-        self::assertStringContainsString('Corps', $canvas);
-        self::assertStringContainsString('Premier', $canvas);
-
-        // Le rendu public continue d’appliquer le rôle.
-        self::assertStringNotContainsString('Corps', $renderer->render($page, 'fr')->getHtml());
-    }
-
     public static function invalidInputs(): iterable
     {
         yield 'empty tabs' => ['empty'];

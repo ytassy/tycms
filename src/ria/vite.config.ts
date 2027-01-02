@@ -1,6 +1,5 @@
 import { defineConfig } from 'vite';
 import vue from '@vitejs/plugin-vue';
-import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { readCoreAssets } from '../tools/core-assets.mjs';
@@ -12,26 +11,7 @@ const coreAssets = readCoreAssets();
 export default defineConfig({
   // PHP lit le manifeste pour servir les entrées et les CSS de leurs chunks communs.
   base: coreAssets.base,
-  plugins: [vue(), sharedEsmPlugin(), {
-    name: 'tycms-preview-css',
-    apply: 'build',
-    writeBundle() {
-      // Les aperçus isolés gardent leur URL CSS stable sans charger de JavaScript applicatif.
-      const manifest = JSON.parse(readFileSync(path.join(coreAssets.directory, '.vite/manifest.json'), 'utf8'));
-      const styles = new Set<string>();
-      const seen = new Set<string>();
-      const collect = (key: string) => {
-        if (seen.has(key)) return;
-        seen.add(key);
-        const entry = manifest[key];
-        for (const dependency of entry.imports ?? []) collect(dependency);
-        for (const css of entry.css ?? []) styles.add(css);
-      };
-      collect('main.js');
-      collect('extension-api-v1.js');
-      writeFileSync(path.join(coreAssets.directory, 'css/index.css'), [...styles].map(file => `@import "../${file}";`).join('\n'));
-    },
-  }],
+  plugins: [vue(), sharedEsmPlugin()],
   root: './src',
   resolve: { dedupe: ['vue', 'pinia'] },
   build: {

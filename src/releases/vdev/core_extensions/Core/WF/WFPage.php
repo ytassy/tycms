@@ -254,32 +254,6 @@ class WFPage extends BaseWF
         ];
     }
 
-    public function canvas(object $input): array
-    {
-        $validated = $this->validateDraft($input);
-        $nodeId = $input->node_id ?? null;
-        if (!is_string($nodeId) || preg_match('/^[a-zA-Z][a-zA-Z0-9_-]{0,63}$/D', $nodeId) !== 1) {
-            ExceptionResponse::throwWarning('Composant d’aperçu invalide.');
-        }
-        $spaceId = $input->space_id;
-        $locale = $input->locale ?? $this->coreSpaceLanguageHelper->getDefaultLocale($spaceId);
-        if (!is_string($locale) || !in_array($locale, array_column($this->coreSpaceLanguageHelper->listActiveForSpace($spaceId), 'locale'), true)) {
-            ExceptionResponse::throwWarning('Langue de prévisualisation invalide.');
-        }
-        $page = new Page($this);
-        $page->id = $input->page_id ?? 0;
-        $page->space_id = $spaceId;
-        $page->type = 2;
-        $page->data = $validated['data'];
-        return [
-            'html' => (new PageRenderer($this))->renderCanvas($page, $nodeId, $locale),
-            // La boîte du nœud ciblé est déjà appliquée par l'enveloppe Vue du
-            // canevas : ne pas la répéter dans le CSS de l'iframe.
-            'css' => $this->compilePageCss('', $spaceId, $page->id, $page->data, $nodeId),
-            'security_sources' => $this->securityPolicyHelper->forSpace($spaceId)->previewSources(),
-        ];
-    }
-
     /** Clean model-produced HTML before it can enter the interactive draft. */
     public function sanitizeAiHtml(object $input): array
     {

@@ -117,7 +117,6 @@ if ($vueMode == VueMode::HEADER_ONLY) {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= htmlspecialchars($browserTitle, ENT_QUOTES, 'UTF-8') ?></title>
     <!-- CSS / Métadonnées -->
-    <link rel="stylesheet" href="<?= ASSETS_CORE_PATH ?>/plg_core/mermaid/style.css">
     <link rel="icon" type="image/png" href="<?= HtmlTools::escape($favicon_url) ?>">
     <link rel="stylesheet" href="<?= ASSETS_CORE_PATH ?>/tpl_main/fa/css/fontawesome.min.css">
     <link rel="stylesheet" href="<?= ASSETS_CORE_PATH ?>/tpl_main/fa/css/solid.min.css">

@@ -267,10 +267,7 @@ tycms-1_0_0.zip
         │   ├── css/               # CSS compilé
         │   ├── js/                # Entrée et tous les chunks Vite
         │   ├── fonts/
-        │   ├── videojs/
-        │   ├── page-canvas-size.js
-        │   └── mermaid/           # Runtime, preview, bundles, chunks, styles,
-        │                         # .htaccess et licences nécessaires
+        │   └── videojs/
         └── tpl_main/              # Images, scripts, polices/icônes et styles
 ```
 

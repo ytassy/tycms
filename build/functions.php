@@ -64,9 +64,6 @@ function releaseSource(string $path): bool
 
     if (in_array($path, [
         'src/ria/package.json', 'src/ria/package-lock.json', 'src/ria/vite.config.ts', 'src/ria/vite.runtime.config.mjs',
-        'src/tools/mermaid/package.json', 'src/tools/mermaid/package-lock.json',
-        'src/tools/mermaid/build.mjs', 'src/tools/mermaid/mermaid-entry.mjs',
-        'src/tools/mermaid/svg2roughjs-entry.mjs',
     ], true)) {
         return true;
     }
@@ -396,7 +393,6 @@ function writeRootNotices(string $package, string $suffix): void
     $documents = [
         'PHP (Composer)' => ["releases/v$suffix/THIRD-PARTY-NOTICES.txt"],
         'Bundles JavaScript (ria)' => ["public/assets_core_v$suffix/plg_core/THIRD-PARTY-NOTICES.txt"],
-        'Mermaid' => ["public/assets_core_v$suffix/plg_core/mermaid/LICENSES.txt"],
         'Video.js' => ["public/assets_core_v$suffix/plg_core/videojs/LICENSE-videojs.txt"],
         'Font Awesome' => ["public/assets_core_v$suffix/tpl_main/fa/LICENSE-fontawesome.txt"],
         'Updater' => $updater,
@@ -512,7 +508,7 @@ function compileRelease(string $work, string $distribution): void
     buildCommand(['composer', 'dump-autoload', '--optimize', '--no-dev', '--no-plugins', '--no-scripts'], $release);
     buildCommand(['composer', 'check-platform-reqs', '--no-dev'], $release);
     writePhpNotices($release);
-    foreach (['tools/mermaid', 'ria'] as $project) {
+    foreach (['ria'] as $project) {
         buildCommand(['npm', 'ci', '--include=dev', '--no-audit', '--no-fund'], $source . '/' . $project);
         buildCommand(['npm', 'run', 'build'], $source . '/' . $project);
     }
@@ -545,15 +541,12 @@ function compileRelease(string $work, string $distribution): void
         'public/assets_updater/vendor/vue.runtime.global.prod.js',
         'public/assets_updater/vendor/vue3-sfc-loader.js',
         'THIRD-PARTY-NOTICES.txt', 'var/releases-states.json', 'var/last_update_data.json',
-        "public/assets_core_v$suffix/plg_core/css/index.css",
         "public/assets_core_v$suffix/plg_core/js/index.js",
         "public/assets_core_v$suffix/plg_core/js/extension-api-v1.js",
         "public/assets_core_v$suffix/plg_core/images/logo_tycms_1.webp",
         "public/assets_core_v$suffix/plg_core/.vite/manifest.json",
         "public/assets_core_v$suffix/plg_tracking/client.js",
-        "public/assets_core_v$suffix/plg_core/runtime/prod/vue.js",
-        "public/assets_core_v$suffix/plg_core/mermaid/lib/mermaid.mjs",
-        "public/assets_core_v$suffix/plg_core/mermaid/runtime.mjs"] as $file) {
+        "public/assets_core_v$suffix/plg_core/runtime/prod/vue.js"] as $file) {
         if (!is_file($package . '/' . $file)) {
             throw new RuntimeException('Fichier requis absent : ' . $file);
         }

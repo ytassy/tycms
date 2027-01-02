@@ -4,7 +4,6 @@ import { test } from 'node:test'
 import { createItem } from '../src/components/administrator/pages/pageEditorModel.js'
 import { mermaidDefaultsForPage, setMermaidOverride } from '../src/components/administrator/pages/pageMermaidOptions.js'
 import { videoEmbedUrl, videoMediaUrl } from '../src/components/features/video/videoSources.js'
-import { pagePreviewDocument } from '../src/components/administrator/pages/pagePreviewDocument.js'
 
 test('media components are available with independent defaults', () => {
 	assert.ok(pageCatalogue.some(component => component.id === 'core.video'))
@@ -48,9 +47,4 @@ test('only canonical YouTube and Vimeo player URLs are used by the canvas', () =
 test('media URLs reject external origins, encoded traversal and backslashes', () => {
 	assert.equal(videoMediaUrl('/medias/test/ma%20video.mp4'), '/medias/test/ma%20video.mp4')
 	for (const url of ['//evil.test/video.mp4', '/medias/test/../secret', '/medias/test/%2e%2e/secret', '/medias/test/%5csecret', '/medias/test/video.mp4?url=https://evil.test']) assert.equal(videoMediaUrl(url), '')
-})
-
-test('the faithful preview allows local video without allowing external media sources', () => {
-	const html = pagePreviewDocument({ html: '' }, 'fr', 'https://site.test', { assetsBase: '/assets_core_v1_2_3/plg_core/' })
-	assert.equal(html.match(/media-src ([^;]+);/)[1], 'https://site.test')
 })
