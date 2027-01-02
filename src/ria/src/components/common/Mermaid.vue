@@ -43,3 +43,16 @@ export default {
 	},
 }
 </script>
+
+<style scoped>
+/*
+ * L'éditeur Markdown applique un line-height plus grand que Mermaid : les
+ * labels HTML des nœuds débordent alors de leur foreignObject et sont coupés.
+ * On normalise les labels à l'intérieur du composant, sans toucher au reste.
+ */
+.tytools-mermaid :deep(foreignObject div),
+.tytools-mermaid :deep(.label),
+.tytools-mermaid :deep(.nodeLabel) {
+	line-height: 1.2 !important;
+}
+</style>

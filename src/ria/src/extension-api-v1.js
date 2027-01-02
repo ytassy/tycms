@@ -19,6 +19,7 @@ export {
 
 export const Calendar = globalComponents.calendar;
 export const RichTextEditor = globalComponents.rich_text_editor;
+export const MarkdownEditor = globalComponents.markdown_editor;
 export const AiChat = globalComponents.ai_chat;
 export const SavingStatus = globalComponents.saving_status;
 export const ItemStatus = globalComponents.item_status;

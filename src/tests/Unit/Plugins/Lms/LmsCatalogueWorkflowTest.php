@@ -551,6 +551,31 @@ final class LmsCatalogueWorkflowTest extends FrameworkTestCase
         ]));
     }
 
+    public function testMarkdownLessonRendersHtmlAndStoresItsSource(): void
+    {
+        $saved = $this->lesson(['id' => 31, 'title' => 'Leçon Markdown']);
+
+        $helper = $this->lessonScope();
+        $helper->method('lessonSlugExists')->willReturn(false);
+        $helper->expects(self::once())->method('createLesson')->with(self::callback(
+            static function (array $data): bool {
+                $source = $data['content_markdown'];
+                $html = $data['content'];
+                $sourceText = $source instanceof \stdClass ? ($source->fr ?? '') : '';
+                $htmlText = $html instanceof \stdClass ? ($html->fr ?? '') : '';
+
+                return $data['content_type'] === 'markdown'
+                    && $sourceText === '# Titre'
+                    && str_contains($htmlText, '<h1>Titre</h1>');
+            },
+        ), self::anything())->willReturn($saved);
+
+        $this->workflow($helper)->saveLesson($this->lessonPayload([
+            'contentType' => 'markdown',
+            'contentMarkdown' => (object) ['fr' => '# Titre'],
+        ]));
+    }
+
     public function testRichTextLessonIsSavedWithNormalizedValues(): void
     {
         $saved = $this->lesson([

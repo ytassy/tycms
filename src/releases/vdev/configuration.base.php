@@ -185,6 +185,12 @@ class ConfigurationBase
 	/** Taille maximale d'un média téléversé, en octets. */
 	public int $media_max_upload_size = 25 * 1024 * 1024;
 
+	/** Taille maximale d'une source Markdown, en octets. */
+	public int $markdown_max_input_bytes = 2_000_000;
+
+	/** Pourcentage de la limite Markdown à partir duquel l'éditeur avertit. */
+	public int $markdown_warn_at_percent = 80;
+
 	/** Taille maximale de la source d'un programme exécuté par le serveur MCP, en octets. */
 	public int $mcp_max_source_bytes = 131_072;
 

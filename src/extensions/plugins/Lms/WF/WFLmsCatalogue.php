@@ -7,6 +7,8 @@ namespace YTassy\Tycms\Plugins\Lms\WF;
 use stdClass;
 use YTassy\Tycms\CoreExts\Core\ExtensionApi\V1\Acl\Permissions as CorePermissions;
 use YTassy\Tycms\Lib\HtmlSanitizer\HtmlSanitizer;
+use YTassy\Tycms\Lib\Markdown\MarkdownLimitException;
+use YTassy\Tycms\Lib\Markdown\MarkdownRenderer;
 use YTassy\Tycms\Plugins\Lms\Helpers\TraitLmsHelpers;
 use YTassy\Tycms\Plugins\Lms\Models\LmsCategory;
 use YTassy\Tycms\Plugins\Lms\Models\LmsCourse;
@@ -410,12 +412,22 @@ class WFLmsCatalogue extends BaseWF
         }
 
         $contentType = (string) ($data->contentType ?? 'rich_text');
-        if ($contentType !== 'rich_text') {
-            ExceptionResponse::throwWarning('L’option Page n’est pas encore disponible.');
+        if (!in_array($contentType, ['rich_text', 'markdown'], true)) {
+            ExceptionResponse::throwWarning('Le type de contenu de la leçon est invalide.');
         }
 
         $title = $this->normalizeLocalized($data->title ?? null, 200, false, 'Le titre');
-        $content = $this->normalizeLocalized($data->content ?? null, 200000, true, 'Le contenu', false);
+        $maxMarkdownBytes = (int) $this->app->getConf()->markdown_max_input_bytes;
+        $contentMarkdown = $this->normalizeLocalized(
+            $data->contentMarkdown ?? null,
+            $maxMarkdownBytes,
+            false,
+            'Le contenu Markdown',
+            false,
+        );
+        $content = $contentType === 'markdown'
+            ? $this->renderMarkdownLocalized($contentMarkdown, $maxMarkdownBytes)
+            : $this->normalizeLocalized($data->content ?? null, 200000, true, 'Le contenu', false);
         $keepNote = $this->nullableString($data->keepNote ?? null, 200000);
         if ($keepNote !== null) {
             $keepNote = HtmlSanitizer::sanitize($keepNote);
@@ -442,8 +454,9 @@ class WFLmsCatalogue extends BaseWF
             'topic_id' => $topic->id,
             'title' => $title,
             'slug' => $slug,
-            'content_type' => 'rich_text',
+            'content_type' => $contentType,
             'content' => $content,
+            'content_markdown' => $contentMarkdown,
             'keep_note' => $keepNote,
             'page_id' => null,
             'video_url' => $this->nullableString($data->videoUrl ?? null, 500),
@@ -587,9 +600,44 @@ class WFLmsCatalogue extends BaseWF
 
         if ($withContent) {
             $data['content'] = $lesson->content;
+            $data['contentMarkdown'] = $lesson->content_markdown;
             $data['keepNote'] = $lesson->keep_note;
         }
         return $data;
+    }
+
+    private function renderMarkdownLocalized(string|stdClass|null $source, int $maxBytes): string|stdClass|null
+    {
+        if ($source === null) {
+            return null;
+        }
+
+        $renderer = new MarkdownRenderer($maxBytes);
+        try {
+            if (is_string($source)) {
+                return $renderer->render($source);
+            }
+
+            $rendered = new stdClass();
+            foreach (get_object_vars($source) as $locale => $text) {
+                if (!is_string($text)) {
+                    ExceptionResponse::throwWarning('Le contenu Markdown est invalide.');
+                }
+                $html = $renderer->render($text);
+                if ($html === '') {
+                    $rendered->{$locale} = '';
+                    continue;
+                }
+                $rendered->{$locale} = $html;
+            }
+
+            return $rendered;
+        } catch (MarkdownLimitException) {
+            ExceptionResponse::throwWarning(sprintf(
+                'Le contenu Markdown dépasse la limite de %s octets.',
+                number_format($maxBytes, 0, ',', ' '),
+            ));
+        }
     }
 
     /** @return array<string,mixed> */

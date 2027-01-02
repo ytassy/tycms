@@ -43,6 +43,10 @@ final class TemplatesService extends BaseApplicationItem implements Templates
             'shortcodes' => [
                 'mermaid' => DiagramShortCode::getDefaultOptions($configuration),
             ],
+            'markdown' => [
+                'maxInputBytes' => (int) $this->app->getConf()->markdown_max_input_bytes,
+                'warnAtPercent' => (int) $this->app->getConf()->markdown_warn_at_percent,
+            ],
             'space' => $space,
             'user' => $services->users()->getUser(),
             'extensions' => array_keys($this->app->getExtensions()),

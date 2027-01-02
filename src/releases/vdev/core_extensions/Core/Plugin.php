@@ -58,6 +58,7 @@ use YTassy\Tycms\CoreExts\Core\Controllers\Admin\AdminUserGroupController;
 use YTassy\Tycms\CoreExts\Core\Controllers\Admin\AdminJobsController;
 use YTassy\Tycms\CoreExts\Core\Controllers\Admin\AdminJournalController;
 use YTassy\Tycms\CoreExts\Core\Controllers\Admin\AdminMailLogController;
+use YTassy\Tycms\CoreExts\Core\Controllers\Admin\AdminMarkdownController;
 use YTassy\Tycms\CoreExts\Core\Controllers\Admin\AdminLanguageController;
 use YTassy\Tycms\CoreExts\Core\Controllers\Admin\AdminSsoProviderController;
 use YTassy\Tycms\CoreExts\Core\Controllers\Admin\AdminServiceAccountController;
@@ -389,6 +390,7 @@ class Plugin extends BasePlugin implements IExtensionEvents, IEmailTemplateProvi
             new AdminJobsController($this),
             new AdminJournalController($this),
             new AdminMailLogController($this),
+            new AdminMarkdownController($this),
             new AdminSsoProviderController($this),
             new AdminServiceAccountController($this),
             new AdminAiController($this),

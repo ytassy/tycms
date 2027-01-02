@@ -14,6 +14,9 @@
 		<rich_text_editor v-if="mode === 'rich'" :key="`${selectedLocale}:${editorKey}`"
 			:model-value="textFor(selectedLocale)" :media-space-id="spaceId" expandable
 			@update:model-value="updateText(selectedLocale, $event)" />
+		<markdown_editor v-else-if="mode === 'markdown'" :key="`${selectedLocale}:${editorKey}`"
+			:model-value="textFor(selectedLocale)" :media-space-id="spaceId" :preview-mermaid="previewMermaid"
+			@update:model-value="updateText(selectedLocale, $event)" />
 		<textarea v-else-if="mode === 'textarea'" class="form-control" rows="4" :maxlength="maxLength"
 			:value="textFor(selectedLocale)" :aria-label="label" @input="updateText(selectedLocale, $event.target.value)" />
 		<input v-else class="form-control" type="text" :maxlength="maxLength" :value="textFor(selectedLocale)"
@@ -23,9 +26,10 @@
 
 <script>
 import { RichTextEditor } from '@tycms/api/v1'
+import { MarkdownEditor } from '@tycms/api/v1'
 
 export default {
-	components: { rich_text_editor: RichTextEditor },
+	components: { rich_text_editor: RichTextEditor, markdown_editor: MarkdownEditor },
 	props: {
 		modelValue: { type: [String, Object], default: '' },
 		label: { type: String, required: true },
@@ -34,6 +38,7 @@ export default {
 		required: { type: Boolean, default: false },
 		maxLength: { type: Number, default: 500 },
 		spaceId: { type: Number, default: 0 },
+		previewMermaid: { type: Boolean, default: false },
 	},
 	emits: ['update:modelValue'],
 	data() {

@@ -33,6 +33,9 @@ class LmsLesson extends BaseOrmObject
     #[Field('content', FieldType::JSON, nullable: true)]
     public mixed $content;
 
+    #[Field('content_markdown', FieldType::JSON, nullable: true)]
+    public mixed $content_markdown = null;
+
     #[Field('keep_note', FieldType::TEXT, nullable: true)]
     public ?string $keep_note = null;
 

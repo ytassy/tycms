@@ -26,6 +26,7 @@ export function createApplicationContext(globalConfiguration = {}) {
 		getAcl: () => globalConfiguration.acl ?? null,
 		getExtensions: () => globalConfiguration.extensions ?? [],
 		getCsrfToken: () => globalConfiguration.csrfToken ?? null,
+		getMarkdown: () => globalConfiguration.markdown ?? {},
 	}
 	application.stores = {}
 	application.pubsub = new PubSub()

@@ -176,6 +176,11 @@ class Configuration extends ConfigurationBase
     // public int $page_diagram_max_size = 250_000;
     // public int $media_max_upload_size = 25 * 1024 * 1024;
 
+    // Taille maximale d'une source Markdown, en octets, et seuil d'alerte de
+    // l'éditeur Markdown en pourcentage de cette limite.
+    // public int $markdown_max_input_bytes = 2_000_000;
+    // public int $markdown_warn_at_percent = 80;
+
     // Budgets du serveur MCP. Les valeurs effectives sont reprises dans la
     // documentation servie à l'IA (tycms.reference et tycms.list_context).
     // public int $mcp_max_source_bytes = 131_072;

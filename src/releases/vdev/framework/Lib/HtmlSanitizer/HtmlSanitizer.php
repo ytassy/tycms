@@ -35,28 +35,30 @@ final class HtmlSanitizer
 
     private const EMPTY_MEDIA_ELEMENT_PATTERN = '~<img(?![^>]*\\ssrc=")[^>]*\\s*/>|<iframe(?![^>]*\\ssrc=")[^>]*></iframe>|<video(?![^>]*\\ssrc=")[^>]*></video>~';
 
-    private static ?SymfonyHtmlSanitizer $wysiwygSanitizer = null;
+    /** @var array<int, SymfonyHtmlSanitizer> */
+    private static array $wysiwygSanitizers = [];
 
     /**
      * Keeps the small, presentation-oriented HTML subset supported by the framework.
      */
-    public static function sanitize(?string $html): string
+    public static function sanitize(?string $html, ?int $maxInputBytes = null): string
     {
         if ($html === null || $html === '') {
             return '';
         }
 
-        $sanitizedHtml = self::getWysiwygSanitizer()->sanitize($html);
+        $sanitizedHtml = self::getWysiwygSanitizer($maxInputBytes ?? self::MAX_INPUT_BYTES)->sanitize($html);
 
         return preg_replace(self::EMPTY_MEDIA_ELEMENT_PATTERN, '', $sanitizedHtml) ?? $sanitizedHtml;
     }
 
-    private static function getWysiwygSanitizer(): SymfonyHtmlSanitizer
+    private static function getWysiwygSanitizer(int $maxInputBytes): SymfonyHtmlSanitizer
     {
-        return self::$wysiwygSanitizer ??= new SymfonyHtmlSanitizer(self::createWysiwygConfig());
+        return self::$wysiwygSanitizers[$maxInputBytes]
+            ??= new SymfonyHtmlSanitizer(self::createWysiwygConfig($maxInputBytes));
     }
 
-    private static function createWysiwygConfig(): HtmlSanitizerConfig
+    private static function createWysiwygConfig(int $maxInputBytes): HtmlSanitizerConfig
     {
         $config = new HtmlSanitizerConfig();
 
@@ -73,7 +75,7 @@ final class HtmlSanitizer
         }
 
         $config = $config
-            ->withMaxInputLength(self::MAX_INPUT_BYTES)
+            ->withMaxInputLength($maxInputBytes)
             ->allowElement('br')
             ->allowElement('hr')
             ->allowElement('a', ['class', 'href', 'title', 'target'])

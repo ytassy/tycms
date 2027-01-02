@@ -305,6 +305,26 @@ final class LmsPublicWorkflowTest extends FrameworkTestCase
         self::assertTrue($sidebar[0]['modified'], 'Une leçon modifiée depuis la validation est signalée.');
     }
 
+    public function testAMarkdownLessonIsAlsoRenderedPublicly(): void
+    {
+        $helper = $this->publicHelper();
+        $helper->method('publishedLesson')->with(9, 1)->willReturn($this->lessonRow([
+            'contentType' => 'markdown',
+            'content' => '{"fr":"<h1>Leçon Markdown</h1><p>Contenu</p>"}',
+        ]));
+        $helper->method('programme')->willReturn([$this->topicGroup()]);
+        $helper->method('accessFor')->willReturn(['accessible' => true, 'reason' => null]);
+        $helper->method('progressStatuses')->willReturn([]);
+        $helper->method('progressForLesson')->willReturn(null);
+        $helper->method('progressForCourses')->willReturn([]);
+        $helper->method('breadcrumbConfig')->willReturn(null);
+
+        $page = $this->workflow($helper)->lessonPage('fr', 9, 'ma-lecon');
+
+        self::assertNull($page['redirect']);
+        self::assertSame('<h1>Leçon Markdown</h1><p>Contenu</p>', $page['lesson']['content']);
+    }
+
     public function testCommonLanguageLocalizedStringsAreDecoded(): void
     {
         $helper = $this->publicHelper();
@@ -508,7 +528,7 @@ final class LmsPublicWorkflowTest extends FrameworkTestCase
             'topic_id' => 2,
             'title' => $values['title'] ?? '{"fr":"Ma leçon"}',
             'slug' => 'ma-lecon',
-            'content_type' => 'rich_text',
+            'content_type' => $values['contentType'] ?? 'rich_text',
             'content' => $values['content'] ?? '{"fr":"<p>Le contenu</p>"}',
             'video_url' => null,
             'lesson_type' => $values['lessonType'] ?? 'free',

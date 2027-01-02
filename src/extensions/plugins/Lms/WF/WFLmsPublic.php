@@ -267,8 +267,9 @@ class WFLmsPublic extends BaseWF
             throw new NotFoundException();
         }
 
-        // L'option Page n'est pas livrée : seule une leçon en texte riche se rend.
-        if ($lesson->content_type !== 'rich_text' || !$this->hasContent($lesson->content)) {
+        // Le contenu Markdown est converti en HTML à l'enregistrement ; les
+        // deux formats partagent donc le même rendu public.
+        if (!in_array($lesson->content_type, ['rich_text', 'markdown'], true) || !$this->hasContent($lesson->content)) {
             throw new NotFoundException();
         }
 

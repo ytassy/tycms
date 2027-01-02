@@ -434,12 +434,13 @@ class LmsCatalogueHelper extends BaseHelper
     {
         $this->db->execute(
             'INSERT INTO lms_lessons
-                (course_id, topic_id, title, slug, content_type, content, keep_note, page_id, video_url,
+                (course_id, topic_id, title, slug, content_type, content, content_markdown, keep_note, page_id, video_url,
                  lesson_type, access_role_id, required_lesson_ids, in_all_lessons, published, ordering,
                  created_by, modified_by)
-             VALUES (%, %, %, %, %, %, %, %, %, %, %, %, %, %, %, %, %)',
+             VALUES (%, %, %, %, %, %, %, %, %, %, %, %, %, %, %, %, %, %)',
             [$data['course_id'], $data['topic_id'], $this->json($data['title']), $data['slug'],
                 $data['content_type'], $data['content'] === null ? null : $this->json($data['content']),
+                $data['content_markdown'] === null ? null : $this->json($data['content_markdown']),
                 $data['keep_note'],
                 $data['page_id'], $data['video_url'], $data['lesson_type'], $data['access_role_id'],
                 $data['required_lesson_ids'] === null ? null : $this->json($data['required_lesson_ids']),
@@ -456,13 +457,14 @@ class LmsCatalogueHelper extends BaseHelper
     {
         $this->db->execute(
             'UPDATE lms_lessons
-                SET course_id = %, topic_id = %, title = %, slug = %, content_type = %, content = %, keep_note = %,
+                SET course_id = %, topic_id = %, title = %, slug = %, content_type = %, content = %, content_markdown = %, keep_note = %,
                     page_id = %, video_url = %, lesson_type = %, access_role_id = %,
                     required_lesson_ids = %, in_all_lessons = %, published = %, ordering = %,
                     modified_by = %
               WHERE id = %',
             [$data['course_id'], $data['topic_id'], $this->json($data['title']), $data['slug'],
                 $data['content_type'], $data['content'] === null ? null : $this->json($data['content']),
+                $data['content_markdown'] === null ? null : $this->json($data['content_markdown']),
                 $data['keep_note'],
                 $data['page_id'], $data['video_url'], $data['lesson_type'], $data['access_role_id'],
                 $data['required_lesson_ids'] === null ? null : $this->json($data['required_lesson_ids']),

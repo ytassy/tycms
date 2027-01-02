@@ -5,6 +5,7 @@ export const globalComponents = {
 	common_app: defineAsyncComponent(() => import('../components/common/CommonApp.vue')),
 	calendar: defineAsyncComponent(() => import('../components/common/Calendar.vue')),
 	rich_text_editor: defineAsyncComponent(() => import('../components/common/RichTextEditor/RichTextEditor.vue')),
+	markdown_editor: defineAsyncComponent(() => import('../components/common/MarkdownEditor/MarkdownEditor.vue')),
 	ai_chat: defineAsyncComponent(() => import('../components/common/ai/ai_chat.vue')),
 	saving_status: defineAsyncComponent(() => import('../components/common/SavingStatus.vue')),
 	item_status: defineAsyncComponent(() => import('../components/common/ItemStatus.vue')),

@@ -2,10 +2,10 @@
 	<section class="lms-lesson-editor">
 		<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
 			<div class="d-flex flex-wrap gap-2">
-				<button type="button" class="btn btn-primary btn-sm ctrl-s" :disabled="saving || !store.canEdit" @click="save(false)">
+				<button type="button" class="btn btn-primary btn-sm ctrl-s" :disabled="saving || converting || !store.canEdit" @click="save(false)">
 					<span v-if="saving" class="spinner-border spinner-border-sm me-1" aria-hidden="true" />Enregistrer
 				</button>
-				<button type="button" class="btn btn-outline-primary btn-sm" :disabled="saving || !store.canEdit" @click="save(true)">Enregistrer et fermer</button>
+				<button type="button" class="btn btn-outline-primary btn-sm" :disabled="saving || converting || !store.canEdit" @click="save(true)">Enregistrer et fermer</button>
 				<button type="button" class="btn btn-outline-secondary btn-sm" :disabled="saving" @click="$emit('close')">Fermer</button>
 			</div>
 			<div>
@@ -40,6 +40,15 @@
 								<div class="col-12">
 									<lms_localized_field v-model="form.title" label="Titre" :locales="store.locales" :space-id="store.spaceId" required :max-length="200" />
 								</div>
+								<div class="col-12">
+									<span class="form-label d-block">Type de leçon</span>
+									<div class="btn-group btn-group-sm" role="group" aria-label="Type de leçon">
+										<input id="lms-lesson-free" v-model="form.lessonType" class="btn-check" type="radio" value="free">
+										<label class="btn btn-outline-secondary" for="lms-lesson-free">Gratuite</label>
+										<input id="lms-lesson-paid" v-model="form.lessonType" class="btn-check" type="radio" value="paid">
+										<label class="btn btn-outline-secondary" for="lms-lesson-paid">Payante</label>
+									</div>
+								</div>
 								<div class="col-12 col-md-7">
 									<label class="form-label" for="lms-lesson-video">URL vidéo / audio</label>
 									<input id="lms-lesson-video" v-model.trim="form.videoUrl" class="form-control" type="text" maxlength="500">
@@ -52,14 +61,7 @@
 						</div>
 					</section>
 
-					<section class="card mb-3">
-						<div class="card-body">
-							<h3 class="h6 mb-1">Contenu de la leçon</h3>
-							<p class="form-text">Le contenu est en texte riche localisé. L’option Page sera disponible plus tard.</p>
-							<lms_localized_field v-model="form.content" label="Contenu" :locales="store.locales" mode="rich" :space-id="store.spaceId" />
-						</div>
-					</section>
-				</div>
+					</div>
 
 				<div class="col-12 col-xl-4">
 					<section class="card mb-3">
@@ -68,15 +70,6 @@
 							<div class="form-check form-switch mb-2">
 								<input id="lms-lesson-all" v-model="form.inAllLessons" class="form-check-input" type="checkbox">
 								<label class="form-check-label" for="lms-lesson-all">Dans [ALL_LESSONS]</label>
-							</div>
-							<div class="mb-3">
-								<span class="form-label d-block">Type de leçon</span>
-								<div class="btn-group btn-group-sm" role="group" aria-label="Type de leçon">
-									<input id="lms-lesson-free" v-model="form.lessonType" class="btn-check" type="radio" value="free">
-									<label class="btn btn-outline-secondary" for="lms-lesson-free">Gratuite</label>
-									<input id="lms-lesson-paid" v-model="form.lessonType" class="btn-check" type="radio" value="paid">
-									<label class="btn btn-outline-secondary" for="lms-lesson-paid">Payante</label>
-								</div>
 							</div>
 							<div class="mb-3">
 								<label class="form-label" for="lms-lesson-role">Rôle requis</label>
@@ -103,13 +96,32 @@
 									</div>
 								</div>
 							</div>
-							<p class="form-text mb-0">Type de contenu : texte riche. L’option Page n’est pas encore active.</p>
+							<p class="form-text mb-0">Le contenu est localisé. Le format actif (Markdown ou riche) se choisit dans la section Contenu.</p>
 						</div>
 					</section>
 				</div>
-			</div>
+				</div>
 
-			<div class="mt-3">
+				<div class="mt-3">
+					<section class="card mb-3">
+						<div class="card-body">
+							<h3 class="h6 mb-1">Contenu de la leçon</h3>
+							<p class="form-text">Choisissez l’éditeur riche ou Markdown. Le Markdown est converti en HTML par le serveur.</p>
+							<div class="mb-3">
+								<span class="form-label d-block">Format du contenu</span>
+								<div class="btn-group btn-group-sm" role="group" aria-label="Format du contenu">
+									<button type="button" class="btn" :class="form.contentFormat === 'markdown' ? 'btn-primary' : 'btn-outline-secondary'" :aria-pressed="form.contentFormat === 'markdown'" :disabled="saving || converting" @click="switchContentFormat('markdown')">Markdown</button>
+									<button type="button" class="btn" :class="form.contentFormat === 'rich_text' ? 'btn-primary' : 'btn-outline-secondary'" :aria-pressed="form.contentFormat === 'rich_text'" :disabled="saving || converting" @click="switchContentFormat('rich_text')">Éditeur riche</button>
+								</div>
+								<span v-if="converting" class="spinner-border spinner-border-sm ms-2" role="status" aria-label="Conversion en cours" />
+							</div>
+							<lms_localized_field v-if="form.contentFormat === 'rich_text'" v-model="form.content" label="Contenu" :locales="store.locales" mode="rich" :space-id="store.spaceId" />
+							<lms_localized_field v-else v-model="form.contentMarkdown" label="Contenu Markdown" :locales="store.locales" mode="markdown" :space-id="store.spaceId" :preview-mermaid="true" />
+						</div>
+					</section>
+				</div>
+
+				<div class="mt-3">
 				<lms_syntax_help />
 				<section class="card mb-3">
 					<div class="card-body">
@@ -150,6 +162,8 @@ export default {
 		return {
 			loading: false,
 			saving: false,
+			converting: false,
+			richBackup: null,
 			form: this.newForm(),
 		}
 	},
@@ -205,6 +219,8 @@ export default {
 					slug: lesson.slug ?? '',
 					videoUrl: lesson.videoUrl ?? '',
 					content: lesson.content ?? {},
+					contentMarkdown: lesson.contentMarkdown ?? {},
+					contentFormat: lesson.contentType === 'rich_text' ? 'rich_text' : 'markdown',
 					keepNote: lesson.keepNote ?? '',
 					lessonType: lesson.lessonType ?? 'free',
 					accessRoleId: lesson.accessRoleId ?? null,
@@ -218,7 +234,7 @@ export default {
 	},
 	methods: {
 		newForm() {
-			return { id: null, courseId: this.initialCourseId ?? null, topicId: null, title: {}, slug: '', videoUrl: '', content: {}, keepNote: '', lessonType: 'free', accessRoleId: null, requiredLessonIds: [], inAllLessons: true, published: true, ordering: 0 }
+			return { id: null, courseId: this.initialCourseId ?? null, topicId: null, title: {}, slug: '', videoUrl: '', content: {}, contentMarkdown: {}, contentFormat: 'markdown', keepNote: '', lessonType: 'free', accessRoleId: null, requiredLessonIds: [], inAllLessons: true, published: true, ordering: 0 }
 		},
 		localized(value) {
 			if (typeof value === 'string') return value
@@ -229,6 +245,60 @@ export default {
 		changeCourse() {
 			this.form.topicId = this.topicsForCourse[0]?.id ?? null
 			this.form.requiredLessonIds = []
+		},
+		async switchContentFormat(nextFormat) {
+			if (nextFormat === this.form.contentFormat || this.converting) return
+			const toMarkdown = nextFormat === 'markdown'
+			const message = toMarkdown
+				? 'Le passage en Markdown convertit le HTML actuel. Des styles, classes ou marqueurs peuvent être perdus. Continuer ?'
+				: 'Le passage en éditeur riche convertit le Markdown actuel. Continuer ?'
+			if (!await this.ui.askYesNoAsync(message)) return
+
+			this.converting = true
+			this.store.error = ''
+			try {
+				const localized = this.form.contentMarkdown ?? {}
+				if (toMarkdown) {
+					const converted = await this.convertLocalized(this.form.content, 'html_to_markdown')
+					this.richBackup = {
+						content: JSON.parse(JSON.stringify(this.form.content ?? {})),
+						markdown: JSON.parse(JSON.stringify(converted)),
+					}
+					this.form.contentMarkdown = converted
+				} else {
+					const backupMatches = this.richBackup
+						&& JSON.stringify(this.richBackup.markdown) === JSON.stringify(this.form.contentMarkdown ?? {})
+					this.form.content = backupMatches
+						? JSON.parse(JSON.stringify(this.richBackup.content))
+						: await this.convertLocalized(localized, 'markdown_to_html')
+				}
+				this.form.contentFormat = nextFormat
+			} catch (error) {
+				this.store.error = error?.response?.data?.message || error?.message || 'La conversion du contenu a échoué.'
+			} finally {
+				this.converting = false
+			}
+		},
+		async convertLocalized(source, direction) {
+			const values = typeof source === 'string'
+				? { [this.store.locales[0] ?? 'fr']: source }
+				: (source && typeof source === 'object' && !Array.isArray(source) ? source : {})
+			const result = {}
+			for (const locale of this.store.locales) {
+				const value = typeof values[locale] === 'string' ? values[locale] : ''
+				if (value.trim() === '') {
+					result[locale] = ''
+					continue
+				}
+				const response = await this.ui.api.post('/administrator/api/markdown/convert', {
+					data: { direction, content: value },
+				})
+				if (typeof response?.content !== 'string') {
+					throw new Error('Réponse de conversion Markdown invalide.')
+				}
+				result[locale] = response.content
+			}
+			return result
 		},
 		async save(closeAfter) {
 			if (!this.form.courseId) { this.store.error = 'Choisissez un cours.'; return }
@@ -242,8 +312,9 @@ export default {
 				slug: this.form.slug,
 				videoUrl: this.form.videoUrl,
 				content: this.form.content,
+				contentMarkdown: this.form.contentMarkdown,
 				keepNote: this.form.keepNote,
-				contentType: 'rich_text',
+				contentType: this.form.contentFormat,
 				lessonType: this.form.lessonType,
 				accessRoleId: this.form.accessRoleId,
 				requiredLessonIds: this.form.requiredLessonIds,
